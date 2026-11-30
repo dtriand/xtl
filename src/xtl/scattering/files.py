@@ -1,14 +1,18 @@
 import logging
 import abc
+from collections.abc import Mapping
 from pathlib import Path
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
+import numpy as np
 
 from xtl_core.system.compatibility.py310 import StrEnum
 from xtl.datasets.scattering import AngleQInverseNanometerDtype, IntensityArbitraryDtype, IntensitySigmaArbitraryDtype
 from xtl.files.meta import FileContainer, FileFormatMeta
 
 if TYPE_CHECKING:
+    from xtl.scattering.metadata import ScatteringProfileMetadata
     from xtl.scattering.profiles import ScatteringProfile
 
 
@@ -79,15 +83,16 @@ class AtsasDatScatteringFile(Scattering1DFile, metaclass=Scattering1DFileFormats
     _DATA_RE: re.Pattern = re.compile(
         r'^\s*'
         r'([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s+'
-        r'([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s+'
-        r'([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*$'
+        r'([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)'
+        r'(?:\s+([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?))?\s*$'
     )
+    """A data line: q, I and optionally sigma"""
 
     @staticmethod
     def sniff(file: str | Path) -> bool:
         """
         Check if the file is a valid ATSAS DAT file by looking for key-value pairs and
-        three columns of data.
+        two or three columns of data.
         """
         file = Path(file)
         # Same encoding as `read()`; bytes that aren't UTF-8 don't stop the check
@@ -104,8 +109,7 @@ class AtsasDatScatteringFile(Scattering1DFile, metaclass=Scattering1DFileFormats
                 if metadata and len(metadata.groups()) == 2:
                     metadata_lines += 1
 
-                data = AtsasDatScatteringFile._DATA_RE.match(line)
-                if data and len(data.groups()) == 3:
+                if AtsasDatScatteringFile._DATA_RE.match(line):
                     data_lines += 1
 
         return False
@@ -124,18 +128,22 @@ class AtsasDatScatteringFile(Scattering1DFile, metaclass=Scattering1DFileFormats
 
         # Separate data from metadata
         metadata_text = ''
-        data: list[tuple[str, str, str]] = []
+        data: list[tuple[str, ...]] = []
         for line in lines:
             line = line.rstrip('\n')
             if not line:
                 # Skip empty lines
                 continue
             if match := self._DATA_RE.match(line):
-                # First check if the line contains 3 columns of numbers
-                data.append(match.groups())
+                # First check if the line contains 2 or 3 columns of numbers
+                data.append(match.groups() if match.group(3) is not None else match.groups()[:2])
             else:
                 # If not, assume it is metadata
                 metadata_text += line + '\n'
+        no_columns = {len(row) for row in data}
+        if len(no_columns) > 1:
+            raise ValueError(f'Data lines with and without sigma in file: {self.file}')
+        columns = ('q', 'I', 'sigma') if no_columns != {2} else ('q', 'I')
 
         # Convert to metadata object
         metadata = AtsasDatScatteringProfileMetadata.from_text(metadata_text)
@@ -149,22 +157,45 @@ class AtsasDatScatteringFile(Scattering1DFile, metaclass=Scattering1DFileFormats
         elif metadata.angular_unit != 'nanometer':
             logger.warning("Unexpected angular unit '%s' in file: %s", metadata.angular_unit, self.file)
 
-        # Determine wavelength
+        # Determine wavelength (in Angstroms, converted from the file's nm)
         if not metadata.wavelength:
             logger.warning('No wavelength specified in file: %s', self.file)
-            wavelength = None
-        else:
-            wavelength = metadata.wavelength * 10  # Convert nm -> A
 
+        dtypes = {
+            'q': AngleQInverseNanometerDtype(),
+            'I': IntensityArbitraryDtype(),
+            'sigma': IntensitySigmaArbitraryDtype(),
+        }
         return ScatteringProfile(
             data,
-            columns=('q', 'I', 'sigma'),
-            dtypes={
-                'q': AngleQInverseNanometerDtype(),
-                'I': IntensityArbitraryDtype(),
-                'sigma': IntensitySigmaArbitraryDtype(),
-            },
+            columns=columns,
+            dtypes={col: dtypes[col] for col in columns},
             radial_col='q',
             metadata=metadata,
-            wavelength=wavelength,
+            wavelength=metadata.wavelength or None,
         )
+
+    @classmethod
+    def _write(
+        cls,
+        data: 'ScatteringProfile',
+        file: Path,
+        *,
+        metadata: 'ScatteringProfileMetadata | Mapping[str, Any] | None' = None,
+    ) -> None:
+        """
+        Write the profile as ATSAS does: the metadata around the data, q in nm^-1, and I and sigma (if the profile has
+        it) in three ``%e`` columns, with OS-native line endings. The metadata are the profile's, with ``metadata`` on
+        top (see ``AtsasDatScatteringProfileMetadata.from_profile()``).
+        """
+        from xtl.scattering.metadata import AtsasDatScatteringProfileMetadata
+        from xtl.units.scattering.radial import RadialUnits
+
+        top, bottom = AtsasDatScatteringProfileMetadata.from_profile(data, metadata).to_text()
+        columns = [data.get_radial_array(RadialUnits.Q_NM), data.intensity.astype(np.float64).to_numpy()]
+        if data.sigma is not None:
+            columns.append(data.sigma.astype(np.float64).to_numpy())
+        lines = ''.join(' '.join(f'{value:14.6e}' for value in row) + '\n' for row in zip(*columns))
+
+        with open(file, 'w', encoding='utf-8') as f:
+            f.write(top + lines + bottom)
