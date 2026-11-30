@@ -9,13 +9,13 @@ __all__ = [
     'FileContainerType',
     'FileTypeEnum',
     'DataType',
-    'FileReaderMeta',
+    'FileFormatMeta',
     'mmCIF',
     'NpxFile',
 ]
 
 if TYPE_CHECKING:
-    from .meta import FileContainer, FileContainerType, FileTypeEnum, DataType, FileReaderMeta
+    from .meta import FileContainer, FileContainerType, FileTypeEnum, DataType, FileFormatMeta
     from .mmcif import mmCIF
     from .npx import NpxFile
 
@@ -26,7 +26,7 @@ _EXPORTS = {
     'FileContainerType': ('.meta', 'FileContainerType'),
     'FileTypeEnum': ('.meta', 'FileTypeEnum'),
     'DataType': ('.meta', 'DataType'),
-    'FileReaderMeta': ('.meta', 'FileReaderMeta'),
+    'FileFormatMeta': ('.meta', 'FileFormatMeta'),
     'mmCIF': ('.mmcif', 'mmCIF'),
     'NpxFile': ('.npx', 'NpxFile'),
 }

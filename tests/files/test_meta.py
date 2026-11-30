@@ -1,9 +1,8 @@
 import abc
 import pytest
 from pathlib import Path
-from typing import List, Dict, Type
 
-from xtl.files.meta import FileContainer, FileReaderMeta
+from xtl.files.meta import FileContainer, FileFormatMeta
 from xtl_core.system.compatibility.py310 import StrEnum
 
 
@@ -12,6 +11,7 @@ class TextFileType(StrEnum):
     TXT = 'txt'
     CSV = 'csv'
     JSON = 'json'
+    MD = 'md'
 
 
 class TextData:
@@ -26,9 +26,13 @@ class TextFileReader(FileContainer[TextFileType, TextData], abc.ABC):
 
 
 # Define metaclass for text file readers
-class TextReaderMeta(FileReaderMeta[TextFileReader, TextFileType, TextData]):
-    registry: Dict[TextFileType, List[Type[TextFileReader]]] = {}
-    extensions = {TextFileType.TXT: ['.txt'], TextFileType.CSV: ['.csv'], TextFileType.JSON: ['.json']}
+class TextReaderMeta(FileFormatMeta[TextFileReader, TextFileType, TextData]):
+    extensions = {
+        TextFileType.TXT: ['.txt'],
+        TextFileType.CSV: ['.csv'],
+        TextFileType.JSON: ['.json'],
+        TextFileType.MD: ['.md'],
+    }
     base_class = TextFileReader
 
 
@@ -45,6 +49,20 @@ class TxtFileReader(TextFileReader, metaclass=TextReaderMeta):
         with open(self.file, 'r', encoding='utf-8') as f:
             content = f.read()
         return TextData(content)
+
+    @classmethod
+    def _write(cls, data: TextData, file: Path, *, metadata=None) -> None:
+        header = f'{metadata}\n' if metadata else ''
+        file.write_text(header + data.content, encoding='utf-8')
+
+
+# A format with a writer only
+class MdFileWriter(TextFileReader, metaclass=TextReaderMeta):
+    file_type = TextFileType.MD
+
+    @classmethod
+    def _write(cls, data: TextData, file: Path, *, metadata=None) -> None:
+        file.write_text(f'# {data.content}', encoding='utf-8')
 
 
 class CsvFileReader(TextFileReader, metaclass=TextReaderMeta):
@@ -130,19 +148,266 @@ class TestFileContainer:
         assert reader.file == txt_file
         assert isinstance(reader.file, Path)
 
+    def test_can_read_and_write(self):
+        assert TxtFileReader.can_read() and TxtFileReader.can_write()
+        assert CsvFileReader.can_read() and not CsvFileReader.can_write()
+        assert not MdFileWriter.can_read() and MdFileWriter.can_write()
 
-# Tests for FileReaderMeta
-class TestFileReaderMeta:
+    def test_write(self, tmp_path):
+        file = tmp_path / 'out.txt'
+        written = TxtFileReader.write(TextData('hello'), file, metadata='title')
+        assert isinstance(written, TxtFileReader)
+        assert written.file == file
+        assert written.read().content == 'title\nhello'
+
+    def test_write_existing_file(self, test_dir):
+        file = test_dir / 'test.txt'
+        with pytest.raises(FileExistsError):
+            TxtFileReader.write(TextData('new'), file)
+        assert file.read_text() == 'This is a text file.'
+
+        TxtFileReader.write(TextData('new'), file, overwrite=True)
+        assert file.read_text() == 'new'
+
+    def test_write_without_writer(self, tmp_path):
+        with pytest.raises(NotImplementedError):
+            CsvFileReader.write(TextData('a,b'), tmp_path / 'out.csv')
+        assert not (tmp_path / 'out.csv').exists()
+
+    def test_read_without_reader(self, tmp_path):
+        writer = MdFileWriter.write(TextData('title'), tmp_path / 'out.md')
+        with pytest.raises(NotImplementedError):
+            writer.read()
+
+
+# Tests for FileFormatMeta
+class TestFileFormatMeta:
     def test_registry_populated(self):
-        """Test that the registry is populated with the correct readers"""
-        assert TextFileType.TXT in TextReaderMeta.registry
-        assert TextFileType.CSV in TextReaderMeta.registry
-        assert TextFileType.JSON in TextReaderMeta.registry
+        """Test that the registry is populated with the correct formats"""
+        registry = FileFormatMeta.registry[TextFileType]
+        assert TxtFileReader in registry[TextFileType.TXT]
+        assert CsvFileReader in registry[TextFileType.CSV]
+        assert JsonFileReader in registry[TextFileType.JSON]
+        assert MdFileWriter in registry[TextFileType.MD]
+        assert FileFormatMeta.families[TextFileType] is TextReaderMeta
 
-        # Check that the correct classes are registered
-        assert TxtFileReader in TextReaderMeta.registry[TextFileType.TXT]
-        assert CsvFileReader in TextReaderMeta.registry[TextFileType.CSV]
-        assert JsonFileReader in TextReaderMeta.registry[TextFileType.JSON]
+    def test_readers_and_writer(self):
+        assert TextReaderMeta.readers(TextFileType.CSV) == [CsvFileReader]
+        assert TextReaderMeta.writer(TextFileType.CSV) is None
+        assert TextReaderMeta.readers(TextFileType.MD) == []
+        assert TextReaderMeta.writer(TextFileType.MD) is MdFileWriter
+
+    def test_equal_file_types_of_two_families(self, test_dir):
+        """File types of two enums with equal values are kept apart"""
+
+        class OtherFileType(StrEnum):
+            TXT = 'txt'
+
+        class OtherFile(FileContainer[OtherFileType, TextData], abc.ABC):
+            pass
+
+        class OtherMeta(FileFormatMeta[OtherFile, OtherFileType, TextData]):
+            extensions = {OtherFileType.TXT: ['.txt']}
+            base_class = OtherFile
+
+        class OtherTxtFile(OtherFile, metaclass=OtherMeta):
+            file_type = OtherFileType.TXT
+
+            @staticmethod
+            def sniff(file: str | Path) -> bool:
+                return False
+
+            def read(self) -> TextData: ...
+
+        assert OtherFileType.TXT == TextFileType.TXT
+        assert FileFormatMeta.registry[OtherFileType][OtherFileType.TXT] == [OtherTxtFile]
+        assert OtherTxtFile not in FileFormatMeta.registry[TextFileType][TextFileType.TXT]
+        assert OtherMeta.readers(OtherFileType.TXT) == [OtherTxtFile]
+
+        # Each family reads its own; FileFormatMeta tries every family
+        txt_file = test_dir / 'test.txt'
+        with pytest.raises(ValueError):
+            OtherMeta.read_file(txt_file)
+        types = FileFormatMeta._get_file_types(txt_file)
+        assert any(t is TextFileType.TXT for t in types)
+        assert any(t is OtherFileType.TXT for t in types)
+        assert FileFormatMeta.read_file(txt_file).content == 'This is a text file.'
+
+    def test_family_must_not_define_registry(self):
+        class OwnRegistryMeta(FileFormatMeta[TextFileReader, TextFileType, TextData]):
+            registry = {}
+            extensions = {TextFileType.TXT: ['.txt']}
+            base_class = TextFileReader
+
+        with pytest.raises(TypeError, match='registry'):
+
+            class OwnRegistryReader(TextFileReader, metaclass=OwnRegistryMeta):
+                file_type = TextFileType.TXT
+
+                @staticmethod
+                def sniff(file: str | Path) -> bool: ...
+
+                def read(self) -> TextData: ...
+
+    def test_enum_belongs_to_one_family(self):
+        class SecondTextMeta(FileFormatMeta[TextFileReader, TextFileType, TextData]):
+            extensions = {TextFileType.TXT: ['.txt']}
+            base_class = TextFileReader
+
+        with pytest.raises(TypeError, match='TextReaderMeta'):
+
+            class SecondTxtReader(TextFileReader, metaclass=SecondTextMeta):
+                file_type = TextFileType.TXT
+
+                @staticmethod
+                def sniff(file: str | Path) -> bool: ...
+
+                def read(self) -> TextData: ...
+
+    def test_format_without_reader_or_writer(self):
+        with pytest.raises(TypeError, match='reader'):
+
+            class EmptyFormat(TextFileReader, metaclass=TextReaderMeta):
+                file_type = TextFileType.TXT
+
+    def test_reader_without_sniff(self):
+        with pytest.raises(TypeError, match='sniff'):
+
+            class NoSniffReader(TextFileReader, metaclass=TextReaderMeta):
+                file_type = TextFileType.TXT
+
+                def read(self) -> TextData: ...
+
+    def test_several_writers_the_first_is_the_default(self, tmp_path):
+        """A subclass of a format inherits its file type and customises its writer"""
+
+        class ShoutingTxtFile(TxtFileReader):
+            @classmethod
+            def _write(cls, data: TextData, file: Path, *, metadata=None) -> None:
+                file.write_text(data.content.upper(), encoding='utf-8')
+
+        try:
+            assert ShoutingTxtFile.file_type is TextFileType.TXT
+            assert TextReaderMeta.formats(TextFileType.TXT)[-1] is ShoutingTxtFile
+            assert TextReaderMeta.writer(TextFileType.TXT) is TxtFileReader
+
+            # write_file uses the default writer, the other one is used directly
+            written = TextReaderMeta.write_file(TextData('hello'), tmp_path / 'a.txt')
+            assert written.file.read_text() == 'hello'
+            written = ShoutingTxtFile.write(TextData('hello'), tmp_path / 'b.txt')
+            assert isinstance(written, ShoutingTxtFile)
+            assert written.file.read_text() == 'HELLO'
+        finally:
+            # Leave the registry as the other tests expect it
+            FileFormatMeta.registry[TextFileType][TextFileType.TXT].remove(ShoutingTxtFile)
+
+    def test_class_defined_again_replaces_the_old_one(self):
+        def define():
+            class CsvAgain(TextFileReader, metaclass=TextReaderMeta):
+                file_type = TextFileType.CSV
+
+                @classmethod
+                def _write(cls, data: TextData, file: Path, *, metadata=None) -> None: ...
+
+            return CsvAgain
+
+        first = define()
+        try:
+            assert TextReaderMeta.formats(TextFileType.CSV) == [CsvFileReader, first]
+
+            # In the old one's place, so the default writer stays the same
+            second = define()
+            assert second is not first
+            assert TextReaderMeta.formats(TextFileType.CSV) == [CsvFileReader, second]
+            assert TextReaderMeta.writer(TextFileType.CSV) is second
+        finally:
+            # Leave the registry as the other tests expect it
+            FileFormatMeta.registry[TextFileType][TextFileType.CSV].pop()
+
+    def test_write_file(self, tmp_path):
+        written = TextReaderMeta.write_file(TextData('hello'), tmp_path / 'out.txt')
+        assert isinstance(written, TxtFileReader)
+        assert TextReaderMeta.read_file(written.file).content == 'hello'
+
+        # Writer-only formats are written, but not read
+        written = TextReaderMeta.write_file(TextData('title'), tmp_path / 'out.md')
+        assert isinstance(written, MdFileWriter)
+        with pytest.raises(NotImplementedError):
+            TextReaderMeta.read_file(written.file)
+
+    def test_write_file_options_passed_on(self, test_dir):
+        file = test_dir / 'test.txt'
+        with pytest.raises(FileExistsError):
+            TextReaderMeta.write_file(TextData('new'), file)
+        TextReaderMeta.write_file(TextData('new'), file, metadata='title', overwrite=True)
+        assert file.read_text() == 'title\nnew'
+
+    def test_write_file_with_file_type(self, tmp_path):
+        # Any extension, a member or a value of the family's enum
+        written = TextReaderMeta.write_file(TextData('a'), tmp_path / 'out.text', file_type=TextFileType.TXT)
+        assert isinstance(written, TxtFileReader)
+        written = TextReaderMeta.write_file(TextData('a'), tmp_path / 'out.markdown', file_type='md')
+        assert isinstance(written, MdFileWriter)
+
+        with pytest.raises(ValueError):
+            TextReaderMeta.write_file(TextData('a'), tmp_path / 'out.txt', file_type='docx')
+        with pytest.raises(NotImplementedError):
+            TextReaderMeta.write_file(TextData('a'), tmp_path / 'out.csv', file_type=TextFileType.CSV)
+
+    def test_write_file_with_file_type_of_another_family(self, tmp_path):
+        class ForeignFileType(StrEnum):
+            TXT = 'txt'
+
+        with pytest.raises(ValueError):
+            TextReaderMeta.write_file(TextData('a'), tmp_path / 'out.txt', file_type=ForeignFileType.TXT)
+        assert not (tmp_path / 'out.txt').exists()
+
+    def test_write_file_by_extension_without_writer(self, tmp_path):
+        with pytest.raises(NotImplementedError):
+            TextReaderMeta.write_file(TextData('a,b'), tmp_path / 'out.csv')
+        with pytest.raises(ValueError):
+            TextReaderMeta.write_file(TextData('a'), tmp_path / 'out.unsupported')
+
+    def test_write_file_with_extension_of_several_file_types(self, tmp_path):
+        """Two file types with a writer and one extension: the file type must be given"""
+
+        class CifFileType(StrEnum):
+            MMCIF = 'mmcif'
+            PDCIF = 'pdcif'
+
+        class CifFile(FileContainer[CifFileType, TextData], abc.ABC):
+            pass
+
+        class CifMeta(FileFormatMeta[CifFile, CifFileType, TextData]):
+            extensions = {CifFileType.MMCIF: ['.cif'], CifFileType.PDCIF: ['.cif']}
+            base_class = CifFile
+
+        class MmCifFile(CifFile, metaclass=CifMeta):
+            file_type = CifFileType.MMCIF
+
+            @classmethod
+            def _write(cls, data: TextData, file: Path, *, metadata=None) -> None:
+                file.write_text('mmcif', encoding='utf-8')
+
+        class PdCifFile(CifFile, metaclass=CifMeta):
+            file_type = CifFileType.PDCIF
+
+            @classmethod
+            def _write(cls, data: TextData, file: Path, *, metadata=None) -> None:
+                file.write_text('pdcif', encoding='utf-8')
+
+        file = tmp_path / 'out.cif'
+        with pytest.raises(ValueError, match='file_type'):
+            CifMeta.write_file(TextData(''), file)
+        assert not file.exists()
+
+        assert isinstance(CifMeta.write_file(TextData(''), file, file_type='pdcif'), PdCifFile)
+        assert file.read_text() == 'pdcif'
+
+        # FileFormatMeta writes any family's file types, given as members
+        written = FileFormatMeta.write_file(TextData(''), file, file_type=CifFileType.MMCIF, overwrite=True)
+        assert isinstance(written, MmCifFile)
+        assert file.read_text() == 'mmcif'
 
     def test_get_file_types(self, test_dir):
         """Test that _get_file_types returns the correct file types"""
@@ -221,9 +486,7 @@ class TestFileReaderMeta:
         regular_txt_file = test_dir / 'test.txt'
 
         # Verify both readers are registered
-        assert len(TextReaderMeta.registry[TextFileType.TXT]) == 2
-        assert TxtFileReader in TextReaderMeta.registry[TextFileType.TXT]
-        assert AlternativeTxtReader in TextReaderMeta.registry[TextFileType.TXT]
+        assert TextReaderMeta.readers(TextFileType.TXT) == [TxtFileReader, AlternativeTxtReader]
 
         # Test sniff function
         assert TxtFileReader.sniff(regular_txt_file) is True
@@ -237,8 +500,8 @@ class TestFileReaderMeta:
         regular_data = TextReaderMeta.read_file(regular_txt_file)
         assert regular_data.content == 'This is a text file.'
 
-        # Alternative file should be read by AlternativeTxtReader if it comes first in the registry
-        # Since registry order is not guaranteed, we'll test both readers directly
+        # Readers are tried in the order of registration, so TxtFileReader reads it too
+        assert TextReaderMeta.read_file(alt_txt_file).content == 'This is an alternative text file.'
         alt_reader = AlternativeTxtReader(alt_txt_file)
         alt_data = alt_reader.read()
         assert alt_data.content == 'Alternative: This is an alternative text file.'
@@ -247,10 +510,9 @@ class TestFileReaderMeta:
         """Test that the metaclass raises appropriate errors"""
 
         # Test with empty extensions
-        with pytest.raises(TypeError):
+        with pytest.raises(TypeError, match='extensions'):
 
-            class EmptyExtensionsMeta(FileReaderMeta[TextFileReader, TextFileType, TextData]):
-                registry: Dict[TextFileType, List[Type[TextFileReader]]] = {}
+            class EmptyExtensionsMeta(FileFormatMeta[TextFileReader, TextFileType, TextData]):
                 extensions = {}  # Empty extensions
                 base_class = TextFileReader
 
@@ -262,10 +524,9 @@ class TestFileReaderMeta:
                 def sniff(self, path: str) -> bool: ...
 
         # Test missing base_class
-        with pytest.raises(TypeError):
+        with pytest.raises(TypeError, match='base class'):
 
-            class NoBaseClassMeta(FileReaderMeta[TextFileReader, TextFileType, TextData]):
-                registry: Dict[TextFileType, List[Type[TextFileReader]]] = {}
+            class NoBaseClassMeta(FileFormatMeta[TextFileReader, TextFileType, TextData]):
                 extensions = {TextFileType.TXT: ['.txt']}
                 # Missing base_class
 
@@ -280,12 +541,11 @@ class TestFileReaderMeta:
         class DifferentBase:
             pass
 
-        class ValidMeta(FileReaderMeta[TextFileReader, TextFileType, TextData]):
-            registry: Dict[TextFileType, List[Type[TextFileReader]]] = {}
+        class ValidMeta(FileFormatMeta[TextFileReader, TextFileType, TextData]):
             extensions = {TextFileType.TXT: ['.txt']}
             base_class = TextFileReader
 
-        with pytest.raises(TypeError):
+        with pytest.raises(TypeError, match='inherit'):
 
             class InvalidReader(DifferentBase, metaclass=ValidMeta):
                 file_type = TextFileType.TXT
