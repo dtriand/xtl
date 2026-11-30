@@ -1,7 +1,8 @@
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from copy import deepcopy
+from pathlib import Path
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 import numpy as np
 from typing_extensions import Self
 
@@ -12,6 +13,8 @@ from xtl.units.base import Units
 
 if TYPE_CHECKING:
     import matplotlib.pyplot as plt
+
+    from xtl.scattering.files import Scattering1DFile, Scattering1DFileType
 
 from xtl.datasets.scattering.data import ScatteringData
 from xtl.datasets.scattering.dtypes import ScatteringAngleDtype, IntensityDtype, IntensitySigmaDtype
@@ -209,6 +212,40 @@ class ScatteringProfile(_ScatteringBase):
             return self._data[self._cols['e']]
         else:
             return None
+
+    @classmethod
+    def from_file(cls, file: str | Path) -> 'ScatteringProfile':
+        """
+        Read a profile from a file of any registered format, chosen by the extension and the content (see
+        ``read_scattering_profile``).
+
+        :param file: Path to the file
+        """
+        from xtl.scattering.files import read_scattering_profile
+
+        return read_scattering_profile(file)
+
+    def to_file(
+        self,
+        file: str | Path,
+        *,
+        file_type: 'Scattering1DFileType | str | None' = None,
+        metadata: ScatteringProfileMetadata | Mapping[str, Any] | None = None,
+        overwrite: bool = False,
+    ) -> 'Scattering1DFile':
+        """
+        Write the profile to a file of a registered format, chosen by ``file_type`` or the extension (see
+        ``write_scattering_profile``).
+
+        :param file: Path to the file
+        :param file_type: Type of the file, if the extension isn't unique/enough
+        :param metadata: Metadata on top of the profile's own; what it accepts is up to the format
+        :param overwrite: Replace the file if it exists
+        :return: The written file
+        """
+        from xtl.scattering.files import write_scattering_profile
+
+        return write_scattering_profile(self, file, file_type=file_type, metadata=metadata, overwrite=overwrite)
 
     def get_radial_array(self, units: RadialUnits | str = RadialUnits.Q_NM) -> np.ndarray:
         if units == self._data.radial.dtype.units:

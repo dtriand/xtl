@@ -6,8 +6,12 @@ from xtl.datasets.scattering import (
     IntensityArbitraryDtype,
     IntensitySigmaArbitraryDtype,
 )
+from tests.conftest import DATA_DIR
+from xtl.scattering.files import AtsasDatScatteringFile
 from xtl.scattering.profiles import ScatteringProfile
 from xtl.units.scattering.radial import RadialUnits
+
+SAMPLE = DATA_DIR / 'scattering' / 'atsas' / 'BSA_HEPES_0007_sample.dat'
 
 Q = np.array([0.1, 0.2, 0.5, 1.0])
 I = np.array([4.0, 2.0, -1.0, 0.5])  # noqa: E741
@@ -85,3 +89,26 @@ class TestScatteringProfile:
         def test_without_sigma(self):
             _, _, e = make_profile(sigma=False).get_porod_array()
             assert np.all(np.isnan(e))
+
+    class TestFiles:
+        def test_from_file(self):
+            profile = ScatteringProfile.from_file(SAMPLE)
+            assert isinstance(profile, ScatteringProfile)
+            assert profile.metadata.sample_code == 'BSA_HEPES'
+
+        def test_round_trip(self, tmp_path):
+            profile = ScatteringProfile.from_file(SAMPLE)
+            written = profile.to_file(tmp_path / 'out.dat', metadata={'creator': 'crystallix'})
+            assert isinstance(written, AtsasDatScatteringFile)
+            result = ScatteringProfile.from_file(written.file)
+            np.testing.assert_array_equal(result.get_radial_array(), profile.get_radial_array())
+            assert result.metadata.creator == 'crystallix'
+
+        def test_to_file_with_file_type(self, tmp_path):
+            written = make_profile().to_file(tmp_path / 'out.txt', file_type='atsas_dat')
+            assert isinstance(written, AtsasDatScatteringFile)
+            assert written.file.suffix == '.txt'
+
+        def test_to_file_existing_file(self):
+            with pytest.raises(FileExistsError):
+                make_profile().to_file(SAMPLE)
