@@ -1,12 +1,21 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime
+import logging
+import math
 from pathlib import Path
 import re
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from xtl_core.options import Option, Options
 from xtl.scattering.files import Scattering1DFileType
+
+if TYPE_CHECKING:
+    from xtl.scattering.profiles import ScatteringProfile
+
+
+logger = logging.getLogger(__name__)
 
 
 class ScatteringProfileMetadata(Options):
@@ -56,7 +65,9 @@ class AtsasDatScatteringProfileMetadata(ScatteringProfileMetadata):
     angular_unit: str | None = Option(default=None, desc='Units for radial axis', alias='angular-unit')
     petra_current: float | None = Option(default=None, desc='PETRA III current in mA', alias='PETRA Current')
     bragg_angle: float | None = Option(default=None, alias='Bragg Angle [°]')
-    wavelength: float | None = Option(default=None, desc='Wavelength in nm', alias='Wavelength [nm]')
+    wavelength: float | None = Option(
+        default=None, ge=0.0, desc='Wavelength in Angstroms', alias='Wavelength [nm]'
+    )  # NB: nm in the file, converted when read and written
     energy: float | None = Option(default=None, desc='Energy in eV', alias='Energy [eV]')
     qbpm_1: float | None = Option(default=None, alias='QBPM 1')
     diode_1: float | None = Option(default=None, alias='Diode 1')
@@ -144,7 +155,108 @@ class AtsasDatScatteringProfileMetadata(ScatteringProfileMetadata):
         if parents:
             # Replace the `Parent(s)` field with the `parent` lines
             data['Parent(s)'] = parents
+        if 'Wavelength [nm]' in data:
+            # nm in the file, Angstroms in the model
+            try:
+                data['Wavelength [nm]'] = float(data['Wavelength [nm]']) * 10
+            except ValueError:
+                pass  # Left to the validation
         return cls(**data, extra=extra)
+
+    @classmethod
+    def from_profile(
+        cls,
+        profile: ScatteringProfile,
+        metadata: ScatteringProfileMetadata | Mapping[str, Any] | None = None,
+    ) -> AtsasDatScatteringProfileMetadata:
+        """
+        Metadata for writing a profile to an ATSAS DAT file, in three layers, each over the one before: the profile's
+        own metadata (from another format, only the fields that all formats share), then ``metadata``, then what the
+        profile itself says (the wavelength, the units of the radial axis, which the writer converts to). A difference
+        between the last layer and the others is logged as a warning.
+
+        :param profile: The profile to write
+        :param metadata: Metadata on top of the profile's own: an instance (replaces it, converted like the profile's)
+            or a mapping of field names or file keys to values, in the units of the fields (e.g. the wavelength in
+            Angstroms)
+        :raises OptionsValidationError: If a value doesn't fit its field
+        """
+        data = cls._fields_of(profile.metadata)
+        if isinstance(metadata, ScatteringProfileMetadata):
+            data = cls._fields_of(metadata)
+        elif metadata is not None:
+            # `Options.__init__` maps the file keys to field names, unless both are given
+            update = cls(**metadata).model_dump(exclude_unset=True)
+            data.update(update)
+
+        # What the profile says wins
+        for name, value in (('wavelength', profile.wavelength), ('angular_unit', 'nanometer')):
+            if value is None:
+                continue
+            old = data.get(name)
+            if old is not None and old != value and not (isinstance(old, float) and math.isclose(old, value)):
+                logger.warning('Metadata %s %r differs from the profile, %r is written', name, old, value)
+            data[name] = value
+        return cls(**data)
+
+    @classmethod
+    def _fields_of(cls, metadata: ScatteringProfileMetadata | None) -> dict[str, Any]:
+        """The values of ``metadata`` for the fields of this class; all of them if it is one."""
+        if metadata is None:
+            return {}
+        if isinstance(metadata, cls):
+            return metadata.model_dump()
+        shared = ScatteringProfileMetadata.model_fields.keys() - {'origin_file_type'}
+        return metadata.model_dump(include=shared)
+
+    def to_text(self) -> tuple[str, str]:
+        """
+        The metadata as ATSAS writes them, around the data: the description, the sample
+        (concentration and code) and the parents above; below, the fields in order, the
+        lines of ``extra``, a ``parent`` line for each parent, and the creator last.
+        Values are reformatted (e.g. ``1.00338E+02`` as ``100.338``).
+
+        :return: The lines above and below the data, each ending with a newline
+        """
+        top = [
+            f'Sample description: {self.description or ""}',
+            f'Sample:   c= {self.concentration or 0.0:.4f} mg/ml  Code: {self.sample_code or ""}',
+            f'Parent(s): {" ".join(self.parents)}',
+        ]
+
+        first = {'description', 'parents'}
+        last = ('creator', 'creator_version')
+        bottom = []
+        for name, field in type(self).model_fields.items():
+            alias = field.serialization_alias
+            if not alias or name in first or name in last:
+                continue
+            value = getattr(self, name)
+            if value is None:
+                continue
+            if name == 'wavelength':
+                value = value / 10  # Angstroms in the model, nm in the file
+            bottom.append(f'{alias}: {self._format(value)}')
+        bottom += [f'{key}: {value}' for key, value in self.extra]
+        bottom += [f'parent: {parent}' for parent in self.parents]
+        for name in last:
+            if (value := getattr(self, name)) is not None:
+                bottom.append(f'{type(self).model_fields[name].serialization_alias}: {value}')
+
+        return '\n'.join(top) + '\n', '\n'.join(bottom) + '\n'
+
+    @staticmethod
+    def _format(value: Any) -> str:
+        if isinstance(value, datetime):
+            # Milliseconds, as ATSAS writes them, unless that loses some
+            if value.microsecond % 1000:
+                return value.strftime('%Y-%m-%d %H:%M:%S.%f')
+            return value.strftime('%Y-%m-%d %H:%M:%S.%f')[:-3]
+        if isinstance(value, float):
+            # 15 digits: what a double keeps, without the noise of unit conversions
+            #  (`0.12397900000000002`)
+            return f'{value:.15g}'
+        return str(value)
 
 
 ScatteringProfileMetadataType = ScatteringProfileMetadata | AtsasDatScatteringProfileMetadata
