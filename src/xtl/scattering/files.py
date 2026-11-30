@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from xtl_core.system.compatibility.py310 import StrEnum
 from xtl.datasets.scattering import AngleQInverseNanometerDtype, IntensityArbitraryDtype, IntensitySigmaArbitraryDtype
-from xtl.files.meta import FileContainer, FileReaderMeta
+from xtl.files.meta import FileContainer, FileFormatMeta
 
 if TYPE_CHECKING:
     from xtl.scattering.profiles import ScatteringProfile
@@ -25,16 +25,16 @@ class Scattering1DFileType(StrEnum):
 
 class Scattering1DFile(FileContainer[Scattering1DFileType, 'ScatteringProfile'], abc.ABC):
     """
-    Base class for reading 1D SAXS files.
+    Base class for 1D SAXS file formats.
     """
 
     file_type: Scattering1DFileType
-    """Type of reflections file"""
+    """Type of scattering profile file"""
 
 
-class Scattering1DFileReaders(FileReaderMeta[Scattering1DFileType, Scattering1DFile, 'ScatteringProfile']):
+class Scattering1DFileFormats(FileFormatMeta[Scattering1DFile, Scattering1DFileType, 'ScatteringProfile']):
     """
-    Metaclass for registering scattering profile file types.
+    Metaclass for registering scattering profile file formats.
     This allows for dynamic registration of new file types.
     """
 
@@ -44,11 +44,14 @@ class Scattering1DFileReaders(FileReaderMeta[Scattering1DFileType, Scattering1DF
     base_class = Scattering1DFile
 
 
-read_scattering_profile = Scattering1DFileReaders.read_file
-"""Generic reader for diffraction reflections files."""
+read_scattering_profile = Scattering1DFileFormats.read_file
+"""Generic reader for scattering profile files."""
+
+write_scattering_profile = Scattering1DFileFormats.write_file
+"""Generic writer for scattering profile files."""
 
 
-class AtsasDatScatteringFile(Scattering1DFile, metaclass=Scattering1DFileReaders):
+class AtsasDatScatteringFile(Scattering1DFile, metaclass=Scattering1DFileFormats):
     """
     Class for reading ATSAS DAT files.
     """
