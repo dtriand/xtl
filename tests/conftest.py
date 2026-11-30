@@ -13,6 +13,8 @@ import pytest
 from xtl_core.system.compatibility import OS_POSIX, OS_WINDOWS
 
 CACHE_DIR = Path(__file__).parent / 'cache'
+DATA_DIR = Path(__file__).parent / 'data'
+"""Data files for the tests, stored byte for byte (see ``.gitattributes``)"""
 
 if not CACHE_DIR.exists():
     CACHE_DIR.mkdir()

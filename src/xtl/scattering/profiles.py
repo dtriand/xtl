@@ -1,4 +1,4 @@
-# ruff: noqa: F403, F405 (star imports)
+from collections.abc import Iterable
 from copy import deepcopy
 
 from typing import TYPE_CHECKING
@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 from xtl.datasets.scattering.data import ScatteringData
 from xtl.datasets.scattering.dtypes import ScatteringAngleDtype, IntensityDtype, IntensitySigmaDtype
-from xtl.scattering.metadata import *
+from xtl.scattering.metadata import ScatteringProfileMetadata, ScatteringProfileMetadataType
 from xtl.units.scattering.radial import RadialUnits
 
 

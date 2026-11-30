@@ -54,7 +54,7 @@ class ScatteringData(pd.DataFrame):
                 if col not in self.columns:
                     raise KeyError(f'Column {col!r} not found in data while setting dtypes')
                 try:
-                    self[col] = self[col].astype(dt, copy=False)
+                    self[col] = self[col].astype(dt)
                 except Exception as e:
                     raise TypeError(f'Error converting column {col!r} to dtype {dt!r}') from e
 
