@@ -87,7 +87,8 @@ class AtsasDatScatteringFile(Scattering1DFile, metaclass=Scattering1DFileReaders
         three columns of data.
         """
         file = Path(file)
-        with file.open('r') as f:
+        # Same encoding as `read()`; bytes that aren't UTF-8 don't stop the check
+        with file.open('r', encoding='utf-8', errors='replace') as f:
             lines = f.readlines()
             metadata_lines, data_lines = 0, 0
             for line in lines:

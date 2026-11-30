@@ -95,7 +95,7 @@ class DatopBatchJobConfig(ATSASBatchJobConfig):
 
 class DatopBatchJob(BatchJob[DatopBatchJobConfig]):
     """
-    Job to compare SAXS datasets using ATSAS `datop`.
+    Job for arithmetic on SAXS datasets using ATSAS `datop`.
     """
 
     _job_prefix = 'xtl_atsas'

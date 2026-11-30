@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from datetime import datetime
 from pathlib import Path
-from typing import Iterable, Any
+import re
+from typing import Any, ClassVar
 
 from xtl_core.options import Option, Options
 from xtl.scattering.files import Scattering1DFileType
@@ -25,6 +26,9 @@ class AtsasDatScatteringProfileMetadata(ScatteringProfileMetadata):
     """
     Metadata for a 1D scattering profile extracted from an ATSAS DAT file.
     """
+
+    _SAMPLE_LINE_RE: ClassVar[re.Pattern[str]] = re.compile(r'^c=\s*[-+\d.eE]*\s*mg/ml\s+Code:', re.IGNORECASE)
+    """The ``Sample`` line at the top of the DAT file, which includes concentration and sample code"""
 
     origin_file_type: Scattering1DFileType = Option(
         default=Scattering1DFileType.DAT, desc='Type of the file where the profile originates from'
@@ -75,64 +79,72 @@ class AtsasDatScatteringProfileMetadata(ScatteringProfileMetadata):
     contrast: float | None = Option(default=None, desc='Sample contrast in 10^10 cm^-2', alias='Contrast [10^10cm^-2]')
     exposure_period: float | None = Option(default=None, desc='Exposure period in s', alias='Exposure period [s]')
     buffer: str | None = Option(default=None, desc='Buffer description', alias='Buffer')
-    run_no: int | None = Option(default=None, desc='Run number', alias='Run Number')
+    run_no: int | float | None = Option(
+        default=None, desc='Run number', alias='Run Number'
+    )  # NB: int for single runs, float for merged runs
     detector: str | None = Option(default=None, desc='Detector name', alias='Detector Name')
     partial_specific_volume: float | None = Option(
         default=None, desc='Partial specific volume in cm^3/g', alias='Partial Specific Volume [cm^3/g]'
     )
     exposure_time: float | None = Option(default=None, desc='Exposure time in s', alias='Exposure time [s]')
-    transmission: float | None = Option(default=None, desc='Beam transmission in %', alias='Transmitted Beam (mean)')
+    transmission: float | None = Option(
+        default=None,
+        desc='Mean transmitted beam intensity as recorded (not normalized to the incident beam)',
+        alias='Transmitted Beam (mean)',
+    )
     time_start: datetime | None = Option(default=None, desc='Start time of data collection', alias='Timestamp (begin)')
     time_end: datetime | None = Option(default=None, desc='End time of data collection', alias='Timestamp (end)')
     creator: str | None = Option(default=None, desc='Program that created the file', alias='creator')
     creator_version: str | None = Option(default=None, desc='Version of creator program', alias='creator-version')
     frame_no: int | None = Option(default=None, desc='Frame number', alias='Frame Number')
-    extra: list[tuple[str, str]] = Option(default_factory=list, desc='Extra metadata lines that could not be parsed')
-
-    def __init__(self, **kwargs: Any) -> None:
-        filtered = {}
-        for key, value in kwargs.items():
-            if key in ['Sample', 'parent']:
-                # Skip these two keys, since they can be reconstructed from other metadata:
-                # - concentration + code -> Sample
-                # - Parent(s) -> parent
-                continue
-            filtered[key] = filtered
-
-        super().__init__(**kwargs)
+    extra: list[tuple[str, str]] = Option(
+        default_factory=list, desc='Metadata lines without a field, or repeating a key, in the order of the file'
+    )
 
     @classmethod
     def from_text(cls, text: str) -> AtsasDatScatteringProfileMetadata:
         """
-        Initialize a metadata instance from a text block containing ATSAS DAT formatted metadata, i.e. key-valued pairs
-        separated by a colon. Lines that do not match this format will be ignored.
+        Initialize a metadata instance from a text block containing ATSAS DAT formatted metadata, i.e. key-value pairs
+        separated by a colon. Lines that do not match this format are ignored.
 
-        :param text:
-        :return:
+        :param text: The metadata lines of the file
+        :raises OptionsValidationError: If a value doesn't fit its field
         """
+        # `Option(alias=...)` sets the serialization alias
+        aliases = {field.serialization_alias for field in cls.model_fields.values() if field.serialization_alias}
+        data: dict[str, Any] = {}
+        extra: list[tuple[str, str]] = []
+        parents: list[str] = []
+        for line in text.splitlines():
+            groups = line.split(':', maxsplit=1)
+            if len(groups) != 2:
+                # Ignore lines that don't have a key-value pair
+                continue
 
-        def lines_to_dict(lines: Iterable[str]) -> dict:
-            """
-            Split key-value pairs and sanitize before returning as a dictionary.
-
-            :param lines:
-            :return:
-            """
-            data = {}
-            for line in lines:
-                groups = line.split(':', maxsplit=1)
-                if len(groups) != 2:
+            key, value = groups[0].strip(), groups[1].strip()
+            if key == 'parent':
+                # Populate parents from the `parent` lines at the end of the file
+                #  since they keep paths with whitespace intact
+                if value:
+                    parents.append(value)
+            elif key == 'Sample' and cls._SAMPLE_LINE_RE.match(value):
+                # Ignore the top sample line, since it can be reconstructed from the concentration and the code
+                continue
+            elif key in aliases and key not in data:
+                # Every other known key
+                if not value:
+                    # If the value is empty, leave the field unset
                     continue
+                # Parse the top `Parent(s)` line, but it may be incorrect if filepaths contain whitespace
+                data[key] = value.split() if key == 'Parent(s)' else value
+            else:
+                # Everything else goes into `extra`, in parsing order
+                extra.append((key, value))
 
-                key, value = groups[0].strip(), groups[1].strip()
-                if key == 'Parent(s)':
-                    value = [v for v in value.split(' ') if v]
-
-                data[key] = value
-            return data
-
-        metadata = lines_to_dict(text.splitlines())
-        return cls(**metadata)
+        if parents:
+            # Replace the `Parent(s)` field with the `parent` lines
+            data['Parent(s)'] = parents
+        return cls(**data, extra=extra)
 
 
 ScatteringProfileMetadataType = ScatteringProfileMetadata | AtsasDatScatteringProfileMetadata
