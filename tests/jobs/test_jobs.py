@@ -607,7 +607,10 @@ class TestJob:
 
     @pytest.mark.parametrize('pool_type, max_jobs', [('simple', 1), ('async', 2), ('threads', 3), ('processes', 4)])
     @pytest.mark.asyncio
-    async def test_get_pool_of_all_granted(self, pool_type, max_jobs):
+    async def test_get_pool_of_all_granted(self, pool_type, max_jobs, monkeypatch):
+        # Outside a lease, the share is capped to the manager's total, which defaults to the CPU cores
+        for field in ('max_jobs', 'max_threads', 'max_processes'):
+            monkeypatch.setattr(settings.jobs.resources, field, 8)
         job = Talker(job_id='a25')
         records = recorded(job)
         async with job.get_pool(pool_type, max_jobs=None, resources=Resources(jobs=2, threads=3, processes=4)) as pool:
