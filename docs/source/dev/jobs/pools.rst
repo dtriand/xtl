@@ -220,7 +220,7 @@ Each problem gets a line of its own, which says what is missing and what needs i
 
     Missing dependencies:
     - module atsas/9.9 not found (required for atsas)
-    - executables datcmp, datop not found (required for atsas)
+    - executables dataver, datcmp, datop not found (required for atsas)
     Run with -v to see what the checks printed.
 
 Other lines read ``module command `envmodule` not found (required for atsas, to load atsas/4.1.3)``, ``module gcc/12

@@ -304,7 +304,7 @@ class AtsasSettings(DependencySettings):
     Settings for `ATSAS <https://biosaxs.com/software.html>`_
     """
 
-    _provides = frozenset({'datcmp', 'datop'})
+    _provides = frozenset({'datcmp', 'dataver', 'datop'})
 
 
 class AutoprocSettings(DependencySettings):

@@ -287,7 +287,7 @@ def job_classes() -> list[type[Job]]:
 class TestJobsOfXtl:
     def test_found(self):
         names = {cls.__name__ for cls in job_classes()}
-        assert {'DatcmpBatchJob', 'DatopBatchJob', 'NanoBraggBatchJob', 'SAXSCompareJob'} <= names
+        assert {'DatcmpBatchJob', 'DataverBatchJob', 'DatopBatchJob', 'NanoBraggBatchJob', 'SAXSCompareJob'} <= names
 
     @pytest.mark.parametrize('cls', job_classes(), ids=lambda cls: cls.__name__)
     def test_dependencies_are_known(self, cls):
@@ -304,9 +304,10 @@ class TestJobsOfXtl:
 
     def test_job_dependencies(self):
         from xtl.nanobragg.jobs.nanobragg import NanoBraggBatchJob, NanoBraggJob
-        from xtl.scattering.jobs.atsas import DatcmpBatchJob, DatopBatchJob
+        from xtl.scattering.jobs.atsas import DatcmpBatchJob, DataverBatchJob, DatopBatchJob
 
         assert DatcmpBatchJob.dependencies() == DatopBatchJob.dependencies() == frozenset({'atsas'})
+        assert DataverBatchJob.dependencies() == frozenset({'atsas'})
         assert NanoBraggBatchJob.dependencies() == NanoBraggJob.dependencies() == frozenset({'easybragg'})
 
 
@@ -325,7 +326,7 @@ class TestChecksBeforeRunning:
         result = await Echo(echo_config(tmp_path), job_id='e2').run()
         assert isinstance(result.error, DependencyError)
         assert result.error.dependencies == ('atsas',)
-        assert 'executables datcmp, datop not found (required for atsas)' in str(result.error)
+        assert 'executables dataver, datcmp, datop not found (required for atsas)' in str(result.error)
         assert 'not here' in str(result.error)
         # Before the batch file was written
         assert not (tmp_path / 'job').exists()
@@ -351,7 +352,7 @@ class TestChecksBeforeRunning:
         monkeypatch.setattr(settings.dependencies, 'check', False)
         result = await Echo(echo_config(tmp_path), job_id='e7').run()
         assert 'failed with return code 127' in str(result.error)
-        assert 'xtl: datcmp not found' in (tmp_path / 'job' / 'batch_job.stderr.log').read_text()
+        assert 'xtl: dataver not found' in (tmp_path / 'job' / 'batch_job.stderr.log').read_text()
         assert 'ran' not in (tmp_path / 'job' / 'batch_job.stdout.log').read_text()
 
     @pytest.mark.asyncio
@@ -361,7 +362,7 @@ class TestChecksBeforeRunning:
         await job.run()
         # NB: The job tidied up its files, so the batch file's preamble as it was written
         batch = job._batch
-        for executable in ('datcmp', 'datop'):
+        for executable in ('datcmp', 'dataver', 'datop'):
             assert batch.shell.get_guard_command(executable) in batch.get_preamble()
 
     @pytest.mark.asyncio
@@ -562,7 +563,7 @@ class TestCommandLine:
         assert 'Missing dependencies' in result.output
         # Where and how it was checked, kept since it failed
         assert f'Checking dependency: atsas (LocalSite, {SYSTEM_SHELL.value}, PATH)' in result.output
-        assert '- executables datcmp, datop not found (required for atsas)' in result.output
+        assert '- executables dataver, datcmp, datop not found (required for atsas)' in result.output
         assert 'not here' not in result.output
         assert 'Run with -v to see what the checks printed' in result.output
         # No job ran
