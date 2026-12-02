@@ -304,7 +304,7 @@ class AtsasSettings(DependencySettings):
     Settings for :ext:`atsas`
     """
 
-    _provides = frozenset({'datcmp', 'datop'})
+    _provides = frozenset({'datcmp', 'dataver', 'datop'})
 
 
 class AutoprocSettings(DependencySettings):

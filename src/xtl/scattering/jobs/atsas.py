@@ -7,7 +7,7 @@ from xtl_core.options import Option
 from xtl.jobs.jobs import BatchJob
 from xtl.jobs.config import BatchJobConfig
 from xtl.jobs.shells import Shell
-from xtl.scattering.jobs.atsas_utils import DatcmpOptions, DatopOptions
+from xtl.scattering.jobs.atsas_utils import DatcmpOptions, DataverOptions, DatopOptions
 
 
 class ATSASBatchJobConfig(BatchJobConfig, abc.ABC):
@@ -59,6 +59,32 @@ class DatcmpBatchJob(BatchJob[DatcmpBatchJobConfig]):
     """
 
     _job_prefix = 'xtl_atsas'
+    _dependencies = {'atsas'}
+
+
+class DataverBatchJobConfig(ATSASBatchJobConfig):
+    filename: str = 'dataver'
+    name: Optional[str] = 'xtl.DataverBatchJobConfig'
+    description: Optional[str] = 'DATAVER batch job'
+
+    input: list[Path] = Option(desc='List of input data files for `dataver`')
+    options: DataverOptions = Option(default_factory=DataverOptions, desc='Options for `dataver`')
+
+    def get_context(self):
+        context = super().get_context()
+        # Paths are quoted for the shell by the batch file: the inputs and the output as an option
+        context |= {
+            'INPUT_FILES': list(self.input),
+            'ATSAS_KWARGS': ['--output', self.options.output] if self.options.output is not None else '',
+        }
+        return context
+
+
+class DataverBatchJob(BatchJob[DataverBatchJobConfig]):
+    """
+    Job to average SAXS datasets using ATSAS `dataver`.
+    """
+
     _dependencies = {'atsas'}
 
 

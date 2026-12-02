@@ -58,6 +58,16 @@ class DatcmpOptions(ATSASOptions):
     format: str | None = Option(default='FULL', desc='Output format', choices={'FULL', 'CSV', None})
 
 
+class DataverOptions(ATSASOptions):
+    """
+    Configuration for an ATSAS dataver job.
+    """
+
+    _executable: str = PrivateAttr(default='dataver')
+
+    output: Path | None = Option(default=None, desc='Path to output file, or standard output if None')
+
+
 class DatopOperator(StrEnum):
     ADD = 'ADD'
     SUBTRACT = 'SUB'
