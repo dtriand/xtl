@@ -148,13 +148,16 @@ class ConsoleIO(rich.console.Console):
 
         raise typer.Exit(code=1)
 
-    def get_pool(self, pool_type: Optional['PoolType'] = None, max_jobs: int = 1) -> 'LivePool':
+    def get_pool(
+        self, pool_type: Optional['PoolType'] = None, max_jobs: int = 1, *, title: str = 'Job logs'
+    ) -> 'LivePool':
         """
         Get a pool for job execution which redirects job logs and status updates to a transient Live view on the
         console.
 
         :param pool_type: Type of pool to use.
         :param max_jobs: Max number of jobs to run concurrently in the pool.
+        :param title: The title of the panel with the jobs' logs.
         """
         from xtl.tui.live_pool import LivePool
 
@@ -162,6 +165,7 @@ class ConsoleIO(rich.console.Console):
             pool_type=pool_type,
             max_jobs=max_jobs,
             console=self,
+            title=title,
         )
 
     def print_traceback(self, exception: Exception, *, message: str | None = None) -> None:
