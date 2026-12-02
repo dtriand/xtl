@@ -355,7 +355,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
     def get_pool(
         self,
         pool_type: "Literal['simple', JobPool.SIMPLE]" = 'simple',
-        max_jobs: int = 1,
+        max_jobs: int | None = 1,
         *,
         resources: Resources | None = None,
         **kwargs,
@@ -365,7 +365,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
     def get_pool(
         self,
         pool_type: "Literal['async', JobPool.ASYNC]",
-        max_jobs: int = 1,
+        max_jobs: int | None = 1,
         *,
         resources: Resources | None = None,
         **kwargs,
@@ -375,7 +375,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
     def get_pool(
         self,
         pool_type: "Literal['threads', JobPool.THREADS]",
-        max_jobs: int = 1,
+        max_jobs: int | None = 1,
         *,
         resources: Resources | None = None,
         **kwargs,
@@ -385,7 +385,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
     def get_pool(
         self,
         pool_type: "Literal['processes', JobPool.PROCESSES]",
-        max_jobs: int = 1,
+        max_jobs: int | None = 1,
         *,
         resources: Resources | None = None,
         **kwargs,
@@ -395,14 +395,26 @@ class Job(abc.ABC, Generic[JobConfigType]):
     async def get_pool(
         self,
         pool_type: 'PoolType' = 'simple',
-        max_jobs: int = 1,
+        max_jobs: int | None = 1,
         *,
         resources: Resources | None = None,
         **kwargs,
     ) -> AsyncIterator['BasePool']:
+        """
+        Open a pool inside this job, its logger under the job's. The pool's share comes from the lease of the pool
+        that runs this job, if any (see :meth:`ResourceManager.ceiling() <xtl.jobs.resources.ResourceManager.ceiling>`),
+        and the pool waits on entering while other pools hold it.
+
+        :param pool_type: Type of the pool.
+        :param max_jobs: The maximum number of concurrent jobs, lowered with a warning to what the pool can be
+            granted in its dimension (``jobs``, ``threads`` or ``processes``); None for all of it.
+        :param resources: Optional resources to request for the pool, capped to what it can be granted.
+        :param kwargs: More arguments for the pool.
+        :raises ValueError: If `pool_type` is unknown.
+        """
         from xtl.jobs.pools import JobPool
 
-        granted = await get_rc_manager().available()
+        granted = get_rc_manager().ceiling()
         effective = resources.cap_to(granted) if resources is not None else granted
 
         # Determine which resource dimension should cap the max_jobs for the pool
@@ -421,7 +433,9 @@ class Job(abc.ABC, Generic[JobConfigType]):
 
         # Warn and cap if over-requested
         pool_cls = pool.get()
-        if max_jobs > limit:
+        if max_jobs is None:
+            max_jobs = limit
+        elif max_jobs > limit:
             self.logger.warning(
                 'The requested max_jobs=%(max_jobs)d exceeds granted '
                 '%(dimension)s=%(limit)d for %(pool_type)s, capping to %(limit)d',

@@ -154,8 +154,10 @@ from the ``[jobs.resources]`` section of ``xtl.toml`` (by default, the number of
   another pool to give some back.
 - A job can ask for less than its pool's share: its configuration's ``resources``, or else its class's
   ``_resources``.
-- A pool opened inside a job (:meth:`~xtl.jobs.jobs.Job.get_pool`) gets its share from that job's, so nested pools
-  never use more than their parent. ``get_pool()`` lowers ``max_jobs`` to what's available, with a warning.
+- A pool opened inside a job (:meth:`~xtl.jobs.jobs.Job.get_pool`) gets its share from the pool that runs the job, so
+  nested pools never use more than their parent. ``get_pool()`` lowers ``max_jobs`` to that share, with a warning;
+  ``max_jobs=None`` takes all of it. Child pools of one parent share its share: one that doesn't fit waits on
+  entering until another gives some back.
 
 Sharing state between jobs
 --------------------------

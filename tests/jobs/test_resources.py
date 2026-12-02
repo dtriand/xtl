@@ -26,6 +26,18 @@ class LeavesATask(Job[JobConfig]):
         LeavesATask.tasks.append(asyncio.create_task(LeavesATask.work()))
 
 
+class OpensAPool(Job[JobConfig]):
+    """Opens an async pool of all it can get, and records its size and when it was open in `seen`, set by the test."""
+
+    seen: list = []
+
+    async def _execute(self):
+        async with self.get_pool('async', max_jobs=None) as pool:
+            OpensAPool.seen.append((self.job_id, 'in', pool.max_jobs))
+            await asyncio.sleep(0.05)
+            OpensAPool.seen.append((self.job_id, 'out', pool.max_jobs))
+
+
 class _DummyIPCBackend(IPCBackend):
     def start(self):
         pass
@@ -159,6 +171,23 @@ class TestResourceManager:
         second = await manager.acquire(each(1))
         assert second.granted == each(1)
         await second.release()
+
+    @pytest.mark.asyncio
+    async def test_ceiling(self):
+        manager = ResourceManager(each(4))
+        assert manager.ceiling() == each(4)
+
+        lease = await manager.acquire(each(2))
+        child = await lease.acquire_child(each(2))
+        # The lease in scope's share, also while its children hold all of it
+        CURRENT_LEASE.set(lease)
+        assert manager.ceiling() == each(2)
+        CURRENT_LEASE.set(child)
+        assert manager.ceiling() == each(2)
+
+        await child.release()
+        await lease.release()
+        assert manager.ceiling() == each(4)
 
     @pytest.mark.asyncio
     async def test_lease_of_another_manager_in_scope_raises(self):
@@ -471,6 +500,21 @@ class TestPoolLeases:
         assert seen['while open'].jobs == 2
         assert seen['next pool'] == 3
         assert await manager.available() == each(4)
+
+    @pytest.mark.asyncio
+    async def test_child_pools_take_the_share_of_their_jobs_pool(self, caplog):
+        # Two jobs in an async pool of 3, each opening a pool of all it can get: 3 each, one after the other, while the
+        #  manager has more left
+        manager = get_rc_manager(total=each(8))
+        OpensAPool.seen = []
+        async with AsyncPool(max_jobs=3) as outer:
+            outer.submit(OpensAPool, configs=[None, None], job_ids=['a', 'b'])
+            results = await outer.launch()
+        assert all(result.success for result in results)
+        first, second = OpensAPool.seen[0][0], OpensAPool.seen[2][0]
+        assert OpensAPool.seen == [(first, 'in', 3), (first, 'out', 3), (second, 'in', 3), (second, 'out', 3)]
+        assert 'exceeds granted' not in caplog.text
+        assert await manager.available() == each(8)
 
     @pytest.mark.asyncio
     async def test_pool_capped_to_the_total(self):
