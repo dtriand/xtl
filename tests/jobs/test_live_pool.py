@@ -117,6 +117,13 @@ class TestLivePool:
         assert live(console=console(debug=True))._pool._logger_config.level == logging.DEBUG
         assert live(progress=False)._progress is None
 
+    def test_title(self):
+        assert live()._log_panel._title == 'Job logs'
+        c = console()
+        c.print(live(console=c, title='Merging')._log_panel)
+        assert 'Merging' in output(c)
+        assert c.get_pool('async', title='Plotting')._log_panel._title == 'Plotting'
+
     @pytest.mark.parametrize(
         'verbose, threading_debug, fmt',
         [

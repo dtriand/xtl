@@ -174,6 +174,7 @@ class LivePool(PoolProtocol):
         pool_type: PoolType | None = None,
         max_jobs: int = 1,
         progress: bool = True,
+        title: str = 'Job logs',
     ) -> None:
         """
         Α job pool with interactive rich elements on the console.
@@ -182,6 +183,7 @@ class LivePool(PoolProtocol):
         :param pool_type: The type of the pool to use. If None, a simple pool is created.
         :param max_jobs: The maximum number of jobs to run concurrently in the pool.
         :param progress: Whether or not to display a progress bar.
+        :param title: The title of the panel with the jobs' logs.
         """
         from xtl import settings
 
@@ -200,7 +202,7 @@ class LivePool(PoolProtocol):
             log_fmt = '[%(job)s] %(message)s'
 
         # Rich components
-        self._log_panel = LogPanel(console=self._console, handler=self._buffer, title='Job logs', log_fmt=log_fmt)
+        self._log_panel = LogPanel(console=self._console, handler=self._buffer, title=title, log_fmt=log_fmt)
         self._pool = self._create_pool(pool_type, max_jobs)
         self._progress = PoolProgress(console=self._console, pool=self._pool) if progress else None
         self._live: rich.live.Live | None = None
