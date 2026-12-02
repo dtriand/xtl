@@ -271,6 +271,17 @@ class ResourceManager:
         async with self._condition:
             return self._available
 
+    def ceiling(self) -> Resources:
+        """
+        The most that a pool opened now, in the current scope, can be granted: the resources of the lease in scope
+        (shared with its other child pools, so that the pool may wait for them), or the manager's total outside a
+        lease.
+        """
+        lease = _live(CURRENT_LEASE.get())
+        if lease is not None and lease._manager is self:
+            return lease.granted
+        return self._total
+
 
 def get_total_resources() -> Resources:
     """

@@ -605,6 +605,15 @@ class TestJob:
         [warning] = records.messages(logging.WARNING)
         assert f'exceeds granted {dimension}=2' in warning
 
+    @pytest.mark.parametrize('pool_type, max_jobs', [('simple', 1), ('async', 2), ('threads', 3), ('processes', 4)])
+    @pytest.mark.asyncio
+    async def test_get_pool_of_all_granted(self, pool_type, max_jobs):
+        job = Talker(job_id='a25')
+        records = recorded(job)
+        async with job.get_pool(pool_type, max_jobs=None, resources=Resources(jobs=2, threads=3, processes=4)) as pool:
+            assert pool.max_jobs == max_jobs
+        assert not records.messages(logging.WARNING)
+
     def test_get_logger(self):
         logger = ReturnsValue.get_logger(42)
         assert logger.name == '42'
