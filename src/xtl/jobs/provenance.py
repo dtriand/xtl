@@ -3,8 +3,8 @@ Provenance of job runs. A job whose class sets ``Job._provenance = True`` writes
 ``xtl-run.json``, in its job directory: what ran (the job's class and config), where and when, how it went, the files
 it read and wrote, and its metrics. Records link up into a provenance graph: a run started by another (a step of a
 :class:`~xtl.jobs.jobs.SteppedJob`, or a job that a job runs in its own pool) names it as its parent, and a file that
-a run reads names the run that wrote it, if that run was recorded in the same process (otherwise its SHA-256 still
-ties it to the record of the run that wrote it).
+a run reads names the run that wrote it, if that run was recorded in the same process, or its record was loaded with
+:func:`load_producers` (otherwise its SHA-256 still ties it to the record of the run that wrote it).
 
 Records follow the run record of the proposal for xtl projects, as far as it goes without projects: no named roots
 (paths are absolute), no registrations, sweeps or shards.
@@ -23,11 +23,11 @@ from pathlib import Path
 import platform
 import secrets
 import threading
-from typing import Any, Literal, Optional
+from typing import Any, Iterable, Literal, Optional
 
 from xtl_core.options import Option, Options
 
-__all__ = ['RECORD_NAME', 'ArtifactRef', 'ErrorInfo', 'RunRecord', 'artifact', 'read_record']
+__all__ = ['RECORD_NAME', 'ArtifactRef', 'ErrorInfo', 'RunRecord', 'artifact', 'load_producers', 'read_record']
 
 RECORD_NAME = 'xtl-run.json'
 """File name of a run's record, in its job directory."""
@@ -174,6 +174,28 @@ def register_outputs(record: RunRecord) -> None:
         for output in record.outputs:
             if output.produced_by is None:
                 _producers[output.path] = (record.run_id, output.sha256)
+
+
+def load_producers(records: Iterable[RunRecord]) -> int:
+    """
+    Remember the runs that wrote the outputs of earlier records, e.g. of another command or process, so that the
+    records of the runs that read those files name them (``produced_by``). An output names the run that wrote it: the
+    one it names itself (a run inside the recorded one, e.g. a step), or else the recorded run. Outputs without a
+    SHA-256 (directories, large files) aren't loaded, and neither are files whose producer is known already in this
+    process. A file that has changed since its record names no producer, as with runs of this process.
+
+    :param records: Records read with :func:`read_record`.
+    :return: How many files got a producer.
+    """
+    loaded = 0
+    with _lock:
+        for record in records:
+            for output in record.outputs:
+                if output.sha256 is None or output.path in _producers:
+                    continue
+                _producers[output.path] = (output.produced_by or record.run_id, output.sha256)
+                loaded += 1
+    return loaded
 
 
 def _jsonable(value: Any) -> Any:
