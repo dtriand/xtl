@@ -1,6 +1,7 @@
 import abc
 import asyncio
 import contextlib
+import contextvars
 from copy import deepcopy
 import logging
 from pathlib import Path
@@ -37,6 +38,7 @@ if TYPE_CHECKING:
     from xtl.jobs.shells import ShellType
     from xtl.jobs.sites import ComputeSiteType
     from xtl.jobs.steps import StepSpec, JobContext
+    from xtl.jobs.provenance import ArtifactRef, RunRecord
 
 from xtl import settings
 from xtl.math.uuid import UUIDFactory
@@ -129,7 +131,12 @@ class Job(abc.ABC, Generic[JobConfigType]):
     """Default logging level for the loggers of this job type."""
 
     _keep_files: ClassVar[bool] = False
-    """Whether to keep any files created by this job"""
+    """Whether to keep any files created by this job. The job's steps (see :meth:`_create_child`) keep theirs too."""
+
+    _provenance: ClassVar[bool] = False
+    """Whether the job writes a record of each run (``xtl-run.json``) in its job directory, if it has one (see
+    :mod:`xtl.jobs.provenance`). Its steps (see :meth:`_create_child`) write theirs too. The record goes with the
+    directory, unless the job keeps its files."""
 
     _creates_directory: ClassVar[bool] = False
     """Whether the job creates its ``job_directory`` before it runs, for jobs that work in it (batch jobs, stepped
@@ -177,6 +184,10 @@ class Job(abc.ABC, Generic[JobConfigType]):
         self._error: BaseException | None = None
         # The job directory and its parents that the run created, deepest first (see `run()`)
         self._created_directories: list[Path] = []
+
+        # The record of the run, if the job records its provenance, and whether the job is a step of another
+        self._record: Optional['RunRecord'] = None
+        self._is_step = False
 
         # Pool integration
         self._pool: Optional['BasePool'] = None
@@ -498,12 +509,15 @@ class Job(abc.ABC, Generic[JobConfigType]):
         #  directories it made, and removes only those on success
         self._created_directories = self._missing_directories()
         handlers = self._open_log_handlers()
+        run_token = None
         try:
             self._is_running = True
             # A job that can't run leaves no directory behind
             await self._check_dependencies()
-            if self._creates_directory:
+            if self._creates_directory or self._records_provenance:
                 self._make_job_directory()
+            # The runs that this one starts in this process take it as their parent
+            run_token = await self._start_record()
             self._logger.debug('Launching job')
             result = await self._execute()
             self._is_complete = True
@@ -542,6 +556,12 @@ class Job(abc.ABC, Generic[JobConfigType]):
             if self._error:
                 self._logger.debug('Job aborted successfully')
 
+            if run_token is not None:
+                from xtl.jobs.provenance import current_run
+
+                current_run.reset(run_token)
+            await self._finish_record(result)
+
             # Close the job's own handlers before its directory is cleaned up (an open file can't be deleted on Windows)
             self._close_log_handlers(handlers)
 
@@ -550,6 +570,114 @@ class Job(abc.ABC, Generic[JobConfigType]):
                 await self._tidy_up()
 
         return JobResults(job_id=self._job_id, data=result, error=self._error)
+
+    @property
+    def _records_provenance(self) -> bool:
+        """Whether this run is recorded: the job records its provenance and has a job directory."""
+        cfg = self.config
+        return self._provenance and cfg is not None and cfg.job_directory is not None
+
+    async def _start_record(self) -> 'contextvars.Token | None':
+        """
+        Write the record of the run as it starts (``running``, with its inputs), if the run is recorded. A record
+        that can't be written is reported, and the job runs all the same.
+
+        :return: The token that makes this run the parent of those it starts, for resetting it after the run; None
+            if the run isn't recorded.
+        """
+        if not self._records_provenance:
+            return None
+        from xtl.jobs import provenance
+
+        try:
+            inputs = await asyncio.to_thread(self._provenance_inputs)
+        except Exception as e:
+            self.logger.warning('Could not reference the inputs of the job for its record: %s', e)
+            inputs = []
+        try:
+            job = self.serialize()
+        except Exception as e:
+            # E.g. a class that can't be imported by its path (defined in a function)
+            self.logger.warning('Could not serialize the job for its record: %s', e)
+            job = None
+        self._record = provenance.RunRecord(
+            run_id=provenance.new_run_id(),
+            parent_id=provenance.current_run.get(),
+            kind='step' if self._is_step else 'run',
+            slug=self.__class__.__name__,
+            status='running',
+            started=provenance.now(),
+            job=job,
+            env=provenance.environment(),
+            inputs=inputs,
+        )
+        await self._write_record()
+        return provenance.current_run.set(self._record.run_id)
+
+    async def _finish_record(self, result: Any) -> None:
+        """
+        Complete the record of the run, if there is one: its status, the end time and, if the run succeeded, its
+        outputs and metrics; or the error. A record that can't be written is reported, and the run's outcome stands.
+
+        :param result: What :meth:`_execute` returned.
+        """
+        record = self._record
+        if record is None:
+            return
+        from xtl.jobs import provenance
+
+        error = self._error
+        cancelled = isinstance(error, asyncio.CancelledError)
+        if error is None:
+            try:
+                record.outputs = await asyncio.to_thread(self._provenance_outputs, result)
+                record.metrics = self._provenance_metrics(result)
+            except Exception as e:
+                self.logger.warning('Could not reference the outputs of the job for its record: %s', e)
+        record.status = 'succeeded' if error is None else 'cancelled' if cancelled else 'failed'
+        record.finished = provenance.now()
+        record.error = provenance.ErrorInfo.from_exception(error) if error is not None else None
+        # NB: A cancelled run doesn't wait for a thread
+        await self._write_record(in_thread=not cancelled)
+        if error is None:
+            provenance.register_outputs(record)
+
+    async def _write_record(self, in_thread: bool = True) -> None:
+        """Write the record of the run in the job directory; a record that can't be written is reported."""
+        from xtl.jobs.provenance import write_record
+
+        try:
+            if in_thread:
+                await asyncio.to_thread(write_record, self._record, self.config.job_directory)
+            else:
+                write_record(self._record, self.config.job_directory)
+        except Exception as e:
+            self.logger.warning('Could not write the record of the job: %s', e)
+
+    def _provenance_inputs(self) -> list['ArtifactRef']:
+        """
+        The files that the job reads, for its record, before it runs (see :func:`xtl.jobs.provenance.artifact`).
+        None by default; called in a thread.
+        """
+        return []
+
+    def _provenance_outputs(self, result: Any) -> list['ArtifactRef']:
+        """
+        The files that the job wrote, for its record, after it succeeded (see :func:`xtl.jobs.provenance.artifact`).
+        None by default; called in a thread.
+
+        :param result: What :meth:`_execute` returned.
+        """
+        return []
+
+    def _provenance_metrics(self, result: Any) -> dict[str, Any]:
+        """
+        Scalars that describe the run, for its record, after it succeeded, by flat dotted keys (e.g.
+        ``'frames.merged'``). None by default.
+
+        :param result: What :meth:`_execute` returned.
+        """
+        return {}
 
     def _log_handler_specs(self) -> dict[str, HandlerConfig]:
         """
@@ -880,6 +1008,8 @@ class Job(abc.ABC, Generic[JobConfigType]):
 
         The child's logger is a child of this job's logger (``<parent logger>.<suffix>``). It has no handlers of its
         own and propagates its records to this job's logger, so they reach the same handlers, wherever the job runs.
+        A child of a job that keeps its files (``_keep_files``) or records its provenance (``_provenance``) does the
+        same, and its record says it's a step.
 
         :param job_cls: Job class to spawn.
         :param config: Configuration to use for the child job.
@@ -903,6 +1033,10 @@ class Job(abc.ABC, Generic[JobConfigType]):
         child = job_cls(
             config, job_id=child_id, logger=child_logger, logger_config=logger_config or self._logger_config
         )
+        # NB: Instance attributes, over the child class's own
+        child._keep_files = child._keep_files or self._keep_files
+        child._provenance = child._provenance or self._provenance
+        child._is_step = True
 
         # Optionally propagate pool
         if inherit_pool:
@@ -1023,6 +1157,14 @@ class BatchJob(Job[BatchJobConfig], Generic[BatchJobConfigType]):
         if not cfg:
             raise ValueError('Job is not configured.')
         return cfg.get_context()
+
+    def _provenance_outputs(self, result: Any) -> list['ArtifactRef']:
+        """The batch file and its standard output and error, for the job's record."""
+        from xtl.jobs.provenance import artifact
+
+        cfg = self.config
+        batch = [artifact(self._batch.file, 'batch')] if self._batch is not None else []
+        return batch + [artifact(cfg.stdout, 'stdout'), artifact(cfg.stderr, 'stderr')]
 
 
 class SteppedJob(Job[SteppedJobConfig], Generic[JobConfigType]):
