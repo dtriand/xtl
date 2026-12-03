@@ -135,7 +135,42 @@ that creating it made, as long as they are empty (another job's files next to it
 before the run stays, with everything in it, so a job never deletes a folder it didn't make. Nothing is deleted if the
 job class sets ``_keep_files = True`` or ``jobs.keep_temp`` is on in ``xtl.toml``. When it fails, everything stays, so
 its inputs and logs can be inspected. A job that writes results the user wants to keep either sets
-``_keep_files = True``, or writes them outside its job directory.
+``_keep_files = True``, or writes them outside its job directory. The steps of a stepped job that keeps its files keep
+theirs too.
+
+Run records
+-----------
+
+A job class that sets ``_provenance = True`` writes a record of each run, ``xtl-run.json``, in its job directory (a job
+without one writes none): a unique run ID, the job's class and configuration as it ran (so that
+``Job.deserialize(record.job)`` gives a job that runs again), where and when it ran, how it went (``running``,
+``succeeded``, ``failed`` or ``cancelled``, with the error), the files it read and wrote, and its metrics. The record is
+written as the run starts and again as it ends. Records link up into a graph:
+
+- a run started by a recorded run in the same process (a step, or a job in a pool that the job opened) names it as its
+  ``parent_id``; steps are of ``kind`` ``'step'``, and record their runs as their parent does;
+- a file that a run reads names the run that wrote it (``produced_by``), if that run was recorded in the same process
+  and the file hasn't changed since; its SHA-256 ties it to that record in any case.
+
+A job declares its files and metrics by overriding ``_provenance_inputs()``, ``_provenance_outputs(result)`` and
+``_provenance_metrics(result)``, with :func:`~xtl.jobs.provenance.artifact` for each file. Batch jobs record their batch
+file and its standard output and error. A record that can't be written is reported in the job's log, and the job's
+outcome stands. Read one with :func:`~xtl.jobs.provenance.read_record`.
+
+.. code-block:: python
+
+    from xtl.jobs.provenance import artifact
+
+
+    class CopyJob(Job[CopyConfig]):
+        _provenance = True
+        _keep_files = True  # or the record goes with the directory
+
+        def _provenance_inputs(self):
+            return [artifact(self.config.source, 'text')]
+
+        def _provenance_outputs(self, result):
+            return [artifact(self.config.target, 'text.copy')]
 
 Class attributes
 ----------------
@@ -149,7 +184,10 @@ Class attributes
      - Meaning
    * - ``_keep_files``
      - ``False``
-     - Keep the job directory after a successful run.
+     - Keep the job directory after a successful run; its steps keep theirs.
+   * - ``_provenance``
+     - ``False``
+     - Write a record of each run in the job directory (see `Run records`_); its steps write theirs.
    * - ``_resources``
      - ``None``
      - The job type's resource limit, used when its configuration has none (see :doc:`pools`).

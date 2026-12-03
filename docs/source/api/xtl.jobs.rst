@@ -25,6 +25,7 @@ Submodules
    xtl.jobs.ipc
    xtl.jobs.submissions
    xtl.jobs.logging
+   xtl.jobs.provenance
    xtl.jobs.batchfiles
    xtl.jobs.shells
    xtl.jobs.sites

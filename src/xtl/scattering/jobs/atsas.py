@@ -7,6 +7,7 @@ from xtl_core.options import Option
 from xtl_core.options.validators import cast_as_temp_dir_if_none
 from xtl.jobs.jobs import BatchJob
 from xtl.jobs.config import BatchJobConfig
+from xtl.jobs.provenance import ArtifactRef, artifact
 from xtl.jobs.shells import Shell
 from xtl.scattering.jobs.atsas_utils import DatcmpOptions, DataverOptions, DatopOptions
 
@@ -66,6 +67,9 @@ class DatcmpBatchJob(BatchJob[DatcmpBatchJobConfig]):
 
     _dependencies = {'atsas'}
 
+    def _provenance_inputs(self) -> list[ArtifactRef]:
+        return [artifact(path, 'profile') for path in self.config.input]
+
 
 class DataverBatchJobConfig(ATSASBatchJobConfig):
     filename: str = 'dataver'
@@ -91,6 +95,14 @@ class DataverBatchJob(BatchJob[DataverBatchJobConfig]):
     """
 
     _dependencies = {'atsas'}
+
+    def _provenance_inputs(self) -> list[ArtifactRef]:
+        return [artifact(path, 'profile') for path in self.config.input]
+
+    def _provenance_outputs(self, result) -> list[ArtifactRef]:
+        output = self.config.options.output
+        merged = [artifact(output, 'profile.averaged')] if output is not None else []
+        return merged + super()._provenance_outputs(result)
 
 
 class DatopBatchJobConfig(ATSASBatchJobConfig):
@@ -130,3 +142,13 @@ class DatopBatchJob(BatchJob[DatopBatchJobConfig]):
     """
 
     _dependencies = {'atsas'}
+
+    def _provenance_inputs(self) -> list[ArtifactRef]:
+        dataset = self.config.options.dataset
+        inputs = [artifact(self.config.input, 'profile')]
+        return inputs + ([artifact(dataset, 'profile.operand')] if dataset is not None else [])
+
+    def _provenance_outputs(self, result) -> list[ArtifactRef]:
+        output = self.config.options.output
+        product = [artifact(output, 'profile.result')] if output is not None else []
+        return product + super()._provenance_outputs(result)

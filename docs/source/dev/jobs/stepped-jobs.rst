@@ -148,7 +148,8 @@ If one of a step's functions raises, or the options for a step are invalid, the 
 Either way, ``steps`` and ``data`` keep what the steps before it produced.
 
 Each step deletes its directory as soon as it succeeds, like any job (:doc:`jobs`). If a later step may need its files
-to debug a failure, set ``_keep_files = True`` on the step's job class.
+to debug a failure, set ``_keep_files = True`` on the step's job class. A stepped job that keeps its files
+(``_keep_files``) or records its runs (``_provenance``, see :doc:`jobs`) passes that on to its steps.
 
 A stepped job's ``dependencies()`` are its own and those of its steps' job classes, and of their steps. The job checks
 them all before its first step, so that a missing program fails it before any step runs. Since a step's options are
