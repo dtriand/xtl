@@ -19,6 +19,12 @@ class ConsoleIO(rich.console.Console):
 
         return rich.prompt.Confirm.ask(question, console=self, **kwargs)
 
+    @property
+    def is_live(self) -> bool:
+        """Whether a live display (e.g. a :class:`~xtl.tui.live_pool.LivePool`'s) is running on the console."""
+        # NB: rich keeps the running displays in a stack (nested ones render inside the outer)
+        return bool(getattr(self, '_live_stack', None))
+
     def apply_job_options(self, options: 'JobOptions') -> None:
         """
         Update job related options globally and report the settings used, with ``-v``.

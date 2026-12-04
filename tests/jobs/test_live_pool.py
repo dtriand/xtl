@@ -200,6 +200,52 @@ class TestLivePool:
         assert 'An error occurred while executing jobs' in output(c)
         assert output(c).index('--- Job logs ---') < output(c).index('An exception occurred within the pool context')
 
+    @pytest.mark.asyncio
+    async def test_terminal_asks_before_the_replay(self, monkeypatch):
+        c = console(force_terminal=True)
+        asked = []
+        monkeypatch.setattr(c, 'confirm', lambda question, **kwargs: asked.append(question) or False)
+        async with live(console=c) as pool:
+            pool.submit(Failing, job_ids=['b'])
+            await pool.launch()
+        assert asked == ['Would you like to print the job logs?']
+        assert '--- Job logs ---' not in output(c)
+
+    @pytest.mark.asyncio
+    async def test_nested_pool_writes_its_logs_without_asking(self, monkeypatch, tmp_path):
+        # Under the outer pool's display, a question would be hidden, and waiting for it would block the event loop
+        #  that runs the outer pool's jobs
+        monkeypatch.chdir(tmp_path)
+        c = console(force_terminal=True)
+        asked = []
+        monkeypatch.setattr(c, 'confirm', lambda question, **kwargs: asked.append(question) or False)
+        async with live(console=c) as outer:
+            async with live(console=c, title='Merging frames') as inner:
+                inner.submit(Failing, job_ids=['b'])
+                await inner.launch()
+            assert c.is_live
+            outer.submit(Naps, job_ids=['a'])
+            (result,) = await outer.launch()
+        assert result.success
+        assert asked == []
+        assert not c.is_live
+        # In a file of the working directory, named after the pool, not on the console
+        (path,) = tmp_path.glob('xtl-merging_frames-*.log')
+        assert path.name.endswith(f'-{inner._pool.pool_id}.log')
+        logs = path.read_text(encoding='utf-8')
+        assert 'ERROR' in logs and 'Job failed due to an exception: boom' in logs
+        assert 'Job failed due to an exception: boom' not in output(c)
+        assert 'Job logs written to' in output(c) and path.name in output(c)
+
+    @pytest.mark.asyncio
+    async def test_nested_pool_without_failures_writes_nothing(self, monkeypatch, tmp_path):
+        monkeypatch.chdir(tmp_path)
+        async with live() as outer:
+            async with live(console=outer._console) as inner:
+                inner.submit(Naps, job_ids=['a'])
+                await inner.launch()
+        assert list(tmp_path.iterdir()) == []
+
     def test_no_replay_without_records(self):
         c = console()
         live(console=c)._replay_logs()
