@@ -1,5 +1,8 @@
 import asyncio
+from datetime import datetime
 import logging
+from pathlib import Path
+import re
 from typing import Any, Literal, Type, Union, TYPE_CHECKING, Iterable
 
 import rich.console
@@ -294,11 +297,15 @@ class LivePool(PoolProtocol):
                     live.stop()
 
             # Replay logs if there were any errors on the jobs; asked once the jobs have stopped, so that nothing else
-            #  competes for the console
+            #  competes for the console. Within another live display (an outer pool's), they are written to a file
+            #  instead, without asking: the question would be hidden under it, waiting for the answer would block the
+            #  event loop that runs the outer pool's jobs, and the logs would scroll the outer pool's display away
             job_errors = self._pool.counts()[JobStatus.FAILED] > 0
             if exc_val or job_errors:
                 self._console.print('An error occurred while executing jobs', style='red')
-                if not self._console.is_terminal or self._console.confirm(
+                if self._console.is_live:
+                    self._write_logs()
+                elif not self._console.is_terminal or self._console.confirm(
                     'Would you like to print the job logs?', default=True
                 ):
                     self._replay_logs()
@@ -356,6 +363,33 @@ class LivePool(PoolProtocol):
         self._console.print('\n[dim]--- Job logs ---[/]', justify='center')
         self._log_panel.replay()
         self._console.print('[dim]--- End of job logs ---[/]', justify='center')
+
+    _LOG_FILE_FORMAT = '%(asctime)s %(levelname)-8s [%(name)s] %(message)s'
+    """How :meth:`_write_logs` writes each record: plain text, one line per record (and its traceback, if any)."""
+
+    def _write_logs(self) -> Path | None:
+        """
+        Write all logs to a file in the working directory, ``xtl-<title>-<date>-<time>-<pool id>.log``, and say where
+        on the console.
+
+        :return: The file, or None if there were no records.
+        """
+        if not self._buffer.has_records:
+            return None
+
+        title = re.sub(r'[^0-9A-Za-z]+', '_', self._log_panel._title or '').strip('_').lower() or 'pool'
+        stamp = datetime.now().strftime('%Y%m%d-%H%M%S')
+        path = Path.cwd() / f'xtl-{title}-{stamp}-{self._pool.pool_id}.log'
+        formatter = logging.Formatter(self._LOG_FILE_FORMAT)
+        records = self._buffer._records
+        with path.open('w', encoding='utf-8') as file:
+            if len(records) >= records.maxlen:
+                file.write(f'(The latest {records.maxlen:,} records)\n')
+            for record in records:
+                file.write(formatter.format(record) + '\n')
+        # On one line, however long: a path folded over lines can't be copied
+        self._console.print(f'Job logs written to {path}', style='red', markup=False, highlight=False, soft_wrap=True)
+        return path
 
     def submit(
         self,
