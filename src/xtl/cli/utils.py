@@ -9,7 +9,7 @@ import click
 import tabulate
 
 from xtl_core.system.os.permissions import FilePermissions
-from xtl.math import si_units
+from xtl.math.format import human_readable as hr
 
 
 def parser_permissions(value: str) -> FilePermissions:
@@ -56,7 +56,7 @@ class Timer:
         if self._high_precision:
             duration = duration / 1e9
         if self._si_units:
-            duration = si_units(duration, suffix='s', digits=3)
+            duration = hr(duration, 's')
         self._echo_func(f'{self._message} {duration}')
 
     def __enter__(self):
