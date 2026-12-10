@@ -9,3 +9,4 @@ tools for XTL, or to understand how the existing ones work underneath.
    :caption: Contents:
 
    jobs/index.rst
+   uncertainty.rst
