@@ -1,0 +1,112 @@
+"""
+Reader for the PDB files (``.ENT``) written by GSAS2PDB (GSAS/EXPGUI).
+
+They are valid PDB files, so :func:`gemmi.read_pdb` reads coordinates, ``SEQRES`` and the remarks. This module adds
+what gemmi drops or leaves as text: the coordinate esds of the ``SIGATM`` records and the statistics of
+``REMARK 250``.
+"""
+
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import gemmi
+
+__all__ = ['AtomKey', 'GSASEnt', 'GSASRestraintRMS', 'atom_key', 'read_ent', 'read_ent_string']
+
+# A restraint row of REMARK 250: label, unit, RMS deviation and number of restraints, e.g.
+# `INTERATOMIC DISTANCES              (A) :0.014   506`
+_RESTRAINT_ROW = re.compile(r'^\s*(?P<label>.+?)\s+\((?P<unit>[^)]+)\)\s*:\s*(?P<rms>[-+]?\d*\.\d+)\s+(?P<n>\d+)\s*$')
+
+# Any other `KEY : value` row of REMARK 250, with an optional unit after the key, e.g.
+# `NUMBER OF LEAST-SQUARES PARAMETERS      : 424`
+_VALUE_ROW = re.compile(r'^\s*(?P<key>.+?)\s*(?:\([^)]+\))?\s*:\s*(?P<value>.*?)\s*$')
+
+AtomKey = tuple[str, int, str, str]
+"""``(chain, residue number, insertion code, atom name)``, with ``''`` for no insertion code"""
+
+
+@dataclass
+class GSASRestraintRMS:
+    """A row of the restraint table in ``REMARK 250``."""
+
+    label: str
+    """Restraint type, e.g. ``INTERATOMIC DISTANCES``"""
+    unit: str
+    """Unit of the deviation, e.g. ``A`` or ``DEG``"""
+    rms: float
+    """RMS deviation from the target values"""
+    number: int
+    """Number of restraints"""
+
+
+@dataclass
+class GSASEnt:
+    """A GSAS ``.ENT`` file: the structure as gemmi reads it, plus ``SIGATM`` esds and ``REMARK 250``."""
+
+    structure: gemmi.Structure
+    """The structure, with entities set up from ``SEQRES``"""
+    sigatm: dict[AtomKey, gemmi.Position] = field(default_factory=dict)
+    """Cartesian coordinate esds in Å from the ``SIGATM`` records"""
+    restraints: list[GSASRestraintRMS] = field(default_factory=list)
+    """The restraint table of ``REMARK 250``"""
+    remark250: dict[str, str] = field(default_factory=dict)
+    """The other ``KEY : value`` rows of ``REMARK 250``, keys without their unit"""
+
+    def coordinate_esd(self, key: AtomKey) -> gemmi.Position | None:
+        """
+        An atom's coordinate esds.
+
+        :param key: ``(chain, residue number, insertion code, atom name)``, as :attr:`.GSASAtom.key`
+        :return: ``None`` if the atom has no ``SIGATM`` record or only zeros, as GSAS writes for atoms not refined
+            in that run
+        """
+        esd = self.sigatm.get(key)
+        if esd is None or (esd.x == 0 and esd.y == 0 and esd.z == 0):
+            return None
+        return esd
+
+
+def atom_key(chain: gemmi.Chain, residue: gemmi.Residue, atom: gemmi.Atom) -> AtomKey:
+    """The key of an atom of a :class:`gemmi.Structure`, as :attr:`.GSASAtom.key`."""
+    return chain.name, residue.seqid.num, residue.seqid.icode.strip(), atom.name
+
+
+def _read_sigatm(text: str) -> dict[AtomKey, gemmi.Position]:
+    sigatm = {}
+    for line in text.splitlines():
+        if line.startswith('SIGATM'):
+            key = line[21:22].strip(), int(line[22:26]), line[26:27].strip(), line[12:16].strip()
+            sigatm[key] = gemmi.Position(float(line[30:38]), float(line[38:46]), float(line[46:54]))
+    return sigatm
+
+
+def _read_remark250(remarks: list[str]) -> tuple[list[GSASRestraintRMS], dict[str, str]]:
+    restraints, values = [], {}
+    for line in remarks:
+        if not line.startswith('REMARK 250'):
+            continue
+        text = line[10:]
+        if m := _RESTRAINT_ROW.match(text):
+            restraints.append(GSASRestraintRMS(m['label'], m['unit'], float(m['rms']), int(m['n'])))
+        elif m := _VALUE_ROW.match(text):
+            values[m['key']] = m['value']
+    return restraints, values
+
+
+def read_ent_string(text: str) -> GSASEnt:
+    """Read a GSAS ``.ENT`` file from a string, as :func:`gemmi.read_pdb_string`."""
+    # Lines padded to 80 columns, as the PDB format has them: gemmi 0.5 reads residues left over from the previous
+    # line on a short SEQRES line
+    structure = gemmi.read_pdb_string('\n'.join(line.ljust(80) for line in text.splitlines()))
+    structure.setup_entities()
+    restraints, remark250 = _read_remark250(list(structure.raw_remarks))
+    return GSASEnt(structure=structure, sigatm=_read_sigatm(text), restraints=restraints, remark250=remark250)
+
+
+def read_ent(path: str | Path) -> GSASEnt:
+    """Read a GSAS ``.ENT`` file, as :func:`gemmi.read_pdb`; GSAS writes latin-1."""
+    path = Path(path)
+    ent = read_ent_string(path.read_text(encoding='latin-1'))
+    ent.structure.name = path.stem
+    return ent
