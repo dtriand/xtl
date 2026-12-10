@@ -23,7 +23,7 @@ from xtl_core.system.os.permissions import get_permissions_in_decimal, FilePermi
 from xtl.diffraction.automate.autoproc import AutoPROCJob
 from xtl.diffraction.automate.autoproc_utils import AutoPROCConfig
 from xtl.diffraction.images.datasets import DiffractionDataset
-from xtl.math import si_units
+from xtl.math.format import human_readable as hr
 
 
 app = typer.Typer()
@@ -781,7 +781,7 @@ async def cli_autoproc_process(
         )
     cli.print(f':hourglass_done: Total elapsed time: {t1 - t0} (approx. {(t1 - t0) / len(jobs)} per job)')
 
-    file_size_human_friendly = si_units(file_size, suffix='B', base=1024, digits=2)
+    file_size_human_friendly = hr(file_size, 'B', binary=True)
     cli.print(f':bookmark_tabs: Total disk space used: {file_size_human_friendly}')
 
     # Write new csv file for downstream processing

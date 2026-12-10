@@ -12,7 +12,7 @@ import typer
 from xtl.cli.cliio import CliIO
 from xtl.diffraction.images.images import Image
 from xtl.diffraction.images.masks import detector_masks
-from xtl.math import si_units
+from xtl.math.format import human_readable as hr
 
 
 app = typer.Typer(name='diffplot', help='Plot diffraction data')
@@ -184,7 +184,7 @@ def cli_diffplot_stats(
     stats = list()
     stats.append(['Filename', img.file])
     stats.append(['Format', img.fmt])
-    stats.append(['File size', si_units(fname.stat().st_size, base=1024, digits=3, suffix='B')])
+    stats.append(['File size', hr(fname.stat().st_size, 'B', binary=True)])
     stats.append(['Frames', img.no_frames])
     stats.append(['Current frame', img._fabio.currentframe])
     cli.echo(tabulate(stats, tablefmt='simple') + '\n')

@@ -1,5 +1,3 @@
-from xtl.math import si_units
-
 from pint import UnitRegistry
 from pint.errors import DimensionalityError, UndefinedUnitError
 
@@ -55,7 +53,6 @@ def smart_units(value, new_units, pretty=False):
 
     # Use appropriate prefix
     if pretty:
-        prefix = si_units(value.magnitude)[-1]
-        value.ito(f'{prefix}{value.units}')
+        value = value.to_compact()
 
     return value
