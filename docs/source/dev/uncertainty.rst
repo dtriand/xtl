@@ -31,7 +31,7 @@ Quickstart
 Formatting
 ----------
 
-:meth:`~xtl.math.uncertainty.ValueSU.format` takes four options:
+:meth:`~xtl.math.uncertainty.ValueSU.format` takes these options, plus the units and prefixes below:
 
 ``notation``
    ``'parentheses'`` (the default), ``'plus_minus'`` or ``'latex'``.
@@ -85,6 +85,29 @@ scientific notation (with the exponent after the s.u.):
    f'{x:L}'     # '1330 \pm 36'
    f'{x:e}'     # '1.330(36)e+03'
    f'{x:.1pme}' # '(1.33 ± 0.04)e+03'
+
+Units and prefixes
+------------------
+
+``unit`` writes a unit after the number, and ``prefix`` scales it to an SI prefix (``True``) or a binary one
+(``'binary'``: Ki, Mi, …), chosen from the larger of the value and its s.u. With ± or LaTeX, the number is put in
+parentheses so that the unit applies to both:
+
+.. code-block:: python
+
+   x = ValueSU(0.01234, 0.00041)
+   x.format(unit='s', prefix=True)                   # '12.34(41) ms'
+   x.format('plus_minus', unit='s', prefix=True)     # '(12.34 ± 0.41) ms'
+   x.format('latex', unit='s', prefix=True)          # '(12.34 \pm 0.41)\,\mathrm{ms}'
+   ValueSU(1330, 36).format(unit='B', prefix='binary')  # '1.299(35) KiB'
+   ValueSU(1330, 36.47).format(unit='s')             # '1330(36) s'
+
+As with exponents, the prefix follows the rounded value: ``ValueSU(9.9996e-4, 1e-6)`` gives ``1.000(1) ms``, not
+``1000(1) µs``. ``ascii_only=True`` writes micro as ``u``. A prefix and an exponent can't be used together.
+
+:func:`~xtl.math.format.human_readable` formats plain numbers the same way, rounded to a number of significant digits
+instead (``human_readable(0.0123456, 's')`` gives ``'12.3 ms'``), and passes a |ValueSU| on to ``format()``:
+``human_readable(x, 's')`` gives ``'12.34(41) ms'``.
 
 Rounding
 --------
