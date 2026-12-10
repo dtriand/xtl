@@ -1,0 +1,133 @@
+import gemmi
+import pytest
+
+from xtl.experimental.gsas.readers.ent import (
+    GSASEnt,
+    GSASRestraintRMS,
+    _read_remark250,
+    _read_sigatm,
+    atom_key,
+    read_ent,
+    read_ent_string,
+)
+
+# A synthetic ENT laid out as GSAS2PDB writes one: REMARK 250 with the restraint table, SEQRES, and SIGATM after
+# each atom. Alanine 2A has an insertion code and no SIGATM; the water's SIGATM is all zeros (not refined).
+ENT = """\
+HEADER    SYNTHETIC                               01-JAN-26   XXXX
+REMARK 250
+REMARK 250 REFINEMENT.
+REMARK 250   PROGRAM     : GSAS
+REMARK 250   NUMBER OF LEAST-SQUARES PARAMETERS      : 424
+REMARK 250   RESTRAINTS RMS DEVIATIONS (NUMBER)
+REMARK 250   INTERATOMIC DISTANCES              (A) :0.014   506
+REMARK 250   BOND ANGLES                      (DEG) : 1.07   702
+CRYST1   10.000   20.000   30.000  90.00  90.00  90.00 P 21 21 21    4
+SEQRES   1 A   14  GLY ALA SER THR VAL LEU ILE MET PHE TRP PRO GLU GLN
+SEQRES   2 A   14  LYS
+ATOM      1  N   GLY A   1       1.000   2.000   3.000  1.00 10.00           N
+SIGATM    1  N   GLY A   1       0.014   0.010   0.007  0.00  0.00           N
+ATOM      2  CA  ALA A   2A      1.500   2.500   3.500  1.00 11.00           C
+TER       3      ALA A   2A
+HETATM    4  O   HOH W 101       5.000   6.000   7.000  1.00 20.00           O
+SIGATM    4  O   HOH W 101       0.000   0.000   0.000  0.00  0.00           O
+END
+"""
+
+
+def xyz(pos: gemmi.Position) -> tuple[float, float, float]:
+    return pos.x, pos.y, pos.z
+
+
+@pytest.fixture
+def ent() -> GSASEnt:
+    return read_ent_string(ENT)
+
+
+class TestReadEntString:
+    def test_structure(self, ent):
+        assert [ch.name for ch in ent.structure[0]] == ['A', 'W']
+        assert ent.structure[0]['A'][1].seqid == gemmi.SeqId(2, 'A')
+        assert ent.structure.cell.parameters == pytest.approx((10, 20, 30, 90, 90, 90))
+
+    def test_sequence(self, ent):
+        polymer = ent.structure.get_entity_of(ent.structure[0]['A'].get_polymer())
+        assert len(polymer.full_sequence) == 14
+        assert polymer.full_sequence[-1] == 'LYS'
+
+    def test_sigatm(self, ent):
+        assert set(ent.sigatm) == {('A', 1, '', 'N'), ('W', 101, '', 'O')}
+
+    def test_remark250(self, ent):
+        assert ent.remark250['NUMBER OF LEAST-SQUARES PARAMETERS'] == '424'
+        assert [r.label for r in ent.restraints] == ['INTERATOMIC DISTANCES', 'BOND ANGLES']
+
+    def test_without_extras(self):
+        lines = [ln for ln in ENT.splitlines() if not ln.startswith(('SIGATM', 'REMARK'))]
+        ent = read_ent_string('\n'.join(lines))
+        assert (ent.sigatm, ent.restraints, ent.remark250) == ({}, [], {})
+
+
+class TestReadEnt:
+    def test_name(self, tmp_path):
+        path = tmp_path / 'synthetic.ent'
+        path.write_text(ENT, encoding='latin-1')
+        assert read_ent(path).structure.name == 'synthetic'
+
+    def test_latin1(self, tmp_path):
+        path = tmp_path / 'latin1.ent'
+        path.write_bytes(ENT.replace('PROGRAM     : GSAS', 'PROGRAM     : GSAS \xe9').encode('latin-1'))
+        assert read_ent(path).remark250['PROGRAM'] == 'GSAS \xe9'
+
+
+class TestReadSigatm:
+    def test_columns(self):
+        sigatm = _read_sigatm(ENT)
+        assert xyz(sigatm[('A', 1, '', 'N')]) == pytest.approx((0.014, 0.010, 0.007))
+
+    def test_insertion_code(self):
+        line = 'SIGATM    2  CA  ALA A  12B      0.020   0.030   0.040  0.00  0.00           C'
+        assert list(_read_sigatm(line)) == [('A', 12, 'B', 'CA')]
+
+    def test_atom_not_in_structure(self):
+        # An ENT from another refinement state can carry esds for atoms the pdCIF doesn't have
+        line = 'SIGATM   99  OXT GLY Z 999       0.020   0.030   0.040  0.00  0.00           O'
+        assert ('Z', 999, '', 'OXT') in _read_sigatm(ENT + line)
+
+
+class TestReadRemark250:
+    def test_restraint_rows(self):
+        restraints, _ = _read_remark250(ENT.splitlines())
+        assert restraints == [
+            GSASRestraintRMS('INTERATOMIC DISTANCES', 'A', 0.014, 506),
+            GSASRestraintRMS('BOND ANGLES', 'DEG', 1.07, 702),
+        ]
+
+    def test_value_rows(self):
+        _, values = _read_remark250(ENT.splitlines())
+        assert values == {'PROGRAM': 'GSAS', 'NUMBER OF LEAST-SQUARES PARAMETERS': '424'}
+
+    def test_key_unit_dropped(self):
+        _, values = _read_remark250(['REMARK 250   RESOLUTION RANGE HIGH (ANGSTROMS) : 2.10'])
+        assert values == {'RESOLUTION RANGE HIGH': '2.10'}
+
+    def test_other_remarks_ignored(self):
+        assert _read_remark250(['REMARK   3   PROGRAM     : REFMAC']) == ([], {})
+
+
+class TestGSASEntCoordinateEsd:
+    def test_refined(self, ent):
+        assert xyz(ent.coordinate_esd(('A', 1, '', 'N'))) == pytest.approx((0.014, 0.010, 0.007))
+
+    def test_all_zero(self, ent):
+        assert ent.coordinate_esd(('W', 101, '', 'O')) is None
+
+    def test_absent(self, ent):
+        assert ent.coordinate_esd(('A', 2, 'A', 'CA')) is None
+
+
+class TestAtomKey:
+    def test_matches_sigatm(self, ent):
+        keys = [atom_key(ch, res, at) for ch in ent.structure[0] for res in ch for at in res]
+        assert keys == [('A', 1, '', 'N'), ('A', 2, 'A', 'CA'), ('W', 101, '', 'O')]
+        assert set(ent.sigatm) < set(keys)
