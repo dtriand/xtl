@@ -19,12 +19,15 @@ sus_st = (
     | st.just(0.0)
     | st.just(math.nan)
 )
-style_st = st.fixed_dictionaries(
-    {
-        'notation': st.sampled_from(NOTATIONS),
-        'max_su_digits': st.integers(min_value=1, max_value=3),
-        'exponent': st.sampled_from(EXPONENTS),
-    }
+_common = {
+    'notation': st.sampled_from(NOTATIONS),
+    'max_su_digits': st.integers(min_value=1, max_value=3),
+    'unit': st.sampled_from(['', 's', 'B']),
+    'ascii_only': st.booleans(),
+}
+# an exponent or a prefix, not both
+style_st = st.fixed_dictionaries({**_common, 'exponent': st.sampled_from(EXPONENTS)}) | st.fixed_dictionaries(
+    {**_common, 'prefix': st.sampled_from([True, 'binary'])}
 )
 
 
@@ -270,6 +273,82 @@ class TestValueSU:
             y = ValueSU.from_str(x.format(notation, exponent=exponent))
             assert (y.value, y.su) == pytest.approx((1.234e-3, 2.3e-5))
 
+    class TestFormatUnits:
+        @pytest.mark.parametrize(
+            'notation, exponent, expected',
+            [
+                ('parentheses', None, '1330(36) s'),
+                ('plus_minus', None, '(1330 ± 36) s'),
+                ('latex', None, '(1330 \\pm 36)\\,\\mathrm{s}'),
+                ('parentheses', 'after', '1.330(36)e+03 s'),
+                ('plus_minus', 'after', '(1.330 ± 0.036)e+03 s'),
+            ],
+            ids=['parentheses', 'pm', 'latex', 'parentheses-exponent', 'pm-exponent'],
+        )
+        def test_unit(self, notation, exponent, expected):
+            assert ValueSU(1330.0, 36.47).format(notation, exponent=exponent, unit='s') == expected
+
+        def test_unit_without_su(self):
+            assert ValueSU(1330.0).format('plus_minus', unit='s') == '1330 s'
+
+        @pytest.mark.parametrize(
+            'notation, expected',
+            [
+                ('parentheses', '12.34(41) ms'),
+                ('plus_minus', '(12.34 ± 0.41) ms'),
+                ('latex', '(12.34 \\pm 0.41)\\,\\mathrm{ms}'),
+            ],
+            ids=['parentheses', 'pm', 'latex'],
+        )
+        def test_prefix(self, notation, expected):
+            assert ValueSU(0.01234, 0.00041).format(notation, unit='s', prefix=True) == expected
+
+        @pytest.mark.parametrize(
+            'value, su, expected',
+            [
+                (2.5e-6, 1e-7, '2.5(1) µs'),
+                (1234.5, 6.7, '1.2345(67) km'),
+                (0.0, 4e-6, '0(4) µs'),
+                (1e-3, 5e-3, '1(5) ms'),
+                (5.0, 0.3, '5.0(3) s'),
+            ],
+            ids=['micro', 'kilo', 'zero-value', 'su-larger', 'no-prefix'],
+        )
+        def test_prefix_si(self, value, su, expected):
+            unit = 'm' if 'km' in expected else 's'
+            assert ValueSU(value, su).format(unit=unit, prefix=True) == expected
+
+        def test_prefix_from_rounded_value(self):
+            # 999.96(10) µs rounds to 1000.0 µs: the next prefix
+            assert ValueSU(9.9996e-4, 1e-6).format(unit='s', prefix=True) == '1.000(1) ms'
+
+        @pytest.mark.parametrize(
+            'value, su, expected',
+            [(1330, 36, '1.299(35) KiB'), (512, 3, '512(3) B'), (1024**3 * 1.5, 1024**2, '1.50000(98) GiB')],
+            ids=['kibi', 'bytes', 'gibi'],
+        )
+        def test_prefix_binary(self, value, su, expected):
+            assert ValueSU(value, su).format(unit='B', prefix='binary') == expected
+
+        def test_prefix_without_su(self):
+            assert ValueSU(0.0123).format(unit='s', prefix=True) == '12.3 ms'
+
+        def test_ascii_only(self):
+            assert ValueSU(2.5e-6, 1e-7).format(unit='s', prefix=True, ascii_only=True) == '2.5(1) us'
+
+        @pytest.mark.parametrize('unit, expected', [('s', '\\mu\\mathrm{s}'), ('', '\\mu')], ids=['unit', 'none'])
+        def test_latex_micro(self, unit, expected):
+            assert ValueSU(2.5e-6, 1e-7).format('latex', unit=unit, prefix=True) == f'(2.5 \\pm 0.1)\\,{expected}'
+
+        @pytest.mark.parametrize(
+            'kwargs, match',
+            [({'prefix': 'x'}, 'Unknown prefix'), ({'prefix': True, 'exponent': 'after'}, 'not both')],
+            ids=['unknown', 'with-exponent'],
+        )
+        def test_rejects(self, kwargs, match):
+            with pytest.raises(ValueError, match=match):
+                ValueSU(1.0, 0.1).format(**kwargs)
+
     class TestDunderFormat:
         @pytest.mark.parametrize(
             'spec, expected',
@@ -399,6 +478,17 @@ class TestValueSUArray:
             assert ValueSUArray([value], [value / 7]).format(exponent='after') == [
                 ValueSU(value, value / 7).format(exponent='after')
             ]
+
+        @pytest.mark.parametrize(
+            'value, su',
+            [(100000.0, 4.032654939444615e-75), (101199.0, 2.225073858507203e-309)],
+            ids=['tiny-su', 'subnormal-su'],
+        )
+        @pytest.mark.parametrize('exponent', EXPONENTS, ids=['fixed', 'before', 'after'])
+        def test_matches_scalar_on_every_platform(self, value, su, exponent):
+            # found on Linux, where numpy's 10.0**-5 and Python's differed in the last bit
+            expected = ValueSU(value, su).format(max_su_digits=1, exponent=exponent)
+            assert ValueSUArray([value], [su]).format(max_su_digits=1, exponent=exponent) == [expected]
 
         def test_huge_su(self):
             assert ValueSUArray([5.0, 1.0], [1e20, 0.1]).format() == ['5(100000000000000000000)', '1.0(1)']

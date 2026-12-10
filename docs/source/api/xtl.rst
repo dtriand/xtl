@@ -26,4 +26,5 @@ Submodules
    :maxdepth: 3
 
    xtl.exceptions
+   xtl.math.format
    xtl.math.uncertainty
