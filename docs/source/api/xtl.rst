@@ -18,6 +18,7 @@ Subpackages
    xtl.shared
    xtl.config
    xtl.jobs
+   xtl.deposition.models
 
 Submodules
 ----------

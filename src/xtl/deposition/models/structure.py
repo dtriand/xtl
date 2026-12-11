@@ -7,6 +7,7 @@ from typing import NamedTuple
 import gemmi
 from pydantic import ConfigDict, field_validator, model_validator
 
+from xtl.deposition.models.fields import ModelOption
 from xtl_core.options import Option, Options
 
 __all__ = ['AtomESD', 'AtomKey', 'Structure']
@@ -43,8 +44,12 @@ class AtomESD(Options):
     model_config = ConfigDict(extra='forbid', frozen=True)
 
     xyz: tuple[float, float, float] = Option(desc='Esds of the Cartesian coordinates, in Å')
-    b_iso: float | None = Option(default=None, ge=0, desc='Esd of B_iso, in Å²; None if not refined')
-    occupancy: float | None = Option(default=None, ge=0, desc='Esd of the occupancy; None if not refined')
+    b_iso: float | None = ModelOption(
+        None, ge=0, desc='Esd of B_iso, in Å²; None if not refined', mmcif='_atom_site.B_iso_or_equiv_esd'
+    )
+    occupancy: float | None = ModelOption(
+        None, ge=0, desc='Esd of the occupancy; None if not refined', mmcif='_atom_site.occupancy_esd'
+    )
 
     @field_validator('xyz')
     @classmethod

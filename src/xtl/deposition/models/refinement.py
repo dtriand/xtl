@@ -11,6 +11,7 @@ from typing import ClassVar, Protocol, runtime_checkable
 
 from pydantic import ConfigDict
 
+from xtl.deposition.models.fields import ModelOption
 from xtl_core.options import Option, Options
 
 __all__ = ['FitStatistics', 'LeastSquares', 'Refinement', 'RestraintStatistics', 'Software']
@@ -21,10 +22,10 @@ class Software(Options):
 
     model_config = ConfigDict(extra='forbid', frozen=True)
 
-    name: str = Option(min_length=1, desc='Name of the program, e.g. "GSAS" (_software.name)')
-    version: str | None = Option(default=None, desc='Version or build (_software.version)')
-    classification: str | None = Option(
-        default=None, desc='What it was used for, e.g. "refinement" (_software.classification)'
+    name: str = ModelOption(min_length=1, desc='Name of the program, e.g. "GSAS"', mmcif='_software.name')
+    version: str | None = ModelOption(None, desc='Version or build', mmcif='_software.version')
+    classification: str | None = ModelOption(
+        None, desc='What it was used for, e.g. "refinement"', mmcif='_software.classification'
     )
 
 
@@ -37,19 +38,19 @@ class LeastSquares(Options):
 
     model_config = ConfigDict(extra='forbid', frozen=True)
 
-    n_parameters: int | None = Option(default=None, ge=0, desc='Refined parameters (_refine.ls_number_parameters)')
-    n_restraints: int | None = Option(default=None, ge=0, desc='Restraints (_refine.ls_number_restraints)')
-    n_observations: int | None = Option(
-        default=None, ge=0, desc='Observations the refinement used (_refine.ls_number_reflns_obs)'
+    n_parameters: int | None = ModelOption(None, ge=0, desc='Refined parameters', mmcif='_refine.ls_number_parameters')
+    n_restraints: int | None = ModelOption(None, ge=0, desc='Restraints', mmcif='_refine.ls_number_restraints')
+    n_observations: int | None = ModelOption(
+        None, ge=0, desc='Observations the refinement used', mmcif='_refine.ls_number_reflns_obs'
     )
-    goodness_of_fit: float | None = Option(
-        default=None, ge=0, desc='Goodness of fit, the square root of the reduced χ² (_refine.ls_goodness_of_fit_all)'
+    goodness_of_fit: float | None = ModelOption(
+        None, ge=0, desc='Goodness of fit, the square root of the reduced χ²', mmcif='_refine.ls_goodness_of_fit_all'
     )
-    shift_over_su_max: float | None = Option(
-        default=None, ge=0, desc='Largest shift over s.u. in the last cycle (_refine.ls_shift_over_su_max)'
+    shift_over_su_max: float | None = ModelOption(
+        None, ge=0, desc='Largest shift over s.u. in the last cycle', mmcif='_refine.ls_shift_over_su_max'
     )
-    shift_over_su_mean: float | None = Option(
-        default=None, ge=0, desc='Mean shift over s.u. in the last cycle (_refine.ls_shift_over_su_mean)'
+    shift_over_su_mean: float | None = ModelOption(
+        None, ge=0, desc='Mean shift over s.u. in the last cycle', mmcif='_refine.ls_shift_over_su_mean'
     )
 
 
@@ -58,9 +59,9 @@ class RestraintStatistics(Options):
 
     model_config = ConfigDict(extra='forbid', frozen=True)
 
-    number: int = Option(ge=0, desc='Number of restraints of this type (_refine_ls_restr.number)')
-    rms: float | None = Option(
-        default=None, ge=0, desc='RMS deviation from the target values (_refine_ls_restr.dev_ideal)'
+    number: int = ModelOption(ge=0, desc='Number of restraints of this type', mmcif='_refine_ls_restr.number')
+    rms: float | None = ModelOption(
+        None, ge=0, desc='RMS deviation from the target values', mmcif='_refine_ls_restr.dev_ideal'
     )
     unit: str | None = Option(default=None, desc='Unit of the deviation, e.g. "A" or "DEG"')
     chi2: float | None = Option(default=None, ge=0, desc="The restraints' contribution to χ²")

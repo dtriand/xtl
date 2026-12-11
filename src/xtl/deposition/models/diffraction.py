@@ -13,6 +13,7 @@ import numpy as np
 from numpy.typing import NDArray
 from pydantic import ConfigDict, field_validator, model_validator
 
+from xtl.deposition.models.fields import ModelOption
 from xtl_core.options import Option, Options
 from xtl_core.system.compatibility.py310 import StrEnum
 
@@ -66,9 +67,11 @@ class Wavelength(Options):
 
     model_config = ConfigDict(extra='forbid', frozen=True)
 
-    id: str = Option(min_length=1, desc='Its id, as reflections refer to it (_diffrn_radiation_wavelength.id)')
-    value: float = Option(gt=0, desc='Wavelength in Å (_diffrn_radiation_wavelength.wavelength)')
-    weight: float = Option(default=1.0, gt=0, desc='Relative weight (_diffrn_radiation_wavelength.wt)')
+    id: str = ModelOption(
+        min_length=1, desc='Its id, as reflections refer to it', mmcif='_diffrn_radiation_wavelength.id'
+    )
+    value: float = ModelOption(gt=0, desc='Wavelength in Å', mmcif='_diffrn_radiation_wavelength.wavelength')
+    weight: float = ModelOption(1.0, gt=0, desc='Relative weight', mmcif='_diffrn_radiation_wavelength.wt')
     label: str | None = Option(default=None, desc='What it is, e.g. "Cu Kα1"')
 
 
@@ -84,23 +87,27 @@ class RadiationSource(Options):
     # Enums as enums, not their values, so that `source_class.probe` works
     model_config = ConfigDict(extra='forbid', frozen=True, use_enum_values=False)
 
-    source_class: SourceClass | None = Option(
-        default=None, desc='General class of the source, e.g. SYNCHROTRON (_diffrn_source.source)'
+    source_class: SourceClass | None = ModelOption(
+        None, desc='General class of the source, e.g. SYNCHROTRON', mmcif='_diffrn_source.source'
     )
-    type: str | None = Option(
-        default=None, desc='Make, model or name of the source, e.g. "ESRF BEAMLINE ID31" (_diffrn_source.type)'
+    type: str | None = ModelOption(
+        None, desc='Make, model or name of the source, e.g. "ESRF BEAMLINE ID31"', mmcif='_diffrn_source.type'
     )
-    synchrotron_site: str | None = Option(
-        default=None, desc='Synchrotron site, e.g. "ESRF" (_diffrn_source.pdbx_synchrotron_site)'
+    synchrotron_site: str | None = ModelOption(
+        None, desc='Synchrotron site, e.g. "ESRF"', mmcif='_diffrn_source.pdbx_synchrotron_site'
     )
-    synchrotron_beamline: str | None = Option(
-        default=None, desc='Synchrotron beamline, e.g. "ID31" (_diffrn_source.pdbx_synchrotron_beamline)'
+    synchrotron_beamline: str | None = ModelOption(
+        None, desc='Synchrotron beamline, e.g. "ID31"', mmcif='_diffrn_source.pdbx_synchrotron_beamline'
     )
-    target: str | None = Option(default=None, desc='Anode element of a lab source, e.g. "Cu" (_diffrn_source.target)')
-    probe: Probe = Option(desc='The radiation (_diffrn_radiation.probe)')
-    wavelengths: tuple[Wavelength, ...] = Option(min_length=1, desc='The wavelengths (_diffrn_radiation_wavelength)')
-    polarisation: float | None = Option(
-        default=None, desc='Polarisation ratio of the beam (_diffrn_radiation.polarisn_ratio)'
+    target: str | None = ModelOption(
+        None, desc='Anode element of a lab source, e.g. "Cu"', mmcif='_diffrn_source.target'
+    )
+    probe: Probe = ModelOption(desc='The radiation', mmcif='_diffrn_radiation.probe')
+    wavelengths: tuple[Wavelength, ...] = Option(
+        min_length=1, desc='The wavelengths, as rows of _diffrn_radiation_wavelength'
+    )
+    polarisation: float | None = ModelOption(
+        None, desc='Polarisation ratio of the beam', mmcif='_diffrn_radiation.polarisn_ratio'
     )
 
     @model_validator(mode='after')
@@ -267,8 +274,8 @@ class DiffractionSetBase(Options):
     kind: ClassVar[str]
 
     id: str = Option(min_length=1, desc="Its id in the bundle's datasets, e.g. a histogram number")
-    ambient_temp: float | None = Option(
-        default=None, gt=0, desc='Temperature during data collection, in K (_diffrn.ambient_temp)'
+    ambient_temp: float | None = ModelOption(
+        None, gt=0, desc='Temperature during data collection, in K', mmcif='_diffrn.ambient_temp'
     )
     source: RadiationSource = Option(desc='The radiation source')
     reflections: Reflections = Option(desc='The reflections')
