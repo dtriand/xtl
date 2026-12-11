@@ -9,6 +9,7 @@ import tomlkit
 from tests.deposition.plugins import DummyEM, DummyMX, DummySource
 from xtl.deposition.core.deposition import DepositionDir, StaleDepositionError
 from xtl.deposition.core.findings import Severity
+from xtl.deposition.core.inputs import SourceError
 from xtl.deposition.core.manifest import Step
 from xtl.deposition.core.protocols import Bundle
 from xtl.deposition.core.registry import PluginError, Registry, UnknownPluginError
@@ -37,9 +38,14 @@ def refinement(tmp_path):
     return path
 
 
+def files(refinement: Path) -> tuple[Path, Path]:
+    """The dummy source's input files in a refinement's output directory."""
+    return refinement / 'model.cif', refinement / 'data.mtz'
+
+
 def start(tmp_path, refinement, **options: Any) -> DepositionDir:
     return init(
-        tmp_path / 'dep', target='dummy.mx', source='dummy', path=refinement, options=options, registry=REGISTRY
+        tmp_path / 'dep', target='dummy.mx', source='dummy', files=files(refinement), options=options, registry=REGISTRY
     )
 
 
@@ -82,23 +88,24 @@ class TestInit:
 
     def test_incompatible(self, tmp_path, refinement):
         with pytest.raises(IncompatiblePairError, match=r"'dummy\.em' requires map, which source 'dummy' does not"):
-            init(tmp_path / 'dep', target='dummy.em', source='dummy', path=refinement, registry=REGISTRY)
+            init(tmp_path / 'dep', target='dummy.em', source='dummy', files=files(refinement), registry=REGISTRY)
         assert not (tmp_path / 'dep').exists()
 
     def test_unknown_target(self, tmp_path, refinement):
         with pytest.raises(UnknownPluginError):
-            init(tmp_path / 'dep', target='pdb.mx', source='dummy', path=refinement, registry=REGISTRY)
+            init(tmp_path / 'dep', target='pdb.mx', source='dummy', files=files(refinement), registry=REGISTRY)
 
     def test_broken_promise(self, tmp_path, refinement):
         registry = Registry(sources={'liar': Liar}, targets={'dummy.mx': DummyMX})
         with pytest.raises(PluginError, match="source 'liar' read a bundle unlike.*'structure' must be a Structure"):
-            init(tmp_path / 'dep', target='dummy.mx', source='liar', path=refinement, registry=registry)
+            init(tmp_path / 'dep', target='dummy.mx', source='liar', files=files(refinement), registry=registry)
         assert not (tmp_path / 'dep').exists()
 
     def test_input_missing(self, tmp_path, refinement):
-        (refinement / 'data.mtz').unlink()
-        with pytest.raises(FileNotFoundError, match='reflections'):
-            start(tmp_path, refinement)
+        with pytest.raises(SourceError, match=r'missing input\(s\).*reflections.*name it with --reflections'):
+            init(
+                tmp_path / 'dep', target='dummy.mx', source='dummy', files=[refinement / 'model.cif'], registry=REGISTRY
+            )
         assert not (tmp_path / 'dep').exists()
 
 

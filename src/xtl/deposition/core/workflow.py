@@ -11,13 +11,14 @@ it: ``check`` and ``build`` fail on fields ``build`` needs, and only mention tho
 """
 
 import dataclasses
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 from xtl.deposition.core.artifacts import Artifact
 from xtl.deposition.core.deposition import DepositionDir, StaleDepositionError
 from xtl.deposition.core.findings import Finding, Report, Severity
+from xtl.deposition.core.inputs import map_inputs
 from xtl.deposition.core.manifest import Step
 from xtl.deposition.core.metadata import apply_hints, missing, render_table
 from xtl.deposition.core.protocols import Bundle, Source, Target, metadata_model, options_model
@@ -68,7 +69,8 @@ def init(
     *,
     target: str,
     source: str,
-    path: str | Path,
+    files: Sequence[str | Path] = (),
+    given: Mapping[str, str | Path] | None = None,
     options: SourceOptions | Mapping[str, Any] | None = None,
     registry: Registry | None = None,
     exist_ok: bool = False,
@@ -80,14 +82,15 @@ def init(
     :param directory: the deposition directory to create
     :param target: name of the target, e.g. ``pdb.mx``
     :param source: name of the source, e.g. ``phenix``
-    :param path: what the source finds its input files from, e.g. a refinement's output directory
+    :param files: input files, whose roles the source recognises (see :func:`.inputs.map_inputs`)
+    :param given: input files by role, e.g. from flags
     :param options: the source's options, as its ``Options`` model or as a dict; the defaults if not given
     :param registry: the plugins; those of the installed packages if not given
     :param exist_ok: whether to overwrite the TOML of an existing deposition
     :raises UnknownPluginError: if there's no such source or target
     :raises PluginError: if one of them fails to load, or the source reads a bundle unlike what it provides
     :raises IncompatiblePairError: if the target requires models that the source doesn't provide
-    :raises FileNotFoundError: if an input file the source found doesn't exist
+    :raises SourceError: if the input files can't be mapped to the source's roles, or the source can't read them
     :raises FileExistsError: if the directory already has a TOML and ``exist_ok`` is false
     """
     registry = registry or Registry.from_entry_points()
@@ -95,9 +98,7 @@ def init(
     require_compatible(source_cls, target_cls)
     if not isinstance(options, SourceOptions):
         options = options_model(source_cls).from_dict(dict(options or {}))
-    inputs = source_cls.discover(Path(path))
-    if absent := [f'{role} ({p})' for role, p in inputs.items() if not p.exists()]:
-        raise FileNotFoundError(f'input files not found: {", ".join(absent)}')
+    inputs = map_inputs(source_cls, files, given)
     plugin = source_cls(options)
     hints = plugin.hints(_read(plugin, source_cls, inputs))
     return DepositionDir.create(

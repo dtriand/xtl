@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 from typing import NamedTuple
 
 import pytest
@@ -36,6 +37,11 @@ def cli(tmp_path, monkeypatch):
     return run
 
 
+def files(refinement: Path) -> tuple[Path, Path]:
+    """The dummy source's input files in a refinement's output directory."""
+    return refinement / 'model.cif', refinement / 'data.mtz'
+
+
 @pytest.fixture
 def refinement(tmp_path):
     """A refinement's output directory, as the dummy source reads it."""
@@ -49,7 +55,7 @@ def refinement(tmp_path):
 @pytest.fixture
 def dep(cli, tmp_path, refinement):
     """A deposition, as ``init`` creates it."""
-    result = cli('init', 'dummy.mx', 'dummy', refinement, '-o', tmp_path / 'dep')
+    result = cli('init', 'dummy.mx', 'dummy', *files(refinement), '-o', tmp_path / 'dep')
     assert result.exit_code == 0, result.output
     return tmp_path / 'dep'
 
@@ -131,13 +137,13 @@ class TestInit:
         assert 'wavelength = 0.9792' in text
 
     def test_next_steps(self, cli, tmp_path, refinement):
-        result = cli('init', 'dummy.mx', 'dummy', refinement, '-o', tmp_path / 'dep')
+        result = cli('init', 'dummy.mx', 'dummy', *files(refinement), '-o', tmp_path / 'dep')
         assert 'Created a dummy.mx deposition from dummy' in result.output
         assert 'xtl.deposition check' in result.output
 
     def test_options(self, cli, tmp_path, refinement):
         args = ('--scale', '2', '--mode', 'slow', '--anisotropic', '--units', 'nm')
-        result = cli('init', 'dummy.mx', 'tuned', refinement, '-o', tmp_path / 'dep', *args)
+        result = cli('init', 'dummy.mx', 'tuned', *files(refinement), '-o', tmp_path / 'dep', *args)
         assert result.exit_code == 0, result.output
         source = tomlkit.parse((tmp_path / 'dep' / 'deposition.toml').read_text(encoding='utf-8'))['source']
         assert {k: source[k] for k in ('scale', 'mode', 'anisotropic', 'units')} == {
@@ -148,42 +154,70 @@ class TestInit:
         }
 
     def test_defaults_left_to_model(self, cli, tmp_path, refinement):
-        cli('init', 'dummy.mx', 'tuned', refinement, '-o', tmp_path / 'dep')
+        cli('init', 'dummy.mx', 'tuned', *files(refinement), '-o', tmp_path / 'dep')
         source = tomlkit.parse((tmp_path / 'dep' / 'deposition.toml').read_text(encoding='utf-8'))['source']
         assert (source['scale'], source['anisotropic']) == (1.0, False)
 
     def test_invalid_choice(self, cli, tmp_path, refinement):
-        result = cli('init', 'dummy.mx', 'tuned', refinement, '-o', tmp_path / 'dep', '--mode', 'quick')
+        result = cli('init', 'dummy.mx', 'tuned', *files(refinement), '-o', tmp_path / 'dep', '--mode', 'quick')
         assert result.exit_code == 2
 
     def test_incompatible(self, cli, tmp_path, refinement):
-        result = cli('init', 'dummy.em', 'dummy', refinement, '-o', tmp_path / 'dep')
+        result = cli('init', 'dummy.em', 'dummy', *files(refinement), '-o', tmp_path / 'dep')
         assert result.exit_code == 1
         assert "target 'dummy.em' requires map, which source 'dummy' does not provide" in result.output
         assert not (tmp_path / 'dep').exists()
 
     def test_unknown_target(self, cli, refinement):
-        result = cli('init', 'pdb.mx', 'dummy', refinement)
+        result = cli('init', 'pdb.mx', 'dummy', *files(refinement))
         assert result.exit_code == 1
         assert "no target 'pdb.mx'; the targets are: dummy.em, dummy.mx" in result.output
 
     def test_unknown_source(self, cli, refinement):
-        result = cli('init', 'dummy.mx', 'phenix', refinement)
+        result = cli('init', 'dummy.mx', 'phenix', *files(refinement))
         assert result.exit_code == 1
         assert "no source 'phenix'" in result.output
 
     def test_broken_source(self, cli, refinement):
-        result = cli('init', 'dummy.mx', 'broken', refinement)
+        result = cli('init', 'dummy.mx', 'broken', *files(refinement))
         assert result.exit_code == 1
         assert 'failed to import' in result.output
 
     def test_exists(self, cli, dep, refinement):
-        result = cli('init', 'dummy.mx', 'dummy', refinement, '-o', dep)
+        result = cli('init', 'dummy.mx', 'dummy', *files(refinement), '-o', dep)
         assert result.exit_code == 1
         assert 'already exists' in result.output
 
     def test_force(self, cli, dep, refinement):
-        assert cli('init', 'dummy.mx', 'dummy', refinement, '-o', dep, '--force').exit_code == 0
+        assert cli('init', 'dummy.mx', 'dummy', *files(refinement), '-o', dep, '--force').exit_code == 0
+
+    def test_flags(self, cli, tmp_path, refinement):
+        model, mtz = files(refinement)
+        result = cli('init', 'dummy.mx', 'dummy', '--model', model, '--reflections', mtz, '-o', tmp_path / 'dep')
+        assert result.exit_code == 0, result.output
+
+    def test_files_and_flags(self, cli, tmp_path, refinement):
+        model, mtz = files(refinement)
+        result = cli('init', 'dummy.mx', 'dummy', model, '--reflections', mtz, '-o', tmp_path / 'dep')
+        assert result.exit_code == 0, result.output
+
+    def test_missing_input(self, cli, tmp_path, refinement):
+        model, _ = files(refinement)
+        result = cli('init', 'dummy.mx', 'dummy', model, '-o', tmp_path / 'dep')
+        assert result.exit_code == 1
+        assert 'missing input(s)' in result.output and 'name it with --reflections' in result.output
+        assert not (tmp_path / 'dep').exists()
+
+    def test_unrecognised_file(self, cli, tmp_path, refinement):
+        (refinement / 'notes.txt').write_text('', encoding='utf-8')
+        result = cli('init', 'dummy.mx', 'dummy', *files(refinement), refinement / 'notes.txt', '-o', tmp_path / 'dep')
+        assert result.exit_code == 1
+        assert "isn't an input of source 'dummy'" in result.output
+
+    def test_input_flags_in_help(self, cli):
+        output = cli('init', 'dummy.mx', 'dummy', '--help').output
+        assert '--model' in output and '--reflections' in output
+        assert 'The reflections, an MTZ file' in output
 
     def test_path_missing(self, cli, tmp_path):
         result = cli('init', 'dummy.mx', 'dummy', tmp_path / 'nothing', '-o', tmp_path / 'dep')
@@ -205,7 +239,7 @@ class TestSteps:
         assert 'check passed' in result.output
 
     def test_strict(self, cli, tmp_path, refinement):
-        cli('init', 'dummy.mx', 'dummy', refinement, '-o', tmp_path / 'dep', '--scale', '2')
+        cli('init', 'dummy.mx', 'dummy', *files(refinement), '-o', tmp_path / 'dep', '--scale', '2')
         edit(tmp_path / 'dep', title='T')
         assert cli('check', tmp_path / 'dep').exit_code == 0
         result = cli('check', tmp_path / 'dep', '--strict')
