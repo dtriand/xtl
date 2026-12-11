@@ -3,7 +3,9 @@ The domain models that sources read files into and targets build from, by their 
 
 * :mod:`.structure`: ``structure``, the atomic model with its coordinate esds
 * :mod:`.diffraction`: ``datasets``, the diffraction datasets by id, with their radiation source and reflections
-* :mod:`.powder`: powder diffraction datasets, with their profile
+* :mod:`.powder`: powder diffraction datasets, with their profile, and the fit to them
+* :mod:`.refinement`: ``refinement``, the software, least-squares and restraint statistics, and the fit to each
+  dataset
 
 They import nothing from the rest of :mod:`xtl.deposition`, so they can move into xtl's shared classes later.
 """
@@ -17,7 +19,8 @@ from xtl.deposition.models.diffraction import (
     SourceClass,
     Wavelength,
 )
-from xtl.deposition.models.powder import PowderDiffractionSet, PowderProfile
+from xtl.deposition.models.powder import PowderDiffractionSet, PowderFit, PowderProfile
+from xtl.deposition.models.refinement import FitStatistics, LeastSquares, Refinement, RestraintStatistics, Software
 from xtl.deposition.models.structure import AtomESD, AtomKey, Structure
 
 __all__ = [
@@ -25,11 +28,17 @@ __all__ = [
     'AtomKey',
     'DiffractionSet',
     'DiffractionSetBase',
+    'FitStatistics',
+    'LeastSquares',
     'PowderDiffractionSet',
+    'PowderFit',
     'PowderProfile',
     'Probe',
     'RadiationSource',
+    'Refinement',
     'Reflections',
+    'RestraintStatistics',
+    'Software',
     'SourceClass',
     'Structure',
     'Wavelength',

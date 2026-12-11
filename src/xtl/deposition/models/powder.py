@@ -14,7 +14,7 @@ from pydantic import ConfigDict, field_validator, model_validator
 from xtl.deposition.models.diffraction import DiffractionSetBase, _read_only
 from xtl_core.options import Option, Options
 
-__all__ = ['PowderDiffractionSet', 'PowderProfile']
+__all__ = ['PowderDiffractionSet', 'PowderFit', 'PowderProfile']
 
 
 class PowderProfile(Options):
@@ -106,3 +106,28 @@ class PowderDiffractionSet(DiffractionSetBase):
         if self.reflections.sigma_method is None:
             raise ValueError("powder reflections need a sigma_method: σ(F²) is estimated, e.g. 'sqrt' or 'profile'")
         return self
+
+
+class PowderFit(Options):
+    """
+    How well the model fits one powder dataset: the profile R factors of pdCIF, which mmCIF has no items for, and the
+    R factor on F² (:mmcif:`_refine.ls_R_Fsqd_factor_obs`). A :class:`~.refinement.FitStatistics` for ``powder``.
+    """
+
+    model_config = ConfigDict(extra='forbid', frozen=True)
+
+    kind: ClassVar[str] = 'powder'
+
+    R_profile: float | None = Option(default=None, ge=0, desc='Profile R factor, Rp (_pd_proc_ls_prof_R_factor)')
+    wR_profile: float | None = Option(
+        default=None, ge=0, desc='Weighted profile R factor, wRp (_pd_proc_ls_prof_wR_factor)'
+    )
+    wR_expected: float | None = Option(
+        default=None, ge=0, desc='Expected weighted profile R factor (_pd_proc_ls_prof_wR_expected)'
+    )
+    R_F_squared: float | None = Option(default=None, ge=0, desc='R factor on F² (_refine.ls_R_Fsqd_factor_obs)')
+    goodness_of_fit: float | None = Option(
+        default=None, ge=0, desc="Goodness of fit to this dataset's profile, √(Σw·Δ² / N)"
+    )
+    n_points: int | None = Option(default=None, ge=0, desc='Profile points refined against')
+    n_reflections: int | None = Option(default=None, ge=0, desc='Reflections in the profile')
