@@ -106,9 +106,7 @@ def _read_remark250(remarks: Sequence[str]) -> tuple[list[GSASRestraintRMS], dic
 
 def read_ent_string(text: str) -> GSASEnt:
     """Read a GSAS ``.ENT`` file from a string, as :func:`gemmi.read_pdb_string`."""
-    # Lines padded to 80 columns, as the PDB format has them: gemmi 0.5 reads residues left over from the previous
-    # line on a short SEQRES line
-    structure = gemmi.read_pdb_string('\n'.join(line.ljust(80) for line in text.splitlines()))
+    structure = gemmi.read_pdb_string(text)
     structure.setup_entities()
     restraints, remark250 = _read_remark250(list(structure.raw_remarks))
     return GSASEnt(structure=structure, sigatm=_read_sigatm(text), restraints=restraints, remark250=remark250)

@@ -22,7 +22,7 @@ OG_B = AtomKey('A', 3, '', 'OG', 'B')
 
 @pytest.fixture
 def atoms() -> gemmi.Structure:
-    st = gemmi.read_pdb_string('\n'.join(line.ljust(80) for line in PDB.splitlines()))
+    st = gemmi.read_pdb_string(PDB)
     st.setup_entities()
     return st
 

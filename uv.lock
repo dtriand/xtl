@@ -5244,7 +5244,7 @@ requires-dist = [
     { name = "distro", specifier = ">=1.9.0" },
     { name = "f90nml", specifier = ">=1.5.0" },
     { name = "fabio", specifier = ">=2024.4.0" },
-    { name = "gemmi", specifier = ">=0.5.5" },
+    { name = "gemmi", specifier = ">=0.7.5" },
     { name = "h5py", specifier = ">=3.16.0" },
     { name = "hdf5plugin", specifier = ">=6.0.0" },
     { name = "matplotlib", specifier = ">=3.10.9" },
