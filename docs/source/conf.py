@@ -46,6 +46,7 @@ branch = 'master'
 
 extensions = [
     'sphinx.ext.autodoc',
+    'sphinx.ext.extlinks',  # Short roles for external links, e.g. to the PDBx/mmCIF dictionary
     'sphinx.ext.intersphinx',  # Links to third party packages documentation
     'sphinx.ext.linkcode',  # Source code links
     'sphinx_favicon',  # HTML favicon
@@ -73,6 +74,14 @@ intersphinx_mapping = {
     'pydantic': ('https://docs.pydantic.dev/latest/', None),
     'python': ('https://docs.python.org/3', None),
     'rich': ('https://rich.readthedocs.io/en/stable/', None),
+}
+
+# Links to the PDBx/mmCIF dictionary: :mmcif:`_diffrn_source.source` for an item, :mmcif-category:`diffrn_source` for
+#  a category
+_MMCIF = 'https://mmcif.wwpdb.org/dictionaries/mmcif_pdbx_v50.dic'
+extlinks = {
+    'mmcif': (f'{_MMCIF}/Items/%s.html', '%s'),
+    'mmcif-category': (f'{_MMCIF}/Categories/%s.html', '_%s'),
 }
 
 # -- Options for HTML output -------------------------------------------------

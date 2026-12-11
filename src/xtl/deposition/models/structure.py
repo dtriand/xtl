@@ -38,7 +38,7 @@ class AtomKey(NamedTuple):
 
 
 class AtomESD(Options):
-    """The esds of an atom, as ``_atom_site.Cartn_x_esd`` and the like take them."""
+    """The esds of an atom, as :mmcif:`_atom_site.Cartn_x_esd` and the like take them."""
 
     model_config = ConfigDict(extra='forbid', frozen=True)
 
