@@ -22,7 +22,10 @@ from xtl.deposition.core.tables import SourceOptions, TargetMetadata
 __all__ = ['Bundle', 'Source', 'Target', 'Validator', 'metadata_model', 'options_model']
 
 Bundle = Mapping[str, Any]
-"""Domain models by name, e.g. ``{'structure': ..., 'diffraction': [...]}``, with the names in :attr:`Source.provides`"""
+"""
+Domain models by name, e.g. ``{'structure': ..., 'datasets': {...}, 'refinement': ...}``, with the names in
+:attr:`Source.provides`; see :mod:`xtl.deposition.models`
+"""
 
 
 @runtime_checkable

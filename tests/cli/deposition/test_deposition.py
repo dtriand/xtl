@@ -67,11 +67,11 @@ class TestTargets:
     def test_targets(self, cli):
         result = cli('targets')
         assert result.exit_code == 0
-        assert 'dummy.mx  requires diffraction, structure; from dummy, tuned' in result.output
-        assert 'dummy.em  requires map, structure; from no installed source' in result.output
+        assert 'dummy.mx  requires data, model; from dummy, tuned' in result.output
+        assert 'dummy.em  requires map, model; from no installed source' in result.output
 
     def test_sources(self, cli):
-        assert 'dummy  provides diffraction, structure' in cli('targets').output
+        assert 'dummy  provides data, model' in cli('targets').output
 
     def test_not_loaded(self, cli):
         # Listed with the reason, without failing the listing

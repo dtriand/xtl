@@ -1,6 +1,7 @@
 """
 The domain models that sources read files into and targets build from, by their name in the bundle.
 
+* :mod:`.bundle`: the models by name, and the check of what a source gives
 * :mod:`.structure`: ``structure``, the atomic model with its coordinate esds
 * :mod:`.diffraction`: ``datasets``, the diffraction datasets by id, with their radiation source and reflections
 * :mod:`.powder`: powder diffraction datasets, with their profile, and the fit to them
@@ -10,6 +11,7 @@ The domain models that sources read files into and targets build from, by their 
 They import nothing from the rest of :mod:`xtl.deposition`, so they can move into xtl's shared classes later.
 """
 
+from xtl.deposition.models.bundle import MODELS, check_bundle
 from xtl.deposition.models.diffraction import (
     DiffractionSet,
     DiffractionSetBase,
@@ -24,6 +26,7 @@ from xtl.deposition.models.refinement import FitStatistics, LeastSquares, Refine
 from xtl.deposition.models.structure import AtomESD, AtomKey, Structure
 
 __all__ = [
+    'MODELS',
     'AtomESD',
     'AtomKey',
     'DiffractionSet',
@@ -42,4 +45,5 @@ __all__ = [
     'SourceClass',
     'Structure',
     'Wavelength',
+    'check_bundle',
 ]

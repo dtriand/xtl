@@ -1,5 +1,7 @@
 import json
-from typing import Any
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any, ClassVar
 
 import pytest
 import tomlkit
@@ -8,10 +10,21 @@ from tests.deposition.plugins import DummyEM, DummyMX, DummySource
 from xtl.deposition.core.deposition import DepositionDir, StaleDepositionError
 from xtl.deposition.core.findings import Severity
 from xtl.deposition.core.manifest import Step
-from xtl.deposition.core.registry import Registry, UnknownPluginError
+from xtl.deposition.core.protocols import Bundle
+from xtl.deposition.core.registry import PluginError, Registry, UnknownPluginError
 from xtl.deposition.core.workflow import IncompatiblePairError, build, bundle, check, init, validate
 
 REGISTRY = Registry(sources={'dummy': DummySource}, targets={'dummy.mx': DummyMX, 'dummy.em': DummyEM})
+
+
+class Liar(DummySource):
+    """Promises a structure, and reads a string."""
+
+    name: ClassVar[str] = 'liar'
+    provides: ClassVar[frozenset[str]] = frozenset({'model', 'data', 'structure'})
+
+    def read(self, inputs: Mapping[str, Path]) -> Bundle:
+        return dict(super().read(inputs)) | {'structure': 'data_model'}
 
 
 @pytest.fixture
@@ -75,6 +88,12 @@ class TestInit:
     def test_unknown_target(self, tmp_path, refinement):
         with pytest.raises(UnknownPluginError):
             init(tmp_path / 'dep', target='pdb.mx', source='dummy', path=refinement, registry=REGISTRY)
+
+    def test_broken_promise(self, tmp_path, refinement):
+        registry = Registry(sources={'liar': Liar}, targets={'dummy.mx': DummyMX})
+        with pytest.raises(PluginError, match="source 'liar' read a bundle unlike.*'structure' must be a Structure"):
+            init(tmp_path / 'dep', target='dummy.mx', source='liar', path=refinement, registry=registry)
+        assert not (tmp_path / 'dep').exists()
 
     def test_input_missing(self, tmp_path, refinement):
         (refinement / 'data.mtz').unlink()
