@@ -7,6 +7,7 @@ what gemmi drops or leaves as text: the coordinate esds of the ``SIGATM`` record
 """
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -22,8 +23,8 @@ _RESTRAINT_ROW = re.compile(r'^\s*(?P<label>.+?)\s+\((?P<unit>[^)]+)\)\s*:\s*(?P
 # `NUMBER OF LEAST-SQUARES PARAMETERS      : 424`
 _VALUE_ROW = re.compile(r'^\s*(?P<key>.+?)\s*(?:\([^)]+\))?\s*:\s*(?P<value>.*?)\s*$')
 
-AtomKey = tuple[str, int, str, str]
-"""``(chain, residue number, insertion code, atom name)``, with ``''`` for no insertion code"""
+AtomKey = tuple[str, int, str, str, str]
+"""``(chain, residue number, insertion code, atom name, altloc)``, with ``''`` for no insertion code or altloc"""
 
 
 @dataclass
@@ -57,7 +58,7 @@ class GSASEnt:
         """
         An atom's coordinate esds.
 
-        :param key: ``(chain, residue number, insertion code, atom name)``, as :attr:`.GSASAtom.key`
+        :param key: ``(chain, residue number, insertion code, atom name, altloc)``, as :func:`atom_key` gives it
         :return: ``None`` if the atom has no ``SIGATM`` record or only zeros, as GSAS writes for atoms not refined
             in that run
         """
@@ -68,20 +69,29 @@ class GSASEnt:
 
 
 def atom_key(chain: gemmi.Chain, residue: gemmi.Residue, atom: gemmi.Atom) -> AtomKey:
-    """The key of an atom of a :class:`gemmi.Structure`, as :attr:`.GSASAtom.key`."""
-    return chain.name, residue.seqid.num, residue.seqid.icode.strip(), atom.name
+    """
+    The key of an atom of a :class:`gemmi.Structure`, as the ``SIGATM`` esds are keyed.
+
+    :raises ValueError: if the residue has no sequence number
+    """
+    if (num := residue.seqid.num) is None:
+        raise ValueError(f'residue {residue.name} in chain {chain.name} has no sequence number')
+    # gemmi gives '\0' for no altloc
+    altloc = atom.altloc if atom.has_altloc() else ''
+    return chain.name, num, residue.seqid.icode.strip(), atom.name, altloc
 
 
 def _read_sigatm(text: str) -> dict[AtomKey, gemmi.Position]:
     sigatm = {}
     for line in text.splitlines():
         if line.startswith('SIGATM'):
-            key = line[21:22].strip(), int(line[22:26]), line[26:27].strip(), line[12:16].strip()
+            # Columns as in ATOM records: name 13-16, altloc 17, chain 22, residue number 23-26, insertion code 27
+            key = line[21:22].strip(), int(line[22:26]), line[26:27].strip(), line[12:16].strip(), line[16:17].strip()
             sigatm[key] = gemmi.Position(float(line[30:38]), float(line[38:46]), float(line[46:54]))
     return sigatm
 
 
-def _read_remark250(remarks: list[str]) -> tuple[list[GSASRestraintRMS], dict[str, str]]:
+def _read_remark250(remarks: Sequence[str]) -> tuple[list[GSASRestraintRMS], dict[str, str]]:
     restraints, values = [], {}
     for line in remarks:
         if not line.startswith('REMARK 250'):

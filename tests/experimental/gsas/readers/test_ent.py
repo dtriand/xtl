@@ -44,6 +44,17 @@ def ent() -> GSASEnt:
     return read_ent_string(ENT)
 
 
+# Two conformations of a serine side chain, each with its own SIGATM
+ALTERNATES = """\
+CRYST1   10.000   20.000   30.000  90.00  90.00  90.00 P 1           1
+ATOM      1  OG ASER A   3       1.000   2.000   3.000  0.60 10.00           O
+SIGATM    1  OG ASER A   3       0.010   0.011   0.012  0.00  0.00           O
+ATOM      2  OG BSER A   3       1.400   2.400   3.400  0.40 12.00           O
+SIGATM    2  OG BSER A   3       0.020   0.021   0.022  0.00  0.00           O
+END
+"""
+
+
 class TestReadEntString:
     def test_structure(self, ent):
         assert [ch.name for ch in ent.structure[0]] == ['A', 'W']
@@ -56,7 +67,7 @@ class TestReadEntString:
         assert polymer.full_sequence[-1] == 'LYS'
 
     def test_sigatm(self, ent):
-        assert set(ent.sigatm) == {('A', 1, '', 'N'), ('W', 101, '', 'O')}
+        assert set(ent.sigatm) == {('A', 1, '', 'N', ''), ('W', 101, '', 'O', '')}
 
     def test_remark250(self, ent):
         assert ent.remark250['NUMBER OF LEAST-SQUARES PARAMETERS'] == '424'
@@ -83,16 +94,21 @@ class TestReadEnt:
 class TestReadSigatm:
     def test_columns(self):
         sigatm = _read_sigatm(ENT)
-        assert xyz(sigatm[('A', 1, '', 'N')]) == pytest.approx((0.014, 0.010, 0.007))
+        assert xyz(sigatm[('A', 1, '', 'N', '')]) == pytest.approx((0.014, 0.010, 0.007))
 
     def test_insertion_code(self):
         line = 'SIGATM    2  CA  ALA A  12B      0.020   0.030   0.040  0.00  0.00           C'
-        assert list(_read_sigatm(line)) == [('A', 12, 'B', 'CA')]
+        assert list(_read_sigatm(line)) == [('A', 12, 'B', 'CA', '')]
+
+    def test_altloc(self):
+        sigatm = _read_sigatm(ALTERNATES)
+        assert set(sigatm) == {('A', 3, '', 'OG', 'A'), ('A', 3, '', 'OG', 'B')}
+        assert xyz(sigatm[('A', 3, '', 'OG', 'B')]) == pytest.approx((0.020, 0.021, 0.022))
 
     def test_atom_not_in_structure(self):
         # An ENT from another refinement state can carry esds for atoms the pdCIF doesn't have
         line = 'SIGATM   99  OXT GLY Z 999       0.020   0.030   0.040  0.00  0.00           O'
-        assert ('Z', 999, '', 'OXT') in _read_sigatm(ENT + line)
+        assert ('Z', 999, '', 'OXT', '') in _read_sigatm(ENT + line)
 
 
 class TestReadRemark250:
@@ -117,17 +133,23 @@ class TestReadRemark250:
 
 class TestGSASEntCoordinateEsd:
     def test_refined(self, ent):
-        assert xyz(ent.coordinate_esd(('A', 1, '', 'N'))) == pytest.approx((0.014, 0.010, 0.007))
+        assert xyz(ent.coordinate_esd(('A', 1, '', 'N', ''))) == pytest.approx((0.014, 0.010, 0.007))
 
     def test_all_zero(self, ent):
-        assert ent.coordinate_esd(('W', 101, '', 'O')) is None
+        assert ent.coordinate_esd(('W', 101, '', 'O', '')) is None
 
     def test_absent(self, ent):
-        assert ent.coordinate_esd(('A', 2, 'A', 'CA')) is None
+        assert ent.coordinate_esd(('A', 2, 'A', 'CA', '')) is None
 
 
 class TestAtomKey:
     def test_matches_sigatm(self, ent):
         keys = [atom_key(ch, res, at) for ch in ent.structure[0] for res in ch for at in res]
-        assert keys == [('A', 1, '', 'N'), ('A', 2, 'A', 'CA'), ('W', 101, '', 'O')]
+        assert keys == [('A', 1, '', 'N', ''), ('A', 2, 'A', 'CA', ''), ('W', 101, '', 'O', '')]
         assert set(ent.sigatm) < set(keys)
+
+    def test_altloc(self):
+        ent = read_ent_string(ALTERNATES)
+        keys = [atom_key(ch, res, at) for ch in ent.structure[0] for res in ch for at in res]
+        assert keys == [('A', 3, '', 'OG', 'A'), ('A', 3, '', 'OG', 'B')]
+        assert set(ent.sigatm) == set(keys)
