@@ -141,7 +141,7 @@ class Manifest(VersionedOptions):
 
     format: str = Option(default=MANIFEST_FORMAT.pep440, desc='Layout of this manifest')
     versions: dict[str, str | None] = Option(
-        default={}, desc="Versions of the software at build, e.g. {'xtl': ..., 'source:gsas': ..., 'target:pdb': ...}"
+        default={}, desc="Versions of the software at build, e.g. {'xtl': ..., 'source:phenix': ..., 'target:pdb': ...}"
     )
     inputs: dict[str, FileRecord] = Option(default={}, desc="The source's input files at build, by role")
     toml: FileRecord | None = Option(default=None, desc="The deposition's TOML at build")

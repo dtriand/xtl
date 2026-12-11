@@ -1,7 +1,7 @@
 """
 Findings from checks and validators, the waivers that accept them, and the report of both.
 
-A :class:`Finding` has a severity and a dotted code, e.g. ``gsas.ent.other_state``. A :class:`Waiver` in the
+A :class:`Finding` has a severity and a dotted code, e.g. ``phenix.mtz.no_free_flags``. A :class:`Waiver` in the
 deposition's TOML accepts the findings whose code it matches, always with a reason. A :class:`Report` applies the
 waivers and decides whether a step fails: on an unwaived error, or with ``strict`` on an unwaived warning too.
 """
@@ -42,13 +42,13 @@ class Finding:
     severity: Severity
     """How serious it is"""
     code: str
-    """Dotted identifier that stays the same between runs, e.g. ``gsas.ent.other_state``; what waivers match"""
+    """Dotted identifier that stays the same between runs, e.g. ``phenix.mtz.no_free_flags``; what waivers match"""
     message: str
     """What was found, for a person to read"""
     where: str | None = None
     """What it's about, e.g. a file, a TOML field or an atom"""
     origin: str | None = None
-    """What found it, e.g. ``source:gsas`` or ``validator:ddl2``"""
+    """What found it, e.g. ``source:phenix`` or ``validator:ddl2``"""
 
     def to_dict(self) -> dict[str, Any]:
         return {

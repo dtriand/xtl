@@ -16,6 +16,7 @@ from typing import Any, ClassVar, Protocol, runtime_checkable
 
 from xtl.deposition.core.artifacts import Artifact
 from xtl.deposition.core.findings import Finding
+from xtl.deposition.core.metadata import Hint
 from xtl.deposition.core.tables import SourceOptions, TargetMetadata
 
 __all__ = ['Bundle', 'Source', 'Target', 'Validator']
@@ -29,7 +30,7 @@ class Source(Protocol):
     """Reads a program's files into domain models."""
 
     name: ClassVar[str]
-    """Name on the command line, e.g. ``gsas``"""
+    """Name on the command line, e.g. ``phenix``"""
     provides: ClassVar[frozenset[str]]
     """Names of the domain models that :meth:`read` returns"""
 
@@ -42,7 +43,8 @@ class Source(Protocol):
 
     @classmethod
     def discover(cls, path: Path) -> dict[str, Path]:
-        """The input files for ``path`` (e.g. a GSAS experiment), by role, e.g. ``{'pdcif': ..., 'lst': ...}``."""
+        """The input files for ``path`` (e.g. a refinement's output directory), by role, e.g.
+        ``{'model': ..., 'reflections': ...}``."""
         ...
 
     def read(self, inputs: Mapping[str, Path]) -> Bundle:
@@ -53,10 +55,10 @@ class Source(Protocol):
         """Checks between the input files, e.g. that they come from the same refinement."""
         ...
 
-    def hints(self, bundle: Bundle) -> dict[str, Any]:
+    def hints(self, bundle: Bundle) -> dict[str, Hint]:
         """
         Values for the target's metadata, keyed by domain concept rather than by target field, e.g.
-        ``datasets[3].source.beamline``.
+        ``datasets[native].source.beamline``; see :mod:`.metadata`.
         """
         ...
 
