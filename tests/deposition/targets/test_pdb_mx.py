@@ -184,6 +184,13 @@ class TestStructureFactors:
         assert rows[0]['pd_meas_2theta_scan'] == f'{profile.two_theta_meas[0]:.5f}'
         assert rows[0]['pd_proc_2theta_corrected'] == '1.00200'
 
+    def test_intensity_su(self, built, bundle):
+        # Histogram 2 is counts without s.u.s: √counts
+        for i, key in enumerate(('1', '2')):
+            rows = table(built['structure_factors'][i], '_pdbx_powder_data')
+            su = bundle['datasets'][key].profile.intensity_meas_su
+            assert [float(r['pd_meas_intensity_esd']) for r in rows] == pytest.approx(su.tolist(), rel=1e-9)
+
     def test_profile_measured_only(self, built):
         rows = table(built['structure_factors'][1], '_pdbx_powder_data')
         assert 'pd_meas_2theta_scan' in rows[0] and 'pd_proc_2theta_corrected' not in rows[0]
