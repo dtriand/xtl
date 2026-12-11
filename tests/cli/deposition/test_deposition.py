@@ -1,9 +1,22 @@
+import re
+from typing import NamedTuple
+
 import pytest
 import tomlkit
 from typer.testing import CliRunner
 
 from tests.deposition.plugins import ENTRY_POINTS, install
 from xtl.cli.deposition import app
+
+# Typer colours its help whenever GITHUB_ACTIONS is set, deciding once on import, so the tests strip the colours
+_ANSI = re.compile(r'\x1b\[[0-9;]*m')
+
+
+class Run(NamedTuple):
+    """What a run of the command line gives, with the output's colours stripped."""
+
+    exit_code: int
+    output: str
 
 
 @pytest.fixture
@@ -15,9 +28,10 @@ def cli(tmp_path, monkeypatch):
     install(site, 'xtl-deposit-dummy', ENTRY_POINTS)
     runner = CliRunner()
 
-    def run(*args: str):
+    def run(*args: str) -> Run:
         # Wide enough that help and messages aren't wrapped
-        return runner.invoke(app, [str(a) for a in args], env={'COLUMNS': '300'})
+        result = runner.invoke(app, [str(a) for a in args], env={'COLUMNS': '300'})
+        return Run(result.exit_code, _ANSI.sub('', result.output))
 
     return run
 
