@@ -1,3 +1,4 @@
+import re
 import zipfile
 from typing import Any, ClassVar
 
@@ -220,3 +221,23 @@ class TestAsymId:
     @pytest.mark.parametrize('n, letters', [(0, 'A'), (25, 'Z'), (26, 'AA'), (27, 'AB'), (701, 'ZZ'), (702, 'AAA')])
     def test_letters(self, n, letters):
         assert _asym_id(n) == letters
+
+
+class TestLayout:
+    def test_pdb_style(self, tmp_path, bundle):
+        out = tmp_path / 'out'
+        out.mkdir()
+        target().build(bundle, out)
+        for name in ('model.cif', 'sf.cif'):
+            lines = (out / name).read_text(encoding='utf-8').splitlines()
+            # A # line before each category after the first, and never two in a row (no empty categories)
+            assert lines.count('#') >= 5
+            assert not any(a == b == '#' for a, b in zip(lines, lines[1:])), name
+        model = (out / 'model.cif').read_text(encoding='utf-8').splitlines()
+        # Pair values in one column
+        method = next(line for line in model if line.startswith('_exptl.method'))
+        assert method.index("'POWDER") == 41
+        # Loop columns aligned: the wavelengths line up
+        rows = [line for line in model if line.startswith(('1 0.8 ', '2 1.54', '3 1.54'))]
+        starts = {tuple(m.start() for m in re.finditer(r'\S+', line)) for line in rows}
+        assert len(rows) == 3 and len(starts) == 1

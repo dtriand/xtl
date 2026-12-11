@@ -34,6 +34,7 @@ from xtl.deposition.targets.pdb.base import (
     model_document,
     set_rows,
     software_rows,
+    write_cif,
 )
 from xtl_core.options import Option, Options
 
@@ -150,14 +151,14 @@ class PDBMXTarget:
         self._write_experiment(model.sole_block(), datasets, wavelength_ids)
         self._write_refinement(model.sole_block(), datasets, refinement)
         model_path = out_dir / 'model.cif'
-        model.write_file(str(model_path))
+        write_cif(model, model_path)
 
         sf = gemmi.cif.Document()
         for key, ds in datasets.items():
             assert isinstance(ds, PowderDiffractionSet)  # check() refuses the others
             self._write_structure_factors(sf.add_new_block(f'r{ENTRY_ID}_h{key}sf'), key, ds, wavelength_ids)
         sf_path = out_dir / 'sf.cif'
-        sf.write_file(str(sf_path))
+        write_cif(sf, sf_path)
         return [Artifact.from_file(model_path, 'model'), Artifact.from_file(sf_path, 'structure_factors')]
 
     def _source(self, key: str, ds: DiffractionSet) -> RadiationSource:
