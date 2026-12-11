@@ -37,7 +37,15 @@ from xtl.deposition.core.registry import (
     missing_models,
 )
 from xtl.deposition.core.protocols import Bundle, Source, Target, Validator, metadata_model, options_model
-from xtl.deposition.core.workflow import IncompatiblePairError, build, bundle, check, init, validate
+from xtl.deposition.core.workflow import (
+    IncompatiblePairError,
+    build,
+    bundle,
+    check,
+    init,
+    require_compatible,
+    validate,
+)
 from xtl.deposition.core.tables import SourceOptions, TargetMetadata, VersionedTable
 
 __all__ = [
@@ -86,6 +94,7 @@ __all__ = [
     'plugin_version',
     'portable_path',
     'render_table',
+    'require_compatible',
     'sha256_file',
     'validate',
     'walk',

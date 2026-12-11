@@ -24,7 +24,7 @@ from xtl.deposition.core.protocols import Bundle, Source, Target, metadata_model
 from xtl.deposition.core.registry import Registry, missing_models
 from xtl.deposition.core.tables import SourceOptions
 
-__all__ = ['IncompatiblePairError', 'build', 'bundle', 'check', 'init', 'validate']
+__all__ = ['IncompatiblePairError', 'build', 'bundle', 'check', 'init', 'require_compatible', 'validate']
 
 _ORIGIN = 'deposition'
 """Origin of the findings of the workflow itself, e.g. missing metadata"""
@@ -34,7 +34,10 @@ class IncompatiblePairError(Exception):
     """The target requires domain models that the source doesn't provide."""
 
 
-def _require_compatible(source: type[Source], target: type[Target]) -> None:
+def require_compatible(source: type[Source], target: type[Target]) -> None:
+    """
+    :raises IncompatiblePairError: if the target requires models that the source doesn't provide, naming them
+    """
     if lacking := missing_models(source, target):
         raise IncompatiblePairError(
             f'target {target.name!r} requires {", ".join(sorted(lacking))}, which source {source.name!r} '
@@ -76,7 +79,7 @@ def init(
     """
     registry = registry or Registry.from_entry_points()
     source_cls, target_cls = registry.source(source), registry.target(target)
-    _require_compatible(source_cls, target_cls)
+    require_compatible(source_cls, target_cls)
     if not isinstance(options, SourceOptions):
         options = options_model(source_cls).from_dict(dict(options or {}))
     inputs = source_cls.discover(Path(path))
@@ -104,7 +107,7 @@ class _Session:
         self.config = dep.load_config()
         self.source_cls = registry.source(self.config.deposition.source)
         self.target_cls = registry.target(self.config.deposition.target)
-        _require_compatible(self.source_cls, self.target_cls)
+        require_compatible(self.source_cls, self.target_cls)
         self.source = self.source_cls(self.config.source_options(options_model(self.source_cls)))
         self.findings: list[Finding] = []
         self.bundle: Bundle | None = None

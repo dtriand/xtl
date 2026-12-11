@@ -1,10 +1,10 @@
 """
 The sources and targets that are installed, found through entry points.
 
-A package registers its plugins in its ``pyproject.toml``, by name, under the entry-point groups ``xtl.deposit.sources``
-and ``xtl.deposit.targets``::
+A package registers its plugins in its ``pyproject.toml``, by name, under the entry-point groups ``xtl.deposition.sources``
+and ``xtl.deposition.targets``::
 
-    [project.entry-points."xtl.deposit.targets"]
+    [project.entry-points."xtl.deposition.targets"]
     "pdb.mx" = "my_package.targets.pdb:PDBMXTarget"
 
 A target's name is its archive and its method, joined by a dot (e.g. ``pdb.mx``); the targets of one archive form a
@@ -30,9 +30,9 @@ __all__ = [
     'missing_models',
 ]
 
-SOURCES_GROUP = 'xtl.deposit.sources'
+SOURCES_GROUP = 'xtl.deposition.sources'
 """Entry-point group of the sources"""
-TARGETS_GROUP = 'xtl.deposit.targets'
+TARGETS_GROUP = 'xtl.deposition.targets'
 """Entry-point group of the targets"""
 
 _NAME = re.compile(r'[a-z][a-z0-9_-]*(\.[a-z][a-z0-9_-]*)*')

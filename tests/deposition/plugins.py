@@ -1,14 +1,16 @@
-"""Dummy plugins, registered through entry points in the tests."""
+"""Dummy plugins, and how the tests register them through entry points."""
 
 from collections.abc import Mapping, Sequence
+from enum import Enum
 from pathlib import Path
-from typing import ClassVar
+from typing import ClassVar, Literal
 
 from xtl.deposition.core.artifacts import Artifact
 from xtl.deposition.core.findings import Finding, Severity
 from xtl.deposition.core.manifest import Step
 from xtl.deposition.core.metadata import Hint, MetadataOption
 from xtl.deposition.core.protocols import Bundle, Validator
+from xtl.deposition.core.registry import SOURCES_GROUP, TARGETS_GROUP
 from xtl.deposition.core.tables import SourceOptions, TargetMetadata
 from xtl_core.options import Option
 
@@ -107,3 +109,42 @@ class Incomplete:
 
     def read(self, inputs: Mapping[str, Path]) -> Bundle:
         return {}
+
+
+class Units(Enum):
+    ANGSTROM = 'A'
+    NANOMETRE = 'nm'
+
+
+class TunedSource(DummySource):
+    """The dummy source, with options of every kind the command line takes, and one it doesn't."""
+
+    name: ClassVar[str] = 'tuned'
+
+    class Options(DummySource.Options):
+        mode: Literal['fast', 'slow'] = Option(default='fast', desc='How to read')
+        anisotropic: bool = Option(default=False, desc='Anisotropic scaling')
+        units: Units = Option(default=Units.ANGSTROM, desc='Length units')
+        log_file: Path | None = Option(default=None, desc='A log to read too')
+        resolutions: list[float] = Option(default=[], desc='Resolution shells')
+
+
+ENTRY_POINTS = f"""[{SOURCES_GROUP}]
+dummy = tests.deposition.plugins:DummySource
+tuned = tests.deposition.plugins:TunedSource
+incomplete = tests.deposition.plugins:Incomplete
+broken = tests.deposition.no_such_module:Source
+
+[{TARGETS_GROUP}]
+dummy.mx = tests.deposition.plugins:DummyMX
+dummy.em = tests.deposition.plugins:DummyEM
+"""
+"""The dummy plugins, as a package's ``entry_points.txt``"""
+
+
+def install(path: Path, name: str, entry_points: str) -> None:
+    """Install a package's metadata, with its entry points, into a directory on ``sys.path``, as pip would."""
+    info = path / f'{name.replace("-", "_")}-0.1.dist-info'
+    info.mkdir()
+    (info / 'METADATA').write_text(f'Metadata-Version: 2.1\nName: {name}\nVersion: 0.1\n', encoding='utf-8')
+    (info / 'entry_points.txt').write_text(entry_points, encoding='utf-8')
