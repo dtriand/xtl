@@ -34,6 +34,7 @@ from xtl.deposition.targets.pdb.base import (
     items_by_category,
     model_document,
     set_rows,
+    significant_digits,
     software_rows,
     write_cif,
 )
@@ -311,6 +312,12 @@ class PDBMXTarget:
         for name in ('F_squared_meas', 'F_squared_sigma', 'F_squared_calc', 'phase_calc', 'd_spacing'):
             if name in r.columns:
                 columns[name] = [_text(v) for v in r.columns[name]]
+        if r.sigma_method is not None and 'F_squared_sigma' in columns:
+            # An estimated σ is no more precise than its F²
+            columns['F_squared_sigma'] = [
+                _text(sigma, significant_digits(f2)) if f2 != '?' else _text(sigma)
+                for sigma, f2 in zip(r.columns['F_squared_sigma'], columns['F_squared_meas'], strict=True)
+            ]
         _loop(block, '_refln', columns)
 
         if not self.metadata.dictionary_only:
@@ -350,8 +357,8 @@ def _profile_columns(p: PowderProfile) -> dict[str, list[str]]:
     }
 
 
-def _text(value: Any) -> str:
-    text = cif_value(float(value))
+def _text(value: Any, digits: int | None = None) -> str:
+    text = cif_value(float(value)) if digits is None else cif_value(float(value), digits)
     return '?' if text is None else text
 
 

@@ -3,17 +3,19 @@ import zipfile
 from typing import Any, ClassVar
 
 import gemmi
+import numpy as np
 import pytest
 import tomlkit
 
 from tests.deposition.models.test_powder import dataset as powder_dataset
 from tests.deposition.sources.test_gsas import write_inputs
+from tests.experimental.gsas.readers.test_pdcif import HIST1, HIST2, OVERALL, PHASE, PUBL, pdcif_text
 from xtl.deposition.core.findings import Severity
 from xtl.deposition.core.registry import Registry
 from xtl.deposition.core.workflow import build, check, init
 from xtl.deposition.models.diffraction import DiffractionSetBase
 from xtl.deposition.sources.gsas import GSASSource
-from xtl.deposition.targets.pdb.base import _asym_id
+from xtl.deposition.targets.pdb.base import _asym_id, cif_value, significant_digits
 from xtl.deposition.targets.pdb.mx import PDBMXTarget
 
 # What the files don't say about the synthetic refinement: a synchrotron histogram and a lab one
@@ -122,8 +124,8 @@ class TestModel:
         rows = table(built['model'].sole_block(), '_diffrn_radiation_wavelength')
         assert [(r['id'], r['wavelength'], r['wt']) for r in rows] == [
             ('1', '0.8', '1'),
-            ('2', '1.54059', '1'),
-            ('3', '1.54443', '0.5'),
+            ('2', '1.540593', '1'),
+            ('3', '1.544427', '0.5'),
         ]
 
     def test_refine_per_histogram(self, built):
@@ -230,6 +232,60 @@ class TestWorkflow:
 
     def test_registered(self):
         assert Registry.from_entry_points().target('pdb.mx') is PDBMXTarget
+
+
+class TestCifValue:
+    @pytest.mark.parametrize(
+        'value, text',
+        [
+            (1772725.5, '1772725.5'),
+            (234888.83, '234888.83'),
+            (39.43008, '39.43008'),
+            (-180.0, '-180'),
+            (12345678.91, '12345678.91'),
+            (1.2e-7, '0.00000012'),
+            (np.sqrt(178704.02), '422.7339825'),
+            (np.float32(0.1), '0.1'),
+            (float('nan'), None),
+            (np.float64('nan'), None),
+            (None, None),
+            (124, '124'),
+        ],
+    )
+    def test_numbers(self, value, text):
+        assert cif_value(value) == text
+
+
+class TestLargeValues:
+    def test_reflections(self, tmp_path):
+        # F² as GSAS writes them for a protein: no rounding to 6 digits, no exponents
+        hist1 = HIST1.replace(
+            '1  1  0  o  100.5  .  98.2  0.0  55.76', '1  1  0  o  1772725.5  .  1283697.3  -90.00  24.93777'
+        )
+        inputs = write_inputs(tmp_path, pdcif=pdcif_text(PUBL, OVERALL, PHASE, hist1, HIST2))
+        out = tmp_path / 'out'
+        out.mkdir()
+        target().build(GSASSource(GSASSource.Options()).read(inputs), out)
+        row = table(gemmi.cif.read(str(out / 'sf.cif'))[0], '_refln')[0]
+        assert (row['F_squared_meas'], row['F_squared_calc']) == ('1772725.5', '1283697.3')
+        assert (row['phase_calc'], row['d_spacing']) == ('-90', '24.93777')
+        # σ = √F², estimated: to the 8 significant digits of its F²
+        assert row['F_squared_sigma'] == '1331.4374'
+        assert float(row['F_squared_sigma']) == pytest.approx(np.sqrt(1772725.5), rel=1e-7)
+
+    def test_sigma_digits_follow_f2(self, built):
+        # 100.5 and 40.25: 4 significant digits each
+        rows = table(built['structure_factors'][0], '_refln')
+        assert [r['F_squared_sigma'] for r in rows[:2]] == [cif_value(np.sqrt(100.5), 4), cif_value(np.sqrt(40.25), 4)]
+        assert [r['F_squared_sigma'] for r in rows[:2]] == ['10.02', '6.344']
+
+
+class TestSignificantDigits:
+    @pytest.mark.parametrize(
+        'text, digits', [('234888.83', 8), ('1772725.5', 8), ('-0.0125', 3), ('100.5', 4), ('180', 3), ('0', 1)]
+    )
+    def test_digits(self, text, digits):
+        assert significant_digits(text) == digits
 
 
 class TestAsymId:

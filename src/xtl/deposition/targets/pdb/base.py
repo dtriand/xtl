@@ -25,6 +25,7 @@ __all__ = [
     'items_by_category',
     'model_document',
     'set_rows',
+    'significant_digits',
     'software_rows',
     'write_cif',
 ]
@@ -36,16 +37,31 @@ ENTRY_ID = 'xxxx'
 _PAIR_COLUMN = 40
 _LOOP_COLUMN_WIDTH = 40
 
+# Enough for the values of any file read, e.g. an F² of 12345678.91, while values computed from them, e.g. σ = √F²,
+# don't get all 17 digits of a double
+_SIGNIFICANT_DIGITS = 10
 
-def cif_value(value: Any) -> str | None:
-    """A value as mmCIF text; ``None`` (written ``?``) for a missing or NaN value."""
-    if value is None or (isinstance(value, float) and math.isnan(value)):
+
+def cif_value(value: Any, digits: int = _SIGNIFICANT_DIGITS) -> str | None:
+    """
+    A value as mmCIF text; ``None`` (written ``?``) for a missing or NaN value.
+
+    Numbers are written without an exponent, in the fewest digits that give the value back, up to ``digits``
+    significant ones: a value read from a file is written as it was there, e.g. ``1772725.5``.
+    """
+    if value is None or (isinstance(value, (float, np.floating)) and math.isnan(value)):
         return None
     if isinstance(value, bool):
         return 'yes' if value else 'no'
     if isinstance(value, (float, np.floating)):
-        return f'{value:.6g}'
+        return np.format_float_positional(value, precision=digits, unique=True, fractional=False, trim='-')
     return str(value)
+
+
+def significant_digits(text: str) -> int:
+    """The significant digits of a number as written, e.g. 8 for ``234888.83`` and 3 for ``-0.0125``."""
+    digits = text.lstrip('+-').replace('.', '').lstrip('0')
+    return max(len(digits), 1)
 
 
 def items_by_category(instance: Options) -> dict[str, dict[str, Any]]:
