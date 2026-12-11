@@ -87,6 +87,9 @@ h5peek = "xtl.cli.scripts:h5peek"
 [project.entry-points."xtl.deposition.sources"]
 gsas = "xtl.deposition.sources.gsas:GSASSource"
 
+[project.entry-points."xtl.deposition.targets"]
+"pdb.mx" = "xtl.deposition.targets.pdb.mx:PDBMXTarget"
+
 [dependency-groups]
 test = [
     "hypothesis>=6.115.0",

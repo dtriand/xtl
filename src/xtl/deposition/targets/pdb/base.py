@@ -1,0 +1,149 @@
+"""
+What the PDB's targets share: the PDBx/mmCIF model file of a structure, categories written from the models' item
+annotations, and the bundle for upload to OneDep.
+"""
+
+import math
+import zipfile
+from collections.abc import Iterable, Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+import gemmi
+import numpy as np
+
+from xtl.deposition.core.artifacts import Artifact
+from xtl.deposition.models.fields import category, item_values
+from xtl.deposition.models.refinement import Software
+from xtl.deposition.models.structure import AtomKey, Structure
+from xtl_core.options import Options
+
+__all__ = ['ENTRY_ID', 'bundle_zip', 'cif_value', 'items_by_category', 'model_document', 'set_rows', 'software_rows']
+
+ENTRY_ID = 'xxxx'
+"""The entry id in the files; OneDep gives the real one"""
+
+
+def cif_value(value: Any) -> str | None:
+    """A value as mmCIF text; ``None`` (written ``?``) for a missing or NaN value."""
+    if value is None or (isinstance(value, float) and math.isnan(value)):
+        return None
+    if isinstance(value, bool):
+        return 'yes' if value else 'no'
+    if isinstance(value, (float, np.floating)):
+        return f'{value:.6g}'
+    return str(value)
+
+
+def items_by_category(instance: Options) -> dict[str, dict[str, Any]]:
+    """An instance's annotated mmCIF items, by category and then by item name without the category."""
+    rows: dict[str, dict[str, Any]] = {}
+    for item, value in item_values(instance, 'mmcif').items():
+        rows.setdefault(category(item), {})[item.partition('.')[2]] = value
+    return rows
+
+
+def set_rows(block: gemmi.cif.Block, name: str, rows: Sequence[Mapping[str, Any]]) -> None:
+    """
+    Write a category as rows, e.g. ``_diffrn`` with one row per dataset; replaces the category if it's there.
+
+    :param name: the category, e.g. ``_diffrn``
+    :param rows: items by name without the category; an item missing from a row is written ``?``
+    """
+    if not rows:
+        return
+    if len(rows) == 1:  # as pairs, not a loop of one row
+        block.set_pairs(f'{name}.', {key: cif_value(value) for key, value in rows[0].items()})
+        return
+    columns = list(dict.fromkeys(key for row in rows for key in row))
+    block.set_mmcif_category(f'{name}.', {c: [cif_value(row.get(c)) for row in rows] for c in columns})
+
+
+def model_document(structure: Structure) -> gemmi.cif.Document:
+    """
+    The model file of a structure, as gemmi writes it, with the coordinate esds gemmi has no place for.
+
+    The structure isn't changed: gemmi writes from a copy named with :data:`ENTRY_ID`.
+    """
+    st = structure.atoms.clone()
+    st.name = ENTRY_ID
+    _pdb_ids(st)
+    document = st.make_mmcif_document()
+    if structure.esds:
+        _add_esds(document.sole_block(), structure)
+    return document
+
+
+def _pdb_ids(st: gemmi.Structure) -> None:
+    """
+    Entities numbered 1, 2, 3… and subchains named A, B, C… in the order they first appear, as the PDB has them,
+    instead of the names gemmi gives (``ZN!``, ``water``, ``Axp``); values are changed in place, nothing is added.
+    """
+    entities = {entity.name: str(i) for i, entity in enumerate(st.entities, 1)}
+    subchains: dict[str, str] = {}
+    for chain in st[0]:
+        for residue in chain:
+            if residue.subchain not in subchains:
+                subchains[residue.subchain] = _asym_id(len(subchains))
+    for entity in st.entities:
+        entity.name = entities[entity.name]
+        entity.subchains = [subchains.get(s, s) for s in entity.subchains]
+    for model in st:
+        for chain in model:
+            for residue in chain:
+                residue.subchain = subchains.get(residue.subchain, residue.subchain)
+                residue.entity_id = entities.get(residue.entity_id, residue.entity_id)
+
+
+def _asym_id(n: int) -> str:
+    """A, B, …, Z, AA, AB, … for 0, 1, …"""
+    letters = ''
+    n += 1
+    while n:
+        n, rest = divmod(n - 1, 26)
+        letters = chr(ord('A') + rest) + letters
+    return letters
+
+
+def _add_esds(block: gemmi.cif.Block, structure: Structure) -> None:
+    """``_atom_site.Cartn_x_esd`` and the like, matched to the rows by atom."""
+    table = block.find_mmcif_category('_atom_site.')
+    tags = [t.removeprefix('_atom_site.') for t in table.tags]
+    columns = [list(table.column(i)) for i in range(table.width())]
+    at = {name: tags.index(name) for name in ('auth_asym_id', 'auth_seq_id', 'pdbx_PDB_ins_code')}
+    # gemmi writes the atom name once, as label_atom_id, unless the author's differs
+    at['auth_atom_id'] = tags.index('auth_atom_id' if 'auth_atom_id' in tags else 'label_atom_id')
+    altloc = tags.index('label_alt_id') if 'label_alt_id' in tags else None
+
+    def plain(value: str) -> str:
+        return '' if value in ('?', '.') else gemmi.cif.as_string(value)
+
+    esd_columns: list[list[str]] = [[], [], []]
+    for row in range(len(table)):
+        key = AtomKey(
+            plain(columns[at['auth_asym_id']][row]),
+            int(columns[at['auth_seq_id']][row]),
+            plain(columns[at['pdbx_PDB_ins_code']][row]),
+            plain(columns[at['auth_atom_id']][row]),
+            plain(columns[altloc][row]) if altloc is not None else '',
+        )
+        esd = structure.esd(key)
+        for axis in range(3):
+            esd_columns[axis].append('?' if esd is None else f'{esd.xyz[axis]:.3f}')
+    loop = table.loop
+    assert loop is not None  # _atom_site is always a loop
+    loop.add_columns([f'_atom_site.Cartn_{axis}_esd' for axis in 'xyz'], '?')
+    loop.set_all_values(columns + esd_columns)
+
+
+def software_rows(software: Iterable[Software]) -> list[dict[str, Any]]:
+    """The rows of ``_software``, numbered."""
+    return [{**items_by_category(s)['_software'], 'pdbx_ordinal': i} for i, s in enumerate(software, 1)]
+
+
+def bundle_zip(artifacts: Sequence[Artifact], path: Path) -> Artifact:
+    """The built files in a zip, by their names, for upload."""
+    with zipfile.ZipFile(path, 'w', compression=zipfile.ZIP_DEFLATED) as z:
+        for artifact in artifacts:
+            z.write(artifact.path, arcname=artifact.path.name)
+    return Artifact.from_file(path, 'bundle')

@@ -55,8 +55,8 @@ class TestFromEntryPoints:
 
 class TestLookup:
     def test_unknown(self, registry):
-        with pytest.raises(UnknownPluginError, match=r"no target 'pdb\.mx'.*dummy\.em, dummy\.mx"):
-            registry.target('pdb.mx')
+        with pytest.raises(UnknownPluginError, match=r"no target 'cxidb'.*dummy\.em, dummy\.mx"):
+            registry.target('cxidb')
 
     def test_unknown_none_registered(self):
         with pytest.raises(UnknownPluginError, match='are: none'):

@@ -169,9 +169,9 @@ class TestInit:
         assert not (tmp_path / 'dep').exists()
 
     def test_unknown_target(self, cli, refinement):
-        result = cli('init', 'pdb.mx', 'dummy', *files(refinement))
+        result = cli('init', 'cxidb', 'dummy', *files(refinement))
         assert result.exit_code == 1
-        assert "no target 'pdb.mx'; the targets are: dummy.em, dummy.mx" in result.output
+        assert "no target 'cxidb'; the targets are: dummy.em, dummy.mx, pdb.mx" in result.output
 
     def test_unknown_source(self, cli, refinement):
         result = cli('init', 'dummy.mx', 'phenix', *files(refinement))
