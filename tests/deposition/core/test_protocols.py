@@ -5,7 +5,8 @@ from typing import Any, ClassVar
 from xtl.deposition.core.artifacts import Artifact
 from xtl.deposition.core.findings import Finding, Severity
 from xtl.deposition.core.protocols import Bundle, Source, Target, Validator
-from xtl_core.options import Option, Options
+from xtl.deposition.core.tables import SourceOptions, TargetMetadata
+from xtl_core.options import Option
 
 
 # A dummy source, validator and target. The annotated assignments after them make a type checker verify them against
@@ -16,7 +17,7 @@ class DummySource:
     name: ClassVar[str] = 'dummy'
     provides: ClassVar[frozenset[str]] = frozenset({'structure', 'diffraction'})
 
-    class Options(Options):
+    class Options(SourceOptions):
         scale: float = Option(default=1.0)
 
     def __init__(self, options: 'DummySource.Options'):
@@ -52,7 +53,7 @@ class DummyTarget:
     name: ClassVar[str] = 'dummy'
     requires: ClassVar[frozenset[str]] = frozenset({'structure'})
 
-    class Metadata(Options):
+    class Metadata(TargetMetadata):
         title: str | None = Option(default=None)
 
     def __init__(self, metadata: 'DummyTarget.Metadata'):
