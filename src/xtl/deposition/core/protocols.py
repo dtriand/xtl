@@ -19,7 +19,7 @@ from xtl.deposition.core.findings import Finding
 from xtl.deposition.core.metadata import Hint
 from xtl.deposition.core.tables import SourceOptions, TargetMetadata
 
-__all__ = ['Bundle', 'Source', 'Target', 'Validator']
+__all__ = ['Bundle', 'Source', 'Target', 'Validator', 'metadata_model', 'options_model']
 
 Bundle = Mapping[str, Any]
 """Domain models by name, e.g. ``{'structure': ..., 'diffraction': [...]}``, with the names in :attr:`Source.provides`"""
@@ -33,6 +33,10 @@ class Source(Protocol):
     """Name on the command line, e.g. ``phenix``"""
     provides: ClassVar[frozenset[str]]
     """Names of the domain models that :meth:`read` returns"""
+
+    def __init__(self, options: Any, /) -> None:
+        """Create the source with its options, an instance of :attr:`Options`."""
+        ...
 
     # A property rather than a ClassVar, which is invariant and so rejects a subclass; an implementation defines it as
     # a nested class, e.g. `class Options(SourceOptions): ...`
@@ -86,6 +90,10 @@ class Target(Protocol):
     requires: ClassVar[frozenset[str]]
     """Names of the domain models it needs"""
 
+    def __init__(self, metadata: Any, /) -> None:
+        """Create the target with its metadata, an instance of :attr:`Metadata`."""
+        ...
+
     @property
     def Metadata(self) -> type[TargetMetadata]:
         """
@@ -108,3 +116,14 @@ class Target(Protocol):
     def bundle(self, artifacts: Sequence[Artifact], out_dir: Path) -> Artifact:
         """Package the built files for upload; never submits them."""
         ...
+
+
+# `Options` and `Metadata` are properties in the protocols, which a type checker won't read from a class
+def options_model(source: type[Source]) -> type[SourceOptions]:
+    """The model of a source's ``[source]`` table, its nested ``Options`` class."""
+    return getattr(source, 'Options')
+
+
+def metadata_model(target: type[Target]) -> type[TargetMetadata]:
+    """The model of a target's ``[target]`` table, its nested ``Metadata`` class."""
+    return getattr(target, 'Metadata')
