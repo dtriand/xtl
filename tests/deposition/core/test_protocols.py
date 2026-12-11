@@ -3,6 +3,7 @@ from pathlib import Path
 from typing import ClassVar
 
 from xtl.deposition.core.artifacts import Artifact
+from xtl.deposition.core.inputs import InputRole
 from xtl.deposition.core.findings import Finding, Severity
 from xtl.deposition.core.metadata import Hint
 from xtl.deposition.core.protocols import Bundle, Source, Target, Validator
@@ -17,6 +18,10 @@ from xtl_core.options import Option
 class DummySource:
     name: ClassVar[str] = 'dummy'
     provides: ClassVar[frozenset[str]] = frozenset({'structure', 'diffraction'})
+    inputs: ClassVar[dict[str, InputRole]] = {
+        'model': InputRole(description='The model'),
+        'reflections': InputRole(description='The reflections'),
+    }
 
     class Options(SourceOptions):
         scale: float = Option(default=1.0)
@@ -25,8 +30,10 @@ class DummySource:
         self.options = options
 
     @classmethod
-    def discover(cls, path: Path) -> dict[str, Path]:
-        return {'data': path.with_suffix('.dat')}
+    def identify(cls, path: Path) -> str | None:
+        if path.name == 'model.cif':
+            return 'model'
+        return 'reflections' if path.suffix.lower() == '.mtz' else None
 
     def read(self, inputs: Mapping[str, Path]) -> Bundle:
         return {'structure': 'S', 'diffraction': [self.options.scale]}
@@ -97,7 +104,7 @@ class TestSource:
 
     def test_round_trip(self, tmp_path):
         src = DummySource(DummySource.Options(scale=2.0))
-        bundle = src.read(DummySource.discover(tmp_path / 'exp'))
+        bundle = src.read({'model': tmp_path / 'model.cif', 'reflections': tmp_path / 'data.mtz'})
         assert bundle['diffraction'] == [2.0]
         assert src.check(bundle)[0].origin == 'source:dummy'
 

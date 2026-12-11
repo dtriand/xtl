@@ -1,5 +1,5 @@
 """
-``xtl.deposition init TARGET SOURCE PATH -o DIR``, with the source's options.
+``xtl.deposition init TARGET SOURCE [FILE]... -o DIR``, with flags for the source's inputs and options.
 
 The commands are made when they're looked up, from the installed plugins: one group per target, and in it one command
 per source, with options from the source's ``Options`` model. The help lists only the pairs that fit; any other pair
@@ -21,6 +21,7 @@ from pydantic_core import PydanticUndefined
 from typer.core import TyperGroup
 
 from xtl.cli.utilities import epilog
+from xtl.deposition.core.inputs import flag
 from xtl.deposition.core.protocols import Source, Target, options_model
 from xtl.deposition.core.registry import PluginError, Registry, UnknownPluginError, missing_models
 from xtl.deposition.core.workflow import IncompatiblePairError, require_compatible
@@ -28,7 +29,9 @@ from xtl.deposition.core.workflow import IncompatiblePairError, require_compatib
 _REGISTRY = 'xtl.deposition.registry'
 _PREFIX = 'source_option__'
 """Prefix of the parameter names of the source's options, which keeps them apart from the command's own"""
-_OWN = {'path', 'output', 'force', 'help'}
+_INPUT = 'input_file__'
+"""Prefix of the parameter names of the input flags"""
+_OWN = {'files', 'output', 'force', 'help'}
 """Names of the command's own options, which a source's option can't take"""
 
 
@@ -87,10 +90,10 @@ def _is_scalar(annotation: Any) -> bool:
 def _parameter(name: str, info: FieldInfo) -> inspect.Parameter | None:
     """The command-line option of a source's option, e.g. ``--scale`` for ``scale``; ``None`` if it has none."""
     annotation = _without_none(info.annotation)
-    flag = name.replace('_', '-')
-    if name in _OWN or flag in _OWN or not _is_scalar(annotation):
+    dashed = name.replace('_', '-')
+    if name in _OWN or dashed in _OWN or not _is_scalar(annotation):
         return None
-    decl = f'--{flag}/--no-{flag}' if annotation is bool else f'--{flag}'
+    decl = f'--{dashed}/--no-{dashed}' if annotation is bool else f'--{dashed}'
     help = escape(info.description or '')
     if (default := info.default) is not PydanticUndefined and default is not None:
         help += escape(f' [default: {default.value if isinstance(default, Enum) else default}]')
@@ -102,19 +105,26 @@ def _parameter(name: str, info: FieldInfo) -> inspect.Parameter | None:
 
 
 def _summary(cls: type) -> str:
-    """The first line of a class's docstring."""
-    return (cls.__doc__ or '').strip().split('\n', 1)[0]
+    """The first paragraph of a class's docstring, on one line."""
+    paragraph = inspect.cleandoc(cls.__doc__ or '').split('\n\n', 1)[0]
+    return ' '.join(paragraph.split())
 
 
 def _init_command(target: type[Target], source: type[Source]):
     """``init TARGET SOURCE``: the command for one pair."""
     params = [
         inspect.Parameter(
-            'path',
+            'files',
             inspect.Parameter.POSITIONAL_OR_KEYWORD,
-            annotation=Path,
+            annotation=Optional[list[Path]],
             default=typer.Argument(
-                ..., metavar='PATH', exists=True, resolve_path=True, help='What the source reads its files from'
+                None,
+                metavar='[FILE]...',
+                exists=True,
+                dir_okay=False,
+                resolve_path=True,
+                help='Input files, each taken for the input it looks like',
+                show_default=False,
             ),
         ),
         inspect.Parameter(
@@ -132,27 +142,57 @@ def _init_command(target: type[Target], source: type[Source]):
             default=typer.Option(False, '--force', help='Overwrite the TOML of an existing deposition'),
         ),
     ]
+    # One flag per input, which names its file outright
+    for role, spec in source.inputs.items():
+        help = escape(spec.description) + ('' if spec.required else ' (optional)')
+        option = typer.Option(
+            None,
+            flag(role),
+            metavar='FILE',
+            exists=True,
+            dir_okay=False,
+            resolve_path=True,
+            help=help,
+            rich_help_panel='Input files',
+        )
+        params.append(
+            inspect.Parameter(
+                f'{_INPUT}{role}', inspect.Parameter.KEYWORD_ONLY, annotation=Optional[Path], default=option
+            )
+        )
     for name, info in options_model(source).model_fields.items():
         if name != 'format' and not info.exclude and (param := _parameter(name, info)) is not None:
             params.append(param)
 
-    def run(path: Path, output: Path, force: bool, **given: Any) -> None:
+    def run(files: list[Path] | None, output: Path, force: bool, **given: Any) -> None:
         from rich.markup import escape
 
         from xtl.cli.deposition.utils import console, user_errors
         from xtl.deposition.core.workflow import init
 
-        options = {key.removeprefix(_PREFIX): value for key, value in given.items() if value is not None}
+        inputs = {k.removeprefix(_INPUT): v for k, v in given.items() if k.startswith(_INPUT) and v is not None}
+        options = {k.removeprefix(_PREFIX): v for k, v in given.items() if k.startswith(_PREFIX) and v is not None}
         with user_errors():
-            dep = init(output, target=target.name, source=source.name, path=path, options=options, exist_ok=force)
+            dep = init(
+                output,
+                target=target.name,
+                source=source.name,
+                files=files or [],
+                given=inputs,
+                options=options,
+                exist_ok=force,
+            )
         console.print(f'Created a {escape(target.name)} deposition from {escape(source.name)}: {escape(str(dep.path))}')
         console.print(f'Fill in [b]\\[target][/b] in {escape(str(dep.toml_path))}, then run:')
         console.print(f'  xtl.deposition check {escape(str(dep.path))}')
 
     summary = _summary(source)
+    roles = ', '.join(f'{role} ({flag(role)})' for role in source.inputs)
     run.__doc__ = (
-        f'Start a [b]{target.name}[/b] deposition from the files of [b]{source.name}[/b] at PATH.'
+        f'Start a [b]{target.name}[/b] deposition from the files of [b]{source.name}[/b].'
         + (f'\n\n{source.name}: {summary}' if summary else '')
+        + f'\n\nIts inputs: {roles}. Give the files as FILE, each taken for the input it looks like, or name them'
+        + " with their flags; it stops if it can't tell them all apart."
         + '\n\nOptions not given take the defaults of the source; all can be changed later in the TOML.'
     )
     return _command(_with_signature(run, params), source.name, short_help=summary or None)

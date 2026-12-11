@@ -9,6 +9,7 @@ from rich.markup import escape
 
 from xtl.deposition.core.deposition import StaleDepositionError
 from xtl.deposition.core.findings import Report
+from xtl.deposition.core.inputs import SourceError
 from xtl.deposition.core.registry import PluginError, UnknownPluginError
 from xtl.deposition.core.workflow import IncompatiblePairError
 from xtl_core.options import OptionsValidationError
@@ -31,6 +32,7 @@ _EXPECTED = (
     IncompatiblePairError,
     OptionsValidationError,
     PluginError,
+    SourceError,
     StaleDepositionError,
     UnknownPluginError,
 )

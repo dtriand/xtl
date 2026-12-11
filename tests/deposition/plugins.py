@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import ClassVar, Literal
 
 from xtl.deposition.core.artifacts import Artifact
+from xtl.deposition.core.inputs import InputRole
 from xtl.deposition.core.findings import Finding, Severity
 from xtl.deposition.core.manifest import Step
 from xtl.deposition.core.metadata import Hint, MetadataOption
@@ -23,6 +24,10 @@ class DummySource:
 
     name: ClassVar[str] = 'dummy'
     provides: ClassVar[frozenset[str]] = frozenset({'model', 'data'})
+    inputs: ClassVar[dict[str, InputRole]] = {
+        'model': InputRole(description='The model, model.cif'),
+        'reflections': InputRole(description='The reflections, an MTZ file'),
+    }
 
     class Options(SourceOptions):
         scale: float = Option(default=1.0, desc='Scale of the intensities')
@@ -31,8 +36,10 @@ class DummySource:
         self.options = options
 
     @classmethod
-    def discover(cls, path: Path) -> dict[str, Path]:
-        return {'model': path / 'model.cif', 'reflections': path / 'data.mtz'}
+    def identify(cls, path: Path) -> str | None:
+        if path.name == 'model.cif':
+            return 'model'
+        return 'reflections' if path.suffix.lower() == '.mtz' else None
 
     def read(self, inputs: Mapping[str, Path]) -> Bundle:
         return {'model': inputs['model'].read_text(encoding='utf-8'), 'data': [self.options.scale]}

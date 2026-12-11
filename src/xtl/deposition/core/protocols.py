@@ -16,6 +16,7 @@ from typing import Any, ClassVar, Protocol, runtime_checkable
 
 from xtl.deposition.core.artifacts import Artifact
 from xtl.deposition.core.findings import Finding
+from xtl.deposition.core.inputs import InputRole
 from xtl.deposition.core.metadata import Hint
 from xtl.deposition.core.tables import SourceOptions, TargetMetadata
 
@@ -36,6 +37,8 @@ class Source(Protocol):
     """Name on the command line, e.g. ``phenix``"""
     provides: ClassVar[frozenset[str]]
     """Names of the domain models that :meth:`read` returns"""
+    inputs: ClassVar[dict[str, InputRole]]
+    """The input files it reads, by role, e.g. ``{'pdcif': InputRole(description='The pdCIF from GSAS2CIF'), ...}``"""
 
     def __init__(self, options: Any, /) -> None:
         """Create the source with its options, an instance of :attr:`Options`."""
@@ -49,13 +52,15 @@ class Source(Protocol):
         ...
 
     @classmethod
-    def discover(cls, path: Path) -> dict[str, Path]:
-        """The input files for ``path`` (e.g. a refinement's output directory), by role, e.g.
-        ``{'model': ..., 'reflections': ...}``."""
+    def identify(cls, path: Path) -> str | None:
+        """
+        The role of an input file, from a quick look at it, e.g. its name or first lines; ``None`` if it's none of
+        the source's :attr:`inputs`. ``init`` maps the files it's given to roles with it (see :mod:`.inputs`).
+        """
         ...
 
     def read(self, inputs: Mapping[str, Path]) -> Bundle:
-        """Read the input files, by role as from :meth:`discover`, into domain models."""
+        """Read the input files, by role, into domain models."""
         ...
 
     def check(self, bundle: Bundle) -> list[Finding]:

@@ -2,7 +2,10 @@ from importlib.metadata import EntryPoint
 
 import pytest
 
-from tests.deposition.plugins import ENTRY_POINTS, DummyEM, DummyMX, DummySource, install
+from typing import ClassVar
+
+from tests.deposition.plugins import ENTRY_POINTS, DummyEM, DummyMX, DummySource, TunedSource, install
+from xtl.deposition.core.inputs import InputRole
 from xtl.deposition.core.registry import (
     SOURCES_GROUP,
     TARGETS_GROUP,
@@ -76,7 +79,7 @@ class TestLookup:
             registry.source('incomplete')
         message = str(e.value)
         assert '`provides`' in message and '`Options`' in message
-        assert '`discover()`' in message and '`hints()`' in message
+        assert '`identify()`' in message and '`hints()`' in message and '`inputs`' in message
         assert '`read()`' not in message
 
     def test_name_mismatch(self):
@@ -124,3 +127,41 @@ class TestFamily:
 
     def test_no_method(self):
         assert family('sasbdb') == 'sasbdb'
+
+
+class TestInputRoles:
+    def test_valid(self):
+        assert Registry(sources={'dummy': DummySource}).source('dummy') is DummySource
+
+    def test_bad_name(self):
+        class BadRole(DummySource):
+            name: ClassVar[str] = 'bad'
+            inputs: ClassVar[dict[str, InputRole]] = {'Model File': InputRole(description='The model')}
+
+        with pytest.raises(PluginError, match="input role 'Model File', not a valid name"):
+            Registry(sources={'bad': BadRole}).source('bad')
+
+    def test_taken_by_init(self):
+        class OutputRole(DummySource):
+            name: ClassVar[str] = 'bad'
+            inputs: ClassVar[dict[str, InputRole]] = {'output': InputRole(description='An output file')}
+
+        with pytest.raises(PluginError, match='--output is taken'):
+            Registry(sources={'bad': OutputRole}).source('bad')
+
+    def test_taken_by_option(self):
+        # TunedSource has a `mode` option, which would be --mode too
+        class ModeRole(TunedSource):
+            name: ClassVar[str] = 'bad'
+            inputs: ClassVar[dict[str, InputRole]] = {'mode': InputRole(description='A mode file')}
+
+        with pytest.raises(PluginError, match='--mode is taken'):
+            Registry(sources={'bad': ModeRole}).source('bad')
+
+    def test_no_roles(self):
+        class NoRoles(DummySource):
+            name: ClassVar[str] = 'bad'
+            inputs: ClassVar[dict[str, InputRole]] = {}
+
+        with pytest.raises(PluginError, match='no `inputs` dict'):
+            Registry(sources={'bad': NoRoles}).source('bad')

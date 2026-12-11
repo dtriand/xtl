@@ -7,6 +7,7 @@ The deposition workflow, independent of any source or target.
 * :mod:`.manifest`: what each step ran on and how it went
 * :mod:`.deposition`: the deposition directory and its TOML
 * :mod:`.tables`: base models of the sources' and targets' tables in the TOML
+* :mod:`.inputs`: a source's input files by role, and how ``init`` maps files to them
 * :mod:`.registry`: the installed sources and targets, found through entry points
 * :mod:`.workflow`: the steps, ``init`` to ``bundle``, as functions over a deposition directory
 * :mod:`.metadata`: what each step needs of a target's metadata, the source's hints for it, and the table ``init``
@@ -27,6 +28,7 @@ from xtl.deposition.core.manifest import (
     portable_path,
 )
 from xtl.deposition.core.metadata import Hint, MetadataField, MetadataOption, apply_hints, missing, render_table, walk
+from xtl.deposition.core.inputs import InputRole, SourceError, map_inputs
 from xtl.deposition.core.registry import (
     SOURCES_GROUP,
     TARGETS_GROUP,
@@ -63,6 +65,7 @@ __all__ = [
     'Finding',
     'Hint',
     'IncompatiblePairError',
+    'InputRole',
     'Manifest',
     'MetadataField',
     'MetadataOption',
@@ -71,6 +74,7 @@ __all__ = [
     'Report',
     'Severity',
     'Source',
+    'SourceError',
     'SourceOptions',
     'StaleDepositionError',
     'Step',
@@ -87,6 +91,7 @@ __all__ = [
     'check',
     'family',
     'init',
+    'map_inputs',
     'metadata_model',
     'missing',
     'missing_models',

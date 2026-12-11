@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from importlib.metadata import EntryPoint, entry_points
 from typing import Any, cast
 
+from xtl.deposition.core.inputs import ROLE, InputRole, flag
 from xtl.deposition.core.protocols import Source, Target
 from xtl.deposition.core.tables import SourceOptions, TargetMetadata
 
@@ -71,7 +72,7 @@ class _Kind:
     methods: tuple[str, ...]
 
 
-_SOURCE = _Kind('source', SOURCES_GROUP, 'provides', 'Options', SourceOptions, ('discover', 'read', 'check', 'hints'))
+_SOURCE = _Kind('source', SOURCES_GROUP, 'provides', 'Options', SourceOptions, ('identify', 'read', 'check', 'hints'))
 _TARGET = _Kind(
     'target', TARGETS_GROUP, 'requires', 'Metadata', TargetMetadata, ('validators', 'check', 'build', 'bundle')
 )
@@ -91,6 +92,25 @@ def _problems(cls: Any, name: str, kind: _Kind) -> list[str]:
     if not (isinstance(table, type) and issubclass(table, kind.table_base)):
         problems.append(f'has no `{kind.table}` model subclassing {kind.table_base.__name__}')
     problems.extend(f'has no `{m}()` method' for m in kind.methods if not callable(getattr(cls, m, None)))
+    if kind is _SOURCE:
+        problems.extend(_input_problems(cls, table if isinstance(table, type) else None))
+    return problems
+
+
+_INIT_FLAGS = {'output', 'force', 'help'}
+"""Names of ``init``'s own options, which an input role can't take"""
+
+
+def _input_problems(cls: type, options: type | None) -> list[str]:
+    """What's wrong with a source's input roles, which become flags of ``init`` next to its own and the options'."""
+    inputs = getattr(cls, 'inputs', None)
+    if not (isinstance(inputs, dict) and inputs and all(isinstance(r, InputRole) for r in inputs.values())):
+        return ['has no `inputs` dict of InputRole by role']
+    problems = [
+        f'has input role {r!r}, not a valid name (lowercase, digits and _)' for r in inputs if not ROLE.fullmatch(r)
+    ]
+    taken = _INIT_FLAGS | (set(getattr(options, 'model_fields', {})) if options is not None else set())
+    problems += [f'has input role {r!r}, whose flag {flag(r)} is taken' for r in inputs if r in taken]
     return problems
 
 
