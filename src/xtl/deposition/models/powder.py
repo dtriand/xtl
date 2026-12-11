@@ -12,6 +12,7 @@ from numpy.typing import NDArray
 from pydantic import ConfigDict, field_validator, model_validator
 
 from xtl.deposition.models.diffraction import DiffractionSetBase, _read_only
+from xtl.deposition.models.fields import ModelOption
 from xtl_core.options import Option, Options
 
 __all__ = ['PowderDiffractionSet', 'PowderFit', 'PowderProfile']
@@ -125,7 +126,7 @@ class PowderFit(Options):
     wR_expected: float | None = Option(
         default=None, ge=0, desc='Expected weighted profile R factor (_pd_proc_ls_prof_wR_expected)'
     )
-    R_F_squared: float | None = Option(default=None, ge=0, desc='R factor on F² (_refine.ls_R_Fsqd_factor_obs)')
+    R_F_squared: float | None = ModelOption(None, ge=0, desc='R factor on F²', mmcif='_refine.ls_R_Fsqd_factor_obs')
     goodness_of_fit: float | None = Option(
         default=None, ge=0, desc="Goodness of fit to this dataset's profile, √(Σw·Δ² / N)"
     )
