@@ -18,10 +18,23 @@ from xtl.deposition.models.refinement import Software
 from xtl.deposition.models.structure import AtomKey, Structure
 from xtl_core.options import Options
 
-__all__ = ['ENTRY_ID', 'bundle_zip', 'cif_value', 'items_by_category', 'model_document', 'set_rows', 'software_rows']
+__all__ = [
+    'ENTRY_ID',
+    'bundle_zip',
+    'cif_value',
+    'items_by_category',
+    'model_document',
+    'set_rows',
+    'software_rows',
+    'write_cif',
+]
 
 ENTRY_ID = 'xxxx'
 """The entry id in the files; OneDep gives the real one"""
+
+# Pair values start in this column, and loop columns are aligned up to this width, as in PDB files
+_PAIR_COLUMN = 40
+_LOOP_COLUMN_WIDTH = 40
 
 
 def cif_value(value: Any) -> str | None:
@@ -139,6 +152,23 @@ def _add_esds(block: gemmi.cif.Block, structure: Structure) -> None:
 def software_rows(software: Iterable[Software]) -> list[dict[str, Any]]:
     """The rows of ``_software``, numbered."""
     return [{**items_by_category(s)['_software'], 'pdbx_ordinal': i} for i, s in enumerate(software, 1)]
+
+
+def write_cif(document: gemmi.cif.Document, path: Path) -> None:
+    """
+    Write a document as PDB files look: a ``#`` line between categories, pair values in one column, and the columns
+    of loops aligned. Empty loops are left out: gemmi writes some (e.g. ``_struct_conn`` without connections), which
+    would leave only their ``#`` lines.
+    """
+    for block in document:
+        empty = [item.loop.tags[0].partition('.')[0] + '.' for item in block if item.loop and item.loop.length() == 0]
+        for prefix in empty:
+            block.find_mmcif_category(prefix).erase()
+    options = gemmi.cif.WriteOptions()
+    options.misuse_hash = True
+    options.align_pairs = _PAIR_COLUMN
+    options.align_loops = _LOOP_COLUMN_WIDTH
+    document.write_file(str(path), options)
 
 
 def bundle_zip(artifacts: Sequence[Artifact], path: Path) -> Artifact:
