@@ -18,7 +18,9 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, ClassVar, TypeVar
 
+import tomlkit
 from pydantic import ConfigDict
+from tomlkit.items import Table
 
 from xtl import version as xtl_version
 from xtl.deposition.core.artifacts import Artifact
@@ -31,8 +33,10 @@ from xtl.deposition.core.manifest import (
     plugin_version,
     portable_path,
 )
+from xtl.deposition.core.metadata import render_table
 from xtl.deposition.core.tables import SourceOptions, TargetMetadata
 from xtl_core.options import Option, Options, VersionedOptions
+from xtl_core.options.toml import with_comment
 from xtl_core.version_info import VersionInfo
 
 __all__ = ['FORMAT', 'DepositionConfig', 'DepositionDir', 'DepositionInfo', 'StaleDepositionError']
@@ -58,7 +62,7 @@ class DepositionInfo(Options):
         default=FORMAT.pep440, desc='Layout of this file; xtl upgrades older layouts when it loads them'
     )
     target: str = Option(min_length=1, desc='Archive to deposit to, e.g. "pdb"')
-    source: str = Option(min_length=1, desc='Program the data come from, e.g. "gsas"')
+    source: str = Option(min_length=1, desc='Program the data come from, e.g. "phenix"')
     inputs: dict[str, str] = Option(
         default={}, desc="The source's input files by role; relative to this file if inside its directory"
     )
@@ -147,8 +151,8 @@ class DepositionDir:
         target: str,
         source: str,
         inputs: Mapping[str, str | Path],
-        source_options: SourceOptions | None = None,
-        target_metadata: TargetMetadata | None = None,
+        source_options: SourceOptions | Table | None = None,
+        target_metadata: TargetMetadata | Table | None = None,
         exist_ok: bool = False,
     ) -> 'DepositionDir':
         """
@@ -156,23 +160,31 @@ class DepositionDir:
 
         :param path: the directory; it and its parents are created if missing
         :param target: name of the target, e.g. ``pdb``
-        :param source: name of the source, e.g. ``gsas``
+        :param source: name of the source, e.g. ``phenix``
         :param inputs: the source's input files, by role; written relative to the directory if inside it
-        :param source_options: the ``[source]`` table to write, with its ``format``; empty if not given
-        :param target_metadata: the ``[target]`` table to write, with its ``format``; empty if not given
+        :param source_options: the ``[source]`` table to write, with its ``format``, as an instance or as rendered by
+            :func:`~.metadata.render_table`; empty if not given
+        :param target_metadata: the ``[target]`` table to write, likewise; ``init`` renders it with the source's hints
         :param exist_ok: whether to overwrite the TOML of an existing deposition
         :raises FileExistsError: if the directory already has a TOML and ``exist_ok`` is false
         """
         dep = cls(path)
+        if dep.toml_path.exists() and not exist_ok:
+            raise FileExistsError(f'{dep.toml_path} already exists')
         info = DepositionInfo(
             target=target, source=source, inputs={role: portable_path(p, dep.path) for role, p in inputs.items()}
         )
-        config = DepositionConfig(
-            deposition=info,
-            source={} if source_options is None else source_options.to_dict(),
-            target={} if target_metadata is None else target_metadata.to_dict(),
-        )
-        config.to_toml(dep.toml_path, comments=True, overwrite=exist_ok)
+        doc = tomlkit.parse(DepositionConfig(deposition=info).to_toml(comments=True))
+        # The plugins' tables are rendered on their own, since the config has them as plain dicts, without the
+        #  descriptions of their fields
+        for key, table in (('source', source_options), ('target', target_metadata)):
+            if table is None:
+                continue
+            if not isinstance(table, Table):
+                table = render_table(table)
+            doc[key] = with_comment(table, DepositionConfig.model_fields[key].description)
+        dep.path.mkdir(parents=True, exist_ok=True)
+        dep.toml_path.write_text(tomlkit.dumps(doc), encoding='utf-8', newline='\n')
         return dep
 
     def load_config(self) -> DepositionConfig:

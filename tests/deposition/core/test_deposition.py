@@ -41,8 +41,8 @@ class DummyTarget:
 def inputs(tmp_path):
     refinement = tmp_path / 'refinement'
     refinement.mkdir()
-    (refinement / 'PROJ.LST').write_text('listing\n', encoding='utf-8')
-    return {'lst': refinement / 'PROJ.LST'}
+    (refinement / 'refine_001.mtz').write_text('MTZ\n', encoding='utf-8')
+    return {'reflections': refinement / 'refine_001.mtz'}
 
 
 @pytest.fixture
@@ -74,7 +74,7 @@ class TestCreate:
                 'format': '1.0.0',
                 'target': 'dummy',
                 'source': 'dummy',
-                'inputs': {'lst': inputs['lst'].as_posix()},
+                'inputs': {'reflections': inputs['reflections'].as_posix()},
             },
             'source': {},
             'target': {},
@@ -87,10 +87,10 @@ class TestCreate:
         (tmp_path / 'dep').mkdir()
         (tmp_path / 'dep' / 'x.cif').write_text('', encoding='utf-8')
         dep = DepositionDir.create(
-            tmp_path / 'dep', target='t', source='s', inputs={'pdcif': tmp_path / 'dep' / 'x.cif'}
+            tmp_path / 'dep', target='t', source='s', inputs={'model': tmp_path / 'dep' / 'x.cif'}
         )
-        assert dep.inputs() == {'pdcif': tmp_path / 'dep' / 'x.cif'}
-        assert 'pdcif = "x.cif"' in dep.toml_path.read_text(encoding='utf-8')
+        assert dep.inputs() == {'model': tmp_path / 'dep' / 'x.cif'}
+        assert 'model = "x.cif"' in dep.toml_path.read_text(encoding='utf-8')
 
     def test_plugin_tables(self, tmp_path, inputs):
         dep = DepositionDir.create(
@@ -176,7 +176,7 @@ class TestRecordBuild:
         build(dep)
         manifest = dep.load_manifest()
         assert manifest.passed(Step.BUILD)
-        assert manifest.inputs['lst'].resolve(dep.path) == inputs['lst']
+        assert manifest.inputs['reflections'].resolve(dep.path) == inputs['reflections']
         assert manifest.toml is not None and manifest.toml.path == 'deposition.toml'
         assert [a.kind for a in manifest.artifacts] == ['model']
 
@@ -227,8 +227,8 @@ class TestRequireFreshBuild:
 
     def test_input_edited(self, dep, inputs):
         build(dep)
-        inputs['lst'].write_text('another refinement\n', encoding='utf-8')
-        with pytest.raises(StaleDepositionError, match="input 'lst'"):
+        inputs['reflections'].write_text('another refinement\n', encoding='utf-8')
+        with pytest.raises(StaleDepositionError, match="input 'reflections'"):
             dep.require_fresh_build()
 
     def test_toml_edited(self, dep):
@@ -245,7 +245,7 @@ class TestRequireFreshBuild:
 
     def test_rebuild(self, dep, inputs):
         build(dep)
-        inputs['lst'].write_text('another refinement\n', encoding='utf-8')
+        inputs['reflections'].write_text('another refinement\n', encoding='utf-8')
         build(dep)
         dep.require_fresh_build()
 

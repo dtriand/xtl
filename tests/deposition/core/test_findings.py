@@ -6,10 +6,10 @@ from xtl.deposition.core.findings import Finding, Report, Severity, Waiver
 from xtl_core.options import OptionsValidationError
 
 ERROR = Finding(
-    Severity.ERROR, 'gsas.ent.other_state', 'ENT is from another state', where='x.ent', origin='source:gsas'
+    Severity.ERROR, 'phenix.mtz.no_free_flags', 'no R-free flags', where='refine_001.mtz', origin='source:phenix'
 )
 WARNING = Finding(Severity.WARNING, 'pdb.ddl.context', 'Context notice', where='model.cif')
-INFO = Finding(Severity.INFO, 'gsas.lst.cycles', '12 cycles')
+INFO = Finding(Severity.INFO, 'phenix.log.cycles', '8 macro-cycles')
 
 
 class TestSeverity:
@@ -24,10 +24,10 @@ class TestFinding:
     def test_to_dict(self):
         assert ERROR.to_dict() == {
             'severity': 'error',
-            'code': 'gsas.ent.other_state',
-            'message': 'ENT is from another state',
-            'where': 'x.ent',
-            'origin': 'source:gsas',
+            'code': 'phenix.mtz.no_free_flags',
+            'message': 'no R-free flags',
+            'where': 'refine_001.mtz',
+            'origin': 'source:phenix',
         }
 
     def test_frozen(self):
@@ -37,7 +37,7 @@ class TestFinding:
 
 class TestWaiver:
     def test_exact(self):
-        assert Waiver(code='gsas.ent.other_state', reason='known').matches(ERROR)
+        assert Waiver(code='phenix.mtz.no_free_flags', reason='known').matches(ERROR)
 
     def test_wildcard(self):
         w = Waiver(code='pdb.ddl.*', reason='notices')
@@ -52,7 +52,7 @@ class TestWaiver:
         assert not Waiver(code='pdb.*', reason='x', where='sf.cif').matches(WARNING)
 
     def test_where_needs_finding_where(self):
-        assert not Waiver(code='gsas.*', reason='x', where='*').matches(INFO)
+        assert not Waiver(code='phenix.*', reason='x', where='*').matches(INFO)
 
     @pytest.mark.parametrize('reason', ['', '   '], ids=['empty', 'blank'])
     def test_reason_required(self, reason):
@@ -82,7 +82,7 @@ class TestReport:
         assert Report([WARNING], [first, second]).waiver_for(WARNING) is first
 
     def test_waived(self):
-        report = Report([ERROR, WARNING, INFO], [Waiver(code='gsas.ent.*', reason='known')])
+        report = Report([ERROR, WARNING, INFO], [Waiver(code='phenix.mtz.*', reason='known')])
         assert report.waived == [ERROR]
         assert report.unwaived == [WARNING, INFO]
 
@@ -110,13 +110,13 @@ class TestReport:
         assert not report.failed(strict=True)
 
     def test_counts(self):
-        report = Report([ERROR, WARNING, WARNING, INFO], [Waiver(code='gsas.ent.*', reason='x')])
+        report = Report([ERROR, WARNING, WARNING, INFO], [Waiver(code='phenix.mtz.*', reason='x')])
         assert report.counts() == {'info': 1, 'warning': 2, 'error': 0, 'waived': 1}
 
     def test_to_dict(self):
-        report = Report([INFO, ERROR], [Waiver(code='gsas.ent.*', reason='known'), Waiver(code='no', reason='x')])
+        report = Report([INFO, ERROR], [Waiver(code='phenix.mtz.*', reason='known'), Waiver(code='no', reason='x')])
         d = report.to_dict()
-        assert [f['code'] for f in d['findings']] == ['gsas.ent.other_state', 'gsas.lst.cycles']
+        assert [f['code'] for f in d['findings']] == ['phenix.mtz.no_free_flags', 'phenix.log.cycles']
         assert [f['waived'] for f in d['findings']] == ['known', None]
         assert [w['code'] for w in d['unused_waivers']] == ['no']
 
@@ -126,8 +126,8 @@ class TestReport:
     def test_to_text(self):
         report = Report([INFO, ERROR, WARNING], [Waiver(code='pdb.*', reason='notices'), Waiver(code='no', reason='x')])
         assert report.to_text().splitlines() == [
-            'ERROR   gsas.ent.other_state (x.ent): ENT is from another state',
-            'INFO    gsas.lst.cycles: 12 cycles',
+            'ERROR   phenix.mtz.no_free_flags (refine_001.mtz): no R-free flags',
+            'INFO    phenix.log.cycles: 8 macro-cycles',
             'WARNING pdb.ddl.context (model.cif): Context notice [waived: notices]',
             "unused waiver 'no'",
             '1 error(s), 0 warning(s), 1 info, 1 waived',

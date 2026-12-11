@@ -7,6 +7,8 @@ The deposition workflow, independent of any source or target.
 * :mod:`.manifest`: what each step ran on and how it went
 * :mod:`.deposition`: the deposition directory and its TOML
 * :mod:`.tables`: base models of the sources' and targets' tables in the TOML
+* :mod:`.metadata`: what each step needs of a target's metadata, the source's hints for it, and the table ``init``
+  writes
 """
 
 from xtl.deposition.core.artifacts import Artifact, sha256_file
@@ -22,6 +24,7 @@ from xtl.deposition.core.manifest import (
     plugin_version,
     portable_path,
 )
+from xtl.deposition.core.metadata import Hint, MetadataField, MetadataOption, apply_hints, missing, render_table, walk
 from xtl.deposition.core.protocols import Bundle, Source, Target, Validator
 from xtl.deposition.core.tables import SourceOptions, TargetMetadata, VersionedTable
 
@@ -36,7 +39,10 @@ __all__ = [
     'DepositionInfo',
     'FileRecord',
     'Finding',
+    'Hint',
     'Manifest',
+    'MetadataField',
+    'MetadataOption',
     'Report',
     'Severity',
     'Source',
@@ -49,7 +55,11 @@ __all__ = [
     'Validator',
     'VersionedTable',
     'Waiver',
+    'apply_hints',
+    'missing',
     'plugin_version',
     'portable_path',
+    'render_table',
     'sha256_file',
+    'walk',
 ]

@@ -29,8 +29,8 @@ def root(tmp_path):
 
 @pytest.fixture
 def outside(tmp_path_factory):
-    path = tmp_path_factory.mktemp('refinement') / 'PROJ.LST'
-    path.write_text('listing\n', encoding='utf-8')
+    path = tmp_path_factory.mktemp('refinement') / 'refine_001.mtz'
+    path.write_text('MTZ\n', encoding='utf-8')
     return path
 
 
@@ -38,7 +38,7 @@ def outside(tmp_path_factory):
 def manifest(root, outside) -> Manifest:
     return Manifest(
         versions={'xtl': '1.0', 'source:dummy': None},
-        inputs={'lst': FileRecord.from_file(outside, root)},
+        inputs={'reflections': FileRecord.from_file(outside, root)},
         toml=FileRecord.from_file(root / 'deposition.toml', root),
         artifacts=[ArtifactRecord.from_artifact(Artifact.from_file(root / 'out' / 'model.cif', 'model'), root)],
     )
@@ -165,7 +165,7 @@ class TestManifestStale:
 
     def test_input(self, manifest, root, outside):
         outside.write_text('changed\n', encoding='utf-8')
-        assert manifest.stale(root) == [f"input 'lst' ({outside.absolute().as_posix()})"]
+        assert manifest.stale(root) == [f"input 'reflections' ({outside.absolute().as_posix()})"]
 
     def test_toml(self, manifest, root):
         (root / 'deposition.toml').write_text('[deposition]\n# edited\n', encoding='utf-8')
@@ -190,7 +190,7 @@ class TestManifestSaveLoad:
         assert data['steps']['check']['passed'] is True
         assert data['versions'] == {'xtl': '1.0', 'source:dummy': None}
         assert data['toml']['path'] == 'deposition.toml'
-        assert data['inputs']['lst']['path'] == outside.absolute().as_posix()
+        assert data['inputs']['reflections']['path'] == outside.absolute().as_posix()
         assert data['artifacts'][0] == {
             'path': 'out/model.cif',
             'sha256': manifest.artifacts[0].sha256,

@@ -1,9 +1,10 @@
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import ClassVar
 
 from xtl.deposition.core.artifacts import Artifact
 from xtl.deposition.core.findings import Finding, Severity
+from xtl.deposition.core.metadata import Hint
 from xtl.deposition.core.protocols import Bundle, Source, Target, Validator
 from xtl.deposition.core.tables import SourceOptions, TargetMetadata
 from xtl_core.options import Option
@@ -33,8 +34,8 @@ class DummySource:
     def check(self, bundle: Bundle) -> list[Finding]:
         return [Finding(Severity.INFO, 'dummy.read', 'read', origin=f'source:{self.name}')]
 
-    def hints(self, bundle: Bundle) -> dict[str, Any]:
-        return {'datasets[0].source.beamline': 'X1'}
+    def hints(self, bundle: Bundle) -> dict[str, Hint]:
+        return {'datasets[native].source.beamline': Hint(value='I04', origin='image header', reliable=False)}
 
 
 class DummyValidator:
