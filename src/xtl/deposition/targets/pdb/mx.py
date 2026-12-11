@@ -351,6 +351,7 @@ def _profile_columns(p: PowderProfile) -> dict[str, list[str]]:
         columns['pd_proc_2theta_corrected'] = [f'{v:.5f}' for v in p.two_theta]
     return columns | {
         'pd_meas_intensity_total': [_text(v) for v in p.intensity_meas],
+        'pd_meas_intensity_esd': [_text(v) for v in p.intensity_meas_su],
         'pd_proc_ls_weight': [_text(v) for v in p.weight],
         'pd_proc_intensity_bkg_calc': [_text(v) for v in p.intensity_bkg],
         'pd_calc_intensity_total': [_text(v) for v in p.intensity_calc],
