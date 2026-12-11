@@ -40,9 +40,9 @@ class LeastSquares(Options):
 
     n_parameters: int | None = ModelOption(None, ge=0, desc='Refined parameters', mmcif='_refine.ls_number_parameters')
     n_restraints: int | None = ModelOption(None, ge=0, desc='Restraints', mmcif='_refine.ls_number_restraints')
-    n_observations: int | None = ModelOption(
-        None, ge=0, desc='Observations the refinement used', mmcif='_refine.ls_number_reflns_obs'
-    )
+    # Not _refine.ls_number_reflns_obs, which counts reflections: these are all observations, e.g. profile points
+    #  and restraints
+    n_observations: int | None = Option(default=None, ge=0, desc='Observations the refinement used')
     goodness_of_fit: float | None = ModelOption(
         None, ge=0, desc='Goodness of fit, the square root of the reduced χ²', mmcif='_refine.ls_goodness_of_fit_all'
     )
