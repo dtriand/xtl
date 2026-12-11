@@ -7,6 +7,7 @@ The deposition workflow, independent of any source or target.
 * :mod:`.manifest`: what each step ran on and how it went
 * :mod:`.deposition`: the deposition directory and its TOML
 * :mod:`.tables`: base models of the sources' and targets' tables in the TOML
+* :mod:`.registry`: the installed sources and targets, found through entry points
 * :mod:`.metadata`: what each step needs of a target's metadata, the source's hints for it, and the table ``init``
   writes
 """
@@ -25,12 +26,23 @@ from xtl.deposition.core.manifest import (
     portable_path,
 )
 from xtl.deposition.core.metadata import Hint, MetadataField, MetadataOption, apply_hints, missing, render_table, walk
+from xtl.deposition.core.registry import (
+    SOURCES_GROUP,
+    TARGETS_GROUP,
+    PluginError,
+    Registry,
+    UnknownPluginError,
+    family,
+    missing_models,
+)
 from xtl.deposition.core.protocols import Bundle, Source, Target, Validator
 from xtl.deposition.core.tables import SourceOptions, TargetMetadata, VersionedTable
 
 __all__ = [
     'FORMAT',
     'MANIFEST_FORMAT',
+    'SOURCES_GROUP',
+    'TARGETS_GROUP',
     'Artifact',
     'ArtifactRecord',
     'Bundle',
@@ -43,6 +55,8 @@ __all__ = [
     'Manifest',
     'MetadataField',
     'MetadataOption',
+    'PluginError',
+    'Registry',
     'Report',
     'Severity',
     'Source',
@@ -52,11 +66,14 @@ __all__ = [
     'StepRecord',
     'Target',
     'TargetMetadata',
+    'UnknownPluginError',
     'Validator',
     'VersionedTable',
     'Waiver',
     'apply_hints',
+    'family',
     'missing',
+    'missing_models',
     'plugin_version',
     'portable_path',
     'render_table',
