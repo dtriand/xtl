@@ -16,10 +16,13 @@ from xtl_core.options import Option
 
 
 class DummySource:
-    """A refinement program's output: a model and its reflections, in a directory."""
+    """
+    A refinement program's output: a model and its reflections, in a directory. Its models (`model`, `data`) are
+    names the framework has no type for, so they pass the bundle check unchecked.
+    """
 
     name: ClassVar[str] = 'dummy'
-    provides: ClassVar[frozenset[str]] = frozenset({'structure', 'diffraction'})
+    provides: ClassVar[frozenset[str]] = frozenset({'model', 'data'})
 
     class Options(SourceOptions):
         scale: float = Option(default=1.0, desc='Scale of the intensities')
@@ -32,7 +35,7 @@ class DummySource:
         return {'model': path / 'model.cif', 'reflections': path / 'data.mtz'}
 
     def read(self, inputs: Mapping[str, Path]) -> Bundle:
-        return {'structure': inputs['model'].read_text(encoding='utf-8'), 'diffraction': [self.options.scale]}
+        return {'model': inputs['model'].read_text(encoding='utf-8'), 'data': [self.options.scale]}
 
     def check(self, bundle: Bundle) -> list[Finding]:
         if self.options.scale != 1.0:
@@ -79,7 +82,7 @@ class _DummyTarget:
 
     def build(self, bundle: Bundle, out_dir: Path) -> list[Artifact]:
         path = out_dir / 'model.cif'
-        path.write_text(bundle['structure'], encoding='utf-8')
+        path.write_text(bundle['model'], encoding='utf-8')
         return [Artifact.from_file(path, 'model')]
 
     def bundle(self, artifacts: Sequence[Artifact], out_dir: Path) -> Artifact:
@@ -92,14 +95,14 @@ class DummyMX(_DummyTarget):
     """An MX target: a model and diffraction data."""
 
     name: ClassVar[str] = 'dummy.mx'
-    requires: ClassVar[frozenset[str]] = frozenset({'structure', 'diffraction'})
+    requires: ClassVar[frozenset[str]] = frozenset({'model', 'data'})
 
 
 class DummyEM(_DummyTarget):
     """An EM target, which needs a map that the dummy source doesn't provide."""
 
     name: ClassVar[str] = 'dummy.em'
-    requires: ClassVar[frozenset[str]] = frozenset({'structure', 'map'})
+    requires: ClassVar[frozenset[str]] = frozenset({'model', 'map'})
 
 
 class Incomplete:

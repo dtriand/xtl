@@ -21,8 +21,9 @@ from xtl.deposition.core.findings import Finding, Report, Severity
 from xtl.deposition.core.manifest import Step
 from xtl.deposition.core.metadata import apply_hints, missing, render_table
 from xtl.deposition.core.protocols import Bundle, Source, Target, metadata_model, options_model
-from xtl.deposition.core.registry import Registry, missing_models
+from xtl.deposition.core.registry import PluginError, Registry, missing_models
 from xtl.deposition.core.tables import SourceOptions
+from xtl.deposition.models.bundle import check_bundle
 
 __all__ = ['IncompatiblePairError', 'build', 'bundle', 'check', 'init', 'require_compatible', 'validate']
 
@@ -43,6 +44,18 @@ def require_compatible(source: type[Source], target: type[Target]) -> None:
             f'target {target.name!r} requires {", ".join(sorted(lacking))}, which source {source.name!r} '
             f'does not provide (it provides {", ".join(sorted(source.provides)) or "nothing"})'
         )
+
+
+def _read(source: Source, source_cls: type[Source], inputs: Mapping[str, Path]) -> Bundle:
+    """
+    The source's bundle, checked against what it provides.
+
+    :raises PluginError: if the bundle isn't what the source promised
+    """
+    bundle = source.read(inputs)
+    if problems := check_bundle(bundle, source_cls.provides):
+        raise PluginError(f'source {source_cls.name!r} read a bundle unlike what it provides: ' + '; '.join(problems))
+    return bundle
 
 
 def _with_origin(findings: Iterable[Finding], origin: str) -> list[Finding]:
@@ -72,7 +85,7 @@ def init(
     :param registry: the plugins; those of the installed packages if not given
     :param exist_ok: whether to overwrite the TOML of an existing deposition
     :raises UnknownPluginError: if there's no such source or target
-    :raises PluginError: if one of them fails to load
+    :raises PluginError: if one of them fails to load, or the source reads a bundle unlike what it provides
     :raises IncompatiblePairError: if the target requires models that the source doesn't provide
     :raises FileNotFoundError: if an input file the source found doesn't exist
     :raises FileExistsError: if the directory already has a TOML and ``exist_ok`` is false
@@ -86,7 +99,7 @@ def init(
     if absent := [f'{role} ({p})' for role, p in inputs.items() if not p.exists()]:
         raise FileNotFoundError(f'input files not found: {", ".join(absent)}')
     plugin = source_cls(options)
-    hints = plugin.hints(plugin.read(inputs))
+    hints = plugin.hints(_read(plugin, source_cls, inputs))
     return DepositionDir.create(
         directory,
         target=target,
@@ -122,7 +135,7 @@ class _Session:
         )
         metadata = self.config.target_metadata(metadata_model(self.target_cls))
         if not absent:
-            self.bundle = self.source.read(inputs)
+            self.bundle = _read(self.source, self.source_cls, inputs)
             metadata, hint_findings = apply_hints(metadata, self.source.hints(self.bundle))
             self.findings.extend(self._in_table(_with_origin(hint_findings, _ORIGIN)))
         self.metadata = metadata
