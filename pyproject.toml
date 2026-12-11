@@ -74,6 +74,9 @@ h5peek = "xtl.cli.cli_h5peek:app"
 "xtl.nanobragg" = "xtl.cli.nanobragg:app"
 "xtl.saxs" = "xtl.cli.saxs:app"
 
+[project.entry-points."xtl.deposition.sources"]
+gsas = "xtl.deposition.sources.gsas:GSASSource"
+
 [dependency-groups]
 test = [
     "hypothesis>=6.115.0",
