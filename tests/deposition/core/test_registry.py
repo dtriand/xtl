@@ -2,7 +2,7 @@ from importlib.metadata import EntryPoint
 
 import pytest
 
-from tests.deposition.plugins import DummyEM, DummyMX, DummySource
+from tests.deposition.plugins import ENTRY_POINTS, DummyEM, DummyMX, DummySource, install
 from xtl.deposition.core.registry import (
     SOURCES_GROUP,
     TARGETS_GROUP,
@@ -12,25 +12,6 @@ from xtl.deposition.core.registry import (
     family,
     missing_models,
 )
-
-ENTRY_POINTS = f"""\
-[{SOURCES_GROUP}]
-dummy = tests.deposition.plugins:DummySource
-incomplete = tests.deposition.plugins:Incomplete
-broken = tests.deposition.no_such_module:Source
-
-[{TARGETS_GROUP}]
-dummy.mx = tests.deposition.plugins:DummyMX
-dummy.em = tests.deposition.plugins:DummyEM
-"""
-
-
-def install(path, name: str, entry_points: str) -> None:
-    """Install a package's metadata, with its entry points, as pip would."""
-    info = path / f'{name.replace("-", "_")}-0.1.dist-info'
-    info.mkdir()
-    (info / 'METADATA').write_text(f'Metadata-Version: 2.1\nName: {name}\nVersion: 0.1\n', encoding='utf-8')
-    (info / 'entry_points.txt').write_text(entry_points, encoding='utf-8')
 
 
 @pytest.fixture
