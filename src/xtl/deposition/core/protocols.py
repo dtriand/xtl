@@ -14,10 +14,9 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, ClassVar, Protocol, runtime_checkable
 
-from xtl_core.options import Options as OptionsModel
-
 from xtl.deposition.core.artifacts import Artifact
 from xtl.deposition.core.findings import Finding
+from xtl.deposition.core.tables import SourceOptions, TargetMetadata
 
 __all__ = ['Bundle', 'Source', 'Target', 'Validator']
 
@@ -35,10 +34,10 @@ class Source(Protocol):
     """Names of the domain models that :meth:`read` returns"""
 
     # A property rather than a ClassVar, which is invariant and so rejects a subclass; an implementation defines it as
-    # a nested class, e.g. `class Options(xtl_core.options.Options): ...`
+    # a nested class, e.g. `class Options(SourceOptions): ...`
     @property
-    def Options(self) -> type[OptionsModel]:
-        """Model of the ``[source]`` table"""
+    def Options(self) -> type[SourceOptions]:
+        """Model of the ``[source]`` table, with a ``format`` of its own"""
         ...
 
     @classmethod
@@ -86,8 +85,10 @@ class Target(Protocol):
     """Names of the domain models it needs"""
 
     @property
-    def Metadata(self) -> type[OptionsModel]:
-        """Model of the ``[target]`` table; a nested class, like :attr:`Source.Options`"""
+    def Metadata(self) -> type[TargetMetadata]:
+        """
+        Model of the ``[target]`` table, with a ``format`` of its own; a nested class, like :attr:`Source.Options`
+        """
         ...
 
     def validators(self) -> Sequence[Validator]:
