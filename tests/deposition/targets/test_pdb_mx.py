@@ -174,10 +174,25 @@ class TestStructureFactors:
         rows = table(built['structure_factors'][0], '_refln')
         assert [(r['status'], r['F_squared_meas']) for r in rows][2] == ('x', '?')
 
-    def test_profile(self, built):
+    def test_profile(self, built, bundle):
+        # Histogram 1's grid was corrected for the zero shift: both, the measured one as measured
         rows = table(built['structure_factors'][0], '_pdbx_powder_data')
+        profile = bundle['datasets']['1'].profile
         assert len(rows) == 5
-        assert rows[0]['pd_meas_2theta_scan'] == '1.00200'
+        assert rows[0]['pd_meas_2theta_scan'] == f'{profile.two_theta_meas[0]:.5f}'
+        assert rows[0]['pd_proc_2theta_corrected'] == '1.00200'
+
+    def test_profile_measured_only(self, built):
+        rows = table(built['structure_factors'][1], '_pdbx_powder_data')
+        assert 'pd_meas_2theta_scan' in rows[0] and 'pd_proc_2theta_corrected' not in rows[0]
+
+    def test_dictionary_only(self, tmp_path, bundle):
+        out = tmp_path / 'strict'
+        out.mkdir()
+        target(dictionary_only=True).build(bundle, out)
+        for block in gemmi.cif.read(str(out / 'sf.cif')):
+            assert block.find_mmcif_category('_pdbx_powder_data.').width() == 0
+            assert len(block.find_mmcif_category('_refln.')) > 0
 
     def test_symmetry(self, built):
         assert table(built['structure_factors'][0], '_symmetry')[0]['space_group_name_H-M'] == 'I 21 3'

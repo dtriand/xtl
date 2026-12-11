@@ -4,7 +4,8 @@ structure-factor file (``sf.cif``) with a data block per dataset.
 
 Powder datasets so far: each is a specimen with its own source, written as a row of ``_exptl_crystal``, ``_diffrn``,
 ``_diffrn_source`` and ``_diffrn_radiation``, and by default a row of ``_refine``, as in the wwPDB powder template. A
-dataset's reflections and profile go to its block of the structure-factor file.
+dataset's reflections and profile go to its block of the structure-factor file; the profile in ``_pdbx_powder_data``,
+which the PDBx dictionary doesn't define (``dictionary_only`` leaves it out).
 
 Values from the files win; ``[target]`` holds what they can't give, by dataset: the source and the temperature.
 """
@@ -23,7 +24,7 @@ from xtl.deposition.core.metadata import MetadataOption
 from xtl.deposition.core.protocols import Bundle, Validator
 from xtl.deposition.core.tables import TargetMetadata
 from xtl.deposition.models.diffraction import DiffractionSet, RadiationSource, SourceClass
-from xtl.deposition.models.powder import PowderDiffractionSet, PowderFit
+from xtl.deposition.models.powder import PowderDiffractionSet, PowderFit, PowderProfile
 from xtl.deposition.models.refinement import Refinement
 from xtl.deposition.models.structure import Structure
 from xtl.deposition.targets.pdb.base import (
@@ -108,6 +109,11 @@ class PDBMXTarget:
             default=DEFAULT_RESTRAINT_TYPES, desc='The _refine_ls_restr.type of each restraint type of the program'
         )
         datasets: dict[str, DatasetMetadata] = Option(default={}, desc="What the files don't say, by dataset")
+        dictionary_only: bool = Option(
+            default=False,
+            desc="Leave out the categories the PDBx dictionary doesn't define, which OneDep refuses: "
+            '_pdbx_powder_data with the profiles',
+        )
 
     def __init__(self, metadata: 'PDBMXTarget.Metadata'):
         self.metadata = metadata
@@ -307,18 +313,8 @@ class PDBMXTarget:
                 columns[name] = [_text(v) for v in r.columns[name]]
         _loop(block, '_refln', columns)
 
-        p = ds.profile
-        _loop(
-            block,
-            '_pdbx_powder_data',
-            {
-                'pd_meas_2theta_scan': [f'{v:.5f}' for v in p.two_theta],
-                'pd_meas_intensity_total': [_text(v) for v in p.intensity_meas],
-                'pd_proc_ls_weight': [_text(v) for v in p.weight],
-                'pd_proc_intensity_bkg_calc': [_text(v) for v in p.intensity_bkg],
-                'pd_calc_intensity_total': [_text(v) for v in p.intensity_calc],
-            },
-        )
+        if not self.metadata.dictionary_only:
+            _loop(block, '_pdbx_powder_data', _profile_columns(ds.profile))
 
     def bundle(self, artifacts: Sequence[Artifact], out_dir: Path) -> Artifact:
         """The model and structure-factor files in a zip, for upload to OneDep."""
@@ -336,6 +332,22 @@ def _wavelength_ids(datasets: dict[str, DiffractionSet]) -> dict[tuple[str, str]
             n += 1
             ids[key, w.id] = str(n)
     return ids
+
+
+def _profile_columns(p: PowderProfile) -> dict[str, list[str]]:
+    """
+    The columns of ``_pdbx_powder_data``, named after the pdCIF items: 2θ as measured, and as corrected if it was.
+    """
+    measured = p.two_theta if p.two_theta_meas is None else p.two_theta_meas
+    columns = {'pd_meas_2theta_scan': [f'{v:.5f}' for v in measured]}
+    if p.two_theta_meas is not None:
+        columns['pd_proc_2theta_corrected'] = [f'{v:.5f}' for v in p.two_theta]
+    return columns | {
+        'pd_meas_intensity_total': [_text(v) for v in p.intensity_meas],
+        'pd_proc_ls_weight': [_text(v) for v in p.weight],
+        'pd_proc_intensity_bkg_calc': [_text(v) for v in p.intensity_bkg],
+        'pd_calc_intensity_total': [_text(v) for v in p.intensity_calc],
+    }
 
 
 def _text(value: Any) -> str:
