@@ -29,7 +29,13 @@ class PowderProfile(Options):
     model_config = ConfigDict(extra='forbid', frozen=True)
 
     two_theta: NDArray[np.float64] = Option(
-        desc='2θ of each point in degrees, increasing; the processed grid (_pd_proc_2theta_range)'
+        desc='2θ of each point in degrees, increasing, as refined against: corrected for the zero shift and the like '
+        '(_pd_proc_2theta_corrected) if it was, else as measured'
+    )
+    two_theta_meas: NDArray[np.float64] | None = Option(
+        default=None,
+        desc='2θ of each point in degrees as measured, without corrections (_pd_meas_2theta_scan); only if '
+        'two_theta was corrected',
     )
     intensity_meas: NDArray[np.float64] = Option(
         desc='Observed intensity (_pd_meas_intensity_total), or raw counts (_pd_meas_counts_total)'
@@ -52,12 +58,18 @@ class PowderProfile(Options):
             raise ValueError(f'must be one-dimensional, got shape {array.shape}')
         return _read_only(array)
 
+    @field_validator('two_theta_meas', mode='before')
+    @classmethod
+    def _optional_array(cls, value: Any) -> NDArray[np.float64] | None:
+        return None if value is None else cls._array(value)
+
     @model_validator(mode='after')
     def _consistent(self) -> 'PowderProfile':
         n = len(self.two_theta)
         if n == 0:
             raise ValueError('a profile needs at least one point')
         arrays = {
+            **({'two_theta_meas': self.two_theta_meas} if self.two_theta_meas is not None else {}),
             'intensity_meas': self.intensity_meas,
             'intensity_meas_su': self.intensity_meas_su,
             'intensity_calc': self.intensity_calc,

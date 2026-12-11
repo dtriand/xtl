@@ -85,6 +85,15 @@ class TestPowderProfile:
         with pytest.raises(OptionsValidationError, match='s.u.s'):
             profile(intensity_meas_su=[10.0, -1.0, 20.0, 12.2, 10.0])
 
+    def test_measured_grid(self):
+        p = profile(two_theta_meas=np.linspace(1.999, 5.999, N))
+        assert p.two_theta_meas is not None and not p.two_theta_meas.flags.writeable
+        assert profile().two_theta_meas is None
+
+    def test_measured_grid_length(self):
+        with pytest.raises(OptionsValidationError, match=r'two_theta_meas \(4\)'):
+            profile(two_theta_meas=[2.0, 3.0, 4.0, 5.0])
+
     def test_shape(self):
         with pytest.raises(OptionsValidationError, match='one-dimensional'):
             profile(weight=np.ones((N, 1)))

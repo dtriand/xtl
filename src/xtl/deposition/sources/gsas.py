@@ -55,8 +55,7 @@ _PDB_RECORD = re.compile(r'^(ATOM  |HETATM|CRYST1)', re.MULTILINE)
 # The anode of a lab source, from a wavelength's type, e.g. `Cu K\a~1~`
 _ANODE = re.compile(r'^\s*([A-Z][a-z]?)\s+K')
 
-# A shift of the 2θ grid, or a coordinate difference, below which two values count as the same
-_GRID_TOLERANCE = 1e-4
+# A coordinate difference below which two values count as the same
 _COORD_TOLERANCE = 0.01
 
 
@@ -169,8 +168,11 @@ class GSASSource:
         except ValueError:
             raise SourceError(f'pdCIF histogram {hid}: unknown radiation probe {h.probe!r}') from None
         source = RadiationSource(probe=probe, wavelengths=wavelengths, polarisation=h.polarisn_ratio)
+        # The processed grid is the measured one corrected for the zero shift; GSAS refines against it
+        processed, measured = h.make_2theta_array(processed=True), h.make_2theta_array(processed=False)
         profile = PowderProfile(
-            two_theta=h.make_2theta_array(processed=True),
+            two_theta=processed,
+            two_theta_meas=None if np.array_equal(processed, measured) else measured,
             intensity_meas=h.make_intensity_array(),
             intensity_meas_su=h.make_intensity_su_array(),
             intensity_calc=h.make_calc_array(),
@@ -178,19 +180,6 @@ class GSASSource:
             weight=h.make_weight_array(),
             is_counts=h.is_counts,
         )
-        measured = h.make_2theta_array(processed=False)
-        if len(measured) == profile.no_points and not np.allclose(measured, profile.two_theta, atol=_GRID_TOLERANCE):
-            shift = float(np.mean(profile.two_theta - measured))
-            self._findings.append(
-                Finding(
-                    Severity.INFO,
-                    'gsas.pdcif.grids_differ',
-                    f'the processed 2θ grid is shifted from the measured one by {shift:.4f}° on average; the '
-                    f'processed one is used',
-                    where=f'datasets.{hid}',
-                    origin=_ORIGIN,
-                )
-            )
 
         hkls = h.make_miller_array()
         wavelength_id = h.make_wavelength_id_array()

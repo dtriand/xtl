@@ -142,9 +142,13 @@ class TestRead:
         assert lab.reflections.wavelength_id.tolist() == ['1', '2']
         assert lab.profile.is_counts and not synchrotron.profile.is_counts
 
-    def test_processed_grid(self, inputs):
+    def test_grids(self, inputs):
+        # Histogram 1 has a processed grid, corrected for the zero shift; histogram 2 only the measured one
         _, bundle = read(inputs)
-        assert bundle['datasets']['1'].profile.two_theta[0] == pytest.approx(1.002)
+        corrected, plain = bundle['datasets']['1'].profile, bundle['datasets']['2'].profile
+        assert corrected.two_theta[0] == pytest.approx(1.002)
+        assert corrected.two_theta_meas is not None and corrected.two_theta_meas[0] != corrected.two_theta[0]
+        assert plain.two_theta_meas is None
 
     def test_sigma_sqrt(self, inputs):
         _, bundle = read(inputs)
@@ -200,7 +204,6 @@ class TestCheck:
     def test_findings(self, inputs):
         source, bundle = read(inputs)
         found = codes(source.check(bundle))
-        assert 'gsas.pdcif.grids_differ' in found  # histogram 1 has a processed grid
         assert 'gsas.ent.other_state' not in found
         assert all(f.origin == 'source:gsas' for f in source.check(bundle))
 
