@@ -1,0 +1,302 @@
+from collections.abc import Sequence
+from pathlib import Path
+from typing import ClassVar
+
+import numpy as np
+import pytest
+
+from tests.experimental.gsas.readers.test_lst import GENLES_INTERRUPTED, LST
+from tests.experimental.gsas.readers.test_pdcif import HIST1, HIST2, OVERALL, PHASE, PUBL, pdcif_text
+from xtl.deposition.core.artifacts import Artifact
+from xtl.deposition.core.findings import Finding, Severity
+from xtl.deposition.core.inputs import SourceError, map_inputs
+from xtl.deposition.core.protocols import Bundle, Validator
+from xtl.deposition.core.registry import Registry
+from xtl.deposition.core.tables import TargetMetadata
+from xtl.deposition.core.workflow import init
+from xtl.deposition.models.bundle import check_bundle
+from xtl.deposition.models.powder import PowderDiffractionSet, PowderFit
+from xtl.deposition.models.structure import AtomKey
+from xtl.deposition.sources.gsas import GSASSource
+
+CELL = 78.86015
+
+
+def _atom(record: str, serial: int, name: str, resn: str, chain: str, seq: str, xyz, element: str, occ=1.0, b=0.0):
+    """An ATOM/HETATM/SIGATM record in the PDB's fixed columns."""
+    name_field = name.ljust(4) if len(element) == 2 else f' {name}'.ljust(4)
+    num, icode = (seq[:-1], seq[-1]) if seq[-1].isalpha() else (seq, ' ')
+    x, y, z = xyz
+    return (
+        f'{record:<6}{serial:>5} {name_field} {resn:>3} {chain}{num:>4}{icode}   '
+        f'{x:8.3f}{y:8.3f}{z:8.3f}{occ:6.2f}{b:6.2f}          {element:>2}'
+    )
+
+
+def _orth(fract) -> tuple[float, float, float]:
+    return tuple(CELL * f for f in fract)
+
+
+# The pdCIF's three atoms (cubic cell), with SIGATM for the nitrogen and the zinc, and the restraint table
+def ent_text(shift: float = 0.0, extra: str = '') -> str:
+    n, zn, o = _orth((0.1, 0.2, 0.3)), _orth((0.5, 0.5, 0.5)), _orth((0.25, 0.0, -0.25))
+    n = (n[0] + shift, n[1], n[2])
+    lines = [
+        'REMARK 250',
+        'REMARK 250 REFINEMENT.',
+        'REMARK 250   PROGRAM     : GSAS',
+        'REMARK 250   RESTRAINTS RMS DEVIATIONS (NUMBER)',
+        'REMARK 250   INTERATOMIC DISTANCES              (A) :0.014   506',
+        'REMARK 250   BOND ANGLES                      (DEG) : 1.07   702',
+        f'CRYST1{CELL:9.3f}{CELL:9.3f}{CELL:9.3f}  90.00  90.00  90.00 I 21 3      24',
+        'SEQRES   1 A    2  GLY ALA',
+        _atom('ATOM', 1, 'N', 'GLY', 'A', '1', n, 'N'),
+        _atom('SIGATM', 1, 'N', 'GLY', 'A', '1', (0.014, 0.010, 0.007), 'N'),
+        _atom('HETATM', 2, 'ZN', 'ZN', 'B', '501', zn, 'ZN', 0.5),
+        _atom('SIGATM', 2, 'ZN', 'ZN', 'B', '501', (0.002, 0.002, 0.002), 'ZN'),
+        _atom('HETATM', 3, 'O', 'HOH', 'C', '12A', o, 'O'),
+    ]
+    return '\n'.join(lines) + '\n' + extra + 'END\n'
+
+
+def write_inputs(path: Path, pdcif: str | None = None, lst: str = LST, ent: str | None = None) -> dict[str, Path]:
+    files = {'pdcif': path / 'refine.cif', 'lst': path / 'REFINE.LST', 'ent': path / 'refine.ent'}
+    files['pdcif'].write_text(pdcif or pdcif_text(), encoding='latin-1')
+    files['lst'].write_text(lst, encoding='latin-1')
+    files['ent'].write_text(ent or ent_text(), encoding='latin-1')
+    return files
+
+
+@pytest.fixture
+def inputs(tmp_path) -> dict[str, Path]:
+    return write_inputs(tmp_path)
+
+
+def read(inputs, **options) -> tuple[GSASSource, Bundle]:
+    source = GSASSource(GSASSource.Options.from_dict(options))
+    return source, source.read(inputs)
+
+
+def codes(findings: list[Finding]) -> list[str]:
+    return [f.code for f in findings]
+
+
+class TestIdentify:
+    def test_roles(self, inputs):
+        assert {role: GSASSource.identify(path) for role, path in inputs.items()} == {
+            'pdcif': 'pdcif',
+            'lst': 'lst',
+            'ent': 'ent',
+        }
+
+    def test_other_files(self, tmp_path):
+        plain_pdb = tmp_path / 'model.pdb'
+        plain_pdb.write_text('CRYST1   10.000   10.000   10.000  90.00  90.00  90.00 P 1\nEND\n', encoding='utf-8')
+        notes = tmp_path / 'notes.txt'
+        notes.write_text('a refinement\n', encoding='utf-8')
+        assert (GSASSource.identify(plain_pdb), GSASSource.identify(notes)) == (None, None)
+
+    def test_automapping(self, inputs):
+        # init pdb.mx gsas refine.cif REFINE.LST refine.ent, in any order
+        assert map_inputs(GSASSource, [inputs['ent'], inputs['pdcif'], inputs['lst']]) == inputs
+
+
+class TestRead:
+    def test_bundle(self, inputs):
+        _, bundle = read(inputs)
+        assert check_bundle(bundle, GSASSource.provides) == []
+
+    def test_structure(self, inputs):
+        _, bundle = read(inputs)
+        st = bundle['structure']
+        assert st.keys() == [AtomKey('A', 1, '', 'N'), AtomKey('B', 501, '', 'ZN'), AtomKey('C', 12, 'A', 'O')]
+        assert st.space_group.hm == 'I 21 3'
+        atom = st.atoms[0]['A'][0][0]
+        assert (atom.pos.x, atom.occ) == pytest.approx((0.1 * CELL, 1.0))
+        assert atom.b_iso == pytest.approx(8 * np.pi**2 * 0.05)
+
+    def test_hetero_residues(self, inputs):
+        _, bundle = read(inputs)
+        flags = [res.het_flag for ch in bundle['structure'].atoms[0] for res in ch]
+        assert flags == ['A', 'H', 'H']
+
+    def test_sequence_from_seqres(self, inputs):
+        _, bundle = read(inputs)
+        st = bundle['structure'].atoms
+        assert list(st.get_entity_of(st[0]['A'].get_polymer()).full_sequence) == ['GLY', 'ALA']
+
+    def test_esds(self, inputs):
+        _, bundle = read(inputs)
+        esds = bundle['structure'].esds
+        assert set(esds) == {AtomKey('A', 1, '', 'N'), AtomKey('B', 501, '', 'ZN')}
+        assert esds[AtomKey('A', 1, '', 'N')].xyz == pytest.approx((0.014, 0.010, 0.007))
+
+    def test_datasets(self, inputs):
+        _, bundle = read(inputs)
+        datasets = bundle['datasets']
+        assert list(datasets) == ['1', '2']
+        assert all(isinstance(ds, PowderDiffractionSet) for ds in datasets.values())
+        synchrotron, lab = datasets['1'], datasets['2']
+        assert (synchrotron.source.primary.value, synchrotron.source.polarisation) == (0.80, 0.95)
+        assert [w.weight for w in lab.source.wavelengths] == [1.0, 0.5]
+        assert lab.reflections.wavelength_id.tolist() == ['1', '2']
+        assert lab.profile.is_counts and not synchrotron.profile.is_counts
+
+    def test_processed_grid(self, inputs):
+        _, bundle = read(inputs)
+        assert bundle['datasets']['1'].profile.two_theta[0] == pytest.approx(1.002)
+
+    def test_sigma_sqrt(self, inputs):
+        _, bundle = read(inputs)
+        reflections = bundle['datasets']['1'].reflections
+        assert reflections.sigma_method == 'sqrt'
+        assert reflections.columns['F_squared_sigma'][:2] == pytest.approx(np.sqrt([100.5, 40.25]))
+
+    def test_sigma_profile(self, inputs):
+        _, bundle = read(inputs, sigma='profile')
+        reflections = bundle['datasets']['1'].reflections
+        assert reflections.sigma_method == 'profile'
+        assert reflections.columns['F_squared_sigma'].shape == (3,)
+
+    def test_refinement(self, inputs):
+        _, bundle = read(inputs)
+        refinement = bundle['refinement']
+        assert refinement.software[0].name == 'GSAS'
+        assert refinement.software[0].version == 'Fri Apr 18 10:12:00 2014'
+        assert (refinement.overall.n_parameters, refinement.overall.n_observations) == (124, 40795)
+        assert refinement.overall.goodness_of_fit == 2.118
+
+    def test_fit(self, inputs):
+        _, bundle = read(inputs)
+        fit = bundle['refinement'].datasets['1']
+        assert isinstance(fit, PowderFit)
+        assert (fit.R_profile, fit.wR_profile, fit.R_F_squared) == (0.0768, 0.1105, 0.4169)
+        # One of the five points is excluded (weight '.')
+        assert (fit.n_points, fit.n_reflections) == (4, 3)
+        assert fit.goodness_of_fit is not None and fit.goodness_of_fit > 0
+
+    def test_restraints(self, inputs):
+        source, bundle = read(inputs)
+        restraints = bundle['refinement'].restraints
+        assert restraints['INTERATOMIC DISTANCES'].rms == 0.014
+        assert restraints['Bond restraint'].chi2 == pytest.approx(4105.9)
+        assert 'gsas.restraint_labels' in codes(source.check(bundle))
+
+
+class TestErrors:
+    def test_time_of_flight(self, tmp_path):
+        tof = HIST1.replace('_pd_meas_number_of_points', '_pd_meas_time_of_flight_inc  5.0\n_pd_meas_number_of_points')
+        inputs = write_inputs(tmp_path, pdcif=pdcif_text(PUBL, OVERALL, PHASE, tof, HIST2))
+        with pytest.raises(SourceError, match='time-of-flight data, which is not supported'):
+            read(inputs)
+
+    def test_unreadable_pdcif(self, tmp_path):
+        inputs = write_inputs(tmp_path, pdcif=pdcif_text(PUBL, OVERALL, HIST1))
+        with pytest.raises(SourceError, match='cannot read the pdCIF'):
+            read(inputs)
+
+
+class TestCheck:
+    def test_findings(self, inputs):
+        source, bundle = read(inputs)
+        found = codes(source.check(bundle))
+        assert 'gsas.pdcif.grids_differ' in found  # histogram 1 has a processed grid
+        assert 'gsas.ent.other_state' not in found
+        assert all(f.origin == 'source:gsas' for f in source.check(bundle))
+
+    def test_ent_other_state(self, tmp_path):
+        source, bundle = read(write_inputs(tmp_path, ent=ent_text(shift=0.5)))
+        finding = next(f for f in source.check(bundle) if f.code == 'gsas.ent.other_state')
+        assert finding.severity is Severity.WARNING
+        assert '0.50 Å' in finding.message
+
+    def test_esds_dropped(self, tmp_path):
+        extra = _atom('SIGATM', 9, 'CA', 'GLY', 'A', '1', (0.02, 0.02, 0.02), 'C') + '\n'
+        source, bundle = read(write_inputs(tmp_path, ent=ent_text(extra=extra)))
+        assert 'gsas.ent.esds_dropped' in codes(source.check(bundle))
+        assert AtomKey('A', 1, '', 'CA') not in bundle['structure'].esds
+
+    def test_interrupted(self, tmp_path):
+        source, bundle = read(write_inputs(tmp_path, lst=LST + GENLES_INTERRUPTED))
+        assert 'gsas.lst.interrupted' in codes(source.check(bundle))
+
+    def test_histogram_count(self, tmp_path):
+        source, bundle = read(
+            write_inputs(
+                tmp_path,
+                pdcif=pdcif_text(PUBL, OVERALL.replace('  2026-01-01T00:00|HIST2|Synthetic||Cu\n', ''), PHASE, HIST1),
+            )
+        )
+        assert 'gsas.lst.histograms' in codes(source.check(bundle))
+
+    def test_altlocs_by_order(self, tmp_path):
+        phase = PHASE + '  OG_SER_3_A  O  0.11  0.21  0.31  0.6  0.05\n  OG_SER_3_A  O  0.12  0.22  0.32  0.4  0.05\n'
+        ent_extra = (
+            _atom('ATOM', 4, 'OG', 'SER', 'A', '3', _orth((0.11, 0.21, 0.31)), 'O', 0.6).replace(' SER', 'ASER', 1)
+            + '\n'
+            + _atom('ATOM', 5, 'OG', 'SER', 'A', '3', _orth((0.12, 0.22, 0.32)), 'O', 0.4).replace(' SER', 'BSER', 1)
+            + '\n'
+        )
+        source, bundle = read(
+            write_inputs(tmp_path, pdcif=pdcif_text(PUBL, OVERALL, phase, HIST1, HIST2), ent=ent_text(extra=ent_extra))
+        )
+        keys = bundle['structure'].keys()
+        assert AtomKey('A', 3, '', 'OG', 'A') in keys and AtomKey('A', 3, '', 'OG', 'B') in keys
+        assert 'gsas.altloc_by_order' in codes(source.check(bundle))
+
+
+class TestHints:
+    def test_hints(self, inputs):
+        source, bundle = read(inputs)
+        hints = source.hints(bundle)
+        assert hints['datasets[1].source.synchrotron_beamline'].value == 'ID31'
+        assert not hints['datasets[1].source.synchrotron_beamline'].reliable
+        assert hints['datasets[1].source.source_class'].value == 'SYNCHROTRON'
+        assert hints['datasets[2].source.target'].value == 'Cu'
+        assert hints['datasets[2].source.target'].reliable
+        assert hints['datasets[2].source.source_class'].value == 'SEALED TUBE'
+
+
+class PowderTarget:
+    """A target for powder refinements, for an end-to-end init."""
+
+    name: ClassVar[str] = 'powder.test'
+    requires: ClassVar[frozenset[str]] = frozenset({'structure', 'datasets', 'refinement'})
+
+    class Metadata(TargetMetadata):
+        pass
+
+    def __init__(self, metadata: TargetMetadata):
+        self.metadata = metadata
+
+    def validators(self) -> Sequence[Validator]:
+        return []
+
+    def check(self, bundle: Bundle) -> list[Finding]:
+        return []
+
+    def build(self, bundle: Bundle, out_dir: Path) -> list[Artifact]:
+        return []
+
+    def bundle(self, artifacts: Sequence[Artifact], out_dir: Path) -> Artifact:
+        raise NotImplementedError
+
+
+class TestInit:
+    def test_files(self, tmp_path, inputs):
+        registry = Registry(sources={'gsas': GSASSource}, targets={'powder.test': PowderTarget})
+        files = [inputs['lst'], inputs['ent'], inputs['pdcif']]
+        dep = init(
+            tmp_path / 'dep',
+            target='powder.test',
+            source='gsas',
+            files=files,
+            options={'sigma': 'profile'},
+            registry=registry,
+        )
+        config = dep.load_config()
+        assert config.source == {'format': '1.0.0', 'sigma': 'profile'}
+        assert set(config.deposition.inputs) == {'pdcif', 'lst', 'ent'}
+
+    def test_registered(self):
+        assert Registry.from_entry_points().source('gsas') is GSASSource
