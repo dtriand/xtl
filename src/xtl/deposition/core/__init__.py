@@ -8,6 +8,7 @@ The deposition workflow, independent of any source or target.
 * :mod:`.deposition`: the deposition directory and its TOML
 * :mod:`.tables`: base models of the sources' and targets' tables in the TOML
 * :mod:`.registry`: the installed sources and targets, found through entry points
+* :mod:`.workflow`: the steps, ``init`` to ``bundle``, as functions over a deposition directory
 * :mod:`.metadata`: what each step needs of a target's metadata, the source's hints for it, and the table ``init``
   writes
 """
@@ -35,7 +36,8 @@ from xtl.deposition.core.registry import (
     family,
     missing_models,
 )
-from xtl.deposition.core.protocols import Bundle, Source, Target, Validator
+from xtl.deposition.core.protocols import Bundle, Source, Target, Validator, metadata_model, options_model
+from xtl.deposition.core.workflow import IncompatiblePairError, build, bundle, check, init, validate
 from xtl.deposition.core.tables import SourceOptions, TargetMetadata, VersionedTable
 
 __all__ = [
@@ -52,6 +54,7 @@ __all__ = [
     'FileRecord',
     'Finding',
     'Hint',
+    'IncompatiblePairError',
     'Manifest',
     'MetadataField',
     'MetadataOption',
@@ -71,12 +74,19 @@ __all__ = [
     'VersionedTable',
     'Waiver',
     'apply_hints',
+    'build',
+    'bundle',
+    'check',
     'family',
+    'init',
+    'metadata_model',
     'missing',
     'missing_models',
+    'options_model',
     'plugin_version',
     'portable_path',
     'render_table',
     'sha256_file',
+    'validate',
     'walk',
 ]
