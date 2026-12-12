@@ -51,6 +51,10 @@ HINTS = {
 }
 
 
+# The datasets in the bundle: a remote one, too, that the hints say nothing about
+KEYS = {'datasets': ['native', 'peak', 'remote']}
+
+
 def metadata(**datasets: Diffraction) -> Metadata:
     return Metadata(diffraction=datasets)
 
@@ -249,9 +253,19 @@ class TestApplyHints:
         assert [(f.code, f.where) for f in findings] == [('metadata.unknown_key', 'diffraction.nativ')]
 
     def test_no_keyed_hints(self):
-        # Without hints for a table, its keys can't be checked
+        # Without hints or keys for a table, its keys can't be checked
         _, findings = apply_hints(metadata(nativ=Diffraction()), {})
         assert findings == []
+
+    def test_keys_without_hints(self):
+        # A dataset the source read is known even if it has no hints
+        _, findings = apply_hints(metadata(native=Diffraction(), remote=Diffraction()), HINTS, keys=KEYS)
+        assert findings == []
+
+    def test_unknown_key_with_keys(self):
+        _, findings = apply_hints(metadata(nativ=Diffraction()), {}, keys=KEYS)
+        assert [(f.code, f.where) for f in findings] == [('metadata.unknown_key', 'diffraction.nativ')]
+        assert 'native, peak, remote' in findings[0].message
 
 
 class TestRenderTable:
@@ -278,6 +292,20 @@ class TestRenderTable:
     def test_no_hints(self):
         data = tomlkit.parse(render(Metadata)).unwrap()
         assert data['target'] == {'format': '1.0.0', 'contact': {}, 'diffraction': {}}
+
+    def test_keys(self):
+        # A table for every dataset the source read, in the bundle's order, hints or not
+        doc = tomlkit.document()
+        doc['target'] = render_table(Metadata, HINTS, keys=KEYS)
+        data = tomlkit.parse(tomlkit.dumps(doc)).unwrap()
+        assert list(data['target']['diffraction']) == ['native', 'peak', 'remote']
+        assert '[target.diffraction.remote]' in tomlkit.dumps(doc)
+
+    def test_keys_of_other_collections(self):
+        # Keys of a collection no concept of the table is in add nothing
+        doc = tomlkit.document()
+        doc['target'] = render_table(Metadata, keys={'maps': ['m1']})
+        assert tomlkit.parse(tomlkit.dumps(doc)).unwrap()['target']['diffraction'] == {}
 
     def test_values_before_tables(self):
         # A value written after a sub-table's header would belong to the sub-table

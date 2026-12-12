@@ -59,6 +59,11 @@ def _read(source: Source, source_cls: type[Source], inputs: Mapping[str, Path]) 
     return bundle
 
 
+def _keys(bundle: Bundle) -> dict[str, list[str]]:
+    """The keys of the bundle's collections, e.g. the dataset ids, for the keyed tables of ``[target]``."""
+    return {name: [str(k) for k in value] for name, value in bundle.items() if isinstance(value, Mapping)}
+
+
 def _with_origin(findings: Iterable[Finding], origin: str) -> list[Finding]:
     """The findings, with ``origin`` for those that have none."""
     return [f if f.origin is not None else dataclasses.replace(f, origin=origin) for f in findings]
@@ -77,7 +82,7 @@ def init(
 ) -> DepositionDir:
     """
     Start a deposition: find the source's input files, read them, and write the TOML, with the ``[target]`` table
-    filled in from what the files say.
+    filled in from what the files say, and a sub-table for each dataset (or other keyed item) the source read.
 
     :param directory: the deposition directory to create
     :param target: name of the target, e.g. ``pdb.mx``
@@ -100,14 +105,14 @@ def init(
         options = options_model(source_cls).from_dict(dict(options or {}))
     inputs = map_inputs(source_cls, files, given)
     plugin = source_cls(options)
-    hints = plugin.hints(_read(plugin, source_cls, inputs))
+    bundle = _read(plugin, source_cls, inputs)
     return DepositionDir.create(
         directory,
         target=target,
         source=source,
         inputs=inputs,
         source_options=options,
-        target_metadata=render_table(metadata_model(target_cls), hints),
+        target_metadata=render_table(metadata_model(target_cls), plugin.hints(bundle), keys=_keys(bundle)),
         exist_ok=exist_ok,
     )
 
@@ -137,7 +142,7 @@ class _Session:
         metadata = self.config.target_metadata(metadata_model(self.target_cls))
         if not absent:
             self.bundle = _read(self.source, self.source_cls, inputs)
-            metadata, hint_findings = apply_hints(metadata, self.source.hints(self.bundle))
+            metadata, hint_findings = apply_hints(metadata, self.source.hints(self.bundle), keys=_keys(self.bundle))
             self.findings.extend(self._in_table(_with_origin(hint_findings, _ORIGIN)))
         self.metadata = metadata
         self.target = self.target_cls(metadata)

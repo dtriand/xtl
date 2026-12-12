@@ -7,7 +7,8 @@ Powder datasets so far: each is a specimen with its own source, written as a row
 dataset's reflections and profile go to its block of the structure-factor file; the profile in ``_pdbx_powder_data``,
 which the PDBx dictionary doesn't define (``dictionary_only`` leaves it out).
 
-Values from the files win; ``[target]`` holds what they can't give, by dataset: the source and the temperature.
+Values from the files win; ``[target]`` holds what they can't give, by dataset: the source and the temperature, all
+optional, for OneDep to ask what's left empty.
 """
 
 from collections.abc import Sequence
@@ -19,7 +20,6 @@ import numpy as np
 
 from xtl.deposition.core.artifacts import Artifact
 from xtl.deposition.core.findings import Finding, Severity
-from xtl.deposition.core.manifest import Step
 from xtl.deposition.core.metadata import MetadataOption
 from xtl.deposition.core.protocols import Bundle, Validator
 from xtl.deposition.core.tables import TargetMetadata
@@ -64,16 +64,17 @@ _SOURCE_FIELDS = ('source_class', 'type', 'synchrotron_site', 'synchrotron_beaml
 
 
 class DatasetMetadata(Options):
-    """What the files don't say about a dataset: where it was measured, and at what temperature."""
+    """
+    What the files don't say about a dataset: where it was measured, and at what temperature. All optional: what's
+    left empty is given in OneDep instead.
+    """
 
     source_class: SourceClass | None = MetadataOption(
         desc='Class of the source: SYNCHROTRON, SEALED TUBE, ROTATING ANODE, …',
-        needed_for=Step.BUILD,
         concept='datasets[{key}].source.source_class',
     )
     type: str | None = MetadataOption(
         desc='Make, model or name of the source, e.g. "ESRF BEAMLINE ID31" or "RIGAKU MICROMAX-007"',
-        needed_for=Step.BUILD,
         concept='datasets[{key}].source.type',
     )
     synchrotron_site: str | None = MetadataOption(
@@ -88,10 +89,7 @@ class DatasetMetadata(Options):
         desc='Anode element of a lab source, e.g. "Cu"', concept='datasets[{key}].source.target'
     )
     ambient_temp: float | None = MetadataOption(
-        desc='Temperature during data collection, in K',
-        gt=0,
-        needed_for=Step.BUILD,
-        concept='datasets[{key}].ambient_temp',
+        desc='Temperature during data collection, in K', gt=0, concept='datasets[{key}].ambient_temp'
     )
 
 
@@ -111,9 +109,9 @@ class PDBMXTarget:
         )
         datasets: dict[str, DatasetMetadata] = Option(default={}, desc="What the files don't say, by dataset")
         dictionary_only: bool = Option(
-            default=False,
+            default=True,
             desc="Leave out the categories the PDBx dictionary doesn't define, which OneDep refuses: "
-            '_pdbx_powder_data with the profiles',
+            '_pdbx_powder_data with the profiles; false to write them, e.g. to inspect the profiles',
         )
 
     def __init__(self, metadata: 'PDBMXTarget.Metadata'):
@@ -125,7 +123,7 @@ class PDBMXTarget:
     # --- check
 
     def check(self, bundle: Bundle) -> list[Finding]:
-        """Kinds of dataset it can't write, and datasets without the metadata it needs."""
+        """Kinds of dataset it can't write, and a synchrotron without its site or beamline."""
         findings = []
         for key, ds in bundle['datasets'].items():
             if not isinstance(ds, PowderDiffractionSet):
@@ -133,17 +131,20 @@ class PDBMXTarget:
                     _error('pdb.mx.unsupported_kind', f'{ds.kind} data are not supported yet', f'datasets.{key}')
                 )
                 continue
-            if key not in self.metadata.datasets:
-                fields = 'source_class, type, ambient_temp'
-                message = f'no [target.datasets.{key}] table, with {fields}'
-                findings.append(_error('pdb.mx.no_dataset_metadata', message, f'target.datasets.{key}'))
-                continue
             source = self._source(key, ds)
             if source.source_class is SourceClass.SYNCHROTRON:
                 for name in ('synchrotron_site', 'synchrotron_beamline'):
                     if getattr(source, name) is None:
-                        message = f'{name} is empty; needed for a synchrotron source'
-                        findings.append(_error('pdb.mx.synchrotron', message, f'target.datasets.{key}.{name}'))
+                        message = f'{name} is empty; OneDep asks for it for a synchrotron source'
+                        findings.append(
+                            Finding(
+                                Severity.INFO,
+                                'pdb.mx.synchrotron',
+                                message,
+                                where=f'target.datasets.{key}.{name}',
+                                origin=_ORIGIN,
+                            )
+                        )
         return findings
 
     # --- build
@@ -207,7 +208,7 @@ class PDBMXTarget:
                 {
                     'diffrn_id': key,
                     **items.get('_diffrn_source', {}),
-                    'pdbx_wavelength_list': ', '.join(f'{w.value:g}' for w in source.wavelengths),
+                    'pdbx_wavelength_list': ', '.join(_text(w.value) for w in source.wavelengths),
                 }
             )
             radiations.append(
