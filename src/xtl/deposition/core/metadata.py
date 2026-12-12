@@ -281,7 +281,9 @@ def missing(metadata: Options, step: Step | str) -> list[MetadataField]:
     ]
 
 
-def apply_hints(metadata: _O, hints: Mapping[str, Hint]) -> tuple[_O, list[Finding]]:
+def apply_hints(
+    metadata: _O, hints: Mapping[str, Hint], *, keys: Mapping[str, Iterable[str]] | None = None
+) -> tuple[_O, list[Finding]]:
     """
     The metadata with the reliable hints applied, and findings about them.
 
@@ -293,16 +295,20 @@ def apply_hints(metadata: _O, hints: Mapping[str, Hint]) -> tuple[_O, list[Findi
 
     * ``metadata.conflict`` (warning): a typed value that a hint replaced
     * ``metadata.invalid_hint`` (warning): a hint the field doesn't accept; the field is left as it was
-    * ``metadata.unknown_key`` (warning): a key in a keyed table that the hints don't know, e.g. a dataset the
-      source didn't report; only for tables the hints know some keys of
+    * ``metadata.unknown_key`` (warning): a key in a keyed table that neither ``keys`` nor the hints know, e.g. a
+      dataset the source didn't read; only for tables some keys of which are known
 
+    :param keys: the keys of the bundle's collections, by name, e.g. ``{'datasets': ['native', 'peak']}``: the keyed
+        tables whose concepts start with ``datasets[{key}]`` know these keys, also those the hints say nothing about
     :return: a copy of the metadata, and the findings
     """
-    metadata, _, findings = _apply(metadata, hints)
+    metadata, _, findings = _apply(metadata, hints, keys or {})
     return metadata, findings
 
 
-def _apply(metadata: _O, hints: Mapping[str, Hint]) -> tuple[_O, dict[str, Hint], list[Finding]]:
+def _apply(
+    metadata: _O, hints: Mapping[str, Hint], keys: Mapping[str, Iterable[str]]
+) -> tuple[_O, dict[str, Hint], list[Finding]]:
     """As :func:`apply_hints`, and also the hints used, by field path."""
     metadata = metadata.model_copy(deep=True)
     used: dict[str, Hint] = {}
@@ -334,7 +340,7 @@ def _apply(metadata: _O, hints: Mapping[str, Hint]) -> tuple[_O, dict[str, Hint]
                     where=f.path,
                 )
             )
-    findings.extend(_unknown_keys(metadata, hints, ''))
+    findings.extend(_unknown_keys(metadata, hints, keys, ''))
     return metadata, used, findings
 
 
@@ -347,28 +353,37 @@ def _concepts(model: type[Options]) -> Iterator[str]:
             yield concept
 
 
-def _hint_keys(model: type[Options], hints: Mapping[str, Hint]) -> list[str]:
-    """The keys of a keyed table of ``model`` that the hints know, in the order first found."""
-    keys: dict[str, None] = {}
+def _known_keys(model: type[Options], hints: Mapping[str, Hint], keys: Mapping[str, Iterable[str]]) -> list[str]:
+    """
+    The keys of a keyed table of ``model``: those of the bundle's collection its concepts are in, e.g. the dataset
+    ids for ``datasets[{key}]...``, then any more that the hints know, in the order first found.
+    """
+    known: dict[str, None] = {}
+    concepts = list(_concepts(model))
+    for concept in concepts:
+        collection, bracket, _ = concept.partition('[')
+        if bracket and concept.startswith(f'{collection}[{_KEY}]') and collection in keys:
+            known.update(dict.fromkeys(str(k) for k in keys[collection]))
     patterns = [
-        re.compile('(?P<key>[^.\\[\\]]+)'.join(re.escape(part) for part in concept.split(_KEY)))
-        for concept in _concepts(model)
+        re.compile('(?P<key>[^.\\[\\]]+)'.join(re.escape(part) for part in concept.split(_KEY))) for concept in concepts
     ]
     for path in hints:
         for pattern in patterns:
             if (m := pattern.fullmatch(path)) is not None:
-                keys.setdefault(m['key'])
-    return list(keys)
+                known.setdefault(m['key'])
+    return list(known)
 
 
-def _unknown_keys(options: Options, hints: Mapping[str, Hint], prefix: str) -> Iterator[Finding]:
+def _unknown_keys(
+    options: Options, hints: Mapping[str, Hint], keys: Mapping[str, Iterable[str]], prefix: str
+) -> Iterator[Finding]:
     for name, toml_key, info in _fields(type(options)):
         path = f'{prefix}{toml_key}'
         value = getattr(options, name)
         if isinstance(value, Options):
-            yield from _unknown_keys(value, hints, f'{path}.')
+            yield from _unknown_keys(value, hints, keys, f'{path}.')
         elif isinstance(value, dict) and (model := _keyed_model(info.annotation)) is not None:
-            known = _hint_keys(model, hints)
+            known = _known_keys(model, hints, keys)
             for k, sub in value.items():
                 if known and str(k) not in known:
                     yield Finding(
@@ -377,25 +392,31 @@ def _unknown_keys(options: Options, hints: Mapping[str, Hint], prefix: str) -> I
                         f'{k!r} is not one of the keys the source knows: {", ".join(known)}',
                         where=f'{path}.{k}',
                     )
-                yield from _unknown_keys(sub, hints, f'{path}.{k}.')
+                yield from _unknown_keys(sub, hints, keys, f'{path}.{k}.')
 
 
-def _with_keys(model: type[Options], hints: Mapping[str, Hint], data: dict[str, Any]) -> dict[str, Any]:
-    """``data`` with an entry for each nested table, and one for each key the hints know in keyed tables."""
+def _with_keys(
+    model: type[Options], hints: Mapping[str, Hint], keys: Mapping[str, Iterable[str]], data: dict[str, Any]
+) -> dict[str, Any]:
+    """``data`` with an entry for each nested table, and one for each known key in keyed tables."""
     for name, toml_key, info in _fields(model):
         key = toml_key if toml_key in data else name
         if (nested := _model(info.annotation)) is not None:
-            data[key] = _with_keys(nested, hints, data.get(key) or {})
+            data[key] = _with_keys(nested, hints, keys, data.get(key) or {})
         elif (keyed := _keyed_model(info.annotation)) is not None:
             table = data.get(key) or {}
-            for k in _hint_keys(keyed, hints):
+            for k in _known_keys(keyed, hints, keys):
                 table.setdefault(k, {})
-            data[key] = {k: _with_keys(keyed, hints, sub) for k, sub in table.items()}
+            data[key] = {k: _with_keys(keyed, hints, keys, sub) for k, sub in table.items()}
     return data
 
 
 def render_table(
-    metadata: Options | type[Options], hints: Mapping[str, Hint] | None = None, *, comment: str | None = None
+    metadata: Options | type[Options],
+    hints: Mapping[str, Hint] | None = None,
+    *,
+    keys: Mapping[str, Iterable[str]] | None = None,
+    comment: str | None = None,
 ) -> Table:
     """
     A table of ``deposition.toml`` as ``init`` writes it, for a person to fill in.
@@ -404,17 +425,19 @@ def render_table(
     * reliable hints as values, with the hint's origin in the comment
     * unreliable hints commented out, as suggestions to confirm
     * empty fields commented out, with the step that needs them
-    * nested tables as sub-tables, and in a keyed table one sub-table per key the hints know, e.g.
-      ``[target.diffraction.native]``
+    * nested tables as sub-tables, and in a keyed table one sub-table per known key, e.g.
+      ``[target.datasets.native]`` for every dataset the source read, whether or not it has hints for it
 
     :param metadata: the model, or an instance whose values are kept (unless a reliable hint replaces them)
     :param hints: values from the source, by concept
+    :param keys: the keys of the bundle's collections, by name, e.g. ``{'datasets': ['native', 'peak']}`` (see
+        :func:`apply_hints`)
     :param comment: the comment on the table's header line
     """
-    hints = hints or {}
+    hints, keys = hints or {}, keys or {}
     model = metadata if isinstance(metadata, type) else type(metadata)
     data = {} if isinstance(metadata, type) else metadata.to_dict()
-    instance, used, _ = _apply(model.from_dict(_with_keys(model, hints, data)), hints)
+    instance, used, _ = _apply(model.from_dict(_with_keys(model, hints, keys, data)), hints, keys)
     fields = {f.path: f for f in walk(instance)}
     return _commented(_render(instance, '', fields, used, hints), comment)
 

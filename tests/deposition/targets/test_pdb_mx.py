@@ -43,9 +43,10 @@ def target(**fields: Any) -> PDBMXTarget:
 
 @pytest.fixture
 def built(tmp_path, bundle) -> dict[str, gemmi.cif.Document]:
+    # With the profiles, which the default leaves out
     out = tmp_path / 'out'
     out.mkdir()
-    artifacts = target().build(bundle, out)
+    artifacts = target(dictionary_only=False).build(bundle, out)
     return {a.kind: gemmi.cif.read(str(a.path)) for a in artifacts}
 
 
@@ -65,14 +66,29 @@ class TestCheck:
         assert target().check(bundle) == []
 
     def test_no_table(self, bundle):
-        findings = target(datasets={'1': DATASETS['1']}).check(bundle)
-        assert [(f.code, f.where) for f in findings] == [('pdb.mx.no_dataset_metadata', 'target.datasets.2')]
-        assert findings[0].severity is Severity.ERROR
+        # Everything in a dataset's table is optional, so the table is too
+        assert target(datasets={'1': DATASETS['1']}).check(bundle) == []
 
     def test_synchrotron(self, bundle):
+        # Only for information: OneDep asks for it
         synchrotron = {k: v for k, v in DATASETS['1'].items() if k != 'synchrotron_site'}
         findings = target(datasets={'1': synchrotron, '2': DATASETS['2']}).check(bundle)
         assert [(f.code, f.where) for f in findings] == [('pdb.mx.synchrotron', 'target.datasets.1.synchrotron_site')]
+        assert findings[0].severity is Severity.INFO
+
+    def test_all_optional(self, tmp_path, bundle):
+        # Without anything in [target], the files alone build
+        t = target(datasets={})
+        assert t.check(bundle) == []
+        out = tmp_path / 'out'
+        out.mkdir()
+        t.build(bundle, out)
+        block = gemmi.cif.read(str(out / 'model.cif')).sole_block()
+        # Left out, for OneDep to ask
+        assert [r['ambient_temp'] for r in table(block, '_diffrn')] == ['?', '?']
+        sources = table(block, '_diffrn_source')
+        assert not any('source' in r for r in sources)
+        assert [r['pdbx_wavelength_list'] for r in sources] == ['0.8', '1.540593, 1.544427']
 
     def test_unsupported_kind(self, bundle):
         class Serial(DiffractionSetBase):
@@ -196,9 +212,10 @@ class TestStructureFactors:
         assert 'pd_meas_2theta_scan' in rows[0] and 'pd_proc_2theta_corrected' not in rows[0]
 
     def test_dictionary_only(self, tmp_path, bundle):
+        # The default: no categories that OneDep would refuse
         out = tmp_path / 'strict'
         out.mkdir()
-        target(dictionary_only=True).build(bundle, out)
+        target().build(bundle, out)
         for block in gemmi.cif.read(str(out / 'sf.cif')):
             assert block.find_mmcif_category('_pdbx_powder_data.').width() == 0
             assert len(block.find_mmcif_category('_refln.')) > 0
@@ -223,12 +240,14 @@ class TestWorkflow:
         registry = Registry(sources={'gsas': GSASSource}, targets={'pdb.mx': PDBMXTarget})
         dep = init(tmp_path / 'dep', target='pdb.mx', source='gsas', files=list(inputs.values()), registry=registry)
 
-        # init made a table per histogram from the hints; the user fills in the rest
+        # init made a table per histogram, with the hints; nothing in them is needed, so check passes as it is
         doc = tomlkit.parse(dep.toml_path.read_text(encoding='utf-8'))
         assert set(doc['target']['datasets']) == {'1', '2'}  # pyright: ignore[reportIndexIssue,reportArgumentType]
         assert doc['target']['datasets']['2']['target'] == 'Cu'  # pyright: ignore[reportIndexIssue]
-        assert check(dep, registry=registry).failed()
+        report = check(dep, registry=registry)
+        assert not report.failed(), report.to_text()
 
+        # The user fills in the rest
         for key, values in DATASETS.items():
             for name, value in values.items():
                 doc['target']['datasets'][key][name] = value  # pyright: ignore[reportIndexIssue]
@@ -236,6 +255,18 @@ class TestWorkflow:
         report = build(dep, registry=registry)
         assert not report.failed(), report.to_text()
         assert {p.name for p in dep.out_dir.iterdir()} == {'model.cif', 'sf.cif'}
+
+    def test_tables_without_hints(self, tmp_path, monkeypatch):
+        # A table for every histogram the source read, not only for those it has hints for
+        monkeypatch.setattr(GSASSource, 'hints', lambda self, bundle: {})
+        inputs = write_inputs(tmp_path)
+        registry = Registry(sources={'gsas': GSASSource}, targets={'pdb.mx': PDBMXTarget})
+        dep = init(tmp_path / 'dep', target='pdb.mx', source='gsas', files=list(inputs.values()), registry=registry)
+        text = dep.toml_path.read_text(encoding='utf-8')
+        assert '[target.datasets.1]' in text and '[target.datasets.2]' in text
+        report = check(dep, registry=registry)
+        assert not report.failed(), report.to_text()
+        assert 'metadata.unknown_key' not in report.to_text()
 
     def test_registered(self):
         assert Registry.from_entry_points().target('pdb.mx') is PDBMXTarget
