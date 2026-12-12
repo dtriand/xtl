@@ -19,7 +19,7 @@ import gemmi
 import numpy as np
 
 from xtl.deposition.core.artifacts import Artifact
-from xtl.deposition.core.findings import Finding, Severity
+from xtl.deposition.core.findings import Finding, Severity, Waiver
 from xtl.deposition.core.metadata import MetadataOption
 from xtl.deposition.core.protocols import Bundle, Validator
 from xtl.deposition.core.tables import TargetMetadata
@@ -29,6 +29,7 @@ from xtl.deposition.models.refinement import Refinement
 from xtl.deposition.models.structure import Structure
 from xtl.deposition.targets.pdb.base import (
     ENTRY_ID,
+    PDBX_DICTIONARY,
     bundle_zip,
     cif_value,
     items_by_category,
@@ -38,9 +39,13 @@ from xtl.deposition.targets.pdb.base import (
     software_rows,
     write_cif,
 )
+from xtl.deposition.validators.ddl2 import DDL2Validator
 from xtl_core.options import Option, Options
 
 __all__ = ['PDBMXTarget']
+
+NON_DICTIONARY_CATEGORIES = ('_pdbx_powder_data',)
+"""Categories it writes that the PDBx dictionary doesn't define, unless ``dictionary_only``"""
 
 _ORIGIN = 'target:pdb.mx'
 
@@ -117,7 +122,29 @@ class PDBMXTarget:
         self.metadata = metadata
 
     def validators(self) -> Sequence[Validator]:
-        return []
+        """The PDBx/mmCIF dictionary, with OneDep's vocabularies and ranges."""
+        extra = () if self.metadata.dictionary_only else NON_DICTIONARY_CATEGORIES
+        return [DDL2Validator(PDBX_DICTIONARY, deposition_checks=True, extra_categories=extra)]
+
+    def default_waivers(self) -> Sequence[Waiver]:
+        """What the files repeat on purpose."""
+        return [
+            Waiver(
+                code='ddl2.duplicate_key',
+                where='model.cif:_refine',
+                reason='one _refine row per histogram, as in the wwPDB powder template (refine_rows)',
+            ),
+            Waiver(
+                code='ddl2.duplicate_key',
+                where='sf.cif:_refln',
+                reason='the reflections of a wavelength doublet, told apart by _refln.wavelength_id',
+            ),
+            Waiver(
+                code='ddl2.missing_parent',
+                where='model.cif:_atom_site',
+                reason="ions, ligands and waters have no _entity_poly_seq row: their label_seq_id is '.'",
+            ),
+        ]
 
     # --- check
 
@@ -268,6 +295,9 @@ class PDBMXTarget:
     ) -> None:
         cell, group = ds.reflections.unit_cell, ds.reflections.space_group
         set_rows(block, '_entry', [{'id': ENTRY_ID}])
+        # What _refln.crystal_id and _refln.scale_group_code refer to
+        set_rows(block, '_exptl_crystal', [{'id': key}])
+        set_rows(block, '_reflns_scale', [{'group_code': '1'}])
         set_rows(
             block,
             '_cell',

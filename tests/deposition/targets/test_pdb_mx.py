@@ -10,13 +10,16 @@ import tomlkit
 from tests.deposition.models.test_powder import dataset as powder_dataset
 from tests.deposition.sources.test_gsas import write_inputs
 from tests.experimental.gsas.readers.test_pdcif import HIST1, HIST2, OVERALL, PHASE, PUBL, pdcif_text
-from xtl.deposition.core.findings import Severity
+from xtl.deposition.core import workflow
+from xtl.deposition.core.findings import Finding, Report, Severity
 from xtl.deposition.core.registry import Registry
+from xtl.deposition.core.resources import cif_dictionary_version, fetch
 from xtl.deposition.core.workflow import build, check, init
 from xtl.deposition.models.diffraction import DiffractionSetBase
 from xtl.deposition.sources.gsas import GSASSource
-from xtl.deposition.targets.pdb.base import _asym_id, cif_value, significant_digits
+from xtl.deposition.targets.pdb.base import PDBX_DICTIONARY, _asym_id, cif_value, significant_digits
 from xtl.deposition.targets.pdb.mx import PDBMXTarget
+from xtl.deposition.validators.ddl2 import DDL2Validator
 
 # What the files don't say about the synthetic refinement: a synchrotron histogram and a lab one
 DATASETS = {
@@ -120,6 +123,11 @@ class TestModel:
             ('C', '3'),
         ]
 
+    def test_label_seq_id(self, built):
+        # The glycine is residue 1 of its entity's sequence (GLY ALA); the zinc and the water are outside polymers
+        rows = table(built['model'].sole_block(), '_atom_site')
+        assert [r['label_seq_id'] for r in rows] == ['1', '.', '.']
+
     def test_single_row_as_pairs(self, built):
         assert built['model'].sole_block().find_pair('_exptl.method') is not None
 
@@ -219,6 +227,13 @@ class TestStructureFactors:
         for block in gemmi.cif.read(str(out / 'sf.cif')):
             assert block.find_mmcif_category('_pdbx_powder_data.').width() == 0
             assert len(block.find_mmcif_category('_refln.')) > 0
+
+    def test_parents_of_refln(self, built):
+        # _refln.crystal_id and scale_group_code point at rows of the block
+        for block, key in zip(built['structure_factors'], ('1', '2'), strict=True):
+            assert table(block, '_exptl_crystal')[0]['id'] == key
+            assert table(block, '_reflns_scale')[0]['group_code'] == '1'
+            assert {r['crystal_id'] for r in table(block, '_refln')} == {key}
 
     def test_symmetry(self, built):
         assert table(built['structure_factors'][0], '_symmetry')[0]['space_group_name_H-M'] == 'I 21 3'
@@ -324,6 +339,82 @@ class TestSignificantDigits:
     )
     def test_digits(self, text, digits):
         assert significant_digits(text) == digits
+
+
+class TestValidators:
+    def test_dictionary(self):
+        (validator,) = target().validators()
+        assert isinstance(validator, DDL2Validator)
+        assert validator.resources == (PDBX_DICTIONARY,) and validator.deposition_checks
+        assert validator.extra_categories == set()
+
+    def test_profiles_on_request(self):
+        (validator,) = target(dictionary_only=False).validators()
+        assert isinstance(validator, DDL2Validator) and validator.extra_categories == {'_pdbx_powder_data'}
+
+    @pytest.mark.parametrize(
+        'code, where',
+        [
+            ('ddl2.duplicate_key', 'model.cif:_refine'),
+            ('ddl2.duplicate_key', 'sf.cif:_refln'),
+            ('ddl2.missing_parent', 'model.cif:_atom_site'),
+        ],
+    )
+    def test_default_waivers(self, code, where):
+        report = Report(
+            [Finding(Severity.WARNING, code, 'expected', where=where)], default_waivers=list(target().default_waivers())
+        )
+        assert report.unwaived == []
+
+    def test_not_waived(self):
+        # Only those: a duplicated key elsewhere stays
+        finding = Finding(Severity.WARNING, 'ddl2.duplicate_key', 'x', where='model.cif:_entity')
+        assert Report([finding], default_waivers=list(target().default_waivers())).unwaived == [finding]
+
+
+@pytest.fixture(scope='session')
+def dictionary_cache(tmp_path_factory):
+    """A cache of its own for the tests that download the dictionary, so that they download it once."""
+    return tmp_path_factory.mktemp('dictionary')
+
+
+@pytest.mark.requires_network
+class TestDictionary:
+    def test_validate(self, tmp_path, monkeypatch, dictionary_cache):
+        # The synthetic refinement, end to end against the current PDBx dictionary: only OneDep's lists and ranges
+        # are left, which ID31 and a three-reflection refinement don't fit
+        monkeypatch.setattr(workflow, 'fetch', lambda r: fetch(r, cache=dictionary_cache))
+        inputs = write_inputs(tmp_path)
+        registry = Registry(sources={'gsas': GSASSource}, targets={'pdb.mx': PDBMXTarget})
+        dep = init(tmp_path / 'dep', target='pdb.mx', source='gsas', files=list(inputs.values()), registry=registry)
+        doc = tomlkit.parse(dep.toml_path.read_text(encoding='utf-8'))
+        for key, values in DATASETS.items():
+            for name, value in values.items():
+                doc['target']['datasets'][key][name] = value  # pyright: ignore[reportIndexIssue]
+        dep.toml_path.write_text(tomlkit.dumps(doc), encoding='utf-8')
+        build(dep, registry=registry)
+
+        report = workflow.validate(dep, registry=registry)
+        assert not report.failed(), report.to_text()
+        (schema,) = [f for f in report.findings if f.code == 'deposition.schema']
+        assert schema.message.startswith('PDBx/mmCIF dictionary mmcif_pdbx_v50 5.')
+        assert {f.code for f in report.unwaived if f.severity is Severity.WARNING} <= {
+            'ddl2.deposition_vocabulary',
+            'ddl2.deposition_range',
+        }
+
+    def test_reachable(self, tmp_path):
+        # The start of the dictionary at its URL: a DDL2 dictionary with a version, without downloading all ~6 MB
+        import requests
+
+        with requests.get(PDBX_DICTIONARY.url, timeout=(10, 60), stream=True) as response:
+            assert response.status_code == 200, f'{PDBX_DICTIONARY.url}: HTTP {response.status_code}'
+            head = next(response.iter_content(chunk_size=64 * 1024))
+        start = tmp_path / 'head.dic'
+        start.write_bytes(head)
+        assert b'_dictionary.title' in head and b'mmcif_pdbx' in head
+        version = cif_dictionary_version(start)
+        assert version is not None and re.fullmatch(r'\d+\.\d+', version), version
 
 
 class TestAsymId:

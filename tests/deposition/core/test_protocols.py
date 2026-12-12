@@ -4,9 +4,10 @@ from typing import ClassVar
 
 from xtl.deposition.core.artifacts import Artifact
 from xtl.deposition.core.inputs import InputRole
-from xtl.deposition.core.findings import Finding, Severity
+from xtl.deposition.core.findings import Finding, Severity, Waiver
 from xtl.deposition.core.metadata import Hint
 from xtl.deposition.core.protocols import Bundle, Source, Target, Validator
+from xtl.deposition.core.resources import Resource, ResourceFile
 from xtl.deposition.core.tables import SourceOptions, TargetMetadata
 from xtl_core.options import Option
 
@@ -47,9 +48,9 @@ class DummySource:
 
 class DummyValidator:
     name: ClassVar[str] = 'nonempty'
-    resources: ClassVar[tuple[str, ...]] = ()
+    resources: tuple[Resource, ...] = ()
 
-    def __call__(self, artifacts: Sequence[Artifact]) -> list[Finding]:
+    def __call__(self, artifacts: Sequence[Artifact], resources: Mapping[str, ResourceFile]) -> list[Finding]:
         return [
             Finding(Severity.ERROR, 'dummy.empty', 'empty file', where=a.path.name, origin=f'validator:{self.name}')
             for a in artifacts
@@ -69,6 +70,9 @@ class DummyTarget:
 
     def validators(self) -> Sequence[Validator]:
         return [DummyValidator()]
+
+    def default_waivers(self) -> Sequence[Waiver]:
+        return []
 
     def check(self, bundle: Bundle) -> list[Finding]:
         if self.metadata.title is None:
@@ -123,7 +127,7 @@ class TestTarget:
         tgt = DummyTarget(DummyTarget.Metadata(title='T'))
         artifacts = tgt.build(DummySource(DummySource.Options()).read({}), tmp_path)
         assert all(a.is_unchanged() for a in artifacts)
-        assert [f for v in tgt.validators() for f in v(artifacts)] == []
+        assert [f for v in tgt.validators() for f in v(artifacts, {})] == []
         assert tgt.bundle(artifacts, tmp_path).path.read_text(encoding='utf-8') == 'T: S\n'
 
 
@@ -134,5 +138,5 @@ class TestValidator:
     def test_findings(self, tmp_path):
         empty = tmp_path / 'empty.cif'
         empty.write_bytes(b'')
-        findings = DummyValidator()([Artifact.from_file(empty, 'model')])
+        findings = DummyValidator()([Artifact.from_file(empty, 'model')], {})
         assert [(f.code, f.where, f.origin) for f in findings] == [('dummy.empty', 'empty.cif', 'validator:nonempty')]

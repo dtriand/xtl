@@ -123,6 +123,26 @@ class TestReport:
     def test_to_json(self):
         assert json.loads(Report([INFO]).to_json())['counts']['info'] == 1
 
+    def test_default_waivers(self):
+        # The TOML's first; a default that matches nothing isn't reported as unused
+        default = Waiver(code='pdb.ddl.*', reason='expected')
+        report = Report([ERROR, WARNING], [Waiver(code='phenix.*', reason='mine')], default_waivers=[default])
+        assert report.waiver_for(WARNING) is default
+        assert report.unwaived == [] and not report.failed(strict=True)
+        assert Report([ERROR], default_waivers=[default]).unused_waivers == []
+
+    def test_toml_waiver_first(self):
+        mine = Waiver(code='pdb.*', reason='mine')
+        report = Report([WARNING], [mine], default_waivers=[Waiver(code='pdb.ddl.*', reason='expected')])
+        assert report.waiver_for(WARNING) is mine
+
+    def test_default_in_text(self):
+        report = Report([WARNING], default_waivers=[Waiver(code='pdb.ddl.*', reason='expected')])
+        assert report.to_text().splitlines()[0] == (
+            'WARNING pdb.ddl.context (model.cif): Context notice [waived by default: expected]'
+        )
+        assert report.to_dict()['findings'][0]['waived_by_default'] is True
+
     def test_to_text(self):
         report = Report([INFO, ERROR, WARNING], [Waiver(code='pdb.*', reason='notices'), Waiver(code='no', reason='x')])
         assert report.to_text().splitlines() == [

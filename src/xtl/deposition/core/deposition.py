@@ -29,6 +29,7 @@ from xtl.deposition.core.manifest import (
     ArtifactRecord,
     FileRecord,
     Manifest,
+    ResourceRecord,
     Step,
     plugin_version,
     portable_path,
@@ -236,17 +237,18 @@ class DepositionDir:
         self.save_manifest(manifest)
         return manifest
 
-    def record_step(self, step: Step, *, passed: bool) -> Manifest:
+    def record_step(self, step: Step, *, passed: bool, resources: dict[str, ResourceRecord] | None = None) -> Manifest:
         """
         Record that a step other than ``build`` ran; the records of later steps are dropped, except after ``check``.
 
+        :param resources: the resources it used, e.g. the dictionary of ``validate``
         :return: the manifest as written
         :raises ValueError: for ``build``, which :meth:`record_build` records
         """
         if step is Step.BUILD:
             raise ValueError('use record_build() for the build step')
         manifest = self.load_manifest()
-        manifest.record(step, passed)
+        manifest.record(step, passed, resources)
         self.save_manifest(manifest)
         return manifest
 

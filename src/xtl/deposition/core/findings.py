@@ -88,14 +88,19 @@ class Waiver(Options):
 
 @dataclass
 class Report:
-    """Findings, with the waivers that apply to them."""
+    """Findings, with the waivers that apply to them: the TOML's, then the target's defaults."""
 
     findings: list[Finding] = field(default_factory=list)
     waivers: list[Waiver] = field(default_factory=list)
+    default_waivers: list[Waiver] = field(default_factory=list)
+    """The target's waivers for findings it expects; not reported when unused"""
 
     def waiver_for(self, finding: Finding) -> Waiver | None:
-        """The first waiver that accepts the finding, if any."""
-        return next((w for w in self.waivers if w.matches(finding)), None)
+        """The first waiver that accepts the finding, if any: the TOML's first, then the defaults."""
+        return next((w for w in [*self.waivers, *self.default_waivers] if w.matches(finding)), None)
+
+    def _is_default(self, waiver: Waiver) -> bool:
+        return not any(w is waiver for w in self.waivers)
 
     @property
     def waived(self) -> list[Finding]:
@@ -129,7 +134,13 @@ class Report:
         findings = []
         for f in sorted(self.findings, key=lambda f: -f.severity.rank):
             waiver = self.waiver_for(f)
-            findings.append(f.to_dict() | {'waived': None if waiver is None else waiver.reason})
+            findings.append(
+                f.to_dict()
+                | {
+                    'waived': None if waiver is None else waiver.reason,
+                    'waived_by_default': waiver is not None and self._is_default(waiver),
+                }
+            )
         return {
             'counts': self.counts(),
             'findings': findings,
@@ -144,7 +155,11 @@ class Report:
         """One line per finding, unwaived ones first by severity, then waived ones and unused waivers; then counts."""
         pairs = [(f, self.waiver_for(f)) for f in self.findings]
         lines = [_line(f) for f, w in sorted(pairs, key=lambda p: -p[0].severity.rank) if w is None]
-        lines += [f'{_line(f)} [waived: {w.reason}]' for f, w in pairs if w is not None]
+        lines += [
+            f'{_line(f)} [waived{" by default" if self._is_default(w) else ""}: {w.reason}]'
+            for f, w in pairs
+            if w is not None
+        ]
         lines += [f'unused waiver {w.code!r}' + (f' at {w.where!r}' if w.where else '') for w in self.unused_waivers]
         c = self.counts()
         lines.append(f'{c["error"]} error(s), {c["warning"]} warning(s), {c["info"]} info, {c["waived"]} waived')

@@ -29,6 +29,7 @@ __all__ = [
     'ArtifactRecord',
     'FileRecord',
     'Manifest',
+    'ResourceRecord',
     'Step',
     'StepRecord',
     'portable_path',
@@ -122,6 +123,17 @@ class ArtifactRecord(FileRecord):
         return Artifact(path=self.resolve(root), kind=self.kind, sha256=self.sha256)
 
 
+class ResourceRecord(Options):
+    """A resource a step used, e.g. the dictionary ``validate`` checked against."""
+
+    model_config = ConfigDict(extra='forbid')
+
+    version: str | None = Option(default=None, desc='Its version, if it says')
+    sha256: str = Option(desc='SHA-256 of the file used')
+    origin: str = Option(desc='The URL it was downloaded from, or "local file"')
+    path: str = Option(desc='The file used, with forward slashes')
+
+
 class StepRecord(Options):
     """How a step went the last time it ran."""
 
@@ -129,6 +141,7 @@ class StepRecord(Options):
 
     passed: bool = Option(desc='Whether it passed: no unwaived errors, or with `strict` no unwaived warnings either')
     time: str = Option(desc='When it finished, in ISO 8601 (UTC)')
+    resources: dict[str, ResourceRecord] = Option(default={}, desc='The resources it used, by name')
 
 
 class Manifest(VersionedOptions):
@@ -150,17 +163,19 @@ class Manifest(VersionedOptions):
         default={}, desc="The last run of each step; a step that hasn't run since the steps before it is missing"
     )
 
-    def record(self, step: Step, passed: bool) -> None:
+    def record(self, step: Step, passed: bool, resources: dict[str, ResourceRecord] | None = None) -> None:
         """
-        Record that a step ran, with the current time. The records of the steps after it are dropped, since they ran
-        on what it replaced; except after ``check``, which replaces nothing (changed inputs show up in :meth:`stale`
-        instead).
+        Record that a step ran, with the current time and the resources it used. The records of the steps after it
+        are dropped, since they ran on what it replaced; except after ``check``, which replaces nothing (changed
+        inputs show up in :meth:`stale` instead).
         """
         if step is not Step.CHECK:
             order = list(Step)
             for later in order[order.index(step) + 1 :]:
                 self.steps.pop(later, None)
-        self.steps[step] = StepRecord(passed=passed, time=datetime.now(timezone.utc).isoformat(timespec='seconds'))
+        self.steps[step] = StepRecord(
+            passed=passed, time=datetime.now(timezone.utc).isoformat(timespec='seconds'), resources=resources or {}
+        )
 
     def passed(self, step: Step) -> bool:
         """Whether the step's last run passed."""

@@ -19,10 +19,11 @@ from xtl.deposition.core.artifacts import Artifact
 from xtl.deposition.core.deposition import DepositionDir, StaleDepositionError
 from xtl.deposition.core.findings import Finding, Report, Severity
 from xtl.deposition.core.inputs import map_inputs
-from xtl.deposition.core.manifest import Step
+from xtl.deposition.core.manifest import ResourceRecord, Step
 from xtl.deposition.core.metadata import apply_hints, missing, render_table
-from xtl.deposition.core.protocols import Bundle, Source, Target, metadata_model, options_model
+from xtl.deposition.core.protocols import Bundle, Source, Target, Validator, metadata_model, options_model
 from xtl.deposition.core.registry import PluginError, Registry, missing_models
+from xtl.deposition.core.resources import ResourceError, ResourceFile, fetch, local
 from xtl.deposition.core.tables import SourceOptions
 from xtl.deposition.models.bundle import check_bundle
 
@@ -177,8 +178,8 @@ class _Session:
         return findings
 
     def report(self, findings: list[Finding]) -> Report:
-        """The report of the findings, with the TOML's waivers, written to the deposition."""
-        report = Report(findings, self.config.waivers)
+        """The report of the findings, with the TOML's waivers and the target's defaults, written to the deposition."""
+        report = Report(findings, self.config.waivers, default_waivers=list(self.target.default_waivers()))
         self.dep.write_report(report)
         return report
 
@@ -216,23 +217,66 @@ def build(dep: DepositionDir, *, strict: bool = False, registry: Registry | None
     return report
 
 
-def validate(dep: DepositionDir, *, strict: bool = False, registry: Registry | None = None) -> Report:
+def validate(
+    dep: DepositionDir,
+    *,
+    strict: bool = False,
+    schema: str | Path | None = None,
+    registry: Registry | None = None,
+) -> Report:
     """
     Run the target's validators on the built files, with the metadata ``validate`` needs.
 
+    The resources the validators need, e.g. a dictionary, are downloaded into the cache the first time, or taken from
+    ``schema``; each is reported, with its version, and recorded in the manifest.
+
     :param strict: whether unwaived warnings fail the step too
+    :param schema: a local file standing in for the validators' schema or dictionary
     :param registry: the plugins; those of the installed packages if not given
     :raises StaleDepositionError: if no build passed, or something changed since
+    :raises ResourceError: if a resource can't be had, or ``schema`` doesn't fit what the validators need
     """
     manifest = dep.require_fresh_build()
     session = _Session(dep, registry)
     findings = session.check(Step.VALIDATE)
     artifacts = manifest.built(dep.path)
-    for validator in session.target.validators():
-        findings.extend(_with_origin(validator(artifacts), f'validator:{validator.name}'))
+    validators = session.target.validators()
+    files = _resource_files(validators, schema)
+    for f in files.values():
+        findings.append(
+            Finding(Severity.INFO, 'deposition.schema', f.describe(), where=f.resource.name, origin=_ORIGIN)
+        )
+        if f.note:
+            findings.append(
+                Finding(Severity.WARNING, 'deposition.schema_stale', f.note, where=f.resource.name, origin=_ORIGIN)
+            )
+    for validator in validators:
+        needed = {r.name: files[r.name] for r in validator.resources}
+        findings.extend(_with_origin(validator(artifacts, needed), f'validator:{validator.name}'))
     report = session.report(findings)
-    dep.record_step(Step.VALIDATE, passed=not report.failed(strict))
+    records = {
+        name: ResourceRecord(version=f.version, sha256=f.sha256, origin=f.origin, path=f.path.as_posix())
+        for name, f in files.items()
+    }
+    dep.record_step(Step.VALIDATE, passed=not report.failed(strict), resources=records)
     return report
+
+
+def _resource_files(validators: Sequence[Validator], schema: str | Path | None) -> dict[str, ResourceFile]:
+    """
+    The files of the resources the validators need, by name: downloaded or from the cache, or ``schema`` for the one
+    resource they need.
+
+    :raises ResourceError: if one can't be had, or ``schema`` is given for none or several resources
+    """
+    needed = {r.name: r for v in validators for r in v.resources}
+    if schema is None:
+        return {name: fetch(r) for name, r in needed.items()}
+    if len(needed) != 1:
+        listed = ', '.join(needed) or 'none'
+        raise ResourceError(f'--schema stands in for one schema, but the validators need {len(needed)}: {listed}')
+    (resource,) = needed.values()
+    return {resource.name: local(resource, schema)}
 
 
 def bundle(

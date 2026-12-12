@@ -1,0 +1,141 @@
+from pathlib import Path
+
+import pytest
+
+from tests.deposition.validators.dictionary import DICTIONARY, VALID
+from xtl.deposition.core.artifacts import Artifact
+from xtl.deposition.core.findings import Finding, Severity
+from xtl.deposition.core.resources import Resource, cif_dictionary_version, local
+from xtl.deposition.validators.ddl2 import DDL2Validator, _Message
+
+RESOURCE = Resource(
+    name='test_dic',
+    description='test dictionary',
+    url='https://example.org/test.dic',
+    filename='test.dic',
+    version=cif_dictionary_version,
+)
+
+
+@pytest.fixture
+def dictionary(tmp_path) -> Path:
+    path = tmp_path / 'test.dic'
+    path.write_text(DICTIONARY, encoding='utf-8')
+    return path
+
+
+def validate(tmp_path: Path, dictionary: Path, text: str, name: str = 'model.cif', **options) -> list[Finding]:
+    path = tmp_path / name
+    path.write_text(text, encoding='utf-8')
+    validator = DDL2Validator(RESOURCE, **options)
+    return validator([Artifact.from_file(path, 'model')], {RESOURCE.name: local(RESOURCE, dictionary)})
+
+
+def found(findings: list[Finding]) -> list[tuple[str, Severity, str | None]]:
+    """The findings but the context notice, which every file of the test dictionary gets."""
+    return [(f.code, f.severity, f.where) for f in findings if f.code != 'ddl2.context']
+
+
+class TestValidator:
+    def test_valid(self, tmp_path, dictionary):
+        assert found(validate(tmp_path, dictionary, VALID, deposition_checks=True)) == []
+
+    def test_resources(self):
+        assert DDL2Validator(RESOURCE).resources == (RESOURCE,)
+
+    def test_context(self, tmp_path, dictionary):
+        findings = validate(tmp_path, dictionary, VALID)
+        assert [(f.code, f.severity, f.where) for f in findings] == [
+            ('ddl2.context', Severity.INFO, 'model.cif:_measurement')
+        ]
+
+    @pytest.mark.parametrize(
+        'old, new, code, where',
+        [
+            ('_sample.temp        295', '_sample.temp        warm', 'ddl2.type', 'model.cif:line 4'),
+            ('powder', 'liquid', 'ddl2.enumeration', 'model.cif:line 3'),
+            ('_sample.temp        295', '_sample.temp        5000', 'ddl2.range', 'model.cif:line 4'),
+            ('_sample.kind        powder\n', '', 'ddl2.mandatory', 'model.cif:_sample.kind'),
+        ],
+    )
+    def test_errors(self, tmp_path, dictionary, old, new, code, where):
+        assert found(validate(tmp_path, dictionary, VALID.replace(old, new))) == [(code, Severity.ERROR, where)]
+
+    @pytest.mark.parametrize(
+        'old, new, code, where',
+        [
+            ('2  1', '1  1', 'ddl2.duplicate_key', 'model.cif:_measurement'),
+            ('2  1', '2  9', 'ddl2.missing_parent', 'model.cif:_measurement.sample_id'),
+        ],
+    )
+    def test_warnings(self, tmp_path, dictionary, old, new, code, where):
+        assert found(validate(tmp_path, dictionary, VALID.replace(old, new))) == [(code, Severity.WARNING, where)]
+
+    def test_enumeration_without_the_list(self, tmp_path, dictionary):
+        # gemmi lists every allowed value, which can run to hundreds of lines
+        findings = validate(tmp_path, dictionary, VALID.replace('powder', 'liquid'))
+        (finding,) = [f for f in findings if f.code == 'ddl2.enumeration']
+        assert finding.message == 'liquid is not one of the allowed values (2 allowed) (block test, line 3)'
+
+    def test_unknown_tags_by_category(self, tmp_path, dictionary):
+        findings = validate(tmp_path, dictionary, VALID + '_extra.thing 1\n_extra.other 2\n')
+        (finding,) = [f for f in findings if f.code == 'ddl2.unknown_tag']
+        assert (finding.severity, finding.where) == (Severity.ERROR, 'model.cif:_extra')
+        assert finding.message.startswith('_extra: thing, other: not defined by the dictionary')
+
+    def test_extra_category(self, tmp_path, dictionary):
+        # A category the target writes on request is a warning
+        findings = validate(tmp_path, dictionary, VALID + '_extra.thing 1\n', extra_categories=['extra'])
+        assert found(findings) == [('ddl2.unknown_tag', Severity.WARNING, 'model.cif:_extra')]
+
+    def test_unreadable(self, tmp_path, dictionary):
+        findings = validate(tmp_path, dictionary, 'data_x\n_a.b\n')
+        assert [(f.code, f.severity) for f in findings] == [('ddl2.unreadable', Severity.ERROR)]
+
+    def test_only_cif(self, tmp_path, dictionary):
+        assert validate(tmp_path, dictionary, 'not CIF', name='bundle.zip') == []
+
+
+class TestDepositionChecks:
+    @pytest.mark.parametrize(
+        'old, new, code',
+        [
+            ('ID22', 'ID31', 'ddl2.deposition_vocabulary'),
+            ('_sample.size        0.5', '_sample.size        50', 'ddl2.deposition_range'),
+        ],
+    )
+    def test_warnings(self, tmp_path, dictionary, old, new, code):
+        findings = validate(tmp_path, dictionary, VALID.replace(old, new), deposition_checks=True)
+        assert [(f.code, f.severity) for f in findings if f.code != 'ddl2.context'] == [(code, Severity.WARNING)]
+
+    def test_off(self, tmp_path, dictionary):
+        assert found(validate(tmp_path, dictionary, VALID.replace('ID22', 'ID31'))) == []
+
+    def test_dictionary_errors_once(self, tmp_path, dictionary):
+        # Found by both passes, reported once, as the dictionary's
+        findings = validate(tmp_path, dictionary, VALID.replace('powder', 'liquid'), deposition_checks=True)
+        assert [f.code for f in findings if f.code != 'ddl2.context'] == ['ddl2.enumeration']
+
+
+class TestMessage:
+    # Messages as gemmi 0.7.5 gives them for pdb.mx files
+    def test_prefix(self):
+        m = _Message.parse(
+            'C:\\out\\model.cif:104 [xxxx] _diffrn_source.type: ID31 is not one of the allowed values:\n\tA\n\tB'
+        )
+        assert (m.block, m.line, m.text, m.detail) == (
+            'xxxx',
+            104,
+            '_diffrn_source.type: ID31 is not one of the allowed values:',
+            ('A', 'B'),
+        )
+
+    def test_no_line(self):
+        m = _Message.parse('model.cif:-1 [xxxx] expected number, got: abc')
+        assert (m.line, m.text) == (None, 'expected number, got: abc')
+
+    def test_no_file(self):
+        assert _Message.parse('[rxxxx_h1sf] category refln has 1 duplicated key:\n  index_h=1').block == 'rxxxx_h1sf'
+
+    def test_unparsed(self):
+        assert _Message.parse('something else').text == 'something else'

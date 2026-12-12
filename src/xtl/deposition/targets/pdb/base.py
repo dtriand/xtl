@@ -13,6 +13,7 @@ import gemmi
 import numpy as np
 
 from xtl.deposition.core.artifacts import Artifact
+from xtl.deposition.core.resources import Resource, cif_dictionary_version
 from xtl.deposition.models.fields import category, item_values
 from xtl.deposition.models.refinement import Software
 from xtl.deposition.models.structure import AtomKey, Structure
@@ -20,6 +21,7 @@ from xtl_core.options import Options
 
 __all__ = [
     'ENTRY_ID',
+    'PDBX_DICTIONARY',
     'bundle_zip',
     'cif_value',
     'items_by_category',
@@ -32,6 +34,15 @@ __all__ = [
 
 ENTRY_ID = 'xxxx'
 """The entry id in the files; OneDep gives the real one"""
+
+PDBX_DICTIONARY = Resource(
+    name='mmcif_pdbx_v50',
+    description='PDBx/mmCIF dictionary',
+    url='https://mmcif.wwpdb.org/dictionaries/ascii/mmcif_pdbx_v50.dic',
+    filename='mmcif_pdbx_v50.dic',
+    version=cif_dictionary_version,
+)
+"""The PDBx/mmCIF dictionary, as wwPDB currently releases it"""
 
 # Pair values start in this column, and loop columns are aligned up to this width, as in PDB files
 _PAIR_COLUMN = 40
@@ -97,6 +108,8 @@ def model_document(structure: Structure) -> gemmi.cif.Document:
     st = structure.atoms.clone()
     st.name = ENTRY_ID
     _pdb_ids(st)
+    # The residues numbered along their entity's sequence, which _atom_site.label_seq_id refers to
+    st.assign_label_seq_id()
     document = st.make_mmcif_document()
     if structure.esds:
         _add_esds(document.sole_block(), structure)

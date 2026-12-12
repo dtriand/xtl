@@ -1,5 +1,5 @@
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -7,13 +7,19 @@ import pytest
 import tomlkit
 
 from tests.deposition.plugins import DummyEM, DummyMX, DummySource
+from tests.deposition.validators.dictionary import DICTIONARY
+from tests.deposition.validators.test_ddl2 import RESOURCE as TEST_DICTIONARY
+from xtl.deposition.core import workflow
+from xtl.deposition.core.artifacts import sha256_file
 from xtl.deposition.core.deposition import DepositionDir, StaleDepositionError
 from xtl.deposition.core.findings import Severity
 from xtl.deposition.core.inputs import SourceError
 from xtl.deposition.core.manifest import Step
-from xtl.deposition.core.protocols import Bundle
+from xtl.deposition.core.protocols import Bundle, Validator
 from xtl.deposition.core.registry import PluginError, Registry, UnknownPluginError
+from xtl.deposition.core.resources import ResourceError, fetch
 from xtl.deposition.core.workflow import IncompatiblePairError, build, bundle, check, init, validate
+from xtl.deposition.validators.ddl2 import DDL2Validator
 
 REGISTRY = Registry(sources={'dummy': DummySource}, targets={'dummy.mx': DummyMX, 'dummy.em': DummyEM})
 
@@ -217,6 +223,90 @@ class TestValidate:
         assert codes(report, Severity.ERROR) == [('dummy.empty', 'model.cif')]
         assert report.findings[-1].origin == 'validator:nonempty'
         assert not dep.load_manifest().passed(Step.VALIDATE)
+
+
+class DictionaryMX(DummyMX):
+    """Checks its model against the test dictionary."""
+
+    def validators(self) -> Sequence[Validator]:
+        return [DDL2Validator(TEST_DICTIONARY)]
+
+
+DICTIONARY_REGISTRY = Registry(sources={'dummy': DummySource}, targets={'dummy.mx': DictionaryMX})
+
+
+@pytest.fixture
+def checked(tmp_path, refinement) -> DepositionDir:
+    """A built deposition whose target checks against the test dictionary."""
+    dep = init(
+        tmp_path / 'dep', target='dummy.mx', source='dummy', files=files(refinement), registry=DICTIONARY_REGISTRY
+    )
+    edit(dep, title='T')
+    build(dep, registry=DICTIONARY_REGISTRY)
+    return dep
+
+
+@pytest.fixture
+def schema(tmp_path) -> Path:
+    path = tmp_path / 'test.dic'
+    path.write_text(DICTIONARY, encoding='utf-8')
+    return path
+
+
+class TestValidateSchema:
+    def test_reported(self, checked, schema):
+        report = validate(checked, schema=schema, registry=DICTIONARY_REGISTRY)
+        (info,) = [f for f in report.findings if f.code == 'deposition.schema']
+        assert info.message == f'test dictionary test_dic 1.2, local file {schema}'
+        assert (info.severity, info.where) == (Severity.INFO, 'test_dic')
+        assert 'deposition.schema (test_dic): test dictionary test_dic 1.2' in report.to_text()
+
+    def test_recorded(self, checked, schema):
+        validate(checked, schema=schema, registry=DICTIONARY_REGISTRY)
+        record = checked.load_manifest().steps[Step.VALIDATE].resources['test_dic']
+        assert (record.version, record.origin, record.sha256) == ('1.2', 'local file', sha256_file(schema))
+
+    def test_downloaded(self, checked, tmp_path, monkeypatch):
+        # Without --schema, the dictionary comes from the cache, downloaded the first time
+        cache = tmp_path / 'cache'
+
+        def download(url: str, path: Path) -> None:
+            path.write_text(DICTIONARY, encoding='utf-8')
+
+        monkeypatch.setattr(workflow, 'fetch', lambda r: fetch(r, cache=cache, download=download))
+        report = validate(checked, registry=DICTIONARY_REGISTRY)
+        (info,) = [f for f in report.findings if f.code == 'deposition.schema']
+        assert f'downloaded from {TEST_DICTIONARY.url}' in info.message and str(cache) in info.message
+        assert checked.load_manifest().steps[Step.VALIDATE].resources['test_dic'].origin == TEST_DICTIONARY.url
+
+    def test_stale_cache(self, checked, tmp_path, monkeypatch):
+        cache = tmp_path / 'cache'
+        cache.mkdir()
+        (cache / 'test.dic').write_text(DICTIONARY, encoding='utf-8')
+        (cache / 'test.dic.json').write_text('{"fetched": "2020-01-01T00:00:00+00:00"}', encoding='utf-8')
+
+        def offline(url: str, path: Path) -> None:
+            raise OSError('no network')
+
+        monkeypatch.setattr(workflow, 'fetch', lambda r: fetch(r, cache=cache, download=offline))
+        report = validate(checked, registry=DICTIONARY_REGISTRY)
+        assert ('deposition.schema_stale', 'test_dic') in codes(report, Severity.WARNING)
+
+    def test_schema_for_none(self, built, schema):
+        # The dummy target's validator needs no schema
+        with pytest.raises(ResourceError, match='the validators need 0: none'):
+            validate(built, schema=schema, registry=REGISTRY)
+
+    def test_validator_findings(self, checked, schema):
+        # The dummy model is an empty data block: nothing to complain about
+        report = validate(checked, schema=schema, registry=DICTIONARY_REGISTRY)
+        assert not report.failed(strict=True)
+
+
+class TestDefaultWaivers:
+    def test_applied(self, built):
+        report = validate(built, registry=REGISTRY)
+        assert [w.code for w in report.default_waivers] == ['dummy.expected']
 
 
 class TestBundle:

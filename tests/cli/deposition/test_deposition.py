@@ -256,6 +256,23 @@ class TestSteps:
         assert result.exit_code == 0, result.output
         assert 'Package:' in result.output and 'upload.txt' in result.output
 
+    def test_schema_option(self, cli):
+        output = cli('validate', '--help').output
+        assert '--schema' in output and 'instead of the one downloaded into the cache' in output
+
+    def test_schema_not_needed(self, cli, dep, tmp_path):
+        # The dummy target's validator needs no schema, so one given is an error, not ignored
+        edit(dep, title='T')
+        cli('build', dep)
+        schema = tmp_path / 'mine.dic'
+        schema.write_text('data_mine\n', encoding='utf-8')
+        result = cli('validate', dep, '--schema', schema)
+        assert result.exit_code == 1
+        assert 'Error:' in result.output and '--schema stands in for one schema' in result.output
+
+    def test_schema_missing(self, cli, dep, tmp_path):
+        assert cli('validate', dep, '--schema', tmp_path / 'nothing.dic').exit_code == 2
+
     def test_validate_before_build(self, cli, dep):
         result = cli('validate', dep)
         assert result.exit_code == 1
