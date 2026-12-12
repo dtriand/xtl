@@ -23,7 +23,7 @@ from xtl.deposition.core.findings import Finding, Severity, Waiver
 from xtl.deposition.core.metadata import MetadataOption
 from xtl.deposition.core.protocols import Bundle, Validator
 from xtl.deposition.core.tables import TargetMetadata
-from xtl.deposition.models.diffraction import DiffractionSet, RadiationSource, SourceClass
+from xtl.deposition.models.diffraction import DiffractionSet, RadiationSource, Reflections, SourceClass
 from xtl.deposition.models.powder import PowderDiffractionSet, PowderFit, PowderProfile
 from xtl.deposition.models.refinement import Refinement
 from xtl.deposition.models.structure import Structure
@@ -34,6 +34,8 @@ from xtl.deposition.targets.pdb.base import (
     cif_value,
     items_by_category,
     model_document,
+    percent_observed,
+    remark_text,
     set_rows,
     significant_digits,
     software_rows,
@@ -63,6 +65,30 @@ DEFAULT_RESTRAINT_TYPES = {
     'HYDROGEN BOND DISTANCE RESTRAINTS': 'hydrog_d',
 }
 """GSAS's restraint labels, as in the PDB file's REMARK 250, by their ``_refine_ls_restr.type``"""
+
+_REFINE_ITEMS = (
+    'entry_id',
+    'pdbx_refine_id',
+    'pdbx_diffrn_id',
+    'ls_d_res_high',
+    'ls_d_res_low',
+    'ls_number_parameters',
+    'ls_number_restraints',
+    'pdbx_ls_cross_valid_method',
+    'pdbx_method_to_determine_struct',
+    'pdbx_pd_number_of_powder_patterns',
+    'ls_goodness_of_fit_all',
+    'ls_wR_factor_all',
+    'pdbx_pd_proc_ls_prof_R_factor',
+    'pdbx_pd_proc_ls_prof_wR_factor',
+    'pdbx_pd_Fsqrd_R_factor',
+    'ls_R_Fsqd_factor_obs',
+    'ls_number_reflns_obs',
+    'pdbx_pd_meas_number_of_points',
+    'pdbx_pd_number_of_points',
+    'ls_percent_reflns_obs',
+)
+"""The items of a powder entry's ``_refine`` rows, in order"""
 
 # The fields of the source that [target] fills where the files give none
 _SOURCE_FIELDS = ('source_class', 'type', 'synchrotron_site', 'synchrotron_beamline', 'target')
@@ -105,9 +131,22 @@ class PDBMXTarget:
     requires: ClassVar[frozenset[str]] = frozenset({'structure', 'datasets', 'refinement'})
 
     class Metadata(TargetMetadata):
-        refine_rows: Literal['per_histogram', 'overall'] = Option(
-            default='per_histogram',
+        entry_id: str = Option(
+            default=ENTRY_ID,
+            regex=r'^[A-Za-z0-9_-]+$',
+            desc='Id of the entry: the data block names and _entry.id of the files; OneDep replaces it with the '
+            'real one',
+        )
+        refine_rows: Literal['per_dataset', 'overall'] = Option(
+            default='per_dataset',
             desc='One _refine row per dataset, as the wwPDB powder template has it, or one for the whole refinement',
+        )
+        cross_valid_method: Literal['NONE', 'FREE R-VALUE', 'THROUGHOUT'] = Option(
+            default='NONE', desc='_refine.pdbx_ls_cross_valid_method; NONE, as GSAS keeps no free set'
+        )
+        method_to_determine_struct: str | None = Option(
+            default=None,
+            desc='How the structure was solved, _refine.pdbx_method_to_determine_struct, e.g. "MOLECULAR REPLACEMENT"',
         )
         restraint_types: dict[str, str] = Option(
             default=DEFAULT_RESTRAINT_TYPES, desc='The _refine_ls_restr.type of each restraint type of the program'
@@ -132,7 +171,7 @@ class PDBMXTarget:
             Waiver(
                 code='ddl2.duplicate_key',
                 where='model.cif:_refine',
-                reason='one _refine row per histogram, as in the wwPDB powder template (refine_rows)',
+                reason='one _refine row per dataset, as in the wwPDB powder template (refine_rows)',
             ),
             Waiver(
                 code='ddl2.duplicate_key',
@@ -181,7 +220,7 @@ class PDBMXTarget:
         refinement: Refinement = bundle['refinement']
         wavelength_ids = _wavelength_ids(datasets)
 
-        model = model_document(structure)
+        model = model_document(structure, self.metadata.entry_id)
         self._write_experiment(model.sole_block(), datasets, wavelength_ids)
         self._write_refinement(model.sole_block(), datasets, refinement)
         model_path = out_dir / 'model.cif'
@@ -190,7 +229,9 @@ class PDBMXTarget:
         sf = gemmi.cif.Document()
         for key, ds in datasets.items():
             assert isinstance(ds, PowderDiffractionSet)  # check() refuses the others
-            self._write_structure_factors(sf.add_new_block(f'r{ENTRY_ID}_h{key}sf'), key, ds, wavelength_ids)
+            self._write_structure_factors(
+                sf.add_new_block(f'r{self.metadata.entry_id}_h{key}sf'), key, ds, wavelength_ids
+            )
         sf_path = out_dir / 'sf.cif'
         write_cif(sf, sf_path)
         return [Artifact.from_file(model_path, 'model'), Artifact.from_file(sf_path, 'structure_factors')]
@@ -216,7 +257,8 @@ class PDBMXTarget:
     def _write_experiment(
         self, block: gemmi.cif.Block, datasets: dict[str, DiffractionSet], wavelength_ids: dict[tuple[str, str], str]
     ) -> None:
-        set_rows(block, '_exptl', [{'entry_id': ENTRY_ID, 'method': POWDER_METHOD, 'crystals_number': len(datasets)}])
+        entry_id = self.metadata.entry_id
+        set_rows(block, '_exptl', [{'entry_id': entry_id, 'method': POWDER_METHOD, 'crystals_number': len(datasets)}])
         set_rows(block, '_exptl_crystal', [{'id': key} for key in datasets])
         set_rows(
             block,
@@ -256,26 +298,13 @@ class PDBMXTarget:
     def _write_refinement(
         self, block: gemmi.cif.Block, datasets: dict[str, DiffractionSet], refinement: Refinement
     ) -> None:
-        overall = items_by_category(refinement.overall).get('_refine', {})
-        common = {'entry_id': ENTRY_ID, 'pdbx_refine_id': POWDER_METHOD}
-        if self.metadata.refine_rows == 'per_histogram':
-            rows = []
-            for key, ds in datasets.items():
-                fit = refinement.datasets.get(key)
-                rows.append(
-                    {
-                        **common,
-                        'pdbx_diffrn_id': key,
-                        **overall,
-                        **(items_by_category(fit).get('_refine', {}) if isinstance(fit, PowderFit) else {}),
-                        'ls_number_reflns_obs': ds.reflections.no_reflections,
-                        'ls_d_res_high': ds.reflections.resolution_high if ds.reflections.no_reflections else None,
-                        'ls_d_res_low': ds.reflections.resolution_low if ds.reflections.no_reflections else None,
-                    }
-                )
+        if self.metadata.refine_rows == 'per_dataset':
+            rows = [
+                self._refine_row(key, refinement.datasets.get(key), [ds], refinement, len(datasets))
+                for key, ds in datasets.items()
+            ]
         else:
-            n = sum(ds.reflections.no_reflections for ds in datasets.values())
-            rows = [{**common, **overall, 'ls_number_reflns_obs': n}]
+            rows = [self._refine_row(None, refinement.overall_fit, list(datasets.values()), refinement, len(datasets))]
         set_rows(block, '_refine', rows)
 
         restraints = [
@@ -289,12 +318,59 @@ class PDBMXTarget:
         ]
         set_rows(block, '_refine_ls_restr', restraints)
         set_rows(block, '_software', software_rows(refinement.software))
+        if refinement.remark:
+            # The program's summary of the refinement, as REMARK 250 ("refinement" for methods other than X-ray
+            #  diffraction from a single crystal) of the PDB format
+            set_rows(block, '_pdbx_database_remark', [{'id': 1, 'text': remark_text(250, refinement.remark)}])
+
+    def _refine_row(
+        self,
+        diffrn_id: str | None,
+        fit: object,
+        datasets: Sequence[DiffractionSet],
+        refinement: Refinement,
+        n_patterns: int,
+    ) -> dict[str, Any]:
+        """
+        A row of ``_refine``: of one dataset (``diffrn_id``), or of the whole refinement. The ``_all`` items and the
+        least-squares counts describe the whole refinement, so every row has the same; the profile R factors, points
+        and reflections are the dataset's, or the overall ones.
+        """
+        powder = fit if isinstance(fit, PowderFit) else None
+        reflections = [ds.reflections for ds in datasets if ds.reflections.no_reflections]
+        d_high = powder.d_res_high if powder and powder.d_res_high else _extreme(min, reflections, 'resolution_high')
+        d_low = powder.d_res_low if powder and powder.d_res_low else _extreme(max, reflections, 'resolution_low')
+        n_reflections = powder.n_reflections if powder and powder.n_reflections is not None else None
+        values: dict[str, Any] = {
+            'entry_id': self.metadata.entry_id,
+            'pdbx_refine_id': POWDER_METHOD,
+            'pdbx_diffrn_id': diffrn_id,
+            'ls_d_res_high': d_high,
+            'ls_d_res_low': d_low,
+            **items_by_category(refinement.overall).get('_refine', {}),
+            'pdbx_ls_cross_valid_method': self.metadata.cross_valid_method,
+            'pdbx_method_to_determine_struct': self.metadata.method_to_determine_struct,
+            'pdbx_pd_number_of_powder_patterns': n_patterns,
+            **(items_by_category(powder).get('_refine', {}) if powder else {}),
+            'ls_number_reflns_obs': n_reflections
+            if n_reflections is not None
+            else sum(r.no_reflections for r in reflections),
+            'ls_percent_reflns_obs': percent_observed(reflections),
+        }
+        if 'ls_R_Fsqd_factor_obs' in values:  # the same R(F²) under both items
+            values['pdbx_pd_Fsqrd_R_factor'] = values['ls_R_Fsqd_factor_obs']
+        if diffrn_id is None:
+            del values['pdbx_diffrn_id']
+        # In the order of the wwPDB template for powder entries, then whatever else there is
+        ordered = {k: values[k] for k in _REFINE_ITEMS if k in values}
+        return ordered | {k: v for k, v in values.items() if k not in ordered}
 
     def _write_structure_factors(
         self, block: gemmi.cif.Block, key: str, ds: PowderDiffractionSet, wavelength_ids: dict[tuple[str, str], str]
     ) -> None:
         cell, group = ds.reflections.unit_cell, ds.reflections.space_group
-        set_rows(block, '_entry', [{'id': ENTRY_ID}])
+        entry_id = self.metadata.entry_id
+        set_rows(block, '_entry', [{'id': entry_id}])
         # What _refln.crystal_id and _refln.scale_group_code refer to
         set_rows(block, '_exptl_crystal', [{'id': key}])
         set_rows(block, '_reflns_scale', [{'group_code': '1'}])
@@ -303,7 +379,7 @@ class PDBMXTarget:
             '_cell',
             [
                 {
-                    'entry_id': ENTRY_ID,
+                    'entry_id': entry_id,
                     **dict(
                         zip(
                             ('length_a', 'length_b', 'length_c', 'angle_alpha', 'angle_beta', 'angle_gamma'),
@@ -317,7 +393,7 @@ class PDBMXTarget:
         set_rows(
             block,
             '_symmetry',
-            [{'entry_id': ENTRY_ID, 'space_group_name_H-M': group.hm, 'Int_Tables_number': group.number}],
+            [{'entry_id': entry_id, 'space_group_name_H-M': group.hm, 'Int_Tables_number': group.number}],
         )
         set_rows(
             block,
@@ -355,7 +431,7 @@ class PDBMXTarget:
 
     def bundle(self, artifacts: Sequence[Artifact], out_dir: Path) -> Artifact:
         """The model and structure-factor files in a zip, for upload to OneDep."""
-        return bundle_zip(artifacts, out_dir / f'{ENTRY_ID}_pdb_mx.zip')
+        return bundle_zip(artifacts, out_dir / f'{self.metadata.entry_id}_pdb_mx.zip')
 
 
 def _wavelength_ids(datasets: dict[str, DiffractionSet]) -> dict[tuple[str, str], str]:
@@ -386,6 +462,12 @@ def _profile_columns(p: PowderProfile) -> dict[str, list[str]]:
         'pd_proc_intensity_bkg_calc': [_text(v) for v in p.intensity_bkg],
         'pd_calc_intensity_total': [_text(v) for v in p.intensity_calc],
     }
+
+
+def _extreme(pick: Any, reflections: Sequence[Reflections], attribute: str) -> float | None:
+    """The smallest or largest resolution limit of the reflection sets."""
+    values = [getattr(r, attribute) for r in reflections]
+    return pick(values) if values else None
 
 
 def _text(value: Any, digits: int | None = None) -> str:

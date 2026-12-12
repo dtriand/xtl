@@ -46,6 +46,9 @@ class LeastSquares(Options):
     goodness_of_fit: float | None = ModelOption(
         None, ge=0, desc='Goodness of fit, the square root of the reduced χ²', mmcif='_refine.ls_goodness_of_fit_all'
     )
+    wR_all: float | None = ModelOption(
+        None, ge=0, desc='Weighted R factor over all the data', mmcif='_refine.ls_wR_factor_all'
+    )
     shift_over_su_max: float | None = ModelOption(
         None, ge=0, desc='Largest shift over s.u. in the last cycle', mmcif='_refine.ls_shift_over_su_max'
     )
@@ -88,6 +91,14 @@ class Refinement(Options):
     datasets: dict[str, FitStatistics] = Option(
         default={}, desc="The fit to each dataset, by the dataset's id in the bundle"
     )
+    overall_fit: FitStatistics | None = Option(
+        default=None, desc='The fit to all the datasets together, e.g. the overall profile R factors'
+    )
     restraints: dict[str, RestraintStatistics] = Option(
         default={}, desc="Restraint statistics by type, as the program names the types, e.g. 'BOND ANGLES'"
+    )
+    remark: tuple[str, ...] = Option(
+        default=(),
+        desc="The program's own summary of the refinement, a line each as written, e.g. the text of a PDB file's "
+        'REMARK 250 records after the record name',
     )

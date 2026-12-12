@@ -71,6 +71,16 @@ class TestValidator:
     def test_warnings(self, tmp_path, dictionary, old, new, code, where):
         assert found(validate(tmp_path, dictionary, VALID.replace(old, new))) == [(code, Severity.WARNING, where)]
 
+    def test_type_pattern(self, tmp_path, dictionary):
+        # A carriage return in a multi-line value isn't in the text type's pattern; gemmi puts the value first
+        path = tmp_path / 'model.cif'
+        path.write_bytes(VALID.replace('_sample.instrument  ID22', '_sample.instrument\n;ID22\r\nI04\n;').encode())
+        validator = DDL2Validator(RESOURCE)
+        findings = validator([Artifact.from_file(path, 'model')], {RESOURCE.name: local(RESOURCE, dictionary)})
+        (finding,) = [f for f in findings if f.code != 'ddl2.context']
+        assert (finding.code, finding.severity) == ('ddl2.type', Severity.ERROR)
+        assert finding.message.startswith("a value does not match the text type: 'ID22")
+
     def test_enumeration_without_the_list(self, tmp_path, dictionary):
         # gemmi lists every allowed value, which can run to hundreds of lines
         findings = validate(tmp_path, dictionary, VALID.replace('powder', 'liquid'))

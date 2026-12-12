@@ -123,17 +123,20 @@ class PowderDiffractionSet(DiffractionSetBase):
 
 class PowderFit(Options):
     """
-    How well the model fits one powder dataset: the profile R factors of pdCIF, which mmCIF has no items for, and the
-    R factor on F² (:mmcif:`_refine.ls_R_Fsqd_factor_obs`). A :class:`~.refinement.FitStatistics` for ``powder``.
+    How well the model fits powder data: one dataset, or all of them together. The profile R factors, the R factor on
+    F², the points and reflections fitted and their resolution, as rows of :mmcif-category:`refine` have them. A
+    :class:`~.refinement.FitStatistics` for ``powder``.
     """
 
     model_config = ConfigDict(extra='forbid', frozen=True)
 
     kind: ClassVar[str] = 'powder'
 
-    R_profile: float | None = Option(default=None, ge=0, desc='Profile R factor, Rp (_pd_proc_ls_prof_R_factor)')
-    wR_profile: float | None = Option(
-        default=None, ge=0, desc='Weighted profile R factor, wRp (_pd_proc_ls_prof_wR_factor)'
+    R_profile: float | None = ModelOption(
+        None, ge=0, desc='Profile R factor, Rp', mmcif='_refine.pdbx_pd_proc_ls_prof_R_factor'
+    )
+    wR_profile: float | None = ModelOption(
+        None, ge=0, desc='Weighted profile R factor, wRp', mmcif='_refine.pdbx_pd_proc_ls_prof_wR_factor'
     )
     wR_expected: float | None = Option(
         default=None, ge=0, desc='Expected weighted profile R factor (_pd_proc_ls_prof_wR_expected)'
@@ -142,5 +145,18 @@ class PowderFit(Options):
     goodness_of_fit: float | None = Option(
         default=None, ge=0, desc="Goodness of fit to this dataset's profile, √(Σw·Δ² / N)"
     )
-    n_points: int | None = Option(default=None, ge=0, desc='Profile points refined against')
-    n_reflections: int | None = Option(default=None, ge=0, desc='Reflections in the profile')
+    n_points: int | None = ModelOption(
+        None, ge=0, desc='Profile points fitted, without excluded ones', mmcif='_refine.pdbx_pd_number_of_points'
+    )
+    n_points_measured: int | None = ModelOption(
+        None, ge=0, desc='Profile points measured', mmcif='_refine.pdbx_pd_meas_number_of_points'
+    )
+    n_reflections: int | None = ModelOption(
+        None, ge=0, desc='Reflections in the profile', mmcif='_refine.ls_number_reflns_obs'
+    )
+    d_res_high: float | None = ModelOption(
+        None, gt=0, desc='Smallest d spacing of the reflections, in Å', mmcif='_refine.ls_d_res_high'
+    )
+    d_res_low: float | None = ModelOption(
+        None, gt=0, desc='Largest d spacing of the reflections, in Å', mmcif='_refine.ls_d_res_low'
+    )
