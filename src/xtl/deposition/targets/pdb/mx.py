@@ -110,8 +110,7 @@ class PDBMXTarget:
         datasets: dict[str, DatasetMetadata] = Option(default={}, desc="What the files don't say, by dataset")
         dictionary_only: bool = Option(
             default=True,
-            desc="Leave out the categories the PDBx dictionary doesn't define, which OneDep refuses: "
-            '_pdbx_powder_data with the profiles; false to write them, e.g. to inspect the profiles',
+            desc="Leave out the categories the PDBx dictionary doesn't define",
         )
 
     def __init__(self, metadata: 'PDBMXTarget.Metadata'):

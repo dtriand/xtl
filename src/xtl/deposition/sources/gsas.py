@@ -2,10 +2,11 @@
 The ``gsas`` source: a GSAS/EXPGUI macromolecular powder refinement, from the pdCIF written by GSAS2CIF, the listing
 (``EXPNAM.LST``) and the PDB file written by GSAS2PDB.
 
-The pdCIF is the model: its last refinement state gives the atoms, the histograms and their statistics. The PDB file
-adds what the pdCIF lacks: the sequences (``SEQRES``), the alternate locations, the coordinate esds (``SIGATM``) and
-the restraint table of ``REMARK 250``. It may come from another refinement state, which :meth:`GSASSource.check`
-reports. The listing adds the χ² of the restraints and the number of observations, and is checked against the pdCIF.
+The PDB file is the model: its atoms with their alternate locations, the sequences (``SEQRES``), the coordinate esds
+(``SIGATM``) and the restraint table of ``REMARK 250``. The pdCIF gives the histograms and their statistics, and the
+cell; its atoms are compared with the PDB file's, which may come from another refinement state (reported by
+:meth:`GSASSource.check`). The listing adds the χ² of the restraints and the number of observations, and is checked
+against the pdCIF.
 """
 
 import math
@@ -30,7 +31,6 @@ from xtl.diffraction.powder.sigma import sigma_profile, sigma_sqrt
 from xtl.experimental.gsas.readers.ent import GSASEnt, read_ent
 from xtl.experimental.gsas.readers.lst import GENLESCycle, GSASListing, read_lst
 from xtl.experimental.gsas.readers.pdcif import (
-    GSASAtom,
     GSASHistogram,
     GSASPdCIF,
     make_pdcif_from_document,
@@ -55,8 +55,9 @@ _PDB_RECORD = re.compile(r'^(ATOM  |HETATM|CRYST1)', re.MULTILINE)
 # The anode of a lab source, from a wavelength's type, e.g. `Cu K\a~1~`
 _ANODE = re.compile(r'^\s*([A-Z][a-z]?)\s+K')
 
-# A coordinate difference below which two values count as the same
+# Differences below which two values count as the same: coordinates (Å), and the cell as CRYST1 rounds it (Å, °)
 _COORD_TOLERANCE = 0.01
+_CELL_TOLERANCE = (0.0015, 0.0015, 0.0015, 0.015, 0.015, 0.015)
 
 
 class GSASSource:
@@ -114,15 +115,18 @@ class GSASSource:
         }
 
     def _structure(self, pdcif: GSASPdCIF, ent: GSASEnt) -> Structure:
-        atoms, altlocs_by_order = _model_from_pdcif(pdcif, ent)
-        if altlocs_by_order:
+        if not len(ent.structure) or not ent.structure[0].count_atom_sites():
+            raise SourceError('the PDB file has no atoms')
+        atoms = _model_from_ent(pdcif, ent)
+        if ent.skipped:
+            listed = ', '.join(f'{record!r} (line {n})' for n, record in ent.skipped[:3])
             self._findings.append(
                 Finding(
-                    Severity.WARNING,
-                    'gsas.altloc_by_order',
-                    f'alternate locations of {altlocs_by_order} atom(s) taken from the PDB file by their order within '
-                    f'the residue, as the pdCIF labels have none',
-                    where='pdcif',
+                    Severity.INFO,
+                    'gsas.ent.skipped',
+                    f'{len(ent.skipped)} record(s) of the PDB file skipped, after which gemmi would read no atoms: '
+                    f'{listed}' + (', …' if len(ent.skipped) > 3 else ''),
+                    where='ent',
                     origin=_ORIGIN,
                 )
             )
@@ -141,8 +145,8 @@ class GSASSource:
                 Finding(
                     Severity.WARNING,
                     'gsas.ent.esds_dropped',
-                    f'{len(dropped)} coordinate esd(s) of the PDB file are for atoms the pdCIF has not, e.g. '
-                    f'{_atom_name(dropped[0])}; it may be from another refinement state',
+                    f'{len(dropped)} coordinate esd(s) of the PDB file are for atoms it has no ATOM or HETATM record '
+                    f'for, e.g. {_atom_name(dropped[0])}',
                     where='ent',
                     origin=_ORIGIN,
                 )
@@ -157,7 +161,7 @@ class GSASSource:
                     origin=_ORIGIN,
                 )
             )
-        self._findings += _compare_states(atoms, ent)
+        self._findings += _compare_states(pdcif, ent)
         return Structure(atoms=atoms, esds=esds)
 
     def _dataset(self, pdcif: GSASPdCIF, h: GSASHistogram) -> PowderDiffractionSet:
@@ -420,119 +424,64 @@ def _source_hints(hid: str, h: GSASHistogram, source: RadiationSource) -> dict[s
 # --- the model
 
 
-def _model_from_pdcif(pdcif: GSASPdCIF, ent: GSASEnt) -> tuple[gemmi.Structure, int]:
+def _model_from_ent(pdcif: GSASPdCIF, ent: GSASEnt) -> gemmi.Structure:
     """
-    The structure of the pdCIF's atoms, with the sequences and the alternate locations of the PDB file.
-
-    :return: the structure, and the number of atoms whose alternate location came from the PDB file by order
+    The structure of the PDB file, with its entities and full sequences from ``SEQRES``, and its alternate locations;
+    in the pdCIF's cell, which ``CRYST1`` rounds, and space group.
     """
-    st = gemmi.Structure()
+    st = ent.structure.clone()
     st.cell = pdcif.phase.cell
     st.spacegroup_hm = pdcif.phase.spacegroup.hm
-    # Sites grouped by chain and residue, in the order they first appear. Each residue and chain is built whole
-    #  before it is added to its container: adding to a gemmi container may move what it holds, so references into
-    #  it must not be kept across additions
-    grouped: dict[str, dict[tuple[int | None, str, str], list[GSASAtom]]] = {}
+    return st
+
+
+def _compare_states(pdcif: GSASPdCIF, ent: GSASEnt) -> list[Finding]:
+    """
+    Whether the PDB file holds the atoms of the pdCIF at the same places, in the same cell and space group.
+
+    The pdCIF's labels have no alternate locations, so atoms are paired by chain, residue and name, in file order.
+    """
+    theirs: dict[tuple[str, int | None, str, str], list[gemmi.Position]] = {}
     for site in pdcif.phase.sites:
-        key = (site.seqid.num, site.seqid.icode, site.res_name)
-        grouped.setdefault(site.chain, {}).setdefault(key, []).append(site)
-    model = gemmi.Model(1)
-    for chain_name, residues in grouped.items():
-        chain = gemmi.Chain(chain_name)
-        for sites in residues.values():
-            residue = gemmi.Residue()
-            residue.name, residue.seqid = sites[0].res_name, sites[0].seqid
-            info = gemmi.find_tabulated_residue(residue.name)
-            residue.het_flag = 'A' if info is not None and (info.is_amino_acid() or info.is_nucleic_acid()) else 'H'
-            for site in sites:
-                atom = gemmi.Atom()
-                atom.name, atom.element = site.name, site.element
-                atom.pos = st.cell.orthogonalize(site.fract)
-                atom.occ, atom.b_iso = site.occ, site.b_iso
-                residue.add_atom(atom)
-            chain.add_residue(residue)
-        model.add_chain(chain)
-    st.add_model(model)
-    by_order = _altlocs_from_ent(st, ent)
-    st.setup_entities()
-    _sequences_from_ent(st, ent)
-    return st, by_order
+        key = (site.chain, site.seqid.num, site.seqid.icode.strip(), site.name)
+        theirs.setdefault(key, []).append(pdcif.phase.cell.orthogonalize(site.fract))
+    ours: dict[tuple[str, int | None, str, str], list[gemmi.Position]] = {}
+    for ch in ent.structure[0]:
+        for res in ch:
+            for at in res:
+                ours.setdefault((ch.name, res.seqid.num, res.seqid.icode.strip(), at.name), []).append(at.pos)
 
-
-def _altlocs_from_ent(st: gemmi.Structure, ent: GSASEnt) -> int:
-    """Alternate locations for atoms whose name repeats in a residue, in the PDB file's order; the count set."""
-    ent_model = ent.structure[0] if len(ent.structure) else None
-    count = 0
-    for chain in st[0]:
-        for residue in chain:
-            names = [a.name for a in residue]
-            repeated = {n for n in names if names.count(n) > 1}
-            if not repeated:
-                continue
-            ent_residue = _find_residue(ent_model, chain.name, residue.seqid) if ent_model is not None else None
-            for name in repeated:
-                ent_altlocs = (
-                    [a.altloc for a in ent_residue if a.name == name and a.has_altloc()] if ent_residue else []
-                )
-                atoms = [a for a in residue if a.name == name]
-                for i, atom in enumerate(atoms):
-                    atom.altloc = ent_altlocs[i] if i < len(ent_altlocs) else chr(ord('A') + i)
-                    count += 1
-    return count
-
-
-def _find_residue(model: gemmi.Model, chain: str, seqid: gemmi.SeqId) -> gemmi.Residue | None:
-    for ch in model:
-        if ch.name == chain:
-            for residue in ch:
-                if residue.seqid == seqid:
-                    return residue
-    return None
-
-
-def _sequences_from_ent(st: gemmi.Structure, ent: GSASEnt) -> None:
-    """The full sequences of the polymer entities, from the PDB file's ``SEQRES``."""
-    ent_model = ent.structure[0] if len(ent.structure) else None
-    if ent_model is None:
-        return
-    ent_chains = {ch.name: ch for ch in ent_model}
-    for chain in st[0]:
-        polymer = chain.get_polymer()
-        if not len(polymer) or chain.name not in ent_chains:
-            continue
-        ent_polymer = ent_chains[chain.name].get_polymer()
-        source = ent.structure.get_entity_of(ent_polymer) if len(ent_polymer) else None
-        entity = st.get_entity_of(polymer)
-        if source is not None and entity is not None and len(source.full_sequence):
-            entity.full_sequence = list(source.full_sequence)
-
-
-def _compare_states(st: gemmi.Structure, ent: GSASEnt) -> list[Finding]:
-    """Whether the PDB file holds the same atoms at the same places as the pdCIF."""
-    if not len(ent.structure):
-        return []
-    ours = {AtomKey.of(ch, res, at): at.pos for ch in st[0] for res in ch for at in res}
-    theirs = {AtomKey.of(ch, res, at): at.pos for ch in ent.structure[0] for res in ch for at in res}
-    common = ours.keys() & theirs.keys()
-    largest = max((ours[k].dist(theirs[k]) for k in common), default=0.0)
+    n_ours, n_theirs = sum(map(len, ours.values())), sum(map(len, theirs.values()))
+    pairs = [(a, b) for key in ours.keys() & theirs.keys() for a, b in zip(ours[key], theirs[key], strict=False)]
+    largest = max((a.dist(b) for a, b in pairs), default=0.0)
     problems = []
-    if len(ours) != len(theirs) or len(common) != len(ours):
-        problems.append(f'it has {len(theirs)} atoms, the pdCIF {len(ours)} ({len(common)} in common)')
+    if n_ours != n_theirs or len(pairs) != n_ours:
+        problems.append(f'it has {n_ours} atoms, the pdCIF {n_theirs} ({len(pairs)} in common)')
     if largest > _COORD_TOLERANCE:
         problems.append(f'atoms differ by up to {largest:.2f} Å')
+    ent_cell, cell = ent.structure.cell, pdcif.phase.cell
+    if any(abs(a - b) > tol for a, b, tol in zip(ent_cell.parameters, cell.parameters, _CELL_TOLERANCE, strict=True)):
+        problems.append(f'its cell is {_cell_text(ent_cell)}, the pdCIF {_cell_text(cell)}')
+    ent_group = gemmi.find_spacegroup_by_name(ent.structure.spacegroup_hm) if ent.structure.spacegroup_hm else None
+    if ent_group is not None and ent_group.number != pdcif.phase.spacegroup.number:
+        problems.append(f'its space group is {ent_group.hm}, the pdCIF {pdcif.phase.spacegroup.hm}')
     if not problems:
         return []
     return [
         Finding(
             Severity.WARNING,
             'gsas.ent.other_state',
-            'the PDB file seems to come from another refinement state: '
+            'the PDB file seems to come from another refinement state than the pdCIF: '
             + '; '.join(problems)
-            + '; the pdCIF is used for the model',
+            + '; the model is the PDB file, the statistics come from the pdCIF and the listing',
             where='ent',
             origin=_ORIGIN,
         )
     ]
+
+
+def _cell_text(cell: gemmi.UnitCell) -> str:
+    return ' '.join(f'{p:g}' for p in cell.parameters)
 
 
 def _atom_name(key: AtomKey) -> str:
