@@ -8,7 +8,7 @@ import pytest
 from tests.experimental.gsas.readers.test_lst import GENLES_INTERRUPTED, LST
 from tests.experimental.gsas.readers.test_pdcif import HIST1, HIST2, OVERALL, PHASE, PUBL, pdcif_text
 from xtl.deposition.core.artifacts import Artifact
-from xtl.deposition.core.findings import Finding, Severity
+from xtl.deposition.core.findings import Finding, Severity, Waiver
 from xtl.deposition.core.inputs import SourceError, map_inputs
 from xtl.deposition.core.protocols import Bundle, Validator
 from xtl.deposition.core.registry import Registry
@@ -321,6 +321,9 @@ class PowderTarget:
         self.metadata = metadata
 
     def validators(self) -> Sequence[Validator]:
+        return []
+
+    def default_waivers(self) -> Sequence[Waiver]:
         return []
 
     def check(self, bundle: Bundle) -> list[Finding]:

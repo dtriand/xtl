@@ -74,7 +74,12 @@ class _Kind:
 
 _SOURCE = _Kind('source', SOURCES_GROUP, 'provides', 'Options', SourceOptions, ('identify', 'read', 'check', 'hints'))
 _TARGET = _Kind(
-    'target', TARGETS_GROUP, 'requires', 'Metadata', TargetMetadata, ('validators', 'check', 'build', 'bundle')
+    'target',
+    TARGETS_GROUP,
+    'requires',
+    'Metadata',
+    TargetMetadata,
+    ('validators', 'default_waivers', 'check', 'build', 'bundle'),
 )
 
 

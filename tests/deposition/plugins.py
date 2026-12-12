@@ -7,11 +7,12 @@ from typing import ClassVar, Literal
 
 from xtl.deposition.core.artifacts import Artifact
 from xtl.deposition.core.inputs import InputRole
-from xtl.deposition.core.findings import Finding, Severity
+from xtl.deposition.core.findings import Finding, Severity, Waiver
 from xtl.deposition.core.manifest import Step
 from xtl.deposition.core.metadata import Hint, MetadataOption
 from xtl.deposition.core.protocols import Bundle, Validator
 from xtl.deposition.core.registry import SOURCES_GROUP, TARGETS_GROUP
+from xtl.deposition.core.resources import Resource, ResourceFile
 from xtl.deposition.core.tables import SourceOptions, TargetMetadata
 from xtl_core.options import Option
 
@@ -57,9 +58,9 @@ class EmptyModel:
     """Fails a built model that is empty."""
 
     name: ClassVar[str] = 'nonempty'
-    resources: ClassVar[tuple[str, ...]] = ()
+    resources: tuple[Resource, ...] = ()
 
-    def __call__(self, artifacts: Sequence[Artifact]) -> list[Finding]:
+    def __call__(self, artifacts: Sequence[Artifact], resources: Mapping[str, ResourceFile]) -> list[Finding]:
         return [
             Finding(Severity.ERROR, 'dummy.empty', 'empty model', where=a.path.name)
             for a in artifacts
@@ -83,6 +84,9 @@ class _DummyTarget:
 
     def validators(self) -> Sequence[Validator]:
         return [EmptyModel()]
+
+    def default_waivers(self) -> Sequence[Waiver]:
+        return [Waiver(code='dummy.expected', reason='the dummy target expects it')]
 
     def check(self, bundle: Bundle) -> list[Finding]:
         return []

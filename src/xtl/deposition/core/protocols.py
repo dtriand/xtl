@@ -15,9 +15,10 @@ from pathlib import Path
 from typing import Any, ClassVar, Protocol, runtime_checkable
 
 from xtl.deposition.core.artifacts import Artifact
-from xtl.deposition.core.findings import Finding
+from xtl.deposition.core.findings import Finding, Waiver
 from xtl.deposition.core.inputs import InputRole
 from xtl.deposition.core.metadata import Hint
+from xtl.deposition.core.resources import Resource, ResourceFile
 from xtl.deposition.core.tables import SourceOptions, TargetMetadata
 
 __all__ = ['Bundle', 'Source', 'Target', 'Validator', 'metadata_model', 'options_model']
@@ -81,11 +82,18 @@ class Validator(Protocol):
 
     name: ClassVar[str]
     """Name in the ``origin`` of its findings, e.g. ``ddl2``"""
-    resources: ClassVar[tuple[str, ...]]
-    """Names of the pinned resources it needs, e.g. dictionaries"""
 
-    def __call__(self, artifacts: Sequence[Artifact]) -> list[Finding]:
-        """Check the built files."""
+    @property
+    def resources(self) -> Sequence[Resource]:
+        """The resources it needs, e.g. a dictionary, which the workflow fetches before calling it."""
+        ...
+
+    def __call__(self, artifacts: Sequence[Artifact], resources: Mapping[str, ResourceFile]) -> list[Finding]:
+        """
+        Check the built files.
+
+        :param resources: the files of :attr:`resources`, by their name
+        """
         ...
 
 
@@ -111,6 +119,13 @@ class Target(Protocol):
 
     def validators(self) -> Sequence[Validator]:
         """The validators to run on the built files."""
+        ...
+
+    def default_waivers(self) -> Sequence[Waiver]:
+        """
+        Findings the target expects and accepts, e.g. a key that its files repeat on purpose; applied after the TOML's
+        waivers, and reported as waived by default.
+        """
         ...
 
     def check(self, bundle: Bundle) -> list[Finding]:
