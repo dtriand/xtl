@@ -9,3 +9,4 @@ A few handy CLIs for frequent tasks.
 
    xtl.autoproc.rst
    xtl.config.rst
+   xtl.deposition/index.rst
