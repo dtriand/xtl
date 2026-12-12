@@ -73,10 +73,22 @@ class TestReadEntString:
         assert ent.remark250['NUMBER OF LEAST-SQUARES PARAMETERS'] == '424'
         assert [r.label for r in ent.restraints] == ['INTERATOMIC DISTANCES', 'BOND ANGLES']
 
+    def test_remark250_text(self, ent):
+        # Each record as written after `REMARK 250`, blank ones too
+        assert ent.remark250_text == [
+            '',
+            ' REFINEMENT.',
+            '   PROGRAM     : GSAS',
+            '   NUMBER OF LEAST-SQUARES PARAMETERS      : 424',
+            '   RESTRAINTS RMS DEVIATIONS (NUMBER)',
+            '   INTERATOMIC DISTANCES              (A) :0.014   506',
+            '   BOND ANGLES                      (DEG) : 1.07   702',
+        ]
+
     def test_without_extras(self):
         lines = [ln for ln in ENT.splitlines() if not ln.startswith(('SIGATM', 'REMARK'))]
         ent = read_ent_string('\n'.join(lines))
-        assert (ent.sigatm, ent.restraints, ent.remark250) == ({}, [], {})
+        assert (ent.sigatm, ent.restraints, ent.remark250, ent.remark250_text) == ({}, [], {}, [])
 
 
 class TestSkipped:

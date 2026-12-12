@@ -160,7 +160,7 @@ class TestRead:
         assert plain.two_theta_meas is None
 
     def test_sigma_sqrt(self, inputs):
-        _, bundle = read(inputs)
+        _, bundle = read(inputs, sigma='sqrt')
         reflections = bundle['datasets']['1'].reflections
         assert reflections.sigma_method == 'sqrt'
         assert reflections.columns['F_squared_sigma'][:2] == pytest.approx(np.sqrt([100.5, 40.25]))
@@ -170,6 +170,12 @@ class TestRead:
         reflections = bundle['datasets']['1'].reflections
         assert reflections.sigma_method == 'profile'
         assert reflections.columns['F_squared_sigma'].shape == (3,)
+
+    def test_sigma_default(self, inputs):
+        # From the profile, unless the TOML says sqrt
+        assert GSASSource.Options().sigma == 'profile'
+        _, bundle = read(inputs)
+        assert bundle['datasets']['1'].reflections.sigma_method == 'profile'
 
     def test_refinement(self, inputs):
         _, bundle = read(inputs)
@@ -184,9 +190,41 @@ class TestRead:
         fit = bundle['refinement'].datasets['1']
         assert isinstance(fit, PowderFit)
         assert (fit.R_profile, fit.wR_profile, fit.R_F_squared) == (0.0768, 0.1105, 0.4169)
-        # One of the five points is excluded (weight '.')
-        assert (fit.n_points, fit.n_reflections) == (4, 3)
+        # The points fitted from the listing, the measured ones and the reflections from the pdCIF
+        assert (fit.n_points, fit.n_points_measured, fit.n_reflections) == (7875, 5, 3)
+        assert (fit.d_res_high, fit.d_res_low) == pytest.approx((27.88, 55.76))
         assert fit.goodness_of_fit is not None and fit.goodness_of_fit > 0
+
+    def test_fit_without_listing_values(self, tmp_path):
+        # Histogram 2 isn't in the listing's tables: the fitted points from the pdCIF's weights, d from the reflections
+        _, bundle = read(write_inputs(tmp_path))
+        fit = bundle['refinement'].datasets['2']
+        assert (fit.n_points, fit.n_points_measured) == (4, 4)
+        assert fit.d_res_high == pytest.approx(55.76)
+
+    def test_overall_fit(self, inputs):
+        # The pdCIF's overall R factors; the counts summed over the histograms
+        _, bundle = read(inputs)
+        refinement = bundle['refinement']
+        overall = refinement.overall_fit
+        assert (overall.R_profile, overall.wR_profile) == (0.0417, 0.0698)
+        assert (overall.n_points_measured, overall.n_reflections) == (9, 5)
+        assert refinement.overall.wR_all == 0.0698
+
+    def test_listing_disagrees(self, tmp_path):
+        # Rp of histogram 1 in the listing, against the pdCIF's 0.0768
+        lst = LST.replace('0.1105 0.0768 0.2115', '0.1105 0.0800 0.2115')
+        source, bundle = read(write_inputs(tmp_path, lst=lst))
+        finding = next(f for f in source.check(bundle) if f.code == 'gsas.lst.statistics')
+        assert finding.severity is Severity.WARNING and 'Rp 0.0768 against 0.08' in finding.message
+        assert bundle['refinement'].datasets['1'].R_profile == 0.0768  # the pdCIF's
+
+    def test_remark(self, inputs):
+        # REMARK 250 of the PDB file, as written
+        _, bundle = read(inputs)
+        remark = bundle['refinement'].remark
+        assert remark[:3] == ('', ' REFINEMENT.', '   PROGRAM     : GSAS')
+        assert remark[-1] == '   BOND ANGLES                      (DEG) : 1.07   702'
 
     def test_restraints(self, inputs):
         source, bundle = read(inputs)

@@ -53,6 +53,8 @@ class GSASEnt:
     """The restraint table of ``REMARK 250``"""
     remark250: dict[str, str] = field(default_factory=dict)
     """The other ``KEY : value`` rows of ``REMARK 250``, keys without their unit"""
+    remark250_text: list[str] = field(default_factory=list)
+    """``REMARK 250`` as written, a line per record: what follows ``REMARK 250``, trailing spaces stripped"""
     skipped: list[tuple[int, str]] = field(default_factory=list)
     """Records left out because gemmi would read no atoms after them, as (line number, record): ``END`` records
     before the last atom record (e.g. ``END OF HEADER``), and empty ``DBREF`` records"""
@@ -163,12 +165,14 @@ def read_ent_string(text: str) -> GSASEnt:
         raise ValueError(str(e)) from e
     _check_atoms(lines, structure)
     structure.setup_entities()
-    restraints, remark250 = _read_remark250(list(structure.raw_remarks))
+    remarks = list(structure.raw_remarks)
+    restraints, remark250 = _read_remark250(remarks)
     return GSASEnt(
         structure=structure,
         sigatm=_read_sigatm(text),
         restraints=restraints,
         remark250=remark250,
+        remark250_text=[line[10:].rstrip() for line in remarks if line.startswith('REMARK 250')],
         skipped=skipped,
     )
 

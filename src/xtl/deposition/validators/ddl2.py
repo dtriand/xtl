@@ -7,7 +7,8 @@ match them:
 ==============================  ========  ==============================================================
 code                            severity  what
 ==============================  ========  ==============================================================
-``ddl2.type``                   error     a value of the wrong type, e.g. text for a number
+``ddl2.type``                   error     a value of the wrong type, e.g. text for a number, or one its type's
+                                          pattern doesn't allow
 ``ddl2.enumeration``            error     a value the dictionary doesn't allow
 ``ddl2.range``                  error     a value outside the dictionary's range
 ``ddl2.mandatory``              error     a mandatory item missing
@@ -111,6 +112,8 @@ _RULES = (
     _Rule(re.compile(r'.*\bmandatory\b.*', re.IGNORECASE), 'ddl2.mandatory', Severity.ERROR),
 )
 _UNKNOWN_TAG = re.compile(r'unknown tag (?P<tag>_\S+)')
+# A value against its type's regex; a text field's value comes first and can span lines, so this ends the message
+_TYPE_REGEX = re.compile(r'(?P<value>.*) does not match the (?P<type>\S+) regex', re.DOTALL)
 
 
 class DDL2Validator:
@@ -178,6 +181,11 @@ class DDL2Validator:
 
 def _finding(name: str, message: _Message, deposition: bool) -> Finding:
     """The finding for one of gemmi's messages, by the first rule that matches its first line."""
+    if m := _TYPE_REGEX.fullmatch('\n'.join((message.text, *message.detail))):
+        value = m['value'].split('\n')[0].lstrip(';').strip()  # a text field's first line, without its `;`
+        value = value if len(value) <= 40 else f'{value[:40]}…'
+        text = f'a value does not match the {m["type"]} type: {value!r}'
+        return Finding(Severity.ERROR, 'ddl2.type', _with_block(text, message), where=_where(name, None, message))
     for rule in _RULES:
         if (m := rule.pattern.fullmatch(message.text)) is None:
             continue

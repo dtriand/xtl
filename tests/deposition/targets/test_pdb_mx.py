@@ -17,9 +17,10 @@ from xtl.deposition.core.resources import cif_dictionary_version, fetch
 from xtl.deposition.core.workflow import build, check, init
 from xtl.deposition.models.diffraction import DiffractionSetBase
 from xtl.deposition.sources.gsas import GSASSource
-from xtl.deposition.targets.pdb.base import PDBX_DICTIONARY, _asym_id, cif_value, significant_digits
-from xtl.deposition.targets.pdb.mx import PDBMXTarget
+from xtl.deposition.targets.pdb.base import PDBX_DICTIONARY, _asym_id, cif_value, remark_text, significant_digits
+from xtl.deposition.targets.pdb.mx import _REFINE_ITEMS, PDBMXTarget
 from xtl.deposition.validators.ddl2 import DDL2Validator
+from xtl_core.options import OptionsValidationError
 
 # What the files don't say about the synthetic refinement: a synchrotron histogram and a lab one
 DATASETS = {
@@ -36,7 +37,8 @@ DATASETS = {
 
 @pytest.fixture
 def bundle(tmp_path):
-    source = GSASSource(GSASSource.Options())
+    # σ(F²) = √F², which the tests can work out
+    source = GSASSource(GSASSource.Options(sigma='sqrt'))
     return source.read(write_inputs(tmp_path))
 
 
@@ -152,7 +154,8 @@ class TestModel:
             ('3', '1.544427', '0.5'),
         ]
 
-    def test_refine_per_histogram(self, built):
+    def test_refine_per_dataset(self, built):
+        assert target().metadata.refine_rows == 'per_dataset'
         rows = table(built['model'].sole_block(), '_refine')
         assert [(r['pdbx_diffrn_id'], r['pdbx_refine_id']) for r in rows] == [
             ('1', 'POWDER DIFFRACTION'),
@@ -162,12 +165,52 @@ class TestModel:
         assert rows[0]['ls_number_parameters'] == '124'
         assert (rows[0]['ls_number_reflns_obs'], rows[1]['ls_number_reflns_obs']) == ('3', '2')
 
+    def test_refine_items(self, built):
+        # The items of a powder entry, in the order of the wwPDB template
+        tags = built['model'].sole_block().find_mmcif_category('_refine.').tags
+        assert [t.removeprefix('_refine.') for t in tags] == list(_REFINE_ITEMS)
+
+    def test_refine_per_dataset_values(self, built):
+        first, second = table(built['model'].sole_block(), '_refine')
+        # The whole refinement's: the same in every row
+        for row in (first, second):
+            assert (row['ls_goodness_of_fit_all'], row['ls_wR_factor_all']) == ('2.118', '0.0698')
+            assert (row['ls_number_parameters'], row['ls_number_restraints']) == ('124', '1956')
+            assert row['pdbx_pd_number_of_powder_patterns'] == '2'
+            assert (row['pdbx_ls_cross_valid_method'], row['pdbx_method_to_determine_struct']) == ('NONE', '?')
+        # Each histogram's
+        assert (first['pdbx_pd_proc_ls_prof_R_factor'], first['pdbx_pd_proc_ls_prof_wR_factor']) == ('0.0768', '0.1105')
+        assert first['pdbx_pd_Fsqrd_R_factor'] == first['ls_R_Fsqd_factor_obs'] == '0.4169'
+        assert (first['ls_d_res_high'], first['ls_d_res_low']) == ('27.88', '55.76')
+        assert (first['pdbx_pd_meas_number_of_points'], first['pdbx_pd_number_of_points']) == ('5', '7875')
+        # (110) and (200) measured, (211) not; histogram 2 has (110) only, at both wavelengths
+        assert (first['ls_percent_reflns_obs'], second['ls_percent_reflns_obs']) == ('66.7', '100')
+
+    def test_refine_metadata(self, tmp_path, bundle):
+        out = tmp_path / 'out'
+        out.mkdir()
+        target(method_to_determine_struct='MOLECULAR REPLACEMENT', cross_valid_method='THROUGHOUT').build(bundle, out)
+        row = table(gemmi.cif.read(str(out / 'model.cif')).sole_block(), '_refine')[0]
+        assert row['pdbx_method_to_determine_struct'] == 'MOLECULAR REPLACEMENT'
+        assert row['pdbx_ls_cross_valid_method'] == 'THROUGHOUT'
+
     def test_refine_overall(self, tmp_path, bundle):
         out = tmp_path / 'overall'
         out.mkdir()
         target(refine_rows='overall').build(bundle, out)
         rows = table(gemmi.cif.read(str(out / 'model.cif')).sole_block(), '_refine')
         assert len(rows) == 1 and rows[0]['ls_number_reflns_obs'] == '5'
+        (row,) = rows
+        assert 'pdbx_diffrn_id' not in row
+        # The overall profile R factors; the points summed, the d range over all the histograms
+        assert (row['pdbx_pd_proc_ls_prof_R_factor'], row['pdbx_pd_proc_ls_prof_wR_factor']) == ('0.0417', '0.0698')
+        assert (row['pdbx_pd_meas_number_of_points'], row['ls_d_res_high']) == ('9', '27.88')
+        # No overall R(F²) in the files: neither item
+        assert 'pdbx_pd_Fsqrd_R_factor' not in row and 'ls_R_Fsqd_factor_obs' not in row
+
+    def test_refine_rows_old_name(self):
+        with pytest.raises(OptionsValidationError):
+            target(refine_rows='per_histogram')
 
     def test_restraints(self, built):
         rows = table(built['model'].sole_block(), '_refine_ls_restr')
@@ -177,9 +220,57 @@ class TestModel:
             ('angle_d', '1.07', '702'),
         ]
 
+    def test_remark(self, built):
+        # REMARK 250 of the PDB file, as PDB records behind the text field's `;`
+        (row,) = table(built['model'].sole_block(), '_pdbx_database_remark')
+        assert row['id'] == '1'
+        lines = row['text'].split('\n')
+        assert lines[1] == '   ' + 'REMARK 250 REFINEMENT.'.ljust(80)
+        assert lines[0] == '  ' + 'REMARK 250'.ljust(80)
+        assert len(lines) == 6  # the six REMARK 250 records of the synthetic PDB file
+
+    def test_remark_in_file(self, tmp_path, bundle):
+        out = tmp_path / 'out'
+        out.mkdir()
+        target().build(bundle, out)
+        text = (out / 'model.cif').read_text(encoding='utf-8')
+        assert '\n;  REMARK 250' in text and '\n   REMARK 250   PROGRAM     : GSAS' in text
+
+    def test_no_remark(self, tmp_path, bundle):
+        bundle['refinement'] = bundle['refinement'].model_copy(update={'remark': ()})
+        out = tmp_path / 'out'
+        out.mkdir()
+        target().build(bundle, out)
+        assert '_pdbx_database_remark' not in (out / 'model.cif').read_text(encoding='utf-8')
+
     def test_software(self, built):
         rows = table(built['model'].sole_block(), '_software')
         assert [(r['name'], r['classification'], r['pdbx_ordinal']) for r in rows] == [('GSAS', 'refinement', '1')]
+
+
+class TestEntryId:
+    def test_default(self, built):
+        assert target().metadata.entry_id == 'xxxx'
+        assert built['model'].sole_block().name == 'xxxx'
+
+    def test_given(self, tmp_path, bundle):
+        # The data blocks, every entry_id item and the zip are named after it
+        out = tmp_path / 'out'
+        out.mkdir()
+        t = target(entry_id='9abc')
+        artifacts = t.build(bundle, out)
+        model = gemmi.cif.read(str(out / 'model.cif')).sole_block()
+        assert model.name == '9abc'
+        assert {table(model, c)[0]['entry_id'] for c in ('_exptl', '_refine', '_cell')} == {'9abc'}
+        sf = gemmi.cif.read(str(out / 'sf.cif'))
+        assert [b.name for b in sf] == ['r9abc_h1sf', 'r9abc_h2sf']
+        assert {table(b, '_entry')[0]['id'] for b in sf} == {'9abc'}
+        assert t.bundle(artifacts, out).path.name == '9abc_pdb_mx.zip'
+
+    @pytest.mark.parametrize('value', ['', '9 abc', 'data_9abc#'])
+    def test_not_a_block_name(self, value):
+        with pytest.raises(OptionsValidationError):
+            target(entry_id=value)
 
 
 class TestStructureFactors:
@@ -318,7 +409,7 @@ class TestLargeValues:
         inputs = write_inputs(tmp_path, pdcif=pdcif_text(PUBL, OVERALL, PHASE, hist1, HIST2))
         out = tmp_path / 'out'
         out.mkdir()
-        target().build(GSASSource(GSASSource.Options()).read(inputs), out)
+        target().build(GSASSource(GSASSource.Options(sigma='sqrt')).read(inputs), out)
         row = table(gemmi.cif.read(str(out / 'sf.cif'))[0], '_refln')[0]
         assert (row['F_squared_meas'], row['F_squared_calc']) == ('1772725.5', '1283697.3')
         assert (row['phase_calc'], row['d_spacing']) == ('-90', '24.93777')
@@ -417,6 +508,17 @@ class TestDictionary:
         assert version is not None and re.fullmatch(r'\d+\.\d+', version), version
 
 
+class TestRemarkText:
+    def test_records(self):
+        assert remark_text(250, ['', ' REFINEMENT.']).split('\n') == [
+            '  ' + 'REMARK 250'.ljust(80),
+            '   ' + 'REMARK 250 REFINEMENT.'.ljust(80),
+        ]
+
+    def test_number(self):
+        assert remark_text(3, ['  PROGRAM']).strip() == 'REMARK   3  PROGRAM'
+
+
 class TestAsymId:
     @pytest.mark.parametrize('n, letters', [(0, 'A'), (25, 'Z'), (26, 'AA'), (27, 'AB'), (701, 'ZZ'), (702, 'AAA')])
     def test_letters(self, n, letters):
@@ -429,6 +531,8 @@ class TestLayout:
         out.mkdir()
         target().build(bundle, out)
         for name in ('model.cif', 'sf.cif'):
+            # LF line ends on every platform: a CR would end up inside multi-line values
+            assert b'\r' not in (out / name).read_bytes(), name
             lines = (out / name).read_text(encoding='utf-8').splitlines()
             # A # line before each category after the first, and never two in a row (no empty categories)
             assert lines.count('#') >= 5

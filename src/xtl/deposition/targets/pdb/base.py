@@ -15,6 +15,7 @@ import numpy as np
 from xtl.deposition.core.artifacts import Artifact
 from xtl.deposition.core.resources import Resource, cif_dictionary_version
 from xtl.deposition.models.fields import category, item_values
+from xtl.deposition.models.diffraction import Reflections
 from xtl.deposition.models.refinement import Software
 from xtl.deposition.models.structure import AtomKey, Structure
 from xtl_core.options import Options
@@ -26,6 +27,8 @@ __all__ = [
     'cif_value',
     'items_by_category',
     'model_document',
+    'percent_observed',
+    'remark_text',
     'set_rows',
     'significant_digits',
     'software_rows',
@@ -33,7 +36,7 @@ __all__ = [
 ]
 
 ENTRY_ID = 'xxxx'
-"""The entry id in the files; OneDep gives the real one"""
+"""The default entry id in the files, until OneDep gives the real one"""
 
 PDBX_DICTIONARY = Resource(
     name='mmcif_pdbx_v50',
@@ -99,14 +102,16 @@ def set_rows(block: gemmi.cif.Block, name: str, rows: Sequence[Mapping[str, Any]
     block.set_mmcif_category(f'{name}.', {c: [cif_value(row.get(c)) for row in rows] for c in columns})
 
 
-def model_document(structure: Structure) -> gemmi.cif.Document:
+def model_document(structure: Structure, entry_id: str = ENTRY_ID) -> gemmi.cif.Document:
     """
     The model file of a structure, as gemmi writes it, with the coordinate esds gemmi has no place for.
 
-    The structure isn't changed: gemmi writes from a copy named with :data:`ENTRY_ID`.
+    The structure isn't changed: gemmi writes from a copy named ``entry_id``.
+
+    :param entry_id: the name of the data block, and the :mmcif:`_entry.id`
     """
     st = structure.atoms.clone()
-    st.name = ENTRY_ID
+    st.name = entry_id
     _pdb_ids(st)
     # The residues numbered along their entity's sequence, which _atom_site.label_seq_id refers to
     st.assign_label_seq_id()
@@ -178,6 +183,45 @@ def _add_esds(block: gemmi.cif.Block, structure: Structure) -> None:
     loop.set_all_values(columns + esd_columns)
 
 
+def percent_observed(reflection_sets: Sequence[Reflections]) -> float | None:
+    """
+    The unique reflections with a measured F², as a percentage of those the space group allows in the d range of the
+    reflections, as :mmcif:`_refine.ls_percent_reflns_obs` has it; over several sets of one crystal form, those
+    measured in any; to one decimal. ``None`` without reflections.
+
+    The range comes from the d spacings of the reflections' indices in the cell, not from rounded limits, so that the
+    reflections at its ends count.
+
+    :param reflection_sets: the reflections, with the cell and space group of the first
+    """
+    sets = [r for r in reflection_sets if r.no_reflections]
+    if not sets:
+        return None
+    cell, group = sets[0].unit_cell, sets[0].space_group
+    asu, ops = gemmi.ReciprocalAsu(group), group.operations()
+    d = {tuple(int(v) for v in hkl): cell.calculate_d([int(v) for v in hkl]) for r in sets for hkl in r.hkls}
+    d_high, d_low = min(d.values()), max(d.values())
+    possible = len(gemmi.make_miller_array(cell, group, d_high * (1 - 1e-9), d_low * (1 + 1e-9), True))
+    observed = {
+        tuple(asu.to_asu([int(v) for v in hkl], ops)[0])
+        for r in sets
+        for hkl in r.hkls[np.isfinite(r.columns['F_squared_meas'])]
+    }
+    return round(100 * len(observed) / possible, 1) if possible else None
+
+
+def remark_text(number: int, lines: Sequence[str]) -> str:
+    """
+    PDB ``REMARK`` records as the text of :mmcif:`_pdbx_database_remark.text`: ``REMARK nnn`` and each line, padded to
+    the 80 columns of a PDB record, and indented so that the records line up behind the text field's opening ``;``.
+
+    :param number: the remark's number, e.g. 250
+    :param lines: what follows the record name, a line each
+    """
+    records = [f'REMARK {number:3d}{line}'.ljust(80) for line in lines]
+    return '  ' + '\n   '.join(records)
+
+
 def software_rows(software: Iterable[Software]) -> list[dict[str, Any]]:
     """The rows of ``_software``, numbered."""
     return [{**items_by_category(s)['_software'], 'pdbx_ordinal': i} for i, s in enumerate(software, 1)]
@@ -186,8 +230,8 @@ def software_rows(software: Iterable[Software]) -> list[dict[str, Any]]:
 def write_cif(document: gemmi.cif.Document, path: Path) -> None:
     """
     Write a document as PDB files look: a ``#`` line between categories, pair values in one column, and the columns
-    of loops aligned. Empty loops are left out: gemmi writes some (e.g. ``_struct_conn`` without connections), which
-    would leave only their ``#`` lines.
+    of loops aligned; UTF-8, with LF line ends. Empty loops are left out: gemmi writes some (e.g. ``_struct_conn``
+    without connections), which would leave only their ``#`` lines.
     """
     for block in document:
         empty = [item.loop.tags[0].partition('.')[0] + '.' for item in block if item.loop and item.loop.length() == 0]
@@ -197,7 +241,9 @@ def write_cif(document: gemmi.cif.Document, path: Path) -> None:
     options.misuse_hash = True
     options.align_pairs = _PAIR_COLUMN
     options.align_loops = _LOOP_COLUMN_WIDTH
-    document.write_file(str(path), options)
+    # LF line ends on every platform: gemmi's write_file() writes CRLF on Windows, which ends up inside multi-line
+    #  values, where the dictionary's types don't allow a carriage return
+    Path(path).write_bytes(document.as_string(options).encode('utf-8'))
 
 
 def bundle_zip(artifacts: Sequence[Artifact], path: Path) -> Artifact:

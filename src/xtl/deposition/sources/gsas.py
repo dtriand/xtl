@@ -11,7 +11,7 @@ against the pdCIF.
 
 import math
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import ClassVar, Literal, TypeVar, cast
 
@@ -29,7 +29,7 @@ from xtl.deposition.models.refinement import LeastSquares, Refinement, Restraint
 from xtl.deposition.models.structure import AtomESD, AtomKey, Structure
 from xtl.diffraction.powder.sigma import sigma_profile, sigma_sqrt
 from xtl.experimental.gsas.readers.ent import GSASEnt, read_ent
-from xtl.experimental.gsas.readers.lst import GENLESCycle, GSASListing, read_lst
+from xtl.experimental.gsas.readers.lst import GENLESCycle, GENLESHistogram, GSASListing, read_lst
 from xtl.experimental.gsas.readers.pdcif import (
     GSASHistogram,
     GSASPdCIF,
@@ -57,6 +57,8 @@ _ANODE = re.compile(r'^\s*([A-Z][a-z]?)\s+K')
 
 # Differences below which two values count as the same: coordinates (Å), and the cell as CRYST1 rounds it (Å, °)
 _COORD_TOLERANCE = 0.01
+# R factors as the pdCIF and the listing round them
+_R_TOLERANCE = 0.0006
 _CELL_TOLERANCE = (0.0015, 0.0015, 0.0015, 0.015, 0.015, 0.015)
 
 
@@ -72,9 +74,9 @@ class GSASSource:
     }
 
     class Options(SourceOptions):
-        sigma: Literal['sqrt', 'profile'] = Option(
-            default='sqrt',
-            desc='How to estimate σ(F²): sqrt(F²), or from the profile esds scaled by the goodness of fit',
+        sigma: Literal['profile', 'sqrt'] = Option(
+            default='profile',
+            desc='How to estimate σ(F²): from the profile esds scaled by the goodness of fit, or sqrt(F²)',
         )
 
     def __init__(self, options: 'GSASSource.Options'):
@@ -259,23 +261,47 @@ class GSASSource:
         cycle = _last_complete_cycle(lst)
         software = (Software(name='GSAS', version=genles.distributed if genles else None, classification='refinement'),)
         overall = LeastSquares(
-            n_parameters=pdcif.n_parameters if pdcif.n_parameters is not None else (cycle and cycle.n_parameters),
-            n_restraints=pdcif.n_restraints,
+            n_parameters=_first(pdcif.n_parameters, cycle and cycle.n_parameters),
+            n_restraints=_first(pdcif.n_restraints, cycle and cycle.restraints_total and cycle.restraints_total.number),
             n_observations=cycle.n_observations if cycle else None,
-            goodness_of_fit=pdcif.goodness_of_fit,
+            goodness_of_fit=_first(
+                pdcif.goodness_of_fit,
+                math.sqrt(cycle.reduced_chi2) if cycle and cycle.reduced_chi2 is not None else None,
+            ),
+            wR_all=_first(pdcif.wRp, cycle and cycle.totals and cycle.totals.wRp),
         )
+        # The pdCIF's values first, which is the refinement deposited; the listing's where it has none
+        listed = cycle.histograms if cycle else {}
         datasets = {}
         for h in pdcif.histograms:
             profile_weight = h.make_weight_array()
+            lst_h = listed.get(h.index)
+            d = h.make_d_array() if len(h) else np.array([])
+            d = d[np.isfinite(d)]
             datasets[str(h.index)] = PowderFit(
-                R_profile=h.Rp,
-                wR_profile=h.wRp,
+                R_profile=_first(h.Rp, lst_h and lst_h.Rp),
+                wR_profile=_first(h.wRp, lst_h and lst_h.wRp),
                 wR_expected=h.wRp_expected,
-                R_F_squared=h.R_Fsqd,
+                R_F_squared=_first(h.R_Fsqd, lst_h and lst_h.R_Fsqd),
                 goodness_of_fit=_goodness_of_fit_arrays(h.make_intensity_array(), h.make_calc_array(), profile_weight),
-                n_points=int(np.count_nonzero(profile_weight > 0)),
-                n_reflections=len(h),
+                n_points=_first(lst_h and lst_h.n_data, int(np.count_nonzero(profile_weight > 0))),
+                n_points_measured=h.n_points,
+                n_reflections=_first(h.n_reflections, lst_h and lst_h.n_reflections, len(h)),
+                d_res_high=_first(h.resolution_high(), float(d.min()) if d.size else None),
+                d_res_low=_first(h.resolution_low(), float(d.max()) if d.size else None),
             )
+            if lst_h is not None:
+                self._findings += _compare_statistics(h, lst_h)
+        fits = list(datasets.values())
+        overall_fit = PowderFit(
+            R_profile=_first(pdcif.Rp, cycle and cycle.totals and cycle.totals.Rp),
+            wR_profile=_first(pdcif.wRp, cycle and cycle.totals and cycle.totals.wRp),
+            n_points=_sum(f.n_points for f in fits),
+            n_points_measured=_sum(f.n_points_measured for f in fits),
+            n_reflections=_sum(f.n_reflections for f in fits),
+            d_res_high=_extreme(min, (f.d_res_high for f in fits)),
+            d_res_low=_extreme(max, (f.d_res_low for f in fits)),
+        )
         restraints = {r.label: RestraintStatistics(number=r.number, rms=r.rms, unit=r.unit) for r in ent.restraints}
         if cycle is not None:
             for label, r in cycle.restraints.items():
@@ -298,7 +324,14 @@ class GSASSource:
                         origin=_ORIGIN,
                     )
                 )
-        return Refinement(software=software, overall=overall, datasets=datasets, restraints=restraints)
+        return Refinement(
+            software=software,
+            overall=overall,
+            datasets=datasets,
+            overall_fit=overall_fit,
+            restraints=restraints,
+            remark=tuple(ent.remark250_text),
+        )
 
     # --- check and hints
 
@@ -384,6 +417,43 @@ def _check_listing(pdcif: GSASPdCIF, lst: GSASListing, findings: list[Finding]) 
                 origin=_ORIGIN,
             )
         )
+
+
+def _first(*values: _T | None) -> _T | None:
+    """The first value that isn't ``None``, e.g. the pdCIF's, then the listing's."""
+    return next((v for v in values if v is not None), None)
+
+
+def _sum(values: Iterable[int | None]) -> int | None:
+    known = [v for v in values if v is not None]
+    return sum(known) if known else None
+
+
+def _extreme(pick: Callable[[list[float]], float], values: Iterable[float | None]) -> float | None:
+    known = [v for v in values if v is not None]
+    return pick(known) if known else None
+
+
+def _compare_statistics(h: GSASHistogram, lst_h: GENLESHistogram) -> list[Finding]:
+    """
+    The pdCIF's R factors of a histogram that the listing's last cycle gives otherwise, beyond rounding. The numbers
+    of reflections aren't compared: the listing counts the reflections observed, the pdCIF all of them.
+    """
+    differ = []
+    for label, ours, theirs in (('Rp', h.Rp, lst_h.Rp), ('wRp', h.wRp, lst_h.wRp), ('R(F²)', h.R_Fsqd, lst_h.R_Fsqd)):
+        if ours is not None and theirs is not None and abs(ours - theirs) > _R_TOLERANCE:
+            differ.append(f'{label} {ours:g} against {theirs:g}')
+    if not differ:
+        return []
+    return [
+        Finding(
+            Severity.WARNING,
+            'gsas.lst.statistics',
+            f'histogram {h.index}: the pdCIF and the listing disagree: {", ".join(differ)}; the pdCIF is used',
+            where='lst',
+            origin=_ORIGIN,
+        )
+    ]
 
 
 def _goodness_of_fit_arrays(y_obs: np.ndarray, y_calc: np.ndarray, weight: np.ndarray) -> float | None:

@@ -67,7 +67,16 @@ class TestFieldItems:
             'value': '_diffrn_radiation_wavelength.wavelength',
             'weight': '_diffrn_radiation_wavelength.wt',
         }
-        assert field_items(PowderFit, 'mmcif') == {'R_F_squared': '_refine.ls_R_Fsqd_factor_obs'}
+        assert field_items(PowderFit, 'mmcif') == {
+            'R_profile': '_refine.pdbx_pd_proc_ls_prof_R_factor',
+            'wR_profile': '_refine.pdbx_pd_proc_ls_prof_wR_factor',
+            'R_F_squared': '_refine.ls_R_Fsqd_factor_obs',
+            'n_points': '_refine.pdbx_pd_number_of_points',
+            'n_points_measured': '_refine.pdbx_pd_meas_number_of_points',
+            'n_reflections': '_refine.ls_number_reflns_obs',
+            'd_res_high': '_refine.ls_d_res_high',
+            'd_res_low': '_refine.ls_d_res_low',
+        }
         assert set(map(category, field_items(LeastSquares, 'mmcif').values())) == {'_refine'}
 
 
