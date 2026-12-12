@@ -20,9 +20,11 @@ from xtl.deposition.models.structure import AtomKey
 from xtl.deposition.sources.gsas import GSASSource
 
 CELL = 78.86015
+# The pdCIF's Uiso of 0.05 Å² as a B
+B = round(8 * np.pi**2 * 0.05, 2)
 
 
-def _atom(record: str, serial: int, name: str, resn: str, chain: str, seq: str, xyz, element: str, occ=1.0, b=0.0):
+def _atom(record: str, serial: int, name: str, resn: str, chain: str, seq: str, xyz, element: str, occ=1.0, b=B):
     """An ATOM/HETATM/SIGATM record in the PDB's fixed columns."""
     name_field = name.ljust(4) if len(element) == 2 else f' {name}'.ljust(4)
     num, icode = (seq[:-1], seq[-1]) if seq[-1].isalpha() else (seq, ' ')
@@ -38,7 +40,7 @@ def _orth(fract) -> tuple[float, float, float]:
 
 
 # The pdCIF's three atoms (cubic cell), with SIGATM for the nitrogen and the zinc, and the restraint table
-def ent_text(shift: float = 0.0, extra: str = '') -> str:
+def ent_text(shift: float = 0.0, extra: str = '', cell: float = CELL, water: bool = True) -> str:
     n, zn, o = _orth((0.1, 0.2, 0.3)), _orth((0.5, 0.5, 0.5)), _orth((0.25, 0.0, -0.25))
     n = (n[0] + shift, n[1], n[2])
     lines = [
@@ -48,14 +50,15 @@ def ent_text(shift: float = 0.0, extra: str = '') -> str:
         'REMARK 250   RESTRAINTS RMS DEVIATIONS (NUMBER)',
         'REMARK 250   INTERATOMIC DISTANCES              (A) :0.014   506',
         'REMARK 250   BOND ANGLES                      (DEG) : 1.07   702',
-        f'CRYST1{CELL:9.3f}{CELL:9.3f}{CELL:9.3f}  90.00  90.00  90.00 I 21 3      24',
+        f'CRYST1{cell:9.3f}{cell:9.3f}{cell:9.3f}  90.00  90.00  90.00 I 21 3      24',
         'SEQRES   1 A    2  GLY ALA',
         _atom('ATOM', 1, 'N', 'GLY', 'A', '1', n, 'N'),
         _atom('SIGATM', 1, 'N', 'GLY', 'A', '1', (0.014, 0.010, 0.007), 'N'),
         _atom('HETATM', 2, 'ZN', 'ZN', 'B', '501', zn, 'ZN', 0.5),
         _atom('SIGATM', 2, 'ZN', 'ZN', 'B', '501', (0.002, 0.002, 0.002), 'ZN'),
-        _atom('HETATM', 3, 'O', 'HOH', 'C', '12A', o, 'O'),
     ]
+    if water:
+        lines.append(_atom('HETATM', 3, 'O', 'HOH', 'C', '12A', o, 'O'))
     return '\n'.join(lines) + '\n' + extra + 'END\n'
 
 
@@ -107,13 +110,19 @@ class TestRead:
         assert check_bundle(bundle, GSASSource.provides) == []
 
     def test_structure(self, inputs):
+        # The PDB file's atoms, as written there
         _, bundle = read(inputs)
         st = bundle['structure']
         assert st.keys() == [AtomKey('A', 1, '', 'N'), AtomKey('B', 501, '', 'ZN'), AtomKey('C', 12, 'A', 'O')]
         assert st.space_group.hm == 'I 21 3'
         atom = st.atoms[0]['A'][0][0]
-        assert (atom.pos.x, atom.occ) == pytest.approx((0.1 * CELL, 1.0))
-        assert atom.b_iso == pytest.approx(8 * np.pi**2 * 0.05)
+        assert (atom.pos.x, atom.occ, atom.b_iso) == pytest.approx((0.1 * CELL, 1.0, B), abs=1e-3)
+        assert st.atoms[0]['B'][0][0].occ == pytest.approx(0.5)
+
+    def test_cell_from_pdcif(self, inputs):
+        # CRYST1 rounds the cell to 3 decimals; the pdCIF's is the refined one, as in the structure factors
+        _, bundle = read(inputs)
+        assert bundle['structure'].atoms.cell.a == pytest.approx(CELL)
 
     def test_hetero_residues(self, inputs):
         _, bundle = read(inputs)
@@ -213,6 +222,30 @@ class TestCheck:
         assert finding.severity is Severity.WARNING
         assert '0.50 Å' in finding.message
 
+    def test_atom_only_in_pdcif(self, tmp_path):
+        # The model is the PDB file's, without the water; the difference is reported
+        source, bundle = read(write_inputs(tmp_path, ent=ent_text(water=False)))
+        assert AtomKey('C', 12, 'A', 'O') not in bundle['structure'].keys()
+        finding = next(f for f in source.check(bundle) if f.code == 'gsas.ent.other_state')
+        assert 'it has 2 atoms, the pdCIF 3 (2 in common)' in finding.message
+
+    def test_atom_only_in_ent(self, tmp_path):
+        extra = _atom('HETATM', 4, 'O', 'HOH', 'C', '13', _orth((0.3, 0.3, 0.3)), 'O') + '\n'
+        source, bundle = read(write_inputs(tmp_path, ent=ent_text(extra=extra)))
+        assert AtomKey('C', 13, '', 'O') in bundle['structure'].keys()
+        finding = next(f for f in source.check(bundle) if f.code == 'gsas.ent.other_state')
+        assert 'it has 4 atoms, the pdCIF 3 (3 in common)' in finding.message
+
+    def test_other_cell(self, tmp_path):
+        source, bundle = read(write_inputs(tmp_path, ent=ent_text(cell=79.0)))
+        finding = next(f for f in source.check(bundle) if f.code == 'gsas.ent.other_state')
+        assert 'its cell is 79 79 79 90 90 90' in finding.message
+
+    def test_cell_rounded_by_cryst1(self, inputs):
+        # 78.860 against 78.86015: the same cell
+        source, bundle = read(inputs)
+        assert 'gsas.ent.other_state' not in codes(source.check(bundle))
+
     def test_esds_dropped(self, tmp_path):
         extra = _atom('SIGATM', 9, 'CA', 'GLY', 'A', '1', (0.02, 0.02, 0.02), 'C') + '\n'
         source, bundle = read(write_inputs(tmp_path, ent=ent_text(extra=extra)))
@@ -232,7 +265,8 @@ class TestCheck:
         )
         assert 'gsas.lst.histograms' in codes(source.check(bundle))
 
-    def test_altlocs_by_order(self, tmp_path):
+    def test_altlocs_from_ent(self, tmp_path):
+        # The PDB file's own alternate locations; the pdCIF's two OG sites pair with them in order
         phase = PHASE + '  OG_SER_3_A  O  0.11  0.21  0.31  0.6  0.05\n  OG_SER_3_A  O  0.12  0.22  0.32  0.4  0.05\n'
         ent_extra = (
             _atom('ATOM', 4, 'OG', 'SER', 'A', '3', _orth((0.11, 0.21, 0.31)), 'O', 0.6).replace(' SER', 'ASER', 1)
@@ -245,7 +279,21 @@ class TestCheck:
         )
         keys = bundle['structure'].keys()
         assert AtomKey('A', 3, '', 'OG', 'A') in keys and AtomKey('A', 3, '', 'OG', 'B') in keys
-        assert 'gsas.altloc_by_order' in codes(source.check(bundle))
+        assert 'gsas.ent.other_state' not in codes(source.check(bundle))
+
+    def test_skipped_records(self, tmp_path):
+        # An empty DBREF, as GSAS2PDB writes, and an END in the header: the atoms after them are still read
+        ent = ent_text().replace('CRYST1', 'DBREF\nEND OF HEADER\nCRYST1')
+        source, bundle = read(write_inputs(tmp_path, ent=ent))
+        assert len(bundle['structure'].keys()) == 3
+        finding = next(f for f in source.check(bundle) if f.code == 'gsas.ent.skipped')
+        assert finding.severity is Severity.INFO
+        assert "'DBREF' (line 7), 'END OF HEADER' (line 8)" in finding.message
+
+    def test_no_atoms(self, tmp_path):
+        ent = 'REMARK 250\nCRYST1   78.860   78.860   78.860  90.00  90.00  90.00 I 21 3\nEND\n'
+        with pytest.raises(SourceError, match='the PDB file has no atoms'):
+            read(write_inputs(tmp_path, ent=ent))
 
 
 class TestHints:

@@ -79,6 +79,60 @@ class TestReadEntString:
         assert (ent.sigatm, ent.restraints, ent.remark250) == ({}, [], {})
 
 
+class TestSkipped:
+    # gemmi stops at the first line whose first word is END, in any case, and would leave out every atom after it
+    @pytest.mark.parametrize('line', ['END', 'END OF HEADER', 'end', 'End of GSAS header'])
+    def test_end_before_atoms(self, line):
+        ent = read_ent_string(ENT.replace('CRYST1', f'{line}\nCRYST1'))
+        assert ent.structure[0].count_atom_sites() == 3
+        assert ent.skipped == [(9, line)]
+
+    def test_end_between_atoms(self):
+        ent = read_ent_string(ENT.replace('TER ', 'END\nTER '))
+        assert ent.structure[0].count_atom_sites() == 3
+        assert [record for _, record in ent.skipped] == ['END']
+
+    def test_last_end(self, ent):
+        # The END after the atoms is the file's own
+        assert ent.skipped == []
+
+    @pytest.mark.parametrize('line', ['ENDMDL', 'ENDHDR', 'REMARK   1 END'])
+    def test_not_end(self, line):
+        assert read_ent_string(ENT.replace('CRYST1', f'{line}\nCRYST1')).skipped == []
+
+    # gemmi 0.7.5 reads no atoms after an empty DBREF or DBREF2 record, as GSAS2PDB can write
+    @pytest.mark.parametrize('line', ['DBREF', 'DBREF ', 'DBREF1', 'DBREF2', 'DBREF2 '])
+    def test_empty_dbref(self, line):
+        ent = read_ent_string(ENT.replace('CRYST1', f'{line}\nCRYST1'))
+        assert ent.structure[0].count_atom_sites() == 3
+        assert ent.skipped == [(9, line.rstrip())]
+
+    def test_dbref_kept(self):
+        line = 'DBREF  XXXX A    1    14  UNP    P00000   TEST_HUMAN       1     14'
+        ent = read_ent_string(ENT.replace('CRYST1', f'{line}\nCRYST1'))
+        assert (ent.structure[0].count_atom_sites(), ent.skipped) == (3, [])
+
+
+class TestCheckAtoms:
+    def test_malformed(self):
+        # gemmi's RuntimeError, as the ValueError of the other readers
+        text = ENT.replace(
+            'ATOM      2  CA  ALA A   2A      1.500   2.500   3.500  1.00 11.00           C', 'ATOM      2'
+        )
+        with pytest.raises(ValueError, match='too short'):
+            read_ent_string(text)
+
+    def test_indented(self):
+        text = ENT.replace('\nATOM', '\n ATOM')
+        with pytest.raises(ValueError, match=r"2 ATOM/HETATM record\(s\) don't start in column 1"):
+            read_ent_string(text)
+
+    def test_models(self):
+        # Atoms in several models are all read
+        text = ENT.replace('ATOM      1', 'MODEL        1\nATOM      1').replace('END\n', 'ENDMDL\nEND\n')
+        assert read_ent_string(text).structure[0].count_atom_sites() == 3
+
+
 class TestReadEnt:
     def test_name(self, tmp_path):
         path = tmp_path / 'synthetic.ent'

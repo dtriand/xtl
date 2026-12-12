@@ -53,6 +53,9 @@ class GSASEnt:
     """The restraint table of ``REMARK 250``"""
     remark250: dict[str, str] = field(default_factory=dict)
     """The other ``KEY : value`` rows of ``REMARK 250``, keys without their unit"""
+    skipped: list[tuple[int, str]] = field(default_factory=list)
+    """Records left out because gemmi would read no atoms after them, as (line number, record): ``END`` records
+    before the last atom record (e.g. ``END OF HEADER``), and empty ``DBREF`` records"""
 
     def coordinate_esd(self, key: AtomKey) -> gemmi.Position | None:
         """
@@ -104,12 +107,70 @@ def _read_remark250(remarks: Sequence[str]) -> tuple[list[GSASRestraintRMS], dic
     return restraints, values
 
 
+def _atom_records(lines: Sequence[str]) -> list[int]:
+    """The indices of the ``ATOM``/``HETATM`` records, indented ones too."""
+    return [i for i, line in enumerate(lines) if re.match(r'\s*(ATOM  |HETATM)', line)]
+
+
+def _is_end(line: str) -> bool:
+    """Whether gemmi takes the line for an ``END`` record: the word ``END`` first, in any case."""
+    return (line[:4].upper() + '    ')[:4] == 'END '
+
+
+def _is_empty_dbref(line: str) -> bool:
+    """A ``DBREF``, ``DBREF1`` or ``DBREF2`` record with nothing after the record name, which GSAS2PDB can write."""
+    return re.fullmatch(r'DBREF[12]?\s*', line) is not None
+
+
+def _check_atoms(lines: Sequence[str], structure: gemmi.Structure) -> None:
+    """
+    That gemmi read an atom for every ``ATOM``/``HETATM`` record: it skips indented records without a word.
+
+    :raises ValueError: naming what is in the way, if it read fewer
+    """
+    at = _atom_records(lines)
+    n_read = sum(model.count_atom_sites() for model in structure)
+    if n_read == len(at):
+        return
+    problems = []
+    if indented := sum(1 for i in at if lines[i][:1].isspace()):
+        problems.append(f"{indented} ATOM/HETATM record(s) don't start in column 1")
+    raise ValueError(
+        f'{len(at)} ATOM/HETATM record(s), but gemmi read {n_read} atom(s)'
+        + (f': {"; ".join(problems)}' if problems else '')
+    )
+
+
 def read_ent_string(text: str) -> GSASEnt:
-    """Read a GSAS ``.ENT`` file from a string, as :func:`gemmi.read_pdb_string`."""
-    structure = gemmi.read_pdb_string(text)
+    """
+    Read a GSAS ``.ENT`` file from a string, as :func:`gemmi.read_pdb_string`.
+
+    Records after which gemmi would read no atoms, without an error, are left out (see :attr:`GSASEnt.skipped`):
+    ``END`` records before the last atom record, e.g. ``END OF HEADER``, since gemmi stops at the first ``END``; and
+    empty ``DBREF`` records (gemmi 0.7.5).
+
+    :raises ValueError: if gemmi can't read the file, or doesn't read every ``ATOM``/``HETATM`` record
+    """
+    lines = text.splitlines()
+    at = _atom_records(lines)
+    last = at[-1] if at else 0
+    skip = {i for i, line in enumerate(lines) if (i < last and _is_end(line)) or _is_empty_dbref(line)}
+    skipped = [(i + 1, lines[i].rstrip()) for i in sorted(skip)]
+    lines = [line for i, line in enumerate(lines) if i not in skip]
+    try:
+        structure = gemmi.read_pdb_string('\n'.join(lines) + '\n')
+    except RuntimeError as e:  # gemmi's error for a malformed record
+        raise ValueError(str(e)) from e
+    _check_atoms(lines, structure)
     structure.setup_entities()
     restraints, remark250 = _read_remark250(list(structure.raw_remarks))
-    return GSASEnt(structure=structure, sigatm=_read_sigatm(text), restraints=restraints, remark250=remark250)
+    return GSASEnt(
+        structure=structure,
+        sigatm=_read_sigatm(text),
+        restraints=restraints,
+        remark250=remark250,
+        skipped=skipped,
+    )
 
 
 def read_ent(path: str | Path) -> GSASEnt:
