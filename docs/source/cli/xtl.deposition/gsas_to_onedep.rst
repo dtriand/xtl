@@ -292,7 +292,8 @@ last complete GENLES cycle fills what it lacks, and its R factors are checked ag
 
 ``sf.cif``
 ^^^^^^^^^^
-One data block per histogram, ``rxxxx_hNsf`` (with the ``entry_id`` in place of ``xxxx``):
+One data block per histogram, ``rxxxx_hNsf`` (with the ``entry_id`` in place of ``xxxx``, and GSAS's number for the
+histogram as ``N``, which the pdCIF gives at the end of the histogram block's name, ``EXPNAM_p_NN``):
 
 .. list-table::
    :header-rows: 1

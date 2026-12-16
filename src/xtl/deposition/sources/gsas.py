@@ -109,10 +109,11 @@ class GSASSource:
         pdcif = _read(make_pdcif_from_document, document, 'pdCIF')
         lst = _read(read_lst, inputs['lst'], 'listing')
         ent = _read(read_ent, inputs['ent'], 'PDB file')
+        _require_histogram_numbers(pdcif)
         _check_listing(pdcif, lst, self._findings)
         return {
             'structure': self._structure(pdcif, ent),
-            'datasets': {str(h.index): self._dataset(pdcif, h) for h in pdcif.histograms},
+            'datasets': {_hid(h): self._dataset(pdcif, h) for h in pdcif.histograms},
             'refinement': self._refinement(pdcif, lst, ent),
         }
 
@@ -167,7 +168,7 @@ class GSASSource:
         return Structure(atoms=atoms, esds=esds)
 
     def _dataset(self, pdcif: GSASPdCIF, h: GSASHistogram) -> PowderDiffractionSet:
-        hid = str(h.index)
+        hid = _hid(h)
         wavelengths = tuple(Wavelength(id=w.id, value=w.value, weight=w.weight, label=w.type) for w in h.wavelengths)
         try:
             probe = Probe(h.probe or 'x-ray')
@@ -288,10 +289,10 @@ class GSASSource:
         datasets = {}
         for h in pdcif.histograms:
             profile_weight = h.make_weight_array()
-            lst_h = listed.get(h.index)
+            lst_h = listed.get(h.number)
             d = h.make_d_array() if len(h) else np.array([])
             d = d[np.isfinite(d)]
-            datasets[str(h.index)] = PowderFit(
+            datasets[_hid(h)] = PowderFit(
                 R_profile=_first(h.Rp, lst_h and lst_h.Rp),
                 wR_profile=_first(h.wRp, lst_h and lst_h.wRp),
                 wR_expected=h.wRp_expected,
@@ -378,6 +379,23 @@ def _require_constant_wavelength(document: gemmi.cif.Document) -> None:
             )
 
 
+def _require_histogram_numbers(pdcif: GSASPdCIF) -> None:
+    """Every histogram has GSAS's number in its block's name, which the listing and the datasets go by."""
+    if unnumbered := [h.block.name for h in pdcif.histograms if h.number is None]:
+        raise SourceError(
+            f'pdCIF histogram block(s) {", ".join(unnumbered)}: no GSAS histogram number at the end of the name '
+            f'(EXPNAM_p_NN)'
+        )
+    numbers = [h.number for h in pdcif.histograms]
+    if len(set(numbers)) != len(numbers):
+        raise SourceError(f'pdCIF: histogram blocks with the same GSAS number ({", ".join(map(str, numbers))})')
+
+
+def _hid(h: GSASHistogram) -> str:
+    """The dataset's key: GSAS's number for the histogram."""
+    return str(h.number)
+
+
 def _last_complete_cycle(lst: GSASListing) -> GENLESCycle | None:
     genles = lst.genles.last
     if genles is None:
@@ -409,12 +427,14 @@ def _check_listing(pdcif: GSASPdCIF, lst: GSASListing, findings: list[Finding]) 
     cycle = _last_complete_cycle(lst)
     if cycle is None:
         return
-    if len(cycle.histograms) != len(pdcif.histograms):
+    listed, ours = sorted(cycle.histograms), sorted(cast(int, h.number) for h in pdcif.histograms)
+    if listed != ours:
         findings.append(
             Finding(
                 Severity.ERROR,
                 'gsas.lst.histograms',
-                f'the listing refines {len(cycle.histograms)} histogram(s), the pdCIF has {len(pdcif.histograms)}',
+                f'the listing refines histogram(s) {", ".join(map(str, listed)) or "none"}, the pdCIF has '
+                f'{", ".join(map(str, ours))}',
                 where='lst',
                 origin=_ORIGIN,
             )
@@ -462,7 +482,7 @@ def _compare_statistics(h: GSASHistogram, lst_h: GENLESHistogram) -> list[Findin
         Finding(
             Severity.WARNING,
             'gsas.lst.statistics',
-            f'histogram {h.index}: the pdCIF and the listing disagree: {", ".join(differ)}; the pdCIF is used',
+            f'histogram {h.number}: the pdCIF and the listing disagree: {", ".join(differ)}; the pdCIF is used',
             where='lst',
             origin=_ORIGIN,
         )
