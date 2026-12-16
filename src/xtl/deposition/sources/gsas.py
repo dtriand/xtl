@@ -196,6 +196,19 @@ class GSASSource:
         }
         if 'F_squared_meas' not in columns or 'F_squared_calc' not in columns:
             raise SourceError(f'pdCIF histogram {hid}: no F_squared_meas or F_squared_calc reflection column')
+        overflows = {name: n for name in columns if (n := h.count_overflows(name))}
+        if overflows:
+            listed = ', '.join(f'{n} {name}' for name, n in overflows.items())
+            self._findings.append(
+                Finding(
+                    Severity.WARNING,
+                    'gsas.pdcif.overflow',
+                    f'pdCIF histogram {hid}: value(s) too wide for their field, written as ******, are left unknown: '
+                    f'{listed}',
+                    where=f'datasets.{hid}',
+                    origin=_ORIGIN,
+                )
+            )
         columns['F_squared_sigma'] = self._sigma(hid, h, profile, columns, wavelength_id, source)
 
         self._hints |= _source_hints(hid, h, source)

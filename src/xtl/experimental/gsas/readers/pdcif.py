@@ -82,6 +82,11 @@ def _values(block: gemmi.cif.Block, tag: str) -> list[str]:
     return [gemmi.cif.as_string(v) for v in block.find_values(tag)]
 
 
+def _is_overflow(value: str) -> bool:
+    """Whether a value is all asterisks, as Fortran writes a number too wide for its field."""
+    return bool(value) and set(value) == {'*'}
+
+
 def _column(loop: gemmi.cif.Loop, index: int) -> list[str]:
     """The raw values of one column of a loop."""
     return list(loop.values)[index :: loop.width()]
@@ -365,14 +370,24 @@ class GSASHistogram:
 
     def make_float_array(self, tag: str, null: float = math.nan) -> np.ndarray:
         """
-        A reflection column as floats, without s.u.
+        A reflection column as floats, without s.u. Values that overflowed their field (``******``) are null.
 
         :param tag: The column, e.g. ``F_squared_meas``
         :param null: The value for null entries
         :raises KeyError: If there is no such column
         """
-        values = ValueSUArray.from_strs(self.make_str_array(tag)).values
+        strs = ['?' if _is_overflow(v) else v for v in self.make_str_array(tag)]
+        values = ValueSUArray.from_strs(strs).values
         return np.where(np.isnan(values), null, values)
+
+    def count_overflows(self, tag: str) -> int:
+        """
+        The number of values in a reflection column that overflowed their field (``******``).
+
+        :param tag: The column, e.g. ``phase_calc``
+        :raises KeyError: If there is no such column
+        """
+        return sum(map(_is_overflow, self.make_str_array(tag)))
 
     def make_int_array(self, tag: str, null: int = -1) -> np.ndarray:
         """

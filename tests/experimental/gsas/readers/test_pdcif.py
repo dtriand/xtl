@@ -580,6 +580,12 @@ class TestGSASHistogram:
             np.testing.assert_allclose(hist1.make_float_array('F_squared_meas'), [100.5, 40.25, np.nan])
             np.testing.assert_allclose(hist1.make_float_array('F_squared_meas', null=0.0), [100.5, 40.25, 0.0])
 
+        def test_overflow(self):
+            # Fortran writes a number too wide for its field as asterisks
+            hist = GSASHistogram(document(HIST1.replace('98.2  0.0', '98.2  ******'))[0], 1)
+            np.testing.assert_allclose(hist.make_float_array('phase_calc'), [np.nan, 180.0, 90.0])
+            assert (hist.count_overflows('phase_calc'), hist.count_overflows('F_squared_meas')) == (1, 0)
+
         def test_int(self, hist1):
             np.testing.assert_array_equal(hist1.make_int_array('index_h'), [1, 2, 2])
 
