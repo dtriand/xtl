@@ -31,6 +31,13 @@ __all__ = [
 # reads it as a tag, so rows drop out of the loop silently, or fails on the duplicate tag
 _BLANK_SLOT = re.compile(r'(?<!\S)_{3,}(?!\S)')
 
+# GSAS builds atom labels from the PDB's right-aligned residue names, so the label of a one- or two-letter residue
+# keeps the padding (`ZN_ ZN_301_B`, `K_  K_401_B`) and splits into two CIF values
+_SPLIT_LABEL = re.compile(
+    r"(?<!\S)(?P<name>[A-Z0-9'*\"]+_)(?: (?=[A-Z0-9]{2}_)|  (?=[A-Z0-9]_))"
+    r'(?P<rest>[A-Z0-9]{1,2}_-?\d+[A-Z]?_[A-Za-z0-9])(?!\S)'
+)
+
 # GSAS labels macromolecular atoms as ATOM_RES_NUM[ICODE]_CHAIN, e.g. `CA_GLY_12_A` or `O5'_HOH_101B_C`
 _ATOM_LABEL = re.compile(
     r"^(?P<name>[A-Z0-9'*\"]+)_(?P<res>[A-Z0-9]{1,3})_(?P<num>-?\d+)(?P<icode>[A-Z]?)_(?P<chain>[A-Za-z0-9])$"
@@ -590,13 +597,18 @@ def _order_histograms(overall: gemmi.cif.Block, blocks: list[gemmi.cif.Block]) -
 
 def read_pdcif_document(path: str | Path) -> gemmi.cif.Document:
     """
-    Read a pdCIF as a CIF document, after quoting the bare ``________`` that GSAS2CIF writes (CIF parsers take it
-    for a tag). The file is read as Latin-1.
+    Read a pdCIF as a CIF document, after mending known GSAS2CIF bugs that invalidate the CIF file. The file is read as
+    Latin-1.
 
     :param path: The pdCIF file
     """
     text = Path(path).read_text(encoding='latin-1')
-    document = gemmi.cif.read_string(_BLANK_SLOT.sub(r"'\g<0>'", text))
+    # In the `_atom_type_*` loop, the unused slots are a bare `________`, which reads as a tag, so it is quoted
+    text = _BLANK_SLOT.sub(r"'\g<0>'", text)
+    # In the `_atom_site_*` loop, an `_atom_site_label` split by a padded residue name (`ZN_ ZN_301_B`) reads as two
+    # values, so the row has one too many items
+    text = _SPLIT_LABEL.sub(r'\g<name>\g<rest>', text)
+    document = gemmi.cif.read_string(text)
     document.source = str(path)
     return document
 

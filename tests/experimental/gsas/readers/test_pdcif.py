@@ -199,6 +199,51 @@ class TestReadPdcifDocument:
     def test_source(self, pdcif_file):
         assert read_pdcif_document(pdcif_file).source == str(pdcif_file)
 
+    # The atom loop as GSAS2CIF lays it out, with each type symbol on a line of its own; the residue names of the
+    # zinc and the potassium are padded to three characters, which splits their labels
+    SPLIT_LABELS = """\
+data_PHASE1
+loop_
+      _atom_site_type_symbol
+      _atom_site_label
+      _atom_site_fract_x
+      _atom_site_occupancy
+O
+O_HOH_171_A      0.63648      1.0
+Zn
+ZN_ ZN_301_B     0.29788      1.0
+K
+K_  K_401_B      0.1          0.5
+C
+C1'_RCO_313B_B   0.35077      1.0
+"""
+
+    def test_joins_split_labels(self, tmp_path):
+        path = tmp_path / 'split.cif'
+        path.write_text(self.SPLIT_LABELS, encoding='latin-1')
+        doc = read_pdcif_document(path)
+        assert list(doc[0].find_values('_atom_site_label')) == [
+            'O_HOH_171_A',
+            'ZN_ZN_301_B',
+            'K_K_401_B',
+            "C1'_RCO_313B_B",
+        ]
+        assert list(doc[0].find_values('_atom_site_type_symbol')) == ['O', 'Zn', 'K', 'C']
+
+    def test_split_labels_are_misread(self):
+        with pytest.raises(ValueError, match='Wrong number of values in loop'):
+            gemmi.cif.read_string(self.SPLIT_LABELS)
+
+    @pytest.mark.parametrize(
+        'values',
+        [["'ZN_ ZN_301_B'"], ['GLY_', 'ABC_12_C'], ['X_', 'Y_ZZ'], ['ZN_', 'ZN_301_B_']],
+        ids=['quoted', 'three-letter-residue', 'not-a-label', 'longer'],
+    )
+    def test_leaves_other_values_alone(self, tmp_path, values):
+        path = tmp_path / 'other.cif'
+        path.write_text(f'data_x\nloop_\n_a\n{" ".join(values)}\n', encoding='latin-1')
+        assert list(read_pdcif_document(path)[0].find_values('_a')) == values
+
     def test_latin1(self, tmp_path):
         path = tmp_path / 'latin1.cif'
         path.write_bytes(pdcif_text().replace("'Synthetic phase'", "'Phase \xe9'").encode('latin-1'))

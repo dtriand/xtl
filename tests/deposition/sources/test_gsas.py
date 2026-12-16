@@ -303,6 +303,12 @@ class TestCheck:
         )
         assert 'gsas.lst.histograms' in codes(source.check(bundle))
 
+    def test_split_label(self, tmp_path):
+        # GSAS2CIF writes the zinc's label with its residue name's padding; it still pairs with the PDB file's zinc
+        phase = PHASE.replace('ZN_ZN_501_B', 'ZN_ ZN_501_B')
+        source, bundle = read(write_inputs(tmp_path, pdcif=pdcif_text(PUBL, OVERALL, phase, HIST1, HIST2)))
+        assert 'gsas.ent.other_state' not in codes(source.check(bundle))
+
     def test_altlocs_from_ent(self, tmp_path):
         # The PDB file's own alternate locations; the pdCIF's two OG sites pair with them in order
         phase = PHASE + '  OG_SER_3_A  O  0.11  0.21  0.31  0.6  0.05\n  OG_SER_3_A  O  0.12  0.22  0.32  0.4  0.05\n'
