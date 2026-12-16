@@ -388,9 +388,9 @@ GSAS2CIF writes no usable σ(F²) for the extracted observed F², so the ``gsas`
 
 Strained histograms
 ^^^^^^^^^^^^^^^^^^^
-In a refinement of several histograms with one cell, GSAS's CW profile function 5 lets each histogram's lattice differ
-from the phase's, e.g. by thermal expansion: the strain terms :math:`\delta_{ij}` are fixed at zero for one histogram
-and refined for the others. With
+In a refinement of several histograms with one cell, GSAS's CW profile function 5 ([GSAS]_, pp. 161–162) lets each
+histogram's lattice differ from the phase's, e.g. by thermal expansion: the strain terms :math:`\delta_{ij}` are fixed
+at zero for one histogram and refined for the others. With
 
 .. math::
 
@@ -460,3 +460,12 @@ The source compares the files with each other and reports what doesn't match:
   (``gsas.pdcif.d_spacing``);
 * the listing against the pdCIF: the number of histograms and of refined parameters, whether the last GENLES run
   was interrupted, and histograms without profile coefficients (``gsas.lst.*``).
+
+References
+----------
+
+.. [GSAS] A. C. Larson and R. B. Von Dreele, *General Structure Analysis System (GSAS)*, Los Alamos National
+   Laboratory Report LAUR 86-748 (2004). Copies of the manual: `APS EXPGUI repository
+   <https://subversion.xray.aps.anl.gov/EXPGUI/gsas/all/GSAS%20Manual.pdf>`__, `CCP14 mirror (Internet Archive)
+   <https://web.archive.org/web/20240509202016/http://www.ccp14.ac.uk/ccp/ccp14/ftp-mirror/gsas/public/gsas/manual/GSASManual.pdf>`__
+   and `CCP14's GSAS page <https://www.cristal.org/DU-SDPD/nexus/ccp14/web/solution/gsas/index2.htm>`__.
