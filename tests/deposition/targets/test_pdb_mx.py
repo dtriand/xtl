@@ -8,7 +8,7 @@ import pytest
 import tomlkit
 
 from tests.deposition.models.test_powder import dataset as powder_dataset
-from tests.deposition.sources.test_gsas import write_inputs
+from tests.deposition.sources.test_gsas import CELL, STRAINED_A, strained_inputs, write_inputs
 from tests.experimental.gsas.readers.test_pdcif import HIST1, HIST2, OVERALL, PHASE, PUBL, pdcif_text
 from xtl.deposition.core import workflow
 from xtl.deposition.core.findings import Finding, Report, Severity
@@ -184,8 +184,8 @@ class TestModel:
         assert first['pdbx_pd_Fsqrd_R_factor'] == first['ls_R_Fsqd_factor_obs'] == '0.4169'
         assert (first['ls_d_res_high'], first['ls_d_res_low']) == ('27.88', '55.76')
         assert (first['pdbx_pd_meas_number_of_points'], first['pdbx_pd_number_of_points']) == ('5', '7875')
-        # (110) and (200) measured, (211) not; histogram 3 has (110) only, at both wavelengths
-        assert (first['ls_percent_reflns_obs'], second['ls_percent_reflns_obs']) == ('66.7', '100')
+        # (110) and (200) measured of (110), (200), (211) and (220); histogram 3 has (110) only, at both wavelengths
+        assert (first['ls_percent_reflns_obs'], second['ls_percent_reflns_obs']) == ('50', '100')
 
     def test_refine_metadata(self, tmp_path, bundle):
         out = tmp_path / 'out'
@@ -320,6 +320,16 @@ class TestStructureFactors:
         for block in gemmi.cif.read(str(out / 'sf.cif')):
             assert block.find_mmcif_category('_pdbx_powder_data.').width() == 0
             assert len(block.find_mmcif_category('_refln.')) > 0
+
+    @pytest.mark.parametrize('strained, a3', [(True, STRAINED_A), (False, CELL)], ids=['own', 'model'])
+    def test_strained_cells(self, tmp_path, strained, a3):
+        # Histogram 3 is strained: its block has its own cell, or the model's with strained_cells = false
+        bundle = GSASSource(GSASSource.Options(sigma='sqrt')).read(strained_inputs(tmp_path))
+        out = tmp_path / 'out'
+        out.mkdir()
+        target(strained_cells=strained).build(bundle, out)
+        first, third = (float(table(b, '_cell')[0]['length_a']) for b in gemmi.cif.read(str(out / 'sf.cif')))
+        assert (first, third) == (pytest.approx(CELL, abs=1e-3), pytest.approx(a3, abs=1e-3))
 
     def test_parents_of_refln(self, built):
         # _refln.crystal_id and scale_group_code point at rows of the block

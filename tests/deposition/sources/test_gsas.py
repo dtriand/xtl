@@ -1,3 +1,4 @@
+import math
 from collections.abc import Sequence
 from pathlib import Path
 from typing import ClassVar
@@ -5,7 +6,7 @@ from typing import ClassVar
 import numpy as np
 import pytest
 
-from tests.experimental.gsas.readers.test_lst import GENLES_INTERRUPTED, LST
+from tests.experimental.gsas.readers.test_lst import GENLES_INTERRUPTED, LST, coeff_rows
 from tests.experimental.gsas.readers.test_pdcif import HIST1, HIST2, OVERALL, PHASE, PUBL, pdcif_text
 from xtl.deposition.core.artifacts import Artifact
 from xtl.deposition.core.findings import Finding, Severity, Waiver
@@ -18,6 +19,7 @@ from xtl.deposition.models.bundle import check_bundle
 from xtl.deposition.models.powder import PowderDiffractionSet, PowderFit
 from xtl.deposition.models.structure import AtomKey
 from xtl.deposition.sources.gsas import GSASSource
+from xtl.diffraction.powder.cell import CENTIDEGREES
 
 CELL = 78.86015
 # The pdCIF's Uiso of 0.05 Å² as a B
@@ -250,6 +252,85 @@ class TestErrors:
             read(inputs)
 
 
+def strain_table(hist: int, terms: dict[str, str]) -> str:
+    """The profile coefficients of a histogram, as GENLES lists them: a few others, then the strain terms."""
+    names = ['GU', 'GW', *terms]
+    return (
+        f' Profile coefficients for histogram no.{hist:>3} and for phase no.  1:\n'
+        + coeff_rows('Coeff.', names)
+        + coeff_rows('Value', ['1.000E+02', '8.000E-02', *terms.values()])
+        + coeff_rows('Sigmas', ['3.000E+01', '', *(['1.000E-04'] * len(terms))])
+    )
+
+
+# Histogram 3 strained against histogram 1, in the cubic phase: D11 in centidegrees
+D11 = -2.5e-3
+STRAINED_A = CELL / math.sqrt(1 + CENTIDEGREES * D11 * CELL**2)
+
+
+def strained_inputs(
+    tmp_path: Path, terms: dict[str, str] | None = None, hist1: bool = True, strained: int = 3
+) -> dict[str, Path]:
+    """
+    Inputs whose listing strains histogram 3, the pdCIF's second, by GSAS's number; its d spacings in the pdCIF are
+    those of its own cell.
+    """
+    tables = (strain_table(1, {'D1': '0.000E+00'}) if hist1 else '') + strain_table(
+        strained, terms or {'D1': f'{D11:.3E}'}
+    )
+    hist3 = HIST2.replace('55.76', f'{STRAINED_A / math.sqrt(2):.4f}')
+    return write_inputs(tmp_path, pdcif=pdcif_text(PUBL, OVERALL, PHASE, HIST1, hist3), lst=LST + tables)
+
+
+class TestStrain:
+    def test_cells(self, tmp_path):
+        _, bundle = read(strained_inputs(tmp_path))
+        first, third = (bundle['datasets'][i].reflections.unit_cell for i in ('1', '3'))
+        assert first.parameters == pytest.approx((78.86015,) * 3 + (90.0,) * 3)
+        assert third.parameters == pytest.approx((STRAINED_A,) * 3 + (90.0,) * 3)
+        assert STRAINED_A > CELL
+
+    def test_by_gsas_number(self, tmp_path):
+        # The strain of GSAS's histogram 2, which the pdCIF doesn't have, goes to no dataset, though the pdCIF's
+        # second histogram is GSAS's 3
+        source, bundle = read(strained_inputs(tmp_path, strained=2))
+        assert bundle['datasets']['3'].reflections.unit_cell.a == pytest.approx(78.86015)
+        finding = next(f for f in source.check(bundle) if f.code == 'gsas.lst.no_profile')
+        assert 'histogram(s) 3:' in finding.message
+
+    def test_model_keeps_phase_cell(self, tmp_path):
+        _, bundle = read(strained_inputs(tmp_path))
+        assert bundle['structure'].unit_cell.a == pytest.approx(CELL, abs=1e-3)
+
+    def test_findings(self, tmp_path):
+        source, bundle = read(strained_inputs(tmp_path))
+        found = source.check(bundle)
+        strain = next(f for f in found if f.code == 'gsas.strain')
+        assert (strain.severity, strain.where) == (Severity.INFO, 'datasets.3')
+        assert strain.message.startswith('histogram 3 is strained (D11 -0.0025): its cell is 78.9674 78.9674')
+        assert not {'gsas.pdcif.d_spacing', 'gsas.lst.no_profile'} & set(codes(found))
+
+    def test_d_spacing_of_phase_cell(self, tmp_path):
+        # The pdCIF's d spacings are the phase's, not the strained cell's
+        inputs = strained_inputs(tmp_path)
+        inputs['pdcif'].write_text(pdcif_text(), encoding='latin-1')
+        source, bundle = read(inputs)
+        assert 'gsas.pdcif.d_spacing' in codes(source.check(bundle))
+
+    def test_wrong_terms(self, tmp_path):
+        with pytest.raises(SourceError, match=r'histogram 3: the strain terms are D1, D2, but Laue class m-3'):
+            read(strained_inputs(tmp_path, {'D1': '1.000E-03', 'D2': '0.000E+00'}))
+
+    def test_unread_term(self, tmp_path):
+        with pytest.raises(SourceError, match=r'histogram 3: cannot read the strain term\(s\) D1'):
+            read(strained_inputs(tmp_path, {'D1': '**********'}))
+
+    def test_no_profile(self, tmp_path):
+        source, bundle = read(strained_inputs(tmp_path, hist1=False))
+        finding = next(f for f in source.check(bundle) if f.code == 'gsas.lst.no_profile')
+        assert 'histogram(s) 1:' in finding.message
+
+
 class TestCheck:
     def test_findings(self, inputs):
         source, bundle = read(inputs)
@@ -331,6 +412,17 @@ class TestCheck:
         finding = next(f for f in source.check(bundle) if f.code == 'gsas.pdcif.overflow')
         assert (finding.severity, finding.where) == (Severity.WARNING, 'datasets.1')
         assert finding.message.endswith(': 1 phase_calc')
+
+    def test_d_spacing_from_cell(self, inputs):
+        source, bundle = read(inputs)
+        assert 'gsas.pdcif.d_spacing' not in codes(source.check(bundle))
+
+    def test_d_spacing_not_from_cell(self, tmp_path):
+        hist1 = HIST1.replace('0.0  55.76', '0.0  55.70')
+        source, bundle = read(write_inputs(tmp_path, pdcif=pdcif_text(PUBL, OVERALL, PHASE, hist1, HIST2)))
+        finding = next(f for f in source.check(bundle) if f.code == 'gsas.pdcif.d_spacing')
+        assert (finding.severity, finding.where) == (Severity.WARNING, 'datasets.1')
+        assert 'histogram 1: 1 of 3 reflection(s)' in finding.message
 
     def test_split_label(self, tmp_path):
         # GSAS2CIF writes the zinc's label with its residue name's padding; it still pairs with the PDB file's zinc

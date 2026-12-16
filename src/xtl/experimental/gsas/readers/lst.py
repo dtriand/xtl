@@ -20,6 +20,7 @@ from typing import Generic, TypeVar, overload
 __all__ = [
     'GENLESCycle',
     'GENLESHistogram',
+    'GENLESParameter',
     'GENLESRestraint',
     'GENLESRun',
     'GSASListing',
@@ -53,6 +54,11 @@ _REFLN_STATS = re.compile(
 )
 _RESTRAINT_TITLE = re.compile(r'^\s*Title:\s*(?P<title>.*?)\s*$')
 _RESTRAINT_CHI2 = re.compile(rf'^\s*(?P<label>.+?)\s+CHI\*\*2 contribution\s*:\s*(?P<chi2>{_NUMBER})\s*/\s*(?P<n>\d+)')
+_PROFILE_TITLE = re.compile(
+    r'Profile coefficients for histogram no\.\s*(?P<hist>\d+)\s+and for phase no\.\s*(?P<phase>\d+)'
+)
+# A row of a coefficient table, e.g. ` Value    :  9.659E+01 -4.907E+00`
+_COEFF_ROW = re.compile(r'^\s*(?P<label>Coeff\.|Value|Sigmas|Shift/esd)\s*:(?P<rest>.*)$')
 
 # POWPREF
 _RAW_FILE = re.compile(r'Data for bank\s+\d+\s+read from file\s+(?P<file>.+?)\s*$')
@@ -79,6 +85,14 @@ _PROGRAMS = (
 
 def _float(text: str) -> float:
     return float(text.replace('D', 'E').replace('d', 'e'))
+
+
+def _float_or_none(text: str) -> float | None:
+    """A number, or ``None`` if it isn't one (e.g. a field overflow, ``********``)."""
+    try:
+        return _float(text)
+    except ValueError:
+        return None
 
 
 def _page_date(line: str) -> datetime | None:
@@ -157,6 +171,24 @@ class GENLESRestraint:
     """Contribution to χ²"""
     number: int
     """Number of restraints"""
+
+
+@dataclass
+class GENLESParameter:
+    """A coefficient in a GENLES cycle, e.g. a profile coefficient."""
+
+    name: str
+    """Name in the listing, e.g. ``GU`` or ``D1``"""
+    value: float | None
+    """Value after the cycle; ``None`` if it overflowed its field"""
+    su: float | None = None
+    """s.u.; ``None`` if it wasn't refined"""
+    shift_su: float | None = None
+    """The cycle's shift over the s.u.; ``None`` if it wasn't refined"""
+
+    @property
+    def refined(self) -> bool:
+        return self.su is not None
 
 
 @dataclass
@@ -262,6 +294,47 @@ class GENLESCycle:
             if (m := _RESTRAINT_CHI2.match(line)) and m['label'].startswith('Total'):
                 total = GENLESRestraint(m['label'], None, _float(m['chi2']), int(m['n']))
         return total
+
+    @cached_property
+    def profile_coefficients(self) -> dict[tuple[int, int], dict[str, GENLESParameter]]:
+        """
+        The profile coefficients of each histogram and phase, keyed by ``(histogram, phase)`` and then by name, e.g.
+        ``GU`` or the strain terms ``D1`` to ``D6``.
+
+        Each table is printed as groups of ``Coeff.``, ``Value``, ``Sigmas`` and ``Shift/esd`` rows; the last two are
+        blank under coefficients that weren't refined, so their values are matched to a column by where they end.
+        """
+        tables: dict[tuple[int, int], dict[str, GENLESParameter]] = {}
+        table: dict[str, GENLESParameter] | None = None
+        names: list[str] = []
+        columns: list[tuple[int, GENLESParameter]] = []
+        for line in self.lines:
+            if m := _PROFILE_TITLE.search(line):
+                table, names, columns = tables.setdefault((int(m['hist']), int(m['phase'])), {}), [], []
+                continue
+            if table is None:
+                continue
+            m = _COEFF_ROW.match(line)
+            if m is None:
+                # The table ends at the first line that isn't one of its rows
+                if line.strip():
+                    table = None
+                continue
+            label, rest = m['label'], m['rest']
+            if label == 'Coeff.':
+                names, columns = rest.split(), []
+            elif label == 'Value':
+                values = [(v.end(), v.group()) for v in re.finditer(r'\S+', rest)]
+                columns = [(end, GENLESParameter(name, _float_or_none(v))) for name, (end, v) in zip(names, values)]
+                table.update({p.name: p for _, p in columns})
+            elif columns:
+                for v in re.finditer(r'\S+', rest):
+                    _, p = min(columns, key=lambda c: abs(c[0] - v.end()))
+                    if label == 'Sigmas':
+                        p.su = _float_or_none(v.group())
+                    else:
+                        p.shift_su = _float_or_none(v.group())
+        return tables
 
 
 @dataclass
