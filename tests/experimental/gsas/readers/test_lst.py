@@ -40,14 +40,15 @@ POWPREF = banner('POWPREF', 'Jul 29 12:11:00 2021') + (
     ' Histogram no.  3 on file\n'
 )
 
-# One cycle with the statistics tables, as the prototype's fixture had them
+# One cycle with the statistics tables, as the prototype's fixture had them; histogram 3's R factors are those of the
+# synthetic pdCIF's histogram 3
 CYCLE = """\
  Cycle{n} There were  40795 observations.
  Reduced CHI**2 =  {chi2}     for  124 variables
  Powder data statistics                Fitted         -Bknd          pFree                  Average
               Bank Ndata Sum(w*d**2)  wRp     Rp    wRp     Rp    wRp     Rp  Npfree  DWd  Integral
  Hstgm  1 PXC   1  7875  30433.     0.1105 0.0768 0.2115 0.1417 0.0000 0.0000     0   0.884   0.952
- Hstgm  3 PXC   1  5000  1.2D+04    0.0900 0.0600 0.1800 0.1200 0.0000 0.0000     0   0.910   0.990
+ Hstgm  3 PXC   1  5000  1.2D+04    0.0700 0.0500 0.1800 0.1200 0.0000 0.0000     0   0.910   0.990
  Powder totals    12875 4.24330E+04 0.0698 0.0417 0.1514 0.0825 0.0000 0.0000     0   0.903
  Reflection data statistics
  Histogram  1  Type PXC   Nobs = 3855 R(F**2) =  0.4169
