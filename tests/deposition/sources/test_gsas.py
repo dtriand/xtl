@@ -298,6 +298,21 @@ class TestStrain:
         finding = next(f for f in source.check(bundle) if f.code == 'gsas.lst.no_profile')
         assert 'histogram(s) 3:' in finding.message
 
+    def test_cell_su(self, tmp_path):
+        # The phase cell's s.u. for the model; propagated with D11's, without covariance, for the strained histogram
+        _, bundle = read(strained_inputs(tmp_path))
+        assert bundle['structure'].unit_cell_su == pytest.approx((7e-5,) * 3 + (None,) * 3)
+        su = bundle['datasets']['3'].reflections.unit_cell_su
+        expected = math.hypot((STRAINED_A / 78.86015) ** 3 * 7e-5, CENTIDEGREES * STRAINED_A**3 / 2 * 1e-4)
+        assert su[:3] == pytest.approx((expected,) * 3, rel=1e-6)
+        assert su[3:] == (None, None, None)
+
+    def test_cell_su_unstrained(self, inputs):
+        # No profile coefficients in the listing: every histogram has the phase cell's s.u.
+        _, bundle = read(inputs)
+        for ds in bundle['datasets'].values():
+            assert ds.reflections.unit_cell_su == pytest.approx((7e-5,) * 3 + (None,) * 3)
+
     def test_model_keeps_phase_cell(self, tmp_path):
         _, bundle = read(strained_inputs(tmp_path))
         assert bundle['structure'].unit_cell.a == pytest.approx(CELL, abs=1e-3)

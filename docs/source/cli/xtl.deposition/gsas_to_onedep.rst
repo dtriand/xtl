@@ -228,7 +228,8 @@ The following tables describe where the data in the final deposition files comes
      - ENT: the chains, and the full sequences from ``SEQRES``; entities numbered 1, 2, 3… and chains A, B, C… in the
        order they appear
    * - :mmcif-category:`cell`, :mmcif-category:`symmetry`
-     - pdCIF: the refined cell (the PDB file rounds it) and the space group
+     - pdCIF: the refined cell (the PDB file rounds it) with the esds of its refined parameters, and the space
+       group
    * - :mmcif-category:`exptl`
      - ``POWDER DIFFRACTION``, and the number of histograms
    * - :mmcif-category:`exptl_crystal`, :mmcif-category:`diffrn`
@@ -307,8 +308,8 @@ histogram as ``N``, which the pdCIF gives at the end of the histogram block's na
    * - Category
      - From
    * - :mmcif-category:`cell`, :mmcif-category:`symmetry`
-     - pdCIF: the phase cell; for a strained histogram, its own cell (see :ref:`gsas-strain`), unless
-       ``strained_cells = false``
+     - pdCIF: the phase cell and its esds; for a strained histogram, its own cell and propagated esds (see
+       :ref:`gsas-strain`), unless ``strained_cells = false``
    * - :mmcif-category:`diffrn_radiation_wavelength`
      - pdCIF: the histogram's wavelengths, with the ids of ``model.cif``
    * - :mmcif-category:`refln`
@@ -426,6 +427,21 @@ above:
 
 A listing with other strain terms than its Laue class has is an error. A strained histogram is reported
 (``gsas.strain``) with its cell.
+
+The esds of a strained cell are propagated to first order from the esds of the phase cell (pdCIF) and of the strain
+terms (the listing's ``Sigmas``), over the independent parameters :math:`u_j` of the cell (*e.g.* the one :math:`a`
+of a cubic cell) and the independent strain terms :math:`\delta_m`:
+
+.. math::
+
+   \sigma^2(p'_k) = \sum_j \left(\frac{\partial p'_k}{\partial u_j}\right)^2 \sigma^2(u_j)
+   + \sum_m \left(\frac{\partial p'_k}{\partial \delta_m}\right)^2 \sigma^2(\delta_m),
+
+where :math:`p'_k` is each parameter of the strained cell. For a cubic cell, this is
+:math:`\sigma^2(a') = (a'/a)^6\,\sigma^2(a) + \left(\tfrac{\pi}{36000}\,a'^3\right)^2 \sigma^2(\delta_{11})`. The
+phase cell and the strain terms are refined together and are correlated, but GSAS doesn't list their covariances,
+so they are left out: the esds are an estimate. In the files, an esd is rounded to two significant digits, and its
+parameter to as many decimals; parameters fixed by symmetry have no esd.
 
 Checks between the files
 ^^^^^^^^^^^^^^^^^^^^^^^^

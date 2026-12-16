@@ -25,7 +25,7 @@ from xtl.deposition.core.findings import Finding, Severity, Waiver
 from xtl.deposition.core.metadata import MetadataOption
 from xtl.deposition.core.protocols import Bundle, Validator
 from xtl.deposition.core.tables import TargetMetadata
-from xtl.deposition.models.diffraction import DiffractionSet, RadiationSource, Reflections, SourceClass
+from xtl.deposition.models.diffraction import CellSU, DiffractionSet, RadiationSource, Reflections, SourceClass
 from xtl.deposition.models.powder import PowderDiffractionSet, PowderFit, PowderProfile
 from xtl.deposition.models.refinement import Refinement
 from xtl.deposition.models.structure import Structure
@@ -33,6 +33,7 @@ from xtl.deposition.targets.pdb.base import (
     ENTRY_ID,
     PDBX_DICTIONARY,
     bundle_zip,
+    cell_items,
     cif_value,
     items_by_category,
     model_document,
@@ -236,9 +237,12 @@ class PDBMXTarget:
         sf = gemmi.cif.Document()
         for key, ds in datasets.items():
             assert isinstance(ds, PowderDiffractionSet)  # check() refuses the others
-            cell = ds.reflections.unit_cell if self.metadata.strained_cells else structure.unit_cell
+            if self.metadata.strained_cells:
+                cell, cell_su = ds.reflections.unit_cell, ds.reflections.unit_cell_su
+            else:
+                cell, cell_su = structure.unit_cell, structure.unit_cell_su
             self._write_structure_factors(
-                sf.add_new_block(f'r{self.metadata.entry_id}_h{key}sf'), key, ds, cell, wavelength_ids
+                sf.add_new_block(f'r{self.metadata.entry_id}_h{key}sf'), key, ds, cell, cell_su, wavelength_ids
             )
         sf_path = out_dir / 'sf.cif'
         write_cif(sf, sf_path)
@@ -379,6 +383,7 @@ class PDBMXTarget:
         key: str,
         ds: PowderDiffractionSet,
         cell: gemmi.UnitCell,
+        cell_su: CellSU | None,
         wavelength_ids: dict[tuple[str, str], str],
     ) -> None:
         group = ds.reflections.space_group
@@ -387,22 +392,7 @@ class PDBMXTarget:
         # What _refln.crystal_id and _refln.scale_group_code refer to
         set_rows(block, '_exptl_crystal', [{'id': key}])
         set_rows(block, '_reflns_scale', [{'group_code': '1'}])
-        set_rows(
-            block,
-            '_cell',
-            [
-                {
-                    'entry_id': entry_id,
-                    **dict(
-                        zip(
-                            ('length_a', 'length_b', 'length_c', 'angle_alpha', 'angle_beta', 'angle_gamma'),
-                            cell.parameters,
-                            strict=True,
-                        )
-                    ),
-                }
-            ],
-        )
+        set_rows(block, '_cell', [{'entry_id': entry_id, **cell_items(cell, cell_su)}])
         set_rows(
             block,
             '_symmetry',

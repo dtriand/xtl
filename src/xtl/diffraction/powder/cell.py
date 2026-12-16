@@ -22,10 +22,11 @@ to higher angles, so it shrinks the cell.
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass, fields
+from typing import cast
 
 import gemmi
 
-__all__ = ['CENTIDEGREES', 'Dij', 'independent_terms', 'strained_cell']
+__all__ = ['CENTIDEGREES', 'Dij', 'cell_parameters', 'independent_terms', 'strained_cell', 'strained_cell_su']
 
 CENTIDEGREES = math.pi / 18000
 """Radians per centidegree, the unit of the :math:`\\delta_{ij}`"""
@@ -34,6 +35,14 @@ _TERMS = ('D11', 'D22', 'D33', 'D12', 'D13', 'D23')
 
 # The cross term of a monoclinic cell, by its unique axis
 _MONOCLINIC_CROSS_TERM = {'a': 'D23', 'b': 'D13', 'c': 'D12'}
+
+# The angle of a monoclinic cell that isn't 90°, by its unique axis, as an index into (a, b, c, α, β, γ)
+_MONOCLINIC_ANGLE = {'a': 3, 'b': 4, 'c': 5}
+
+# A step of a numerical derivative, as a fraction of the s.u. of what is varied
+_STEP = 1e-3
+
+SU = float | None
 
 
 @dataclass(frozen=True)
@@ -145,3 +154,90 @@ def strained_cell(cell: gemmi.UnitCell, dij: Dij) -> gemmi.UnitCell:
         raise ValueError(f'Strain {dij} leaves no unit cell for {cell}')
     angles = (math.degrees(math.acos(x)) for x in cosines)
     return gemmi.UnitCell(a, b, c, *angles).reciprocal()
+
+
+def cell_parameters(spacegroup: gemmi.SpaceGroup) -> tuple[tuple[int, ...], ...]:
+    """
+    The independent parameters of the space group's cell, each as the indices into ``(a, b, c, α, β, γ)`` of the
+    parameters that symmetry makes equal to it, e.g. ``((0, 1, 2),)`` for a cubic cell; parameters fixed by symmetry
+    (90° and 120° angles) are in none.
+
+    :param spacegroup: The space group
+    """
+    laue = spacegroup.laue_str()
+    if laue in ('m-3', 'm-3m'):
+        return ((0, 1, 2),)
+    if laue in ('-3', '-3m') and spacegroup.ext == 'R':
+        return (0, 1, 2), (3, 4, 5)
+    if laue in ('6/m', '6/mmm', '-3', '-3m', '4/m', '4/mmm'):
+        return (0, 1), (2,)
+    if laue == 'mmm':
+        return (0,), (1,), (2,)
+    if laue == '2/m':
+        axis = spacegroup.qualifier.lstrip('-')[:1]
+        return (0,), (1,), (2,), (_MONOCLINIC_ANGLE[axis],)
+    return tuple((i,) for i in range(6))
+
+
+def strained_cell_su(
+    cell: gemmi.UnitCell,
+    cell_su: tuple[SU, SU, SU, SU, SU, SU],
+    spacegroup: gemmi.SpaceGroup,
+    terms: Mapping[str, float],
+    terms_su: Mapping[str, SU],
+) -> tuple[SU, SU, SU, SU, SU, SU]:
+    r"""
+    The s.u.s of the strained cell of :func:`strained_cell`, propagated to first order from the s.u.s of the phase's
+    cell and of the strain terms, without their covariances, which the refinement programs don't list:
+
+    .. math:: \sigma^2(p'_k) = \sum_j \left(\frac{\partial p'_k}{\partial u_j}\right)^2 \sigma^2(u_j)
+              + \sum_m \left(\frac{\partial p'_k}{\partial \delta_m}\right)^2 \sigma^2(\delta_m)
+
+    over the independent cell parameters :math:`u_j` (see :func:`cell_parameters`) and the independent strain terms
+    :math:`\delta_m`, with numerical derivatives. As the phase's cell and the strain terms are refined together, and
+    are correlated, this is an estimate.
+
+    :param cell: The phase's unit cell
+    :param cell_su: s.u.s of the phase's a, b, c, α, β, γ; ``None`` for one fixed or not refined
+    :param spacegroup: The space group
+    :param terms: The independent strain terms, by name, as :meth:`Dij.from_terms` takes them
+    :param terms_su: Their s.u.s, by name; ``None`` (or missing) for one not refined
+    :return: s.u.s of the strained a, b, c, α, β, γ; ``None`` for a parameter fixed by symmetry, or with no s.u. to
+        propagate
+    """
+    parameters = cell_parameters(spacegroup)
+
+    def strained(params: list[float], strain: Mapping[str, float]) -> tuple[float, ...]:
+        return strained_cell(gemmi.UnitCell(*params), Dij.from_terms(spacegroup, strain)).parameters
+
+    variances = [0.0] * 6
+    known = [False] * 6
+    for indices in parameters:
+        su = cell_su[indices[0]]
+        if not su:
+            continue
+        step = su * _STEP
+        up, down = list(cell.parameters), list(cell.parameters)
+        for i in indices:
+            up[i] += step
+            down[i] -= step
+        for k, (p, m) in enumerate(zip(strained(up, terms), strained(down, terms), strict=True)):
+            variances[k] += ((p - m) / (2 * step) * su) ** 2
+            known[k] = True
+    for name in terms:
+        su = terms_su.get(name)
+        if not su:
+            continue
+        step = su * _STEP
+        up, down = dict(terms), dict(terms)
+        up[name] += step
+        down[name] -= step
+        params = list(cell.parameters)
+        for k, (p, m) in enumerate(zip(strained(params, up), strained(params, down), strict=True)):
+            variances[k] += ((p - m) / (2 * step) * su) ** 2
+            known[k] = True
+    free = {i for indices in parameters for i in indices}
+    return cast(
+        tuple[SU, SU, SU, SU, SU, SU],
+        tuple(math.sqrt(v) if k in free and known[k] else None for k, v in enumerate(variances)),
+    )

@@ -17,7 +17,14 @@ from xtl.deposition.core.resources import cif_dictionary_version, fetch
 from xtl.deposition.core.workflow import build, check, init
 from xtl.deposition.models.diffraction import DiffractionSetBase
 from xtl.deposition.sources.gsas import GSASSource
-from xtl.deposition.targets.pdb.base import PDBX_DICTIONARY, _asym_id, cif_value, remark_text, significant_digits
+from xtl.deposition.targets.pdb.base import (
+    PDBX_DICTIONARY,
+    _asym_id,
+    cell_items,
+    cif_value,
+    remark_text,
+    significant_digits,
+)
 from xtl.deposition.targets.pdb.mx import _REFINE_ITEMS, PDBMXTarget
 from xtl.deposition.validators.ddl2 import DDL2Validator
 from xtl_core.options import OptionsValidationError
@@ -106,6 +113,26 @@ class TestCheck:
 
 
 class TestModel:
+    def test_cell(self, built):
+        # The refined cell and its esds, each beside its parameter, where gemmi wrote the category
+        block = built['model'].sole_block()
+        tags = [item.pair[0] for item in block if item.pair and item.pair[0].startswith('_cell.')]
+        assert tags == [
+            '_cell.entry_id',
+            '_cell.length_a',
+            '_cell.length_a_esd',
+            '_cell.length_b',
+            '_cell.length_b_esd',
+            '_cell.length_c',
+            '_cell.length_c_esd',
+            '_cell.angle_alpha',
+            '_cell.angle_beta',
+            '_cell.angle_gamma',
+            '_cell.Z_PDB',
+        ]
+        cell = table(block, '_cell')[0]
+        assert (cell['length_a'], cell['length_a_esd']) == ('78.86015', '0.00007')
+
     def test_atoms_and_esds(self, built):
         rows = table(built['model'].sole_block(), '_atom_site')
         assert [r['label_atom_id'] for r in rows] == ['N', 'ZN', 'O']
@@ -330,6 +357,54 @@ class TestStructureFactors:
         target(strained_cells=strained).build(bundle, out)
         first, third = (float(table(b, '_cell')[0]['length_a']) for b in gemmi.cif.read(str(out / 'sf.cif')))
         assert (first, third) == (pytest.approx(CELL, abs=1e-3), pytest.approx(a3, abs=1e-3))
+
+    @pytest.mark.parametrize('strained, esd', [(True, '0.0043'), (False, '0.00007')], ids=['own', 'model'])
+    def test_cell_esds(self, tmp_path, strained, esd):
+        # Histogram 3's cell s.u. as propagated from its strain, or the model's with strained_cells = false
+        bundle = GSASSource(GSASSource.Options(sigma='sqrt')).read(strained_inputs(tmp_path))
+        out = tmp_path / 'out'
+        out.mkdir()
+        target(strained_cells=strained).build(bundle, out)
+        cell = table(gemmi.cif.read(str(out / 'sf.cif'))[1], '_cell')[0]
+        assert (cell['length_a_esd'], cell['length_c_esd']) == (esd, esd)
+        assert 'angle_alpha_esd' not in cell
+
+
+class TestCellItems:
+    def test_items(self):
+        # Each parameter followed by its esd, to two significant digits; none for the fixed angles
+        items = cell_items(
+            gemmi.UnitCell(78.967412, 78.967412, 90.5, 90, 90, 120), (0.00431, 0.00431, 0.12, None, None, None)
+        )
+        assert items == {
+            'length_a': '78.9674',
+            'length_a_esd': '0.0043',
+            'length_b': '78.9674',
+            'length_b_esd': '0.0043',
+            'length_c': '90.5',
+            'length_c_esd': '0.12',
+            'angle_alpha': '90',
+            'angle_beta': '90',
+            'angle_gamma': '120',
+        }
+
+    def test_as_read(self):
+        # An s.u. of one digit keeps the value's digits
+        assert (
+            cell_items(gemmi.UnitCell(78.86015, 78.86015, 78.86015, 90, 90, 90), (7e-5,) * 3 + (None,) * 3)['length_a']
+            == '78.86015'
+        )
+
+    def test_without_su(self):
+        items = cell_items(gemmi.UnitCell(10, 20, 30, 90, 100, 90))
+        assert items == {
+            'length_a': '10',
+            'length_b': '20',
+            'length_c': '30',
+            'angle_alpha': '90',
+            'angle_beta': '100',
+            'angle_gamma': '90',
+        }
 
     def test_parents_of_refln(self, built):
         # _refln.crystal_id and scale_group_code point at rows of the block
