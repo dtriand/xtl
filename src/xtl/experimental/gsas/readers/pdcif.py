@@ -414,7 +414,10 @@ class GSASHistogram:
             return
         two_theta = self._grid('_pd_meas_2theta_range')
         high = _number(self.block, '_pd_meas_2theta_range_max')
-        if high is not None and len(two_theta) and not math.isclose(two_theta[-1], high, abs_tol=1e-6):
+        inc = _number(self.block, '_pd_meas_2theta_range_inc')
+        # The step is written rounded, so over many points the grid drifts from the maximum by a fraction of a step;
+        # a wrong number of points is off by at least a whole step
+        if high is not None and len(two_theta) and abs(two_theta[-1] - high) > abs(inc) / 2:
             raise ValueError(
                 f'Histogram {self.index} ({self.block.name}): the 2theta grid of {self.n_points} points ends at '
                 f'{two_theta[-1]:.6f}, not at _pd_meas_2theta_range_max ({high})'

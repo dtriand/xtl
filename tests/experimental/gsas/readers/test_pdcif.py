@@ -440,6 +440,16 @@ class TestGSASHistogram:
             with pytest.raises(ValueError, match='ends at 1.040000'):
                 GSASHistogram(document(hist)[0], 1)
 
+        def test_grid_with_rounded_step(self):
+            # The step is written rounded: the grid ends a fraction of a step off the maximum
+            hist = HIST1.replace('_pd_meas_2theta_range_max  1.04', '_pd_meas_2theta_range_max  1.040003')
+            np.testing.assert_allclose(GSASHistogram(document(hist)[0], 1).make_2theta_array()[-1], 1.04)
+
+        def test_grid_one_point_off(self):
+            hist = HIST1.replace('_pd_meas_2theta_range_max  1.04', '_pd_meas_2theta_range_max  1.03')
+            with pytest.raises(ValueError, match='ends at 1.040000'):
+                GSASHistogram(document(hist)[0], 1)
+
         def test_no_wavelength(self):
             hist = HIST1.replace('_diffrn_radiation_wavelength  0.80\n', '')
             with pytest.raises(ValueError, match='no _diffrn_radiation_wavelength'):
