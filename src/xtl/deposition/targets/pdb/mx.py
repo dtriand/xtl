@@ -421,6 +421,9 @@ class PDBMXTarget:
         for name in ('F_squared_meas', 'F_squared_sigma', 'F_squared_calc', 'phase_calc', 'd_spacing'):
             if name in r.columns:
                 columns[name] = [_text(v) for v in r.columns[name]]
+        if 'd_spacing' in columns and cell.parameters != r.unit_cell.parameters:
+            # The d spacings of the cell written (the model's, for strained_cells = false), as precisely as given
+            columns['d_spacing'] = _d_spacings(cell, r.hkls, columns['d_spacing'])
         if r.sigma_method is not None and 'F_squared_sigma' in columns:
             # An estimated σ is no more precise than its F²
             columns['F_squared_sigma'] = [
@@ -471,6 +474,14 @@ def _extreme(pick: Any, reflections: Sequence[Reflections], attribute: str) -> f
     """The smallest or largest resolution limit of the reflection sets."""
     values = [getattr(r, attribute) for r in reflections]
     return pick(values) if values else None
+
+
+def _d_spacings(cell: gemmi.UnitCell, hkls: np.ndarray, given: Sequence[str]) -> list[str]:
+    """The d spacings of a cell, each with the decimals of the one given; with the most decimals where none is."""
+    decimals = [len(t.partition('.')[2]) if t != '?' else None for t in given]
+    most = max((n for n in decimals if n is not None), default=4)
+    d = cell.calculate_d_array(hkls)
+    return [_text(round(float(v), most if n is None else n)) for v, n in zip(d, decimals, strict=True)]
 
 
 def _text(value: Any, digits: int | None = None) -> str:

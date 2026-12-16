@@ -106,12 +106,13 @@ class TestStrainedCell:
     def test_cubic(self):
         cell, d11 = gemmi.UnitCell(78.86, 78.86, 78.86, 90, 90, 90), -2.5e-3
         strained = strained_cell(cell, Dij(d11, d11, d11))
-        expected = 78.86 / math.sqrt(1 + CENTIDEGREES * d11 * 78.86**2)
+        expected = 78.86 / math.sqrt(1 - CENTIDEGREES * d11 * 78.86**2)
         assert strained.parameters == pytest.approx((expected,) * 3 + (90.0,) * 3)
 
-    def test_positive_shrinks(self):
+    def test_positive_enlarges(self):
+        # GSAS moves reflections by -ΔT: a positive δ moves them to lower angles
         cell = gemmi.UnitCell(50, 50, 50, 90, 90, 90)
-        assert strained_cell(cell, Dij(1e-3, 1e-3, 1e-3)).a < 50 < strained_cell(cell, Dij(-1e-3, -1e-3, -1e-3)).a
+        assert strained_cell(cell, Dij(-1e-3, -1e-3, -1e-3)).a < 50 < strained_cell(cell, Dij(1e-3, 1e-3, 1e-3)).a
 
     @pytest.mark.parametrize(
         'cell, dij',
@@ -123,9 +124,9 @@ class TestStrainedCell:
         ids=['triclinic', 'monoclinic', 'hexagonal'],
     )
     def test_metric_shift(self, cell, dij):
-        # Every reflection moves by the shift's change of 1/d²
+        # Every reflection's 1/d² drops by the shift's polynomial
         cell = gemmi.UnitCell(*cell)
-        np.testing.assert_allclose(inverse_d2(strained_cell(cell, dij)) - inverse_d2(cell), shift(dij), atol=1e-12)
+        np.testing.assert_allclose(inverse_d2(strained_cell(cell, dij)) - inverse_d2(cell), -shift(dij), atol=1e-12)
 
     def test_keeps_symmetry(self):
         strained = strained_cell(gemmi.UnitCell(60, 60, 90, 90, 90, 120), Dij(1e-3, 1e-3, -2e-3, D12=1e-3))
@@ -139,7 +140,7 @@ class TestStrainedCell:
 
     def test_too_large(self):
         with pytest.raises(ValueError, match='leaves no unit cell'):
-            strained_cell(gemmi.UnitCell(50, 50, 50, 90, 90, 90), Dij(-10.0, -10.0, -10.0))
+            strained_cell(gemmi.UnitCell(50, 50, 50, 90, 90, 90), Dij(10.0, 10.0, 10.0))
 
 
 class TestCellParameters:

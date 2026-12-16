@@ -9,14 +9,14 @@ profile function 5,
 
 with :math:`T` the position in centidegrees of :math:`2\theta`. Refined for all histograms but one, the
 :math:`\delta_{ij}` describe how the lattice of each histogram differs from the phase's, e.g. by thermal expansion.
-Since a change of the reciprocal metric moves a reflection by :math:`\Delta(2\theta) = d^2\tan\theta\,\Delta(1/d^2)`
-radians, the :math:`\delta_{ij}` add to the reciprocal metric,
+GSAS moves each reflection by :math:`-\Delta T`: a positive :math:`\delta_{ij}` moves reflections to lower angles, and
+so enlarges the cell. Since a change of the reciprocal metric moves a reflection by
+:math:`\Delta(2\theta) = d^2\tan\theta\,\Delta(1/d^2)` radians, the :math:`\delta_{ij}` come off the reciprocal metric,
 
 .. math:: \frac{1}{d^2} = A_{11}h^2 + A_{22}k^2 + A_{33}l^2 + A_{12}hk + A_{13}hl + A_{23}kl, \qquad
-          A'_{ij} = A_{ij} + \frac{\pi}{18000}\,\delta_{ij}
+          A'_{ij} = A_{ij} - \frac{\pi}{18000}\,\delta_{ij}
 
-and each histogram has the unit cell of its own metric :math:`A'`. A positive :math:`\delta_{ij}` moves reflections
-to higher angles, so it shrinks the cell.
+and each histogram has the unit cell of its own metric :math:`A'`.
 """
 
 import math
@@ -140,12 +140,12 @@ def strained_cell(cell: gemmi.UnitCell, dij: Dij) -> gemmi.UnitCell:
         return gemmi.UnitCell(*cell.parameters)
     r = cell.reciprocal()
     cos_alpha, cos_beta, cos_gamma = (math.cos(math.radians(x)) for x in (r.alpha, r.beta, r.gamma))
-    a11 = r.a**2 + CENTIDEGREES * dij.D11
-    a22 = r.b**2 + CENTIDEGREES * dij.D22
-    a33 = r.c**2 + CENTIDEGREES * dij.D33
-    a12 = 2 * r.a * r.b * cos_gamma + CENTIDEGREES * dij.D12
-    a13 = 2 * r.a * r.c * cos_beta + CENTIDEGREES * dij.D13
-    a23 = 2 * r.b * r.c * cos_alpha + CENTIDEGREES * dij.D23
+    a11 = r.a**2 - CENTIDEGREES * dij.D11
+    a22 = r.b**2 - CENTIDEGREES * dij.D22
+    a33 = r.c**2 - CENTIDEGREES * dij.D33
+    a12 = 2 * r.a * r.b * cos_gamma - CENTIDEGREES * dij.D12
+    a13 = 2 * r.a * r.c * cos_beta - CENTIDEGREES * dij.D13
+    a23 = 2 * r.b * r.c * cos_alpha - CENTIDEGREES * dij.D23
     if min(a11, a22, a33) <= 0:
         raise ValueError(f'Strain {dij} leaves no unit cell for {cell}')
     a, b, c = math.sqrt(a11), math.sqrt(a22), math.sqrt(a33)
