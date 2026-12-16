@@ -118,7 +118,7 @@ _refln.phase_calc
 _pd_refln.d_spacing
   1  1  0  o  100.5  .  98.2  0.0  55.76
   2  0  0  o  40.25  .  41.0  180.0  39.43
-  2  1  1  o  ?  .  12.0  90.0  27.88
+  2  2  0  o  ?  .  12.0  90.0  27.88
 """
 
 HIST2 = """\
@@ -585,7 +585,7 @@ class TestGSASHistogram:
             ]
 
         def test_miller(self, hist1):
-            np.testing.assert_array_equal(hist1.make_miller_array(), [[1, 1, 0], [2, 0, 0], [2, 1, 1]])
+            np.testing.assert_array_equal(hist1.make_miller_array(), [[1, 1, 0], [2, 0, 0], [2, 2, 0]])
 
         def test_float(self, hist1):
             np.testing.assert_allclose(hist1.make_float_array('F_squared_meas'), [100.5, 40.25, np.nan])

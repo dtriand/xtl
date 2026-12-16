@@ -97,6 +97,7 @@ the information will be asked by OneDep during deposition.
    cross_valid_method = "NONE"
    method_to_determine_struct = "MOLECULAR REPLACEMENT"
    dictionary_only = true
+   strained_cells = true
 
    [target.datasets.1]       # one table per histogram, by its GSAS number
    source_class = "SYNCHROTRON"
@@ -143,6 +144,10 @@ the information will be asked by OneDep during deposition.
    ``true`` (the default) only writes entries that are supported in the PDBx/mmCIF dictionary in the output files.
    ``false`` additionally writes a non-standard ``_pdbx_powder_data`` block in ``sf.cif`` that contains the refined
    powder histograms.
+
+``strained_cells``
+   ``true`` (the default) gives each block of ``sf.cif`` its histogram's own cell, from its strain terms (see
+   :ref:`gsas-strain`); ``false`` gives every block the phase cell of ``model.cif``.
 
 4. Build the files
 ------------------
@@ -302,7 +307,8 @@ histogram as ``N``, which the pdCIF gives at the end of the histogram block's na
    * - Category
      - From
    * - :mmcif-category:`cell`, :mmcif-category:`symmetry`
-     - pdCIF
+     - pdCIF: the phase cell; for a strained histogram, its own cell (see :ref:`gsas-strain`), unless
+       ``strained_cells = false``
    * - :mmcif-category:`diffrn_radiation_wavelength`
      - pdCIF: the histogram's wavelengths, with the ids of ``model.cif``
    * - :mmcif-category:`refln`
@@ -376,11 +382,57 @@ GSAS2CIF writes no usable σ(F²) for the extracted observed F², so the ``gsas`
    positive. It depends on the arbitrary scale of F² (scaling F² by :math:`k` scales :math:`F^2/\sigma` by
    :math:`\sqrt{k}`), so it says nothing about the data and can't be compared between histograms.
 
+.. _gsas-strain:
+
+Strained histograms
+^^^^^^^^^^^^^^^^^^^
+In a refinement of several histograms with one cell, GSAS's CW profile function 5 lets each histogram's lattice differ
+from the phase's, e.g. by thermal expansion: the strain terms :math:`\delta_{ij}` are fixed at zero for one histogram
+and refined for the others. They shift every reflection by
+
+.. math::
+
+   \Delta T = \left(\delta_{11}h^2 + \delta_{22}k^2 + \delta_{33}l^2 + \delta_{12}hk + \delta_{13}hl + \delta_{23}kl\right)
+   d^2 \tan\theta
+
+centidegrees of 2θ, which is the same as adding :math:`\frac{\pi}{18000}\,\delta_{ij}` to the reciprocal metric
+:math:`1/d^2 = A_{11}h^2 + A_{22}k^2 + A_{33}l^2 + A_{12}hk + A_{13}hl + A_{23}kl`. So each histogram has a cell of its
+own, which goes with its reflections in ``sf.cif`` (unless ``strained_cells = false``); ``model.cif`` keeps the phase
+cell.
+
+The pdCIF doesn't hold the strain terms: they come from the profile coefficients of the listing's last complete GENLES
+cycle, where GSAS names the independent terms of the Laue class ``D1`` to ``Dn``, in the order of the triclinic form
+above:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 50 50
+
+   * - Laue class
+     - ``D1`` …
+   * - cubic
+     - :math:`\delta_{11}`
+   * - hexagonal, trigonal (hexagonal axes), tetragonal
+     - :math:`\delta_{11}, \delta_{33}`
+   * - trigonal (rhombohedral axes)
+     - :math:`\delta_{11}, \delta_{12}`
+   * - orthorhombic
+     - :math:`\delta_{11}, \delta_{22}, \delta_{33}`
+   * - monoclinic
+     - :math:`\delta_{11}, \delta_{22}, \delta_{33}` and :math:`\delta_{13}` (b unique), :math:`\delta_{12}` (c) or
+       :math:`\delta_{23}` (a)
+   * - triclinic
+     - all six
+
+A listing with other strain terms than its Laue class has is an error. A strained histogram is reported
+(``gsas.strain``) with its cell.
+
 Checks between the files
 ^^^^^^^^^^^^^^^^^^^^^^^^
 The source compares the files with each other and reports what doesn't match:
 
 * the PDB file against the pdCIF: the atoms, their positions, the cell and the space group
   (``gsas.ent.other_state``);
-* the listing against the pdCIF: the number of histograms and of refined parameters, and whether the last GENLES run
-  was interrupted (``gsas.lst.*``).
+* the pdCIF's d spacings against each histogram's cell, beyond their rounding (``gsas.pdcif.d_spacing``);
+* the listing against the pdCIF: the number of histograms and of refined parameters, whether the last GENLES run
+  was interrupted, and histograms without profile coefficients (``gsas.lst.*``).

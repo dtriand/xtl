@@ -5,7 +5,9 @@ structure-factor file (``sf.cif``) with a data block per dataset.
 Powder datasets so far: each is a specimen with its own source, written as a row of ``_exptl_crystal``, ``_diffrn``,
 ``_diffrn_source`` and ``_diffrn_radiation``, and by default a row of ``_refine``, as in the wwPDB powder template. A
 dataset's reflections and profile go to its block of the structure-factor file; the profile in ``_pdbx_powder_data``,
-which the PDBx dictionary doesn't define (``dictionary_only`` leaves it out).
+which the PDBx dictionary doesn't define (``dictionary_only`` leaves it out). Each block has its dataset's own cell,
+which may differ from the model's, e.g. by thermal expansion (``strained_cells = false`` gives every block the
+model's).
 
 Values from the files win; ``[target]`` holds what they can't give, by dataset: the source and the temperature, all
 optional, for OneDep to ask what's left empty.
@@ -156,6 +158,11 @@ class PDBMXTarget:
             default=True,
             desc="Leave out the categories the PDBx dictionary doesn't define",
         )
+        strained_cells: bool = Option(
+            default=True,
+            desc="Give each dataset's reflections the cell of its own lattice, e.g. strained by thermal expansion, "
+            "rather than the model's",
+        )
 
     def __init__(self, metadata: 'PDBMXTarget.Metadata'):
         self.metadata = metadata
@@ -229,8 +236,9 @@ class PDBMXTarget:
         sf = gemmi.cif.Document()
         for key, ds in datasets.items():
             assert isinstance(ds, PowderDiffractionSet)  # check() refuses the others
+            cell = ds.reflections.unit_cell if self.metadata.strained_cells else structure.unit_cell
             self._write_structure_factors(
-                sf.add_new_block(f'r{self.metadata.entry_id}_h{key}sf'), key, ds, wavelength_ids
+                sf.add_new_block(f'r{self.metadata.entry_id}_h{key}sf'), key, ds, cell, wavelength_ids
             )
         sf_path = out_dir / 'sf.cif'
         write_cif(sf, sf_path)
@@ -366,9 +374,14 @@ class PDBMXTarget:
         return ordered | {k: v for k, v in values.items() if k not in ordered}
 
     def _write_structure_factors(
-        self, block: gemmi.cif.Block, key: str, ds: PowderDiffractionSet, wavelength_ids: dict[tuple[str, str], str]
+        self,
+        block: gemmi.cif.Block,
+        key: str,
+        ds: PowderDiffractionSet,
+        cell: gemmi.UnitCell,
+        wavelength_ids: dict[tuple[str, str], str],
     ) -> None:
-        cell, group = ds.reflections.unit_cell, ds.reflections.space_group
+        group = ds.reflections.space_group
         entry_id = self.metadata.entry_id
         set_rows(block, '_entry', [{'id': entry_id}])
         # What _refln.crystal_id and _refln.scale_group_code refer to

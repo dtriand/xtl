@@ -5,6 +5,7 @@ import pytest
 from xtl.experimental.gsas.readers.lst import (
     GENLESCycle,
     GENLESHistogram,
+    GENLESParameter,
     GENLESRestraint,
     GENLESRun,
     GSASListing,
@@ -308,6 +309,98 @@ class TestGENLESCycleRestraints:
     def test_without_title(self):
         c = GENLESCycle(1, 1, [' Chiral restraint CHI**2 contribution : 1.0E+01/    4 =    2.50 each'])
         assert c.restraints['Chiral restraint'].title is None
+
+
+def coeff_rows(label: str, fields: list[str]) -> str:
+    """A row of a coefficient table: a label, then fields 11 wide, blank for ``''``."""
+    return f' {label:<9}:' + ''.join(f'{f:>11}' for f in fields) + '\n'
+
+
+# The profile coefficients of a histogram, as GENLES prints them after a cycle: GU, GW, LY and S/L refined in the
+# first group, stec, ptec and D1 in the second
+PROFILE = (
+    ' Profile coefficients for histogram no.  3 and for phase no.  1:\n'
+    + ' Coeff.   :     GU         GV         GW         GP         LX         LY        S/L        H/L\n'
+    + coeff_rows(
+        'Value',
+        ['1.000E+02', '-5.000E+00', '8.000E-02', '0.000E+00', '0.000E+00', '4.000E+00', '5.000E-04', '5.000E-04'],
+    )
+    + coeff_rows('Sigmas', ['3.000E+01', '', '2.000E-02', '', '', '4.000E+00', '8.000E-04', ''])
+    + coeff_rows('Shift/esd', ['0.00', '', '0.00', '', '', '0.00', '0.00', ''])
+    + ' Coeff.   :    stec       ptec       sfec        D1         D2         D3         D4         D5         D6\n'
+    + coeff_rows(
+        'Value',
+        [
+            '1.000E+01',
+            '0.000E+00',
+            '0.000E+00',
+            '-2.500E-03',
+            '0.000E+00',
+            '0.000E+00',
+            '0.000E+00',
+            '0.000E+00',
+            '0.000E+00',
+        ],
+    )
+    + coeff_rows('Sigmas', ['9.000E+00', '2.000E-01', '', '1.000E-04', '', '', '', '', ''])
+    + coeff_rows('Shift/esd', ['0.00', '-0.02', '', '0.10', '', '', '', '', ''])
+    + ' Lattice constants are\n'
+)
+
+
+class TestGENLESCycleProfileCoefficients:
+    @pytest.fixture
+    def table(self):
+        return GENLESCycle(1, 1, PROFILE.splitlines()).profile_coefficients[3, 1]
+
+    def test_names(self, table):
+        assert list(table) == [
+            'GU',
+            'GV',
+            'GW',
+            'GP',
+            'LX',
+            'LY',
+            'S/L',
+            'H/L',
+            'stec',
+            'ptec',
+            'sfec',
+            'D1',
+            'D2',
+            'D3',
+            'D4',
+            'D5',
+            'D6',
+        ]
+
+    def test_refined(self, table):
+        assert table['D1'] == GENLESParameter('D1', -2.5e-3, 1e-4, 0.1)
+        assert table['GU'] == GENLESParameter('GU', 100.0, 30.0, 0.0)
+        assert table['ptec'] == GENLESParameter('ptec', 0.0, 0.2, -0.02)
+
+    def test_not_refined(self, table):
+        assert table['GV'] == GENLESParameter('GV', -5.0)
+        assert not table['D2'].refined and table['D1'].refined
+
+    def test_table_ends(self):
+        lines = (PROFILE + coeff_rows('Value', ['9.0'])).splitlines()
+        assert GENLESCycle(1, 1, lines).profile_coefficients[3, 1]['GU'].value == 100.0
+
+    def test_overflow(self):
+        lines = PROFILE.replace('-2.500E-03', '**********').splitlines()
+        assert GENLESCycle(1, 1, lines).profile_coefficients[3, 1]['D1'].value is None
+
+    def test_per_histogram(self):
+        lines = (PROFILE + PROFILE.replace('histogram no.  3', 'histogram no.  1')).splitlines()
+        assert set(GENLESCycle(1, 1, lines).profile_coefficients) == {(1, 1), (3, 1)}
+
+    def test_in_a_cycle(self):
+        lst = read_lst_string(banner('GENLES') + cycle(1).replace(' Final variable', PROFILE + ' Final variable'))
+        assert lst.genles.last.last_cycle.profile_coefficients[3, 1]['D1'].su == 1e-4
+
+    def test_none(self, last_cycle):
+        assert last_cycle.profile_coefficients == {}
 
 
 class TestPOWPREFRun:

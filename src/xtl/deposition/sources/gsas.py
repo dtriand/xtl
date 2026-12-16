@@ -5,8 +5,12 @@ The ``gsas`` source: a GSAS/EXPGUI macromolecular powder refinement, from the pd
 The PDB file is the model: its atoms with their alternate locations, the sequences (``SEQRES``), the coordinate esds
 (``SIGATM``) and the restraint table of ``REMARK 250``. The pdCIF gives the histograms and their statistics, and the
 cell; its atoms are compared with the PDB file's, which may come from another refinement state (reported by
-:meth:`GSASSource.check`). The listing adds the χ² of the restraints and the number of observations, and is checked
-against the pdCIF.
+:meth:`GSASSource.check`). The listing adds the χ² of the restraints, the number of observations and the strain of
+each histogram, and is checked against the pdCIF.
+
+Histograms of a phase can have their own lattice: in GSAS's CW profile function 5, the strain terms ``D1`` to ``Dn``
+shift each histogram's reflections from the phase's (see :mod:`xtl.diffraction.powder.cell`). Each histogram's
+reflections then refer to its own cell, while the model keeps the phase's.
 """
 
 import math
@@ -27,9 +31,10 @@ from xtl.deposition.models.diffraction import Probe, RadiationSource, Reflection
 from xtl.deposition.models.powder import PowderDiffractionSet, PowderFit, PowderProfile
 from xtl.deposition.models.refinement import LeastSquares, Refinement, RestraintStatistics, Software
 from xtl.deposition.models.structure import AtomESD, AtomKey, Structure
+from xtl.diffraction.powder.cell import Dij, independent_terms, strained_cell
 from xtl.diffraction.powder.sigma import sigma_profile, sigma_sqrt
 from xtl.experimental.gsas.readers.ent import GSASEnt, read_ent
-from xtl.experimental.gsas.readers.lst import GENLESCycle, GENLESHistogram, GSASListing, read_lst
+from xtl.experimental.gsas.readers.lst import GENLESCycle, GENLESHistogram, GENLESParameter, GSASListing, read_lst
 from xtl.experimental.gsas.readers.pdcif import (
     GSASHistogram,
     GSASPdCIF,
@@ -60,6 +65,11 @@ _COORD_TOLERANCE = 0.01
 # R factors as the pdCIF and the listing round them
 _R_TOLERANCE = 0.0006
 _CELL_TOLERANCE = (0.0015, 0.0015, 0.0015, 0.015, 0.015, 0.015)
+# A d spacing from the cell, relative to the pdCIF's, on top of the pdCIF's rounding
+_D_TOLERANCE = 1e-5
+
+# A strain term of a profile function, as GSAS lists it: `D1` to `D6`
+_STRAIN_TERM = re.compile(r'^D\d$')
 
 
 class GSASSource:
@@ -113,7 +123,7 @@ class GSASSource:
         _check_listing(pdcif, lst, self._findings)
         return {
             'structure': self._structure(pdcif, ent),
-            'datasets': {_hid(h): self._dataset(pdcif, h) for h in pdcif.histograms},
+            'datasets': self._datasets(pdcif, _last_complete_cycle(lst)),
             'refinement': self._refinement(pdcif, lst, ent),
         }
 
@@ -167,7 +177,44 @@ class GSASSource:
         self._findings += _compare_states(pdcif, ent)
         return Structure(atoms=atoms, esds=esds)
 
-    def _dataset(self, pdcif: GSASPdCIF, h: GSASHistogram) -> PowderDiffractionSet:
+    def _datasets(self, pdcif: GSASPdCIF, cycle: GENLESCycle | None) -> dict[str, PowderDiffractionSet]:
+        tables = cycle.profile_coefficients if cycle else {}
+        if tables and (missing := [_hid(h) for h in pdcif.histograms if (h.number, 1) not in tables]):
+            self._findings.append(
+                Finding(
+                    Severity.WARNING,
+                    'gsas.lst.no_profile',
+                    f'the listing has no profile coefficients for histogram(s) {", ".join(missing)}: their '
+                    f'reflections refer to the phase cell, without any strain',
+                    where='lst',
+                    origin=_ORIGIN,
+                )
+            )
+        datasets = {}
+        for h in pdcif.histograms:
+            hid = _hid(h)
+            group = pdcif.phase.spacegroup
+            dij = _dij(hid, tables.get((h.number, 1), {}), group)
+            cell = strained_cell(pdcif.phase.cell, dij)
+            if not dij.is_zero:
+                terms = ', '.join(
+                    f'{name} {value:g}' for name, value in dij.as_dict().items() if name in independent_terms(group)
+                )
+                self._findings.append(
+                    Finding(
+                        Severity.INFO,
+                        'gsas.strain',
+                        f"histogram {hid} is strained ({terms}): its cell is {_cell_text(cell)}, the phase's "
+                        f'{_cell_text(pdcif.phase.cell)}',
+                        where=f'datasets.{hid}',
+                        origin=_ORIGIN,
+                    )
+                )
+            self._findings += _check_d_spacing(hid, h, cell)
+            datasets[hid] = self._dataset(pdcif, h, cell)
+        return datasets
+
+    def _dataset(self, pdcif: GSASPdCIF, h: GSASHistogram, cell: gemmi.UnitCell) -> PowderDiffractionSet:
         hid = _hid(h)
         wavelengths = tuple(Wavelength(id=w.id, value=w.value, weight=w.weight, label=w.type) for w in h.wavelengths)
         try:
@@ -220,7 +267,7 @@ class GSASSource:
                 hkls=hkls,
                 wavelength_id=np.array(wavelength_id),
                 columns=columns,
-                unit_cell=pdcif.phase.cell,
+                unit_cell=cell,
                 space_group=pdcif.phase.spacegroup,
                 sigma_method=self.options.sigma,
             ),
@@ -402,6 +449,48 @@ def _last_complete_cycle(lst: GSASListing) -> GENLESCycle | None:
         return None
     complete = [c for c in genles.cycles if c.complete]
     return complete[-1] if complete else None
+
+
+def _dij(hid: str, coefficients: Mapping[str, GENLESParameter], group: gemmi.SpaceGroup) -> Dij:
+    """
+    The strain of a histogram from its profile coefficients. GSAS lists the independent terms of the Laue class as
+    ``D1`` to ``Dn``, in the order of the triclinic form (``D11, D22, D33, D12, D13, D23``); anything else is an error.
+    """
+    listed = [p for name, p in coefficients.items() if _STRAIN_TERM.match(name)]
+    if not listed:
+        return Dij()
+    expected = independent_terms(group)
+    names = [p.name for p in listed]
+    if names != [f'D{i}' for i in range(1, len(expected) + 1)]:
+        raise SourceError(
+            f'listing, histogram {hid}: the strain terms are {", ".join(names)}, but Laue class {group.laue_str()} '
+            f'({group.hm}) has {len(expected)} ({", ".join(expected)}), listed as D1 to D{len(expected)}'
+        )
+    if unread := [p.name for p in listed if p.value is None]:
+        raise SourceError(f'listing, histogram {hid}: cannot read the strain term(s) {", ".join(unread)}')
+    return Dij.from_terms(group, {term: cast(float, p.value) for term, p in zip(expected, listed, strict=True)})
+
+
+def _check_d_spacing(hid: str, h: GSASHistogram, cell: gemmi.UnitCell) -> list[Finding]:
+    """The pdCIF's d spacings of a histogram that its cell doesn't give, beyond their rounding."""
+    if not len(h) or 'd_spacing' not in {c.lower() for c in h.column_labels()}:
+        return []
+    d = h.make_d_array()
+    decimals = np.array([len(m[1]) if (m := re.search(r'\.(\d+)', t)) else 0 for t in h.make_str_array('d_spacing')])
+    off = np.abs(cell.calculate_d_array(h.make_miller_array()) - d)
+    wrong = np.isfinite(d) & (off > 0.5 * 10.0**-decimals + _D_TOLERANCE * d)
+    if not wrong.any():
+        return []
+    return [
+        Finding(
+            Severity.WARNING,
+            'gsas.pdcif.d_spacing',
+            f'histogram {hid}: {np.count_nonzero(wrong)} of {len(d)} reflection(s) have a d spacing in the pdCIF '
+            f"that its cell ({_cell_text(cell)}) doesn't give, by up to {off[wrong].max():.4g} Å",
+            where=f'datasets.{hid}',
+            origin=_ORIGIN,
+        )
+    ]
 
 
 def _check_listing(pdcif: GSASPdCIF, lst: GSASListing, findings: list[Finding]) -> None:

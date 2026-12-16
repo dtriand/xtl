@@ -17,6 +17,7 @@ from xtl.experimental.gsas.readers.ent import (
 from xtl.experimental.gsas.readers.lst import (
     GENLESCycle,
     GENLESHistogram,
+    GENLESParameter,
     GENLESRestraint,
     GENLESRun,
     GSASListing,
@@ -41,6 +42,7 @@ __all__ = [
     'AtomKey',
     'GENLESCycle',
     'GENLESHistogram',
+    'GENLESParameter',
     'GENLESRestraint',
     'GENLESRun',
     'GSASAtom',
