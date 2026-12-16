@@ -143,18 +143,19 @@ class TestRead:
     def test_datasets(self, inputs):
         _, bundle = read(inputs)
         datasets = bundle['datasets']
-        assert list(datasets) == ['1', '2']
+        # By GSAS's numbers for the histograms
+        assert list(datasets) == ['1', '3']
         assert all(isinstance(ds, PowderDiffractionSet) for ds in datasets.values())
-        synchrotron, lab = datasets['1'], datasets['2']
+        synchrotron, lab = datasets['1'], datasets['3']
         assert (synchrotron.source.primary.value, synchrotron.source.polarisation) == (0.80, 0.95)
         assert [w.weight for w in lab.source.wavelengths] == [1.0, 0.5]
         assert lab.reflections.wavelength_id.tolist() == ['1', '2']
         assert lab.profile.is_counts and not synchrotron.profile.is_counts
 
     def test_grids(self, inputs):
-        # Histogram 1 has a processed grid, corrected for the zero shift; histogram 2 only the measured one
+        # Histogram 1 has a processed grid, corrected for the zero shift; histogram 3 only the measured one
         _, bundle = read(inputs)
-        corrected, plain = bundle['datasets']['1'].profile, bundle['datasets']['2'].profile
+        corrected, plain = bundle['datasets']['1'].profile, bundle['datasets']['3'].profile
         assert corrected.two_theta[0] == pytest.approx(1.002)
         assert corrected.two_theta_meas is not None and corrected.two_theta_meas[0] != corrected.two_theta[0]
         assert plain.two_theta_meas is None
@@ -196,19 +197,21 @@ class TestRead:
         assert fit.goodness_of_fit is not None and fit.goodness_of_fit > 0
 
     def test_fit_without_listing_values(self, tmp_path):
-        # Histogram 2 isn't in the listing's tables: the fitted points from the pdCIF's weights, d from the reflections
-        _, bundle = read(write_inputs(tmp_path))
-        fit = bundle['refinement'].datasets['2']
+        # Histogram 3 isn't in the listing's tables: the fitted points from the pdCIF's weights, d from the reflections
+        lst = ''.join(line for line in LST.splitlines(keepends=True) if 'Hstgm  3' not in line)
+        _, bundle = read(write_inputs(tmp_path, lst=lst))
+        fit = bundle['refinement'].datasets['3']
         assert (fit.n_points, fit.n_points_measured) == (4, 4)
         assert fit.d_res_high == pytest.approx(55.76)
 
     def test_overall_fit(self, inputs):
-        # The pdCIF's overall R factors; the counts summed over the histograms
+        # The pdCIF's overall R factors; the counts summed over the histograms (histogram 3's reflections from the
+        # listing, as the pdCIF doesn't count them)
         _, bundle = read(inputs)
         refinement = bundle['refinement']
         overall = refinement.overall_fit
         assert (overall.R_profile, overall.wR_profile) == (0.0417, 0.0698)
-        assert (overall.n_points_measured, overall.n_reflections) == (9, 5)
+        assert (overall.n_points_measured, overall.n_reflections) == (9, 3 + 1200)
         assert refinement.overall.wR_all == 0.0698
 
     def test_listing_disagrees(self, tmp_path):
@@ -303,6 +306,24 @@ class TestCheck:
         )
         assert 'gsas.lst.histograms' in codes(source.check(bundle))
 
+    def test_other_histograms(self, tmp_path):
+        # As many histograms in both, but the listing's are GSAS's 1 and 2, the pdCIF's 1 and 3
+        lst = LST.replace('Hstgm  3', 'Hstgm  2').replace('Histogram  3', 'Histogram  2')
+        source, bundle = read(write_inputs(tmp_path, lst=lst))
+        finding = next(f for f in source.check(bundle) if f.code == 'gsas.lst.histograms')
+        assert finding.severity is Severity.ERROR
+        assert finding.message == 'the listing refines histogram(s) 1, 2, the pdCIF has 1, 3'
+
+    def test_unnumbered_histogram(self, tmp_path):
+        hist3 = HIST2.replace('data_SYN_X_p_03', 'data_HIST2')
+        with pytest.raises(SourceError, match=r'block\(s\) HIST2: no GSAS histogram number'):
+            read(write_inputs(tmp_path, pdcif=pdcif_text(PUBL, OVERALL, PHASE, HIST1, hist3)))
+
+    def test_same_histogram_number(self, tmp_path):
+        hist3 = HIST2.replace('data_SYN_X_p_03', 'data_SYN_Y_p_01')
+        with pytest.raises(SourceError, match=r'histogram blocks with the same GSAS number \(1, 1\)'):
+            read(write_inputs(tmp_path, pdcif=pdcif_text(PUBL, OVERALL, PHASE, HIST1, hist3)))
+
     def test_overflow(self, tmp_path):
         hist1 = HIST1.replace('98.2  0.0', '98.2  ******')
         source, bundle = read(write_inputs(tmp_path, pdcif=pdcif_text(PUBL, OVERALL, PHASE, hist1, HIST2)))
@@ -355,9 +376,9 @@ class TestHints:
         assert hints['datasets[1].source.synchrotron_beamline'].value == 'ID31'
         assert not hints['datasets[1].source.synchrotron_beamline'].reliable
         assert hints['datasets[1].source.source_class'].value == 'SYNCHROTRON'
-        assert hints['datasets[2].source.target'].value == 'Cu'
-        assert hints['datasets[2].source.target'].reliable
-        assert hints['datasets[2].source.source_class'].value == 'SEALED TUBE'
+        assert hints['datasets[3].source.target'].value == 'Cu'
+        assert hints['datasets[3].source.target'].reliable
+        assert hints['datasets[3].source.source_class'].value == 'SEALED TUBE'
 
 
 class PowderTarget:

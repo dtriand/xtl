@@ -43,6 +43,10 @@ _ATOM_LABEL = re.compile(
     r"^(?P<name>[A-Z0-9'*\"]+)_(?P<res>[A-Z0-9]{1,3})_(?P<num>-?\d+)(?P<icode>[A-Z]?)_(?P<chain>[A-Za-z0-9])$"
 )
 
+# The end of a histogram block's name, `EXPNAM_p_NN`, with GSAS's number for the histogram; the experiment name may
+# have underscores of its own
+_HISTOGRAM_BLOCK = re.compile(r'_p_(\d+)$')
+
 # Prefixes stripped from the reflection loop's tags, as gemmi's ReflnBlock strips `_refln.`
 _REFLN_PREFIXES = ('_refln.', '_refln_', '_pd_refln.', '_pd_refln_')
 
@@ -188,13 +192,13 @@ class GSASHistogram:
     def __init__(self, block: gemmi.cif.Block, index: int):
         """
         :param block: The data block
-        :param index: The histogram's number, from 1
+        :param index: The histogram's position in the pdCIF, from 1
         :raises ValueError: If the block has no profile, or its 2θ grid doesn't fit the number of points
         """
         self.block = block
         """The data block"""
         self.index = index
-        """The histogram's number, from 1"""
+        """The histogram's position in the pdCIF, from 1; GSAS's own number is :attr:`number`"""
         self.wavelengths = _read_wavelengths(block)
         """The wavelengths"""
 
@@ -225,6 +229,15 @@ class GSASHistogram:
     def entry_id(self) -> str:
         """The data block's name."""
         return self.block.name
+
+    @property
+    def number(self) -> int | None:
+        """
+        GSAS's number for the histogram, from the end of the block's name (``EXPNAM_p_04`` is histogram 4); ``None``
+        if the name doesn't end that way. GSAS numbers can have gaps, unlike :attr:`index`.
+        """
+        m = _HISTOGRAM_BLOCK.search(self.block.name)
+        return None if m is None else int(m[1])
 
     @property
     def block_id(self) -> str | None:

@@ -13,8 +13,9 @@ from xtl.experimental.gsas.readers.pdcif import (
     read_pdcif_document,
 )
 
-# A synthetic pdCIF laid out as GSAS2CIF writes one: publication, overall, phase and two histogram blocks.
-# Histogram 1 is synchrotron intensities at one wavelength; histogram 2 is lab Cu Kα1/Kα2 counts.
+# A synthetic pdCIF laid out as GSAS2CIF writes one: publication, overall, phase and two histogram blocks, named
+# after the experiment `SYN_X` and GSAS's numbers for the histograms, 1 and 3 (histogram 2 isn't refined).
+# Histogram 1 is synchrotron intensities at one wavelength; histogram 3 is lab Cu Kα1/Kα2 counts.
 PUBL = """\
 data_global
 _audit_creation_method  'created in GSAS2CIF'
@@ -69,7 +70,7 @@ _atom_site_U_iso_or_equiv
 """
 
 HIST1 = """\
-data_HIST1
+data_SYN_X_p_01
 _pd_block_id  2026-01-01T00:00|HIST1|Synthetic||ID31
 _diffrn_radiation_wavelength  0.80
 _diffrn_radiation_probe  x-ray
@@ -121,7 +122,7 @@ _pd_refln.d_spacing
 """
 
 HIST2 = """\
-data_HIST2
+data_SYN_X_p_03
 _pd_block_id  2026-01-01T00:00|HIST2|Synthetic||Cu
 loop_
 _diffrn_radiation_wavelength_id
@@ -256,8 +257,9 @@ class TestReadPdcif:
         assert pdcif.publ.name == 'global'
         assert pdcif.overall.name == 'OVERALL'
         assert pdcif.phase.block.name == 'PHASE1'
-        assert [h.block.name for h in pdcif.histograms] == ['HIST1', 'HIST2']
+        assert [h.block.name for h in pdcif.histograms] == ['SYN_X_p_01', 'SYN_X_p_03']
         assert [h.index for h in pdcif.histograms] == [1, 2]
+        assert [h.number for h in pdcif.histograms] == [1, 3]
 
     def test_overall_statistics(self, pdcif):
         assert (pdcif.n_parameters, pdcif.n_restraints) == (124, 1956)
@@ -278,12 +280,12 @@ class TestMakePdcifFromDocument:
         line2 = '  2026-01-01T00:00|HIST2|Synthetic||Cu\n'
         overall = OVERALL.replace(line1 + line2, line2 + line1)
         pdcif = make_pdcif_from_document(document(pdcif_text(PUBL, overall, PHASE, HIST1, HIST2)))
-        assert [h.block.name for h in pdcif.histograms] == ['HIST2', 'HIST1']
+        assert [h.number for h in pdcif.histograms] == [3, 1]
 
     def test_histograms_in_file_order_if_ids_differ(self):
         overall = OVERALL.replace('|HIST2|', '|OTHER|')
         pdcif = make_pdcif_from_document(document(pdcif_text(PUBL, overall, PHASE, HIST2, HIST1)))
-        assert [h.block.name for h in pdcif.histograms] == ['HIST2', 'HIST1']
+        assert [h.number for h in pdcif.histograms] == [3, 1]
 
     def test_no_phase(self):
         with pytest.raises(ValueError, match='no phase block'):
@@ -463,9 +465,18 @@ class TestGSASHistogram:
 
     class TestBlock:
         def test_ids(self, hist1):
-            assert hist1.entry_id == 'HIST1'
+            assert hist1.entry_id == 'SYN_X_p_01'
             assert hist1.block_id == '2026-01-01T00:00|HIST1|Synthetic||ID31'
             assert hist1.instrument_hint == 'ID31'
+
+        @pytest.mark.parametrize(
+            'name, number',
+            [('SYN_X_p_04', 4), ('A_p_B_p_12', 12), ('my-exp.v2_p_7', 7), ('SYN_X_p_04x', None), ('HIST1', None)],
+            ids=['plain', 'p-in-name', 'special-characters', 'trailing', 'other'],
+        )
+        def test_number(self, name, number):
+            hist = HIST1.replace('data_SYN_X_p_01', f'data_{name}')
+            assert GSASHistogram(document(hist)[0], 1).number == number
 
         @pytest.mark.parametrize(
             'block_id, hint',
@@ -481,7 +492,7 @@ class TestGSASHistogram:
             assert hist1.polarisn_ratio == pytest.approx(0.95)
 
         def test_repr(self, hist1):
-            assert repr(hist1) == "<GSASHistogram 1 'HIST1': 5 points, 3 reflections>"
+            assert repr(hist1) == "<GSASHistogram 1 'SYN_X_p_01': 5 points, 3 reflections>"
 
     class TestWavelengths:
         def test_single(self, hist1):

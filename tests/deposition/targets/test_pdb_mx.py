@@ -31,7 +31,7 @@ DATASETS = {
         'synchrotron_beamline': 'ID31',
         'ambient_temp': 295.0,
     },
-    '2': {'source_class': 'SEALED TUBE', 'type': 'PANALYTICAL EMPYREAN', 'target': 'Cu', 'ambient_temp': 293.0},
+    '3': {'source_class': 'SEALED TUBE', 'type': 'PANALYTICAL EMPYREAN', 'target': 'Cu', 'ambient_temp': 293.0},
 }
 
 
@@ -77,7 +77,7 @@ class TestCheck:
     def test_synchrotron(self, bundle):
         # Only for information: OneDep asks for it
         synchrotron = {k: v for k, v in DATASETS['1'].items() if k != 'synchrotron_site'}
-        findings = target(datasets={'1': synchrotron, '2': DATASETS['2']}).check(bundle)
+        findings = target(datasets={'1': synchrotron, '3': DATASETS['3']}).check(bundle)
         assert [(f.code, f.where) for f in findings] == [('pdb.mx.synchrotron', 'target.datasets.1.synchrotron_site')]
         assert findings[0].severity is Severity.INFO
 
@@ -100,9 +100,9 @@ class TestCheck:
             kind: ClassVar[str] = 'serial'
 
         ds = powder_dataset()
-        bundle['datasets']['2'] = Serial(id='2', source=ds.source, reflections=ds.reflections)
+        bundle['datasets']['3'] = Serial(id='3', source=ds.source, reflections=ds.reflections)
         findings = target().check(bundle)
-        assert [(f.code, f.where) for f in findings] == [('pdb.mx.unsupported_kind', 'datasets.2')]
+        assert [(f.code, f.where) for f in findings] == [('pdb.mx.unsupported_kind', 'datasets.3')]
 
 
 class TestModel:
@@ -138,7 +138,7 @@ class TestModel:
 
     def test_experiment(self, built):
         block = built['model'].sole_block()
-        assert [(r['id'], r['ambient_temp']) for r in table(block, '_diffrn')] == [('1', '295'), ('2', '293')]
+        assert [(r['id'], r['ambient_temp']) for r in table(block, '_diffrn')] == [('1', '295'), ('3', '293')]
         sources = table(block, '_diffrn_source')
         assert [r['source'] for r in sources] == ['SYNCHROTRON', 'SEALED TUBE']
         assert (sources[0]['pdbx_synchrotron_beamline'], sources[1]['target']) == ('ID31', 'Cu')
@@ -146,7 +146,7 @@ class TestModel:
         assert [(r['wavelength_id'], r['probe']) for r in radiation] == [('1', 'x-ray'), ('2', 'x-ray')]
 
     def test_wavelengths_numbered_through(self, built):
-        # _diffrn_radiation_wavelength is keyed by its id alone: histogram 2's Kα1/Kα2 are 2 and 3
+        # _diffrn_radiation_wavelength is keyed by its id alone: histogram 3's Kα1/Kα2 are 2 and 3
         rows = table(built['model'].sole_block(), '_diffrn_radiation_wavelength')
         assert [(r['id'], r['wavelength'], r['wt']) for r in rows] == [
             ('1', '0.8', '1'),
@@ -159,11 +159,12 @@ class TestModel:
         rows = table(built['model'].sole_block(), '_refine')
         assert [(r['pdbx_diffrn_id'], r['pdbx_refine_id']) for r in rows] == [
             ('1', 'POWDER DIFFRACTION'),
-            ('2', 'POWDER DIFFRACTION'),
+            ('3', 'POWDER DIFFRACTION'),
         ]
         assert rows[0]['ls_R_Fsqd_factor_obs'] == '0.4169'
         assert rows[0]['ls_number_parameters'] == '124'
-        assert (rows[0]['ls_number_reflns_obs'], rows[1]['ls_number_reflns_obs']) == ('3', '2')
+        # Histogram 3's from the listing, as the pdCIF doesn't count them
+        assert (rows[0]['ls_number_reflns_obs'], rows[1]['ls_number_reflns_obs']) == ('3', '1200')
 
     def test_refine_items(self, built):
         # The items of a powder entry, in the order of the wwPDB template
@@ -183,7 +184,7 @@ class TestModel:
         assert first['pdbx_pd_Fsqrd_R_factor'] == first['ls_R_Fsqd_factor_obs'] == '0.4169'
         assert (first['ls_d_res_high'], first['ls_d_res_low']) == ('27.88', '55.76')
         assert (first['pdbx_pd_meas_number_of_points'], first['pdbx_pd_number_of_points']) == ('5', '7875')
-        # (110) and (200) measured, (211) not; histogram 2 has (110) only, at both wavelengths
+        # (110) and (200) measured, (211) not; histogram 3 has (110) only, at both wavelengths
         assert (first['ls_percent_reflns_obs'], second['ls_percent_reflns_obs']) == ('66.7', '100')
 
     def test_refine_metadata(self, tmp_path, bundle):
@@ -199,7 +200,7 @@ class TestModel:
         out.mkdir()
         target(refine_rows='overall').build(bundle, out)
         rows = table(gemmi.cif.read(str(out / 'model.cif')).sole_block(), '_refine')
-        assert len(rows) == 1 and rows[0]['ls_number_reflns_obs'] == '5'
+        assert len(rows) == 1 and rows[0]['ls_number_reflns_obs'] == '1203'
         (row,) = rows
         assert 'pdbx_diffrn_id' not in row
         # The overall profile R factors; the points summed, the d range over all the histograms
@@ -263,7 +264,7 @@ class TestEntryId:
         assert model.name == '9abc'
         assert {table(model, c)[0]['entry_id'] for c in ('_exptl', '_refine', '_cell')} == {'9abc'}
         sf = gemmi.cif.read(str(out / 'sf.cif'))
-        assert [b.name for b in sf] == ['r9abc_h1sf', 'r9abc_h2sf']
+        assert [b.name for b in sf] == ['r9abc_h1sf', 'r9abc_h3sf']
         assert {table(b, '_entry')[0]['id'] for b in sf} == {'9abc'}
         assert t.bundle(artifacts, out).path.name == '9abc_pdb_mx.zip'
 
@@ -275,7 +276,8 @@ class TestEntryId:
 
 class TestStructureFactors:
     def test_blocks(self, built):
-        assert [b.name for b in built['structure_factors']] == ['rxxxx_h1sf', 'rxxxx_h2sf']
+        # Named by GSAS's numbers for the histograms
+        assert [b.name for b in built['structure_factors']] == ['rxxxx_h1sf', 'rxxxx_h3sf']
 
     def test_reflections(self, built):
         lab = built['structure_factors'][1]
@@ -300,8 +302,8 @@ class TestStructureFactors:
         assert rows[0]['pd_proc_2theta_corrected'] == '1.00200'
 
     def test_intensity_su(self, built, bundle):
-        # Histogram 2 is counts without s.u.s: √counts
-        for i, key in enumerate(('1', '2')):
+        # Histogram 3 is counts without s.u.s: √counts
+        for i, key in enumerate(('1', '3')):
             rows = table(built['structure_factors'][i], '_pdbx_powder_data')
             su = bundle['datasets'][key].profile.intensity_meas_su
             assert [float(r['pd_meas_intensity_esd']) for r in rows] == pytest.approx(su.tolist(), rel=1e-9)
@@ -321,7 +323,7 @@ class TestStructureFactors:
 
     def test_parents_of_refln(self, built):
         # _refln.crystal_id and scale_group_code point at rows of the block
-        for block, key in zip(built['structure_factors'], ('1', '2'), strict=True):
+        for block, key in zip(built['structure_factors'], ('1', '3'), strict=True):
             assert table(block, '_exptl_crystal')[0]['id'] == key
             assert table(block, '_reflns_scale')[0]['group_code'] == '1'
             assert {r['crystal_id'] for r in table(block, '_refln')} == {key}
@@ -348,8 +350,8 @@ class TestWorkflow:
 
         # init made a table per histogram, with the hints; nothing in them is needed, so check passes as it is
         doc = tomlkit.parse(dep.toml_path.read_text(encoding='utf-8'))
-        assert set(doc['target']['datasets']) == {'1', '2'}  # pyright: ignore[reportIndexIssue,reportArgumentType]
-        assert doc['target']['datasets']['2']['target'] == 'Cu'  # pyright: ignore[reportIndexIssue]
+        assert set(doc['target']['datasets']) == {'1', '3'}  # pyright: ignore[reportIndexIssue,reportArgumentType]
+        assert doc['target']['datasets']['3']['target'] == 'Cu'  # pyright: ignore[reportIndexIssue]
         report = check(dep, registry=registry)
         assert not report.failed(), report.to_text()
 
@@ -369,7 +371,7 @@ class TestWorkflow:
         registry = Registry(sources={'gsas': GSASSource}, targets={'pdb.mx': PDBMXTarget})
         dep = init(tmp_path / 'dep', target='pdb.mx', source='gsas', files=list(inputs.values()), registry=registry)
         text = dep.toml_path.read_text(encoding='utf-8')
-        assert '[target.datasets.1]' in text and '[target.datasets.2]' in text
+        assert '[target.datasets.1]' in text and '[target.datasets.3]' in text
         report = check(dep, registry=registry)
         assert not report.failed(), report.to_text()
         assert 'metadata.unknown_key' not in report.to_text()
