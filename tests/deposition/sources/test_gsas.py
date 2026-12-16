@@ -303,6 +303,14 @@ class TestCheck:
         )
         assert 'gsas.lst.histograms' in codes(source.check(bundle))
 
+    def test_overflow(self, tmp_path):
+        hist1 = HIST1.replace('98.2  0.0', '98.2  ******')
+        source, bundle = read(write_inputs(tmp_path, pdcif=pdcif_text(PUBL, OVERALL, PHASE, hist1, HIST2)))
+        assert np.isnan(bundle['datasets']['1'].reflections.columns['phase_calc'][0])
+        finding = next(f for f in source.check(bundle) if f.code == 'gsas.pdcif.overflow')
+        assert (finding.severity, finding.where) == (Severity.WARNING, 'datasets.1')
+        assert finding.message.endswith(': 1 phase_calc')
+
     def test_split_label(self, tmp_path):
         # GSAS2CIF writes the zinc's label with its residue name's padding; it still pairs with the PDB file's zinc
         phase = PHASE.replace('ZN_ZN_501_B', 'ZN_ ZN_501_B')
