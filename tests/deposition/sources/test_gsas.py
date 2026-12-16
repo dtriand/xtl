@@ -265,7 +265,8 @@ def strain_table(hist: int, terms: dict[str, str]) -> str:
 
 # Histogram 3 strained against histogram 1, in the cubic phase: D11 in centidegrees
 D11 = -2.5e-3
-STRAINED_A = CELL / math.sqrt(1 + CENTIDEGREES * D11 * CELL**2)
+# GSAS moves reflections by -ΔT: a negative D11 shrinks the cell
+STRAINED_A = CELL / math.sqrt(1 - CENTIDEGREES * D11 * CELL**2)
 
 
 def strained_inputs(
@@ -273,13 +274,12 @@ def strained_inputs(
 ) -> dict[str, Path]:
     """
     Inputs whose listing strains histogram 3, the pdCIF's second, by GSAS's number; its d spacings in the pdCIF are
-    those of its own cell.
+    the phase cell's, as GSAS2CIF writes them.
     """
     tables = (strain_table(1, {'D1': '0.000E+00'}) if hist1 else '') + strain_table(
         strained, terms or {'D1': f'{D11:.3E}'}
     )
-    hist3 = HIST2.replace('55.76', f'{STRAINED_A / math.sqrt(2):.4f}')
-    return write_inputs(tmp_path, pdcif=pdcif_text(PUBL, OVERALL, PHASE, HIST1, hist3), lst=LST + tables)
+    return write_inputs(tmp_path, lst=LST + tables)
 
 
 class TestStrain:
@@ -288,7 +288,15 @@ class TestStrain:
         first, third = (bundle['datasets'][i].reflections.unit_cell for i in ('1', '3'))
         assert first.parameters == pytest.approx((78.86015,) * 3 + (90.0,) * 3)
         assert third.parameters == pytest.approx((STRAINED_A,) * 3 + (90.0,) * 3)
-        assert STRAINED_A > CELL
+        assert STRAINED_A < CELL
+
+    def test_d_spacings(self, tmp_path):
+        # The pdCIF's (the phase cell's) for histogram 1; those of its own cell for histogram 3, as many decimals
+        _, bundle = read(strained_inputs(tmp_path))
+        first, third = (bundle['datasets'][i].reflections.columns['d_spacing'] for i in ('1', '3'))
+        np.testing.assert_array_equal(first, [55.76, 39.43, 27.88])
+        np.testing.assert_array_equal(third, [round(STRAINED_A / math.sqrt(2), 2)] * 2)
+        assert third[0] != 55.76
 
     def test_by_gsas_number(self, tmp_path):
         # The strain of GSAS's histogram 2, which the pdCIF doesn't have, goes to no dataset, though the pdCIF's
@@ -322,15 +330,17 @@ class TestStrain:
         found = source.check(bundle)
         strain = next(f for f in found if f.code == 'gsas.strain')
         assert (strain.severity, strain.where) == (Severity.INFO, 'datasets.3')
-        assert strain.message.startswith('histogram 3 is strained (D11 -0.0025): its cell is 78.9674 78.9674')
+        assert strain.message.startswith('histogram 3 is strained (D11 -0.0025): its cell is 78.7534 78.7534')
         assert not {'gsas.pdcif.d_spacing', 'gsas.lst.no_profile'} & set(codes(found))
 
-    def test_d_spacing_of_phase_cell(self, tmp_path):
-        # The pdCIF's d spacings are the phase's, not the strained cell's
+    def test_d_spacing_of_strained_cell(self, tmp_path):
+        # The pdCIF's d spacings are checked against the phase cell, which GSAS2CIF writes them from
         inputs = strained_inputs(tmp_path)
-        inputs['pdcif'].write_text(pdcif_text(), encoding='latin-1')
+        hist3 = HIST2.replace('55.76', f'{STRAINED_A / math.sqrt(2):.4f}')
+        inputs['pdcif'].write_text(pdcif_text(PUBL, OVERALL, PHASE, HIST1, hist3), encoding='latin-1')
         source, bundle = read(inputs)
-        assert 'gsas.pdcif.d_spacing' in codes(source.check(bundle))
+        finding = next(f for f in source.check(bundle) if f.code == 'gsas.pdcif.d_spacing')
+        assert 'histogram 3: 2 of 2 reflection(s)' in finding.message and 'the phase cell' in finding.message
 
     def test_wrong_terms(self, tmp_path):
         with pytest.raises(SourceError, match=r'histogram 3: the strain terms are D1, D2, but Laue class m-3'):

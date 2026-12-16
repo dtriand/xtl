@@ -1,3 +1,4 @@
+import math
 import re
 import zipfile
 from typing import Any, ClassVar
@@ -357,6 +358,17 @@ class TestStructureFactors:
         target(strained_cells=strained).build(bundle, out)
         first, third = (float(table(b, '_cell')[0]['length_a']) for b in gemmi.cif.read(str(out / 'sf.cif')))
         assert (first, third) == (pytest.approx(CELL, abs=1e-3), pytest.approx(a3, abs=1e-3))
+
+    @pytest.mark.parametrize('strained', [True, False], ids=['own', 'model'])
+    def test_strained_d_spacings(self, tmp_path, strained):
+        # Histogram 3's d spacings are those of the cell its block has, with the pdCIF's decimals
+        bundle = GSASSource(GSASSource.Options(sigma='sqrt')).read(strained_inputs(tmp_path))
+        out = tmp_path / 'out'
+        out.mkdir()
+        target(strained_cells=strained).build(bundle, out)
+        block = gemmi.cif.read(str(out / 'sf.cif'))[1]
+        a = float(table(block, '_cell')[0]['length_a'])
+        assert [r['d_spacing'] for r in table(block, '_refln')] == [f'{a / math.sqrt(2):.2f}'] * 2
 
     @pytest.mark.parametrize('strained, esd', [(True, '0.0043'), (False, '0.00007')], ids=['own', 'model'])
     def test_cell_esds(self, tmp_path, strained, esd):

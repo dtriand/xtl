@@ -216,7 +216,8 @@ class GSASSource:
                         origin=_ORIGIN,
                     )
                 )
-            self._findings += _check_d_spacing(hid, h, cell)
+            # GSAS2CIF writes the d spacings of the phase cell, also for a strained histogram
+            self._findings += _check_d_spacing(hid, h, phase.cell)
             datasets[hid] = self._dataset(pdcif, h, cell, cell_su)
         return datasets
 
@@ -253,6 +254,13 @@ class GSASSource:
         if 'F_squared_meas' not in columns or 'F_squared_calc' not in columns:
             raise SourceError(f'pdCIF histogram {hid}: no F_squared_meas or F_squared_calc reflection column')
         overflows = {name: n for name in columns if (n := h.count_overflows(name))}
+        if 'd_spacing' in columns and cell.parameters != pdcif.phase.cell.parameters:
+            # The pdCIF's are the phase cell's: those of the histogram's own cell, written as precisely
+            d, decimals = cell.calculate_d_array(hkls), _decimals(h)
+            # A reflection without a d spacing in the pdCIF (`?`) gets as many decimals as the most precise
+            columns['d_spacing'] = np.array(
+                [round(float(v), n or max(decimals)) for v, n in zip(d, decimals, strict=True)]
+            )
         if overflows:
             listed = ', '.join(f'{n} {name}' for name, n in overflows.items())
             self._findings.append(
@@ -483,12 +491,17 @@ def _strain_terms(
     return dict(zip(expected, listed, strict=True))
 
 
+def _decimals(h: GSASHistogram) -> list[int]:
+    """The decimals of each d spacing as the pdCIF writes it."""
+    return [len(m[1]) if (m := re.search(r'\.(\d+)', t)) else 0 for t in h.make_str_array('d_spacing')]
+
+
 def _check_d_spacing(hid: str, h: GSASHistogram, cell: gemmi.UnitCell) -> list[Finding]:
-    """The pdCIF's d spacings of a histogram that its cell doesn't give, beyond their rounding."""
+    """The pdCIF's d spacings of a histogram that the phase cell doesn't give, beyond their rounding."""
     if not len(h) or 'd_spacing' not in {c.lower() for c in h.column_labels()}:
         return []
     d = h.make_d_array()
-    decimals = np.array([len(m[1]) if (m := re.search(r'\.(\d+)', t)) else 0 for t in h.make_str_array('d_spacing')])
+    decimals = np.array(_decimals(h))
     off = np.abs(cell.calculate_d_array(h.make_miller_array()) - d)
     wrong = np.isfinite(d) & (off > 0.5 * 10.0**-decimals + _D_TOLERANCE * d)
     if not wrong.any():
@@ -498,7 +511,7 @@ def _check_d_spacing(hid: str, h: GSASHistogram, cell: gemmi.UnitCell) -> list[F
             Severity.WARNING,
             'gsas.pdcif.d_spacing',
             f'histogram {hid}: {np.count_nonzero(wrong)} of {len(d)} reflection(s) have a d spacing in the pdCIF '
-            f"that its cell ({_cell_text(cell)}) doesn't give, by up to {off[wrong].max():.4g} Å",
+            f"that the phase cell ({_cell_text(cell)}) doesn't give, by up to {off[wrong].max():.4g} Å",
             where=f'datasets.{hid}',
             origin=_ORIGIN,
         )

@@ -314,7 +314,8 @@ histogram as ``N``, which the pdCIF gives at the end of the histogram block's na
      - pdCIF: the histogram's wavelengths, with the ids of ``model.cif``
    * - :mmcif-category:`refln`
      - pdCIF: the indices, :mmcif:`_refln.F_squared_meas` (extracted from the profile by GSAS),
-       :mmcif:`_refln.F_squared_calc`, :mmcif:`_refln.phase_calc` and :mmcif:`_refln.d_spacing`, with each
+       :mmcif:`_refln.F_squared_calc`, :mmcif:`_refln.phase_calc` and :mmcif:`_refln.d_spacing` (of the block's
+       cell, for a strained histogram), with each
        reflection's wavelength; status ``x`` for a reflection without a measured F². :mmcif:`_refln.F_squared_sigma`
        is estimated (see below), with as many significant digits as its F²
    * - ``_pdbx_powder_data`` (only with ``dictionary_only = false``)
@@ -389,17 +390,23 @@ Strained histograms
 ^^^^^^^^^^^^^^^^^^^
 In a refinement of several histograms with one cell, GSAS's CW profile function 5 lets each histogram's lattice differ
 from the phase's, e.g. by thermal expansion: the strain terms :math:`\delta_{ij}` are fixed at zero for one histogram
-and refined for the others. They shift every reflection by
+and refined for the others. With
 
 .. math::
 
    \Delta T = \left(\delta_{11}h^2 + \delta_{22}k^2 + \delta_{33}l^2 + \delta_{12}hk + \delta_{13}hl + \delta_{23}kl\right)
    d^2 \tan\theta
 
-centidegrees of 2θ, which is the same as adding :math:`\frac{\pi}{18000}\,\delta_{ij}` to the reciprocal metric
+in centidegrees of 2θ, GSAS moves every reflection by :math:`-\Delta T`, so a positive :math:`\delta_{ij}` moves
+reflections to lower angles and enlarges the cell. That is the same as taking :math:`\frac{\pi}{18000}\,\delta_{ij}` off the reciprocal metric
 :math:`1/d^2 = A_{11}h^2 + A_{22}k^2 + A_{33}l^2 + A_{12}hk + A_{13}hl + A_{23}kl`. So each histogram has a cell of its
 own, which goes with its reflections in ``sf.cif`` (unless ``strained_cells = false``); ``model.cif`` keeps the phase
 cell.
+
+GSAS2CIF writes the d spacings of the phase cell for every histogram, strained or not. A strained histogram's
+:mmcif:`_refln.d_spacing` in ``sf.cif`` are those of its own cell instead (of the model's cell with
+``strained_cells = false``), with the pdCIF's decimals, and the ``profile`` σ(F²) places its reflections on the profile
+by them.
 
 The pdCIF doesn't hold the strain terms: they come from the profile coefficients of the listing's last complete GENLES
 cycle, where GSAS names the independent terms of the Laue class ``D1`` to ``Dn``, in the order of the triclinic form
@@ -449,6 +456,7 @@ The source compares the files with each other and reports what doesn't match:
 
 * the PDB file against the pdCIF: the atoms, their positions, the cell and the space group
   (``gsas.ent.other_state``);
-* the pdCIF's d spacings against each histogram's cell, beyond their rounding (``gsas.pdcif.d_spacing``);
+* the pdCIF's d spacings against the phase cell, which GSAS2CIF writes them from, beyond their rounding
+  (``gsas.pdcif.d_spacing``);
 * the listing against the pdCIF: the number of histograms and of refined parameters, whether the last GENLES run
   was interrupted, and histograms without profile coefficients (``gsas.lst.*``).
