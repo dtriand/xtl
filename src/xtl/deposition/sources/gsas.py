@@ -27,11 +27,11 @@ from xtl.deposition.core.inputs import InputRole, SourceError
 from xtl.deposition.core.metadata import Hint
 from xtl.deposition.core.protocols import Bundle
 from xtl.deposition.core.tables import SourceOptions
-from xtl.deposition.models.diffraction import Probe, RadiationSource, Reflections, SourceClass, Wavelength
+from xtl.deposition.models.diffraction import CellSU, Probe, RadiationSource, Reflections, SourceClass, Wavelength
 from xtl.deposition.models.powder import PowderDiffractionSet, PowderFit, PowderProfile
 from xtl.deposition.models.refinement import LeastSquares, Refinement, RestraintStatistics, Software
 from xtl.deposition.models.structure import AtomESD, AtomKey, Structure
-from xtl.diffraction.powder.cell import Dij, independent_terms, strained_cell
+from xtl.diffraction.powder.cell import Dij, independent_terms, strained_cell, strained_cell_su
 from xtl.diffraction.powder.sigma import sigma_profile, sigma_sqrt
 from xtl.experimental.gsas.readers.ent import GSASEnt, read_ent
 from xtl.experimental.gsas.readers.lst import GENLESCycle, GENLESHistogram, GENLESParameter, GSASListing, read_lst
@@ -175,7 +175,7 @@ class GSASSource:
                 )
             )
         self._findings += _compare_states(pdcif, ent)
-        return Structure(atoms=atoms, esds=esds)
+        return Structure(atoms=atoms, esds=esds, unit_cell_su=cast(CellSU, pdcif.phase.cell_su))
 
     def _datasets(self, pdcif: GSASPdCIF, cycle: GENLESCycle | None) -> dict[str, PowderDiffractionSet]:
         tables = cycle.profile_coefficients if cycle else {}
@@ -191,11 +191,17 @@ class GSASSource:
                 )
             )
         datasets = {}
+        phase = pdcif.phase
         for h in pdcif.histograms:
             hid = _hid(h)
-            group = pdcif.phase.spacegroup
-            dij = _dij(hid, tables.get((h.number, 1), {}), group)
-            cell = strained_cell(pdcif.phase.cell, dij)
+            group = phase.spacegroup
+            strain = _strain_terms(hid, tables.get((h.number, 1), {}), group)
+            values = {term: cast(float, p.value) for term, p in strain.items()}
+            dij = Dij.from_terms(group, values) if strain else Dij()
+            cell, cell_su = strained_cell(phase.cell, dij), cast(CellSU, phase.cell_su)
+            if strain and (not dij.is_zero or any(p.refined for p in strain.values())):
+                sus = {term: p.su for term, p in strain.items()}
+                cell_su = strained_cell_su(phase.cell, cell_su, group, values, sus)
             if not dij.is_zero:
                 terms = ', '.join(
                     f'{name} {value:g}' for name, value in dij.as_dict().items() if name in independent_terms(group)
@@ -211,10 +217,12 @@ class GSASSource:
                     )
                 )
             self._findings += _check_d_spacing(hid, h, cell)
-            datasets[hid] = self._dataset(pdcif, h, cell)
+            datasets[hid] = self._dataset(pdcif, h, cell, cell_su)
         return datasets
 
-    def _dataset(self, pdcif: GSASPdCIF, h: GSASHistogram, cell: gemmi.UnitCell) -> PowderDiffractionSet:
+    def _dataset(
+        self, pdcif: GSASPdCIF, h: GSASHistogram, cell: gemmi.UnitCell, cell_su: CellSU
+    ) -> PowderDiffractionSet:
         hid = _hid(h)
         wavelengths = tuple(Wavelength(id=w.id, value=w.value, weight=w.weight, label=w.type) for w in h.wavelengths)
         try:
@@ -268,6 +276,7 @@ class GSASSource:
                 wavelength_id=np.array(wavelength_id),
                 columns=columns,
                 unit_cell=cell,
+                unit_cell_su=cell_su,
                 space_group=pdcif.phase.spacegroup,
                 sigma_method=self.options.sigma,
             ),
@@ -451,14 +460,17 @@ def _last_complete_cycle(lst: GSASListing) -> GENLESCycle | None:
     return complete[-1] if complete else None
 
 
-def _dij(hid: str, coefficients: Mapping[str, GENLESParameter], group: gemmi.SpaceGroup) -> Dij:
+def _strain_terms(
+    hid: str, coefficients: Mapping[str, GENLESParameter], group: gemmi.SpaceGroup
+) -> dict[str, GENLESParameter]:
     """
-    The strain of a histogram from its profile coefficients. GSAS lists the independent terms of the Laue class as
-    ``D1`` to ``Dn``, in the order of the triclinic form (``D11, D22, D33, D12, D13, D23``); anything else is an error.
+    The strain terms of a histogram from its profile coefficients, by the name of the term (``D11``); empty if it has
+    none. GSAS lists the independent terms of the Laue class as ``D1`` to ``Dn``, in the order of the triclinic form
+    (``D11, D22, D33, D12, D13, D23``); anything else is an error.
     """
     listed = [p for name, p in coefficients.items() if _STRAIN_TERM.match(name)]
     if not listed:
-        return Dij()
+        return {}
     expected = independent_terms(group)
     names = [p.name for p in listed]
     if names != [f'D{i}' for i in range(1, len(expected) + 1)]:
@@ -468,7 +480,7 @@ def _dij(hid: str, coefficients: Mapping[str, GENLESParameter], group: gemmi.Spa
         )
     if unread := [p.name for p in listed if p.value is None]:
         raise SourceError(f'listing, histogram {hid}: cannot read the strain term(s) {", ".join(unread)}')
-    return Dij.from_terms(group, {term: cast(float, p.value) for term, p in zip(expected, listed, strict=True)})
+    return dict(zip(expected, listed, strict=True))
 
 
 def _check_d_spacing(hid: str, h: GSASHistogram, cell: gemmi.UnitCell) -> list[Finding]:

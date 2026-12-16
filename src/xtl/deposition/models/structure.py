@@ -7,6 +7,7 @@ from typing import NamedTuple
 import gemmi
 from pydantic import ConfigDict, field_validator, model_validator
 
+from xtl.deposition.models.diffraction import CellSU
 from xtl.deposition.models.fields import ModelOption
 from xtl_core.options import Option, Options
 
@@ -74,6 +75,9 @@ class Structure(Options):
     atoms: gemmi.Structure = Option(desc='The atomic model, with entities set up')
     esds: dict[AtomKey, AtomESD] = Option(
         default={}, desc='Esds by atom of the first model; empty if the refinement gave none'
+    )
+    unit_cell_su: CellSU | None = Option(
+        default=None, desc="s.u.s of the unit cell's a, b, c, α, β, γ; None if there are none"
     )
 
     @model_validator(mode='after')

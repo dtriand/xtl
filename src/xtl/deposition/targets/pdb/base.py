@@ -7,7 +7,7 @@ import math
 import zipfile
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import gemmi
 import numpy as np
@@ -15,7 +15,7 @@ import numpy as np
 from xtl.deposition.core.artifacts import Artifact
 from xtl.deposition.core.resources import Resource, cif_dictionary_version
 from xtl.deposition.models.fields import category, item_values
-from xtl.deposition.models.diffraction import Reflections
+from xtl.deposition.models.diffraction import CellSU, Reflections
 from xtl.deposition.models.refinement import Software
 from xtl.deposition.models.structure import AtomKey, Structure
 from xtl_core.options import Options
@@ -24,6 +24,7 @@ __all__ = [
     'ENTRY_ID',
     'PDBX_DICTIONARY',
     'bundle_zip',
+    'cell_items',
     'cif_value',
     'items_by_category',
     'model_document',
@@ -55,6 +56,8 @@ _LOOP_COLUMN_WIDTH = 40
 # don't get all 17 digits of a double
 _SIGNIFICANT_DIGITS = 10
 
+_CELL_ITEMS = ('length_a', 'length_b', 'length_c', 'angle_alpha', 'angle_beta', 'angle_gamma')
+
 
 def cif_value(value: Any, digits: int = _SIGNIFICANT_DIGITS) -> str | None:
     """
@@ -76,6 +79,23 @@ def significant_digits(text: str) -> int:
     """The significant digits of a number as written, e.g. 8 for ``234888.83`` and 3 for ``-0.0125``."""
     digits = text.lstrip('+-').replace('.', '').lstrip('0')
     return max(len(digits), 1)
+
+
+def cell_items(cell: gemmi.UnitCell, su: CellSU | None = None) -> dict[str, str]:
+    """
+    The :mmcif-category:`cell` items of a unit cell, each parameter followed by its esd (e.g.
+    :mmcif:`_cell.length_a_esd`) where it has one. The esd is rounded to two significant digits, and the parameter
+    to as many decimals; a parameter without an esd (fixed by symmetry, or not refined) has no esd item.
+    """
+    items = {}
+    for name, value, esd in zip(_CELL_ITEMS, cell.parameters, su or (None,) * 6, strict=True):
+        if not esd:
+            items[name] = cast(str, cif_value(float(value)))
+            continue
+        decimals = max(0, 1 - math.floor(math.log10(esd)))
+        items[name] = cast(str, cif_value(round(float(value), decimals)))
+        items[f'{name}_esd'] = cast(str, cif_value(round(float(esd), decimals)))
+    return items
 
 
 def items_by_category(instance: Options) -> dict[str, dict[str, Any]]:
@@ -116,9 +136,27 @@ def model_document(structure: Structure, entry_id: str = ENTRY_ID) -> gemmi.cif.
     # The residues numbered along their entity's sequence, which _atom_site.label_seq_id refers to
     st.assign_label_seq_id()
     document = st.make_mmcif_document()
+    # The cell as refined, with its esds, rather than as gemmi rounds it
+    _replace_cell(document.sole_block(), cell_items(structure.unit_cell, structure.unit_cell_su))
     if structure.esds:
         _add_esds(document.sole_block(), structure)
     return document
+
+
+def _replace_cell(block: gemmi.cif.Block, items: Mapping[str, str]) -> None:
+    """
+    gemmi's :mmcif-category:`cell` pairs with ``items`` in place of its parameters: ``entry_id``, the items, then the
+    rest gemmi wrote (``Z_PDB``), where the category was. New pairs would go after the category's last one otherwise.
+    """
+    written = block.get_mmcif_category('_cell.', raw=True)
+    position = block.get_index('_cell.entry_id')
+    block.find_mmcif_category('_cell.').erase()
+    entry_id = {'entry_id': written['entry_id'][0]} if 'entry_id' in written else {}
+    rest = {name: values[0] for name, values in written.items() if name != 'entry_id' and name not in items}
+    for i, (name, value) in enumerate((entry_id | dict(items) | rest).items()):
+        block.set_pair(f'_cell.{name}', value)
+        if position >= 0:
+            block.move_item(sum(1 for _ in block) - 1, position + i)
 
 
 def _pdb_ids(st: gemmi.Structure) -> None:

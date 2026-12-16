@@ -18,6 +18,7 @@ from xtl_core.options import Option, Options
 from xtl_core.system.compatibility.py310 import StrEnum
 
 __all__ = [
+    'CellSU',
     'DiffractionSet',
     'DiffractionSetBase',
     'Probe',
@@ -26,6 +27,10 @@ __all__ = [
     'SourceClass',
     'Wavelength',
 ]
+
+
+CellSU = tuple[float | None, float | None, float | None, float | None, float | None, float | None]
+"""s.u.s of a unit cell's a, b, c, α, β, γ; ``None`` for a parameter fixed by symmetry or not refined"""
 
 
 class Probe(StrEnum):
@@ -162,6 +167,9 @@ class Reflections(Options):
     )
     columns: dict[str, NDArray[Any]] = Option(default={}, desc='Data columns by mmCIF item name, each of length n')
     unit_cell: gemmi.UnitCell = Option(desc='The unit cell the indices refer to')
+    unit_cell_su: CellSU | None = Option(
+        default=None, desc="s.u.s of the unit cell's a, b, c, α, β, γ; None if there are none"
+    )
     space_group: gemmi.SpaceGroup = Option(desc='The space group')
     sigma_method: str | None = Option(
         default=None, desc='How the sigma columns were estimated, e.g. "sqrt" or "profile"; None if measured'

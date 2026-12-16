@@ -4,7 +4,14 @@ import gemmi
 import numpy as np
 import pytest
 
-from xtl.diffraction.powder.cell import CENTIDEGREES, Dij, independent_terms, strained_cell
+from xtl.diffraction.powder.cell import (
+    CENTIDEGREES,
+    Dij,
+    cell_parameters,
+    independent_terms,
+    strained_cell,
+    strained_cell_su,
+)
 
 HKLS = [(1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 1, 0), (1, 0, 1), (0, 1, 1), (2, -1, 3), (-3, 2, 1)]
 
@@ -133,3 +140,59 @@ class TestStrainedCell:
     def test_too_large(self):
         with pytest.raises(ValueError, match='leaves no unit cell'):
             strained_cell(gemmi.UnitCell(50, 50, 50, 90, 90, 90), Dij(-10.0, -10.0, -10.0))
+
+
+class TestCellParameters:
+    @pytest.mark.parametrize(
+        'hm, parameters',
+        [
+            ('I 21 3', ((0, 1, 2),)),
+            ('R 3 :R', ((0, 1, 2), (3, 4, 5))),
+            ('R 3 :H', ((0, 1), (2,))),
+            ('P 43 21 2', ((0, 1), (2,))),
+            ('P 21 21 21', ((0,), (1,), (2,))),
+            ('P 1 21 1', ((0,), (1,), (2,), (4,))),
+            ('P 1 1 21', ((0,), (1,), (2,), (5,))),
+            ('P 1', ((0,), (1,), (2,), (3,), (4,), (5,))),
+        ],
+        ids=['cubic', 'rhombohedral', 'trigonal', 'tetragonal', 'orthorhombic', 'monoclinic-b', 'monoclinic-c', 'p1'],
+    )
+    def test_parameters(self, hm, parameters):
+        assert cell_parameters(gemmi.SpaceGroup(hm)) == parameters
+
+
+class TestStrainedCellSU:
+    CUBIC = gemmi.SpaceGroup('I 21 3')
+
+    def test_cubic(self):
+        # σ²(a') = (a'/a)⁶ σ²(a) + (κ a'³ / 2)² σ²(δ11)
+        a, su_a, d11, su_d11 = 78.86, 7e-5, -2.5e-3, 1e-4
+        cell = gemmi.UnitCell(a, a, a, 90, 90, 90)
+        strained = strained_cell(cell, Dij(d11, d11, d11)).a
+        expected = math.hypot((strained / a) ** 3 * su_a, CENTIDEGREES * strained**3 / 2 * su_d11)
+        su = strained_cell_su(cell, (su_a,) * 3 + (None,) * 3, self.CUBIC, {'D11': d11}, {'D11': su_d11})
+        assert su[:3] == pytest.approx((expected,) * 3, rel=1e-6)
+        assert su[3:] == (None, None, None)
+
+    def test_tied_parameters_counted_once(self):
+        # Without strain, the cell's own s.u.: a, b and c of a cubic cell are one parameter
+        cell = gemmi.UnitCell(50, 50, 50, 90, 90, 90)
+        su = strained_cell_su(cell, (1e-3,) * 3 + (None,) * 3, self.CUBIC, {'D11': 0.0}, {})
+        assert su == pytest.approx((1e-3,) * 3 + (None,) * 3)
+
+    def test_strain_only(self):
+        cell = gemmi.UnitCell(50, 50, 50, 90, 90, 90)
+        su = strained_cell_su(cell, (None,) * 6, self.CUBIC, {'D11': 1e-3}, {'D11': 1e-4})
+        assert su[0] == pytest.approx(CENTIDEGREES * strained_cell(cell, Dij(1e-3, 1e-3, 1e-3)).a ** 3 / 2 * 1e-4)
+
+    def test_nothing_to_propagate(self):
+        cell = gemmi.UnitCell(50, 50, 50, 90, 90, 90)
+        assert strained_cell_su(cell, (None,) * 6, self.CUBIC, {'D11': 1e-3}, {'D11': None}) == (None,) * 6
+
+    def test_monoclinic(self):
+        # The unique angle has an s.u., the others are fixed
+        cell, group = gemmi.UnitCell(40, 50, 60, 90, 105, 90), gemmi.SpaceGroup('P 1 21 1')
+        terms = {'D11': 1e-3, 'D22': -2e-3, 'D33': 3e-3, 'D13': -5e-4}
+        su = strained_cell_su(cell, (1e-3, 1e-3, 1e-3, None, 0.01, None), group, terms, dict.fromkeys(terms, 1e-4))
+        assert all(s is not None and s > 0 for s in (su[0], su[1], su[2], su[4]))
+        assert (su[3], su[5]) == (None, None)
