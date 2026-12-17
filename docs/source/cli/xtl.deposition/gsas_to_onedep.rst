@@ -196,9 +196,9 @@ Expected findings
    A value not in OneDep's list, *e.g.* a beamline the list doesn't have yet. It fails ``validate --strict``; if the
    value is right, waive it with a reason.
 
-``ddl2.duplicate_key``, ``ddl2.missing_parent`` (waived by default)
-   The :mmcif-category:`refine` rows of the histograms share a key, the Kα1 and Kα2 rows of a reflection share its
-   indices, and ions, ligands and waters have no row in :mmcif-category:`entity_poly_seq`; all on purpose.
+``ddl2.duplicate_key`` (waived by default)
+   The :mmcif-category:`refine` rows of the histograms share a key, and the Kα1 and Kα2 rows of a reflection share
+   its indices; both on purpose.
 
 5. Upload to OneDep
 -------------------
