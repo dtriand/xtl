@@ -225,9 +225,16 @@ The following tables describe where the data in the final deposition files comes
        ``Cartn_x_esd`` … from its ``SIGATM`` records (none for atoms not refined in the last run)
    * - :mmcif-category:`entity`, :mmcif-category:`entity_poly`, :mmcif-category:`entity_poly_seq`,
        :mmcif-category:`struct_asym`
-     - ENT: the chains, and the full sequences from ``SEQRES``; entities numbered 1, 2, 3… and chains A, B, C… in the
-       order they appear. GSAS2PDB lists a chain's waters and ligands in ``SEQRES`` too: they are left out of the
-       sequences (``gsas.ent.seqres``), and stay in the model as its non-polymer entities
+     - ENT: the chains, and the full sequences from ``SEQRES``. As in the PDB archive, there is an entity per
+       polymer and per kind of ligand or ion, and one for water, numbered 1, 2, 3… in that order (polymers,
+       non-polymers, water); each ligand or ion molecule has its own asym (:mmcif:`_atom_site.label_asym_id`), and the
+       waters of a chain share one, named A, B, C… in the same order. The chains of the PDB file stay as
+       :mmcif:`_atom_site.auth_asym_id`. GSAS2PDB lists a chain's waters and ligands in ``SEQRES`` too: they are left
+       out of the sequences (``gsas.ent.seqres``), and stay in the model as its non-polymer entities
+   * - :mmcif-category:`pdbx_entity_nonpoly`, :mmcif-category:`pdbx_poly_seq_scheme`,
+       :mmcif-category:`pdbx_nonpoly_scheme`
+     - ENT: the component of each non-polymer entity, and the author's chain and number of each residue of the
+       sequences (``?`` for one not in the model) and of each ligand, ion and water molecule
    * - :mmcif-category:`cell`, :mmcif-category:`symmetry`
      - pdCIF: the refined cell (the PDB file rounds it) with the esds of its refined parameters, and the space
        group

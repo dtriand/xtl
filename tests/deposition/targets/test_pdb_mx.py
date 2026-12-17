@@ -9,7 +9,7 @@ import pytest
 import tomlkit
 
 from tests.deposition.models.test_powder import dataset as powder_dataset
-from tests.deposition.sources.test_gsas import CELL, STRAINED_A, strained_inputs, write_inputs
+from tests.deposition.sources.test_gsas import CELL, STRAINED_A, _atom, ent_text, strained_inputs, write_inputs
 from tests.experimental.gsas.readers.test_pdcif import HIST1, HIST2, OVERALL, PHASE, PUBL, pdcif_text
 from xtl.deposition.core import workflow
 from xtl.deposition.core.findings import Finding, Report, Severity
@@ -17,17 +17,20 @@ from xtl.deposition.core.registry import Registry
 from xtl.deposition.core.resources import cif_dictionary_version, fetch
 from xtl.deposition.core.workflow import build, check, init
 from xtl.deposition.models.diffraction import DiffractionSetBase
+from xtl.deposition.models.structure import Structure
 from xtl.deposition.sources.gsas import GSASSource
 from xtl.deposition.targets.pdb.base import (
     PDBX_DICTIONARY,
     _asym_id,
     cell_items,
     cif_value,
+    model_document,
     remark_text,
     significant_digits,
 )
 from xtl.deposition.targets.pdb.mx import _REFINE_ITEMS, PDBMXTarget
 from xtl.deposition.validators.ddl2 import DDL2Validator
+from xtl.experimental.gsas.readers.ent import read_ent_string
 from xtl_core.options import OptionsValidationError
 
 # What the files don't say about the synthetic refinement: a synchrotron histogram and a lab one
@@ -151,6 +154,59 @@ class TestModel:
             ('A', '1'),
             ('B', '2'),
             ('C', '3'),
+        ]
+
+    def test_nonpoly(self, built):
+        # The component of each non-polymer entity, and a row per molecule with the author's chain and number
+        block = built['model'].sole_block()
+        assert [(r['entity_id'], r['name'], r['comp_id']) for r in table(block, '_pdbx_entity_nonpoly')] == [
+            ('2', '?', 'ZN'),
+            ('3', 'water', 'HOH'),
+        ]
+        scheme = table(block, '_pdbx_nonpoly_scheme')
+        assert [(r['asym_id'], r['entity_id'], r['mon_id'], r['ndb_seq_num'], r['auth_seq_num']) for r in scheme] == [
+            ('B', '2', 'ZN', '1', '501'),
+            ('C', '3', 'HOH', '1', '12'),
+        ]
+        assert [(r['pdb_strand_id'], r['pdb_ins_code']) for r in scheme] == [('B', '?'), ('C', 'A')]
+
+    def test_poly_seq_scheme(self, built):
+        # A row per position of the sequence (GLY ALA): the glycine with its author's number, the alanine not modelled
+        rows = table(built['model'].sole_block(), '_pdbx_poly_seq_scheme')
+        assert [
+            (
+                r['asym_id'],
+                r['entity_id'],
+                r['seq_id'],
+                r['mon_id'],
+                r['pdb_seq_num'],
+                r['pdb_mon_id'],
+                r['pdb_strand_id'],
+            )
+            for r in rows
+        ] == [('A', '1', '1', 'GLY', '1', 'GLY', 'A'), ('A', '1', '2', 'ALA', '?', '?', 'A')]
+
+    def test_auth_names(self, built):
+        # The author's residue and atom names in _atom_site, which the schemes refer to
+        rows = table(built['model'].sole_block(), '_atom_site')
+        assert [(r['auth_comp_id'], r['auth_atom_id']) for r in rows] == [('GLY', 'N'), ('ZN', 'ZN'), ('HOH', 'O')]
+
+    def test_water_last(self):
+        # A chloride after the water in the file: entities and asyms of polymers, then ligands, then water
+        chloride = _atom('HETATM', 4, 'CL', 'CL', 'D', '601', (1.0, 2.0, 3.0), 'CL') + '\n'
+        st = read_ent_string(ent_text(extra=chloride)).structure
+        block = model_document(Structure(atoms=st)).sole_block()
+        assert [(r['id'], r['type']) for r in table(block, '_entity')] == [
+            ('1', 'polymer'),
+            ('2', 'non-polymer'),
+            ('3', 'non-polymer'),
+            ('4', 'water'),
+        ]
+        assert [(r['label_comp_id'], r['label_asym_id'], r['label_entity_id']) for r in table(block, '_atom_site')] == [
+            ('GLY', 'A', '1'),
+            ('ZN', 'B', '2'),
+            ('HOH', 'D', '4'),
+            ('CL', 'C', '3'),
         ]
 
     def test_label_seq_id(self, built):
