@@ -450,6 +450,16 @@ class TestStructureFactors:
         assert (cell['length_a_esd'], cell['length_c_esd']) == (esd, esd)
         assert 'angle_alpha_esd' not in cell
 
+    def test_parents_of_refln(self, built):
+        # _refln.crystal_id and scale_group_code point at rows of the block
+        for block, key in zip(built['structure_factors'], ('1', '3'), strict=True):
+            assert table(block, '_exptl_crystal')[0]['id'] == key
+            assert table(block, '_reflns_scale')[0]['group_code'] == '1'
+            assert {r['crystal_id'] for r in table(block, '_refln')} == {key}
+
+    def test_symmetry(self, built):
+        assert table(built['structure_factors'][0], '_symmetry')[0]['space_group_name_H-M'] == 'I 21 3'
+
 
 class TestCellItems:
     def test_items(self):
@@ -489,16 +499,6 @@ class TestCellItems:
             # Without an esd, to one decimal
             'volume': f'{round(gemmi.UnitCell(10, 20, 30, 90, 100, 90).volume, 1)}',
         }
-
-    def test_parents_of_refln(self, built):
-        # _refln.crystal_id and scale_group_code point at rows of the block
-        for block, key in zip(built['structure_factors'], ('1', '3'), strict=True):
-            assert table(block, '_exptl_crystal')[0]['id'] == key
-            assert table(block, '_reflns_scale')[0]['group_code'] == '1'
-            assert {r['crystal_id'] for r in table(block, '_refln')} == {key}
-
-    def test_symmetry(self, built):
-        assert table(built['structure_factors'][0], '_symmetry')[0]['space_group_name_H-M'] == 'I 21 3'
 
 
 class TestBundle:
