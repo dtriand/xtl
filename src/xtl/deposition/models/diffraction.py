@@ -170,6 +170,7 @@ class Reflections(Options):
     unit_cell_su: CellSU | None = Option(
         default=None, desc="s.u.s of the unit cell's a, b, c, α, β, γ; None if there are none"
     )
+    unit_cell_volume_su: float | None = Option(default=None, ge=0, desc="s.u. of the unit cell's volume, in Å³")
     space_group: gemmi.SpaceGroup = Option(desc='The space group')
     sigma_method: str | None = Option(
         default=None, desc='How the sigma columns were estimated, e.g. "sqrt" or "profile"; None if measured'

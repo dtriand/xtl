@@ -20,13 +20,21 @@ and each histogram has the unit cell of its own metric :math:`A'`.
 """
 
 import math
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, fields
 from typing import cast
 
 import gemmi
 
-__all__ = ['CENTIDEGREES', 'Dij', 'cell_parameters', 'independent_terms', 'strained_cell', 'strained_cell_su']
+__all__ = [
+    'CENTIDEGREES',
+    'Dij',
+    'cell_parameters',
+    'cell_volume_su',
+    'independent_terms',
+    'strained_cell',
+    'strained_cell_su',
+]
 
 CENTIDEGREES = math.pi / 18000
 """Radians per centidegree, the unit of the :math:`\\delta_{ij}`"""
@@ -205,14 +213,59 @@ def strained_cell_su(
     :return: s.u.s of the strained a, b, c, α, β, γ; ``None`` for a parameter fixed by symmetry, or with no s.u. to
         propagate
     """
-    parameters = cell_parameters(spacegroup)
+    sus = _propagate(lambda c: c.parameters, cell, cell_su, spacegroup, terms, terms_su)
+    free = {i for indices in cell_parameters(spacegroup) for i in indices}
+    return cast(tuple[SU, SU, SU, SU, SU, SU], tuple(su if k in free else None for k, su in enumerate(sus)))
 
-    def strained(params: list[float], strain: Mapping[str, float]) -> tuple[float, ...]:
-        return strained_cell(gemmi.UnitCell(*params), Dij.from_terms(spacegroup, strain)).parameters
 
-    variances = [0.0] * 6
-    known = [False] * 6
-    for indices in parameters:
+def cell_volume_su(
+    cell: gemmi.UnitCell,
+    cell_su: tuple[SU, SU, SU, SU, SU, SU],
+    spacegroup: gemmi.SpaceGroup,
+    terms: Mapping[str, float] | None = None,
+    terms_su: Mapping[str, SU] | None = None,
+) -> SU:
+    """
+    The s.u. of the volume of a cell, or of its strained cell (see :func:`strained_cell`), propagated as in
+    :func:`strained_cell_su`: from the independent parameters of the cell, so that those symmetry ties together count
+    once (:math:`\\sigma(V) = 3a^2\\sigma(a)` for a cubic cell), and from the strain terms.
+
+    :param cell: The (phase's) unit cell
+    :param cell_su: s.u.s of its a, b, c, α, β, γ; ``None`` for one fixed or not refined
+    :param spacegroup: The space group
+    :param terms: The independent strain terms of a strained cell, by name; none for the cell itself
+    :param terms_su: Their s.u.s, by name; ``None`` (or missing) for one not refined
+    :return: ``None`` if there is no s.u. to propagate
+    """
+    return _propagate(lambda c: (c.volume,), cell, cell_su, spacegroup, terms or {}, terms_su or {})[0]
+
+
+def _propagate(
+    quantities: Callable[[gemmi.UnitCell], tuple[float, ...]],
+    cell: gemmi.UnitCell,
+    cell_su: tuple[SU, SU, SU, SU, SU, SU],
+    spacegroup: gemmi.SpaceGroup,
+    terms: Mapping[str, float],
+    terms_su: Mapping[str, SU],
+) -> list[SU]:
+    """
+    The s.u.s of quantities of the (strained) cell, propagated to first order without covariances, with numerical
+    derivatives; ``None`` for a quantity with nothing to propagate.
+    """
+
+    def evaluate(params: Sequence[float], strain: Mapping[str, float]) -> tuple[float, ...]:
+        base = gemmi.UnitCell(*params)
+        return quantities(strained_cell(base, Dij.from_terms(spacegroup, strain)) if strain else base)
+
+    n = len(evaluate(cell.parameters, terms))
+    variances, known = [0.0] * n, [False] * n
+
+    def add(su: float, up: tuple[float, ...], down: tuple[float, ...], step: float) -> None:
+        for k, (p, m) in enumerate(zip(up, down, strict=True)):
+            variances[k] += ((p - m) / (2 * step) * su) ** 2
+            known[k] = True
+
+    for indices in cell_parameters(spacegroup):
         su = cell_su[indices[0]]
         if not su:
             continue
@@ -221,23 +274,16 @@ def strained_cell_su(
         for i in indices:
             up[i] += step
             down[i] -= step
-        for k, (p, m) in enumerate(zip(strained(up, terms), strained(down, terms), strict=True)):
-            variances[k] += ((p - m) / (2 * step) * su) ** 2
-            known[k] = True
+        add(su, evaluate(up, terms), evaluate(down, terms), step)
     for name in terms:
         su = terms_su.get(name)
         if not su:
             continue
         step = su * _STEP
-        up, down = dict(terms), dict(terms)
-        up[name] += step
-        down[name] -= step
-        params = list(cell.parameters)
-        for k, (p, m) in enumerate(zip(strained(params, up), strained(params, down), strict=True)):
-            variances[k] += ((p - m) / (2 * step) * su) ** 2
-            known[k] = True
-    free = {i for indices in parameters for i in indices}
-    return cast(
-        tuple[SU, SU, SU, SU, SU, SU],
-        tuple(math.sqrt(v) if k in free and known[k] else None for k, v in enumerate(variances)),
-    )
+        add(
+            su,
+            evaluate(cell.parameters, {**terms, name: terms[name] + step}),
+            evaluate(cell.parameters, {**terms, name: terms[name] - step}),
+            step,
+        )
+    return [math.sqrt(v) if k else None for v, k in zip(variances, known, strict=True)]

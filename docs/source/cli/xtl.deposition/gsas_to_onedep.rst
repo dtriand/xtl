@@ -239,7 +239,8 @@ The following tables describe where the data in the final deposition files comes
      - ENT: the classification of the ``HEADER`` record, as :mmcif:`_struct_keywords.text`
    * - :mmcif-category:`cell`, :mmcif-category:`symmetry`
      - pdCIF: the refined cell (the PDB file rounds it) with the esds of its refined parameters, and the space
-       group
+       group. :mmcif:`_cell.volume` is computed, with its esd propagated from those of the independent parameters
+       (*e.g.* :math:`\sigma(V) = 3a^2\sigma(a)` for a cubic cell)
    * - :mmcif-category:`exptl`
      - ``POWDER DIFFRACTION``, and the number of histograms
    * - :mmcif-category:`exptl_crystal`, :mmcif-category:`diffrn`
@@ -319,7 +320,7 @@ histogram as ``N``, which the pdCIF gives at the end of the histogram block's na
      - From
    * - :mmcif-category:`cell`, :mmcif-category:`symmetry`
      - pdCIF: the phase cell and its esds; for a strained histogram, its own cell and propagated esds (see
-       :ref:`gsas-strain`), unless ``strained_cells = false``
+       :ref:`gsas-strain`), unless ``strained_cells = false``; and the volume of the cell, with its esd
    * - :mmcif-category:`diffrn_radiation_wavelength`
      - pdCIF: the histogram's wavelengths, with the ids of ``model.cif``
    * - :mmcif-category:`refln`

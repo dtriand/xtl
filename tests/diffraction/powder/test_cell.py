@@ -8,6 +8,7 @@ from xtl.diffraction.powder.cell import (
     CENTIDEGREES,
     Dij,
     cell_parameters,
+    cell_volume_su,
     independent_terms,
     strained_cell,
     strained_cell_su,
@@ -197,3 +198,30 @@ class TestStrainedCellSU:
         su = strained_cell_su(cell, (1e-3, 1e-3, 1e-3, None, 0.01, None), group, terms, dict.fromkeys(terms, 1e-4))
         assert all(s is not None and s > 0 for s in (su[0], su[1], su[2], su[4]))
         assert (su[3], su[5]) == (None, None)
+
+
+class TestCellVolumeSU:
+    CUBIC = gemmi.SpaceGroup('I 21 3')
+
+    def test_cubic(self):
+        # V = a³: σ(V) = 3a²σ(a), with a, b and c one parameter
+        cell = gemmi.UnitCell(78.86015, 78.86015, 78.86015, 90, 90, 90)
+        su = cell_volume_su(cell, (7e-5,) * 3 + (None,) * 3, self.CUBIC)
+        assert su == pytest.approx(3 * 78.86015**2 * 7e-5, rel=1e-6)
+
+    def test_orthorhombic(self):
+        # V = abc, with independent a, b and c
+        cell, group = gemmi.UnitCell(40, 50, 60, 90, 90, 90), gemmi.SpaceGroup('P 21 21 21')
+        su = cell_volume_su(cell, (1e-3, 2e-3, 3e-3, None, None, None), group)
+        assert su == pytest.approx(math.sqrt((50 * 60 * 1e-3) ** 2 + (40 * 60 * 2e-3) ** 2 + (40 * 50 * 3e-3) ** 2))
+
+    def test_strained(self):
+        # V' = a'³, with a' from the strain: σ(V') = 3a'²σ(a'), σ(a') as strained_cell_su propagates it
+        cell = gemmi.UnitCell(78.86, 78.86, 78.86, 90, 90, 90)
+        cell_su, terms, terms_su = (7e-5,) * 3 + (None,) * 3, {'D11': 2.5e-3}, {'D11': 1e-4}
+        su_a = strained_cell_su(cell, cell_su, self.CUBIC, terms, terms_su)[0]
+        strained = strained_cell(cell, Dij(2.5e-3, 2.5e-3, 2.5e-3)).a
+        assert cell_volume_su(cell, cell_su, self.CUBIC, terms, terms_su) == pytest.approx(3 * strained**2 * su_a)
+
+    def test_none(self):
+        assert cell_volume_su(gemmi.UnitCell(50, 50, 50, 90, 90, 90), (None,) * 6, self.CUBIC) is None

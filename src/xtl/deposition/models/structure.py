@@ -79,6 +79,7 @@ class Structure(Options):
     unit_cell_su: CellSU | None = Option(
         default=None, desc="s.u.s of the unit cell's a, b, c, α, β, γ; None if there are none"
     )
+    unit_cell_volume_su: float | None = Option(default=None, ge=0, desc="s.u. of the unit cell's volume, in Å³")
 
     @model_validator(mode='after')
     def _esds_of_atoms(self) -> 'Structure':
