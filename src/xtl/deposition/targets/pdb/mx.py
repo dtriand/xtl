@@ -70,28 +70,32 @@ DEFAULT_RESTRAINT_TYPES = {
 """GSAS's restraint labels, as in the PDB file's REMARK 250, by their ``_refine_ls_restr.type``"""
 
 _REFINE_ITEMS = (
+    # Which refinement, of which dataset, and how
     'entry_id',
     'pdbx_refine_id',
     'pdbx_diffrn_id',
+    'pdbx_method_to_determine_struct',
+    'pdbx_ls_cross_valid_method',
+    # The least squares: data, parameters and agreement
     'ls_d_res_high',
     'ls_d_res_low',
+    'ls_number_reflns_obs',
+    'ls_percent_reflns_obs',
     'ls_number_parameters',
     'ls_number_restraints',
-    'pdbx_ls_cross_valid_method',
-    'pdbx_method_to_determine_struct',
-    'pdbx_pd_number_of_powder_patterns',
     'ls_goodness_of_fit_all',
     'ls_wR_factor_all',
+    'ls_R_Fsqd_factor_obs',
+    # The powder patterns: points and profile agreement
+    'pdbx_pd_number_of_powder_patterns',
+    'pdbx_pd_meas_number_of_points',
+    'pdbx_pd_number_of_points',
     'pdbx_pd_proc_ls_prof_R_factor',
     'pdbx_pd_proc_ls_prof_wR_factor',
     'pdbx_pd_Fsqrd_R_factor',
-    'ls_R_Fsqd_factor_obs',
-    'ls_number_reflns_obs',
-    'pdbx_pd_meas_number_of_points',
-    'pdbx_pd_number_of_points',
-    'ls_percent_reflns_obs',
 )
-"""The items of a powder entry's ``_refine`` rows, in order"""
+"""The items of a powder entry's ``_refine`` rows, in order: grouped as the identifiers, the least-squares items
+(``ls_*``) and the powder items (``pdbx_pd_*``)"""
 
 # The fields of the source that [target] fills where the files give none
 _SOURCE_FIELDS = ('source_class', 'type', 'synchrotron_site', 'synchrotron_beamline', 'target')
@@ -374,7 +378,7 @@ class PDBMXTarget:
             values['pdbx_pd_Fsqrd_R_factor'] = values['ls_R_Fsqd_factor_obs']
         if diffrn_id is None:
             del values['pdbx_diffrn_id']
-        # In the order of the wwPDB template for powder entries, then whatever else there is
+        # In the order of _REFINE_ITEMS, then whatever else there is
         ordered = {k: values[k] for k in _REFINE_ITEMS if k in values}
         return ordered | {k: v for k, v in values.items() if k not in ordered}
 
