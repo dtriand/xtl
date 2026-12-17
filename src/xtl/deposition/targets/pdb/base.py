@@ -132,10 +132,15 @@ def model_document(structure: Structure, entry_id: str = ENTRY_ID) -> gemmi.cif.
     """
     st = structure.atoms.clone()
     st.name = entry_id
+    _order_entities(st)
     _pdb_ids(st)
     # The residues numbered along their entity's sequence, which _atom_site.label_seq_id refers to
     st.assign_label_seq_id()
-    document = st.make_mmcif_document()
+    # With the author's residue and atom names in _atom_site too, as the PDB has them
+    groups = gemmi.MmcifOutputGroups(True)
+    groups.auth_all = True
+    document = st.make_mmcif_document(groups)
+    _add_schemes(document.sole_block(), st)
     # The cell as refined, with its esds, rather than as gemmi rounds it
     _replace_cell(document.sole_block(), cell_items(structure.unit_cell, structure.unit_cell_su))
     if structure.esds:
@@ -159,17 +164,31 @@ def _replace_cell(block: gemmi.cif.Block, items: Mapping[str, str]) -> None:
             block.move_item(sum(1 for _ in block) - 1, position + i)
 
 
+def _type_rank(entity_type: gemmi.EntityType) -> int:
+    """Polymers first, then branched entities, then non-polymers (ligands, ions), and water last."""
+    return {gemmi.EntityType.Polymer: 0, gemmi.EntityType.Branched: 1, gemmi.EntityType.Water: 3}.get(entity_type, 2)
+
+
+def _order_entities(st: gemmi.Structure) -> None:
+    """The entities as the PDB orders them: polymers, branched, non-polymers, water; in their order within a type."""
+    snapshot = st.clone()  # gemmi copies an entity into the list, from one that stays alive meanwhile
+    ordered = sorted(snapshot.entities, key=lambda e: _type_rank(e.entity_type))
+    st.entities.clear()
+    for entity in ordered:
+        st.entities.append(entity)
+
+
 def _pdb_ids(st: gemmi.Structure) -> None:
     """
-    Entities numbered 1, 2, 3… and subchains named A, B, C… in the order they first appear, as the PDB has them,
-    instead of the names gemmi gives (``ZN!``, ``water``, ``Axp``); values are changed in place, nothing is added.
+    Entities numbered 1, 2, 3… in their order, and subchains named A, B, C…: those of polymers, then of non-polymers,
+    then of waters, each in the order they first appear, as the PDB has them; instead of the names gemmi gives
+    (``ZN!``, ``water``, ``Axp``). Values are changed in place, nothing is added.
     """
     entities = {entity.name: str(i) for i, entity in enumerate(st.entities, 1)}
-    subchains: dict[str, str] = {}
-    for chain in st[0]:
-        for residue in chain:
-            if residue.subchain not in subchains:
-                subchains[residue.subchain] = _asym_id(len(subchains))
+    rank = {s: _type_rank(entity.entity_type) for entity in st.entities for s in entity.subchains}
+    first_seen = list(dict.fromkeys(residue.subchain for chain in st[0] for residue in chain))
+    ordered = sorted(first_seen, key=lambda s: rank.get(s, 2))
+    subchains = {s: _asym_id(i) for i, s in enumerate(ordered)}
     for entity in st.entities:
         entity.name = entities[entity.name]
         entity.subchains = [subchains.get(s, s) for s in entity.subchains]
@@ -178,6 +197,130 @@ def _pdb_ids(st: gemmi.Structure) -> None:
             for residue in chain:
                 residue.subchain = subchains.get(residue.subchain, residue.subchain)
                 residue.entity_id = entities.get(residue.entity_id, residue.entity_id)
+
+
+def _add_schemes(block: gemmi.cif.Block, st: gemmi.Structure) -> None:
+    """
+    What gemmi doesn't write about the entities, after the entity categories: :mmcif-category:`pdbx_entity_nonpoly`,
+    the chemical component of each non-polymer and water entity (named ``water`` for water, and left for OneDep for
+    the others); :mmcif-category:`pdbx_poly_seq_scheme`, a row per position of each polymer's sequence with the
+    author's chain and number of the residue there (``?`` for one not in the model); and
+    :mmcif-category:`pdbx_nonpoly_scheme`, a row per molecule with its author's chain and number.
+    """
+    if not len(st):
+        return
+    entity_rows, nonpoly_rows = _nonpoly_rows(st)
+    position = 1 + max(i for i, item in enumerate(block) if _item_category(item) in _ENTITY_CATEGORIES)
+    for name, rows in (
+        ('_pdbx_entity_nonpoly', entity_rows),
+        ('_pdbx_poly_seq_scheme', _poly_seq_rows(st)),
+        ('_pdbx_nonpoly_scheme', nonpoly_rows),
+    ):
+        if not rows:
+            continue
+        set_rows(block, name, rows)
+        # set_rows adds the category at the end of the block: move it to its place
+        for i in [i for i, item in enumerate(block) if _item_category(item) == name]:
+            block.move_item(i, position)
+            position += 1
+
+
+def _poly_seq_rows(st: gemmi.Structure) -> list[dict[str, Any]]:
+    """The rows of :mmcif-category:`pdbx_poly_seq_scheme`, by asym and position in the sequence."""
+    rows = []
+    chains = {residue.subchain: chain.name for chain in st[0] for residue in chain}
+    for entity in st.entities:
+        if entity.entity_type != gemmi.EntityType.Polymer or not entity.full_sequence:
+            continue
+        for asym in sorted(entity.subchains, key=_asym_order):
+            observed = {
+                residue.label_seq: residue
+                for chain in st[0]
+                for residue in chain
+                if residue.subchain == asym and residue.label_seq is not None
+            }
+            for num, names in enumerate(entity.full_sequence, 1):
+                mon_id = names.split(',')[0]  # the first of a microheterogeneity
+                residue = observed.get(num)
+                rows.append(
+                    {
+                        'asym_id': asym,
+                        'entity_id': entity.name,
+                        'seq_id': num,
+                        'mon_id': mon_id,
+                        'ndb_seq_num': num,
+                        'pdb_seq_num': residue.seqid.num if residue else None,
+                        'auth_seq_num': residue.seqid.num if residue else None,
+                        'pdb_mon_id': residue.name if residue else None,
+                        'auth_mon_id': residue.name if residue else None,
+                        'pdb_strand_id': chains.get(asym),
+                        # As gemmi writes _atom_site.pdbx_PDB_ins_code, which this refers to: ? for none
+                        'pdb_ins_code': (residue.seqid.icode.strip() or None) if residue else None,
+                        'hetero': 'n',
+                    }
+                )
+    return rows
+
+
+def _nonpoly_rows(st: gemmi.Structure) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """The rows of :mmcif-category:`pdbx_entity_nonpoly` and :mmcif-category:`pdbx_nonpoly_scheme`."""
+    nonpoly = {
+        entity.name: entity
+        for entity in st.entities
+        if entity.entity_type in (gemmi.EntityType.NonPolymer, gemmi.EntityType.Water)
+    }
+    # A residue's entity, by its subchain: residues read from a PDB file have no entity id of their own
+    entity_of = {s: name for name, entity in nonpoly.items() for s in entity.subchains}
+    residues = [(chain, residue) for chain in st[0] for residue in chain if residue.subchain in entity_of]
+    comp_ids: dict[str, list[str]] = {}
+    for _, residue in residues:
+        names = comp_ids.setdefault(entity_of[residue.subchain], [])
+        if residue.name not in names:
+            names.append(residue.name)
+    entity_rows = [
+        {
+            'entity_id': name,
+            'name': 'water' if entity.entity_type == gemmi.EntityType.Water else None,
+            'comp_id': comp_ids[name][0],
+        }
+        for name, entity in nonpoly.items()
+        if len(comp_ids.get(name, [])) == 1  # a non-polymer entity is one component; gemmi makes them so
+    ]
+    # Molecules numbered from 1 within each asym, as the PDB has them (its waters share an asym)
+    numbers: dict[str, int] = {}
+    scheme_rows = []
+    for chain, residue in sorted(residues, key=lambda cr: _asym_order(cr[1].subchain)):
+        numbers[residue.subchain] = numbers.get(residue.subchain, 0) + 1
+        scheme_rows.append(
+            {
+                'asym_id': residue.subchain,
+                'entity_id': entity_of[residue.subchain],
+                'mon_id': residue.name,
+                'ndb_seq_num': numbers[residue.subchain],
+                'pdb_seq_num': residue.seqid.num,
+                'auth_seq_num': residue.seqid.num,
+                'pdb_mon_id': residue.name,
+                'auth_mon_id': residue.name,
+                'pdb_strand_id': chain.name,
+                # As gemmi writes _atom_site.pdbx_PDB_ins_code, which this refers to: ? for none
+                'pdb_ins_code': residue.seqid.icode.strip() or None,
+            }
+        )
+    return entity_rows, scheme_rows
+
+
+# The categories gemmi writes about entities, which those of the non-polymer entities go after
+_ENTITY_CATEGORIES = ('_entity', '_entity_poly', '_entity_poly_seq')
+
+
+def _asym_order(asym_id: str) -> tuple[int, str]:
+    """A, B, …, Z, AA, … in that order."""
+    return len(asym_id), asym_id
+
+
+def _item_category(item: gemmi.cif.Item) -> str | None:
+    tag = item.pair[0] if item.pair else item.loop.tags[0] if item.loop else None
+    return None if tag is None else tag.partition('.')[0]
 
 
 def _asym_id(n: int) -> str:
