@@ -8,6 +8,9 @@ Categories ``sample`` (key ``id``) and ``measurement`` (key ``id``, ``sample_id`
 * ``sample.instrument``: free text in the dictionary, but a deposition list (``_pdbx_item_enumeration``) of ``ID22`` or
   ``I04``, and ``sample.size`` a deposition range (``_pdbx_item_range``) of 0.01 to 10
 * ``measurement`` is marked for a context (``_pdbx_category_context``)
+
+Category ``atom`` (key ``id``): ``sample_id`` and ``seq`` are a linked group (``_pdbx_item_linked_group_list``), as
+``_atom_site`` and ``_entity_poly_seq`` in PDBx/mmCIF, with parents ``sample.id`` and ``sample.seq``.
 """
 
 DICTIONARY = """\
@@ -24,6 +27,15 @@ _item_type_list.construct
 code   char  '[_,.;:"&<>()/\\{}'`~!@#$%A-Za-z0-9*|+-]*'
 text   char  '[][ \\n\\t()_,.;:"&<>/\\{}'`~!@#$%?+=*A-Za-z0-9|^-]*'
 float  numb  '-?(([0-9]+)[.]?|([0-9]*[.][0-9]+))([(][0-9]+[)])?([eE][+-]?[0-9]+)?'
+
+loop_
+_pdbx_item_linked_group_list.child_category_id
+_pdbx_item_linked_group_list.link_group_id
+_pdbx_item_linked_group_list.child_name
+_pdbx_item_linked_group_list.parent_name
+_pdbx_item_linked_group_list.parent_category_id
+atom  1  '_atom.sample_id'  '_sample.id'   sample
+atom  1  '_atom.seq'        '_sample.seq'  sample
 
 save_sample
     _category.id                  sample
@@ -112,6 +124,40 @@ save__measurement.sample_id
     _item.mandatory_code          yes
     _item_type.code               code
     save_
+
+save__sample.seq
+    _item.name                    '_sample.seq'
+    _item.category_id             sample
+    _item.mandatory_code          no
+    _item_type.code               code
+    save_
+
+save_atom
+    _category.id                  atom
+    _category.mandatory_code      no
+    _category_key.name            '_atom.id'
+    save_
+
+save__atom.id
+    _item.name                    '_atom.id'
+    _item.category_id             atom
+    _item.mandatory_code          yes
+    _item_type.code               code
+    save_
+
+save__atom.sample_id
+    _item.name                    '_atom.sample_id'
+    _item.category_id             atom
+    _item.mandatory_code          no
+    _item_type.code               code
+    save_
+
+save__atom.seq
+    _item.name                    '_atom.seq'
+    _item.category_id             atom
+    _item.mandatory_code          no
+    _item_type.code               code
+    save_
 """
 
 VALID = """\
@@ -121,10 +167,18 @@ _sample.kind        powder
 _sample.temp        295
 _sample.instrument  ID22
 _sample.size        0.5
+_sample.seq         5
 #
 loop_
 _measurement.id
 _measurement.sample_id
 1  1
 2  1
+#
+loop_
+_atom.id
+_atom.sample_id
+_atom.seq
+a1 1 5
+a2 1 .
 """

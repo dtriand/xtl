@@ -619,7 +619,6 @@ class TestValidators:
         [
             ('ddl2.duplicate_key', 'model.cif:_refine'),
             ('ddl2.duplicate_key', 'sf.cif:_refln'),
-            ('ddl2.missing_parent', 'model.cif:_atom_site'),
         ],
     )
     def test_default_waivers(self, code, where):
@@ -628,9 +627,17 @@ class TestValidators:
         )
         assert report.unwaived == []
 
-    def test_not_waived(self):
-        # Only those: a duplicated key elsewhere stays
-        finding = Finding(Severity.WARNING, 'ddl2.duplicate_key', 'x', where='model.cif:_entity')
+    @pytest.mark.parametrize(
+        'code, where',
+        [
+            # A duplicated key elsewhere
+            ('ddl2.duplicate_key', 'model.cif:_entity'),
+            # The validator leaves out the atoms that need no parent: any missing parent left is a real one
+            ('ddl2.missing_parent', 'model.cif:_atom_site'),
+        ],
+    )
+    def test_not_waived(self, code, where):
+        finding = Finding(Severity.WARNING, code, 'x', where=where)
         assert Report([finding], default_waivers=list(target().default_waivers())).unwaived == [finding]
 
 

@@ -18,7 +18,6 @@ code                            severity  what
 ``ddl2.missing_parent``         warning   a value with no row it refers to, e.g. ``_refln.crystal_id``
 ``ddl2.deposition_vocabulary``  warning   a value not in the archive's list for deposition
 ``ddl2.deposition_range``       warning   a value outside the archive's expected range for deposition
-``ddl2.context``                info      a category the dictionary marks for a context, e.g. EMDB
 ``ddl2.other``                  warning   anything else gemmi says, as it says it
 ``ddl2.unreadable``             error     a file that isn't valid CIF
 ==============================  ========  ==============================================================
@@ -27,6 +26,12 @@ With ``deposition_checks``, a file is checked twice: against the dictionary alon
 vocabularies and ranges too (gemmi's deposition checks, e.g. OneDep's list of beamlines); what only the second pass
 finds is reported as ``ddl2.deposition_*``. A finding's ``where`` is the file and the item or category, e.g.
 ``model.cif:_refine`` or ``sf.cif:_refln.crystal_id``.
+
+Two things gemmi says aren't findings. Its notes on categories the dictionary marks for a context, e.g. EMDB, are
+about the dictionary, not the file. And in a group of linked items, a child row with an inapplicable value (``.``) has
+no parent to look for, e.g. the atoms of a ligand, whose ``_atom_site.label_seq_id`` is ``.``, in
+:mmcif-category:`entity_poly_seq`; gemmi skips only rows that are null throughout, so its missing parents are
+counted again without them.
 """
 
 import re
@@ -75,7 +80,6 @@ class _Rule:
 
 
 _RULES = (
-    _Rule(re.compile(r'category indicated as (?P<context>\S+): (?P<category>\S+)'), 'ddl2.context', Severity.INFO),
     _Rule(
         re.compile(r'category (?P<category>\S+) has (?P<n>\d+) duplicated keys?:?'),
         'ddl2.duplicate_key',
@@ -112,6 +116,10 @@ _RULES = (
     _Rule(re.compile(r'.*\bmandatory\b.*', re.IGNORECASE), 'ddl2.mandatory', Severity.ERROR),
 )
 _UNKNOWN_TAG = re.compile(r'unknown tag (?P<tag>_\S+)')
+_CONTEXT = re.compile(r'category indicated as \S+: \S+')
+_LINKED_GROUP = re.compile(r'(?P<n>\d+) missing parent\(s\) in item-linked-group (?P<group>.+):')
+# A linked group's child or parent items: the first tag in full, the others by their name in the category
+_LINKED_TAGS = re.compile(r'(?P<side>child|parent):\s+(?P<tags>\S+)')
 # A value against its type's regex; a text field's value comes first and can span lines, so this ends the message
 _TYPE_REGEX = re.compile(r'(?P<value>.*) does not match the (?P<type>\S+) regex', re.DOTALL)
 
@@ -151,17 +159,26 @@ class DDL2Validator:
                 findings.append(Finding(Severity.ERROR, 'ddl2.unreadable', str(e), where=name))
                 continue
             messages = plain.validate(document)
-            findings += self._findings(name, messages, deposition=False)
+            findings += self._findings(name, document, messages, deposition=False)
             if deposition is not None:
                 known = set(messages)
                 extra = [m for m in deposition.validate(document) if m not in known]
-                findings += self._findings(name, extra, deposition=True)
+                findings += self._findings(name, document, extra, deposition=True)
         return list(dict.fromkeys(findings))  # the same finding once, e.g. a missing parent said two ways
 
-    def _findings(self, name: str, messages: Sequence[str], *, deposition: bool) -> list[Finding]:
+    def _findings(
+        self, name: str, document: gemmi.cif.Document, messages: Sequence[str], *, deposition: bool
+    ) -> list[Finding]:
         findings, unknown = [], {}
         for raw in messages:
             message = _Message.parse(raw)
+            if _CONTEXT.fullmatch(message.text):
+                continue
+            if _LINKED_GROUP.fullmatch(message.text):
+                recounted = _applicable_misses(message, document)
+                if recounted is None:
+                    continue
+                message = recounted
             if m := _UNKNOWN_TAG.fullmatch(message.text):
                 category, _, item = m['tag'].partition('.')
                 unknown.setdefault(category, []).append(item)
@@ -200,6 +217,56 @@ def _finding(name: str, message: _Message, deposition: bool) -> Finding:
         _with_block(' '.join((message.text, *message.detail)), message),
         where=_where(name, None, message),
     )
+
+
+def _applicable_misses(message: _Message, document: gemmi.cif.Document) -> _Message | None:
+    """
+    A linked group's missing parents, counted again without the child rows that have an inapplicable value (``.``).
+
+    :return: the message with the rows left, or ``None`` if there are none; the message as gemmi gave it if it can't
+        be counted again, e.g. a block or table it doesn't name as expected
+    """
+    m = _LINKED_GROUP.fullmatch(message.text)
+    tags = {t['side']: _linked_tags(t['tags']) for line in message.detail if (t := _LINKED_TAGS.fullmatch(line))}
+    block = document.find_block(message.block)
+    if m is None or len(tags) != 2 or block is None:
+        return message
+    children, parents = block.find(tags['child']), block.find(tags['parent'])
+    if not children or not parents:  # a table is false without its tags, or rows
+        return message
+
+    # As gemmi compares rows: values without quotes, any null the same
+    def key(row: gemmi.cif.Table.Row) -> tuple[str | None, ...]:
+        return tuple(None if gemmi.cif.is_null(v) else gemmi.cif.as_string(v) for v in row)
+
+    keys = {key(row) for row in parents}
+    # gemmi skips the rows that are null throughout
+    missing = [list(row) for row in children if any(v is not None for v in key(row)) and key(row) not in keys]
+    if len(missing) != int(m['n']):  # not counted as gemmi counts
+        return message
+    applicable = [row for row in missing if '.' not in row]
+    if not applicable:
+        return None
+    if len(applicable) == len(missing):
+        return message
+    detail = [line for line in message.detail if _LINKED_TAGS.fullmatch(line)]
+    return _Message(
+        block=message.block,
+        line=message.line,
+        text=f'{len(applicable)} missing parent(s) in item-linked-group {m["group"]}:',
+        detail=(
+            *detail,
+            f'1st miss: {"+".join(applicable[0])}',
+            f"(and {len(missing) - len(applicable)} child row(s) with an inapplicable value '.', which need none)",
+        ),
+    )
+
+
+def _linked_tags(text: str) -> list[str]:
+    """A linked group's tags in full, from gemmi's ``_category.a+b+c``."""
+    first, *others = text.split('+')
+    category = first[: first.index('.') + 1]
+    return [first, *(category + other for other in others)]
 
 
 def _parent_of(message: '_Message') -> str | None:

@@ -6,7 +6,7 @@ from tests.deposition.validators.dictionary import DICTIONARY, VALID
 from xtl.deposition.core.artifacts import Artifact
 from xtl.deposition.core.findings import Finding, Severity
 from xtl.deposition.core.resources import Resource, cif_dictionary_version, local
-from xtl.deposition.validators.ddl2 import DDL2Validator, _Message
+from xtl.deposition.validators.ddl2 import DDL2Validator, _linked_tags, _Message
 
 RESOURCE = Resource(
     name='test_dic',
@@ -32,22 +32,16 @@ def validate(tmp_path: Path, dictionary: Path, text: str, name: str = 'model.cif
 
 
 def found(findings: list[Finding]) -> list[tuple[str, Severity, str | None]]:
-    """The findings but the context notice, which every file of the test dictionary gets."""
-    return [(f.code, f.severity, f.where) for f in findings if f.code != 'ddl2.context']
+    return [(f.code, f.severity, f.where) for f in findings]
 
 
 class TestValidator:
     def test_valid(self, tmp_path, dictionary):
-        assert found(validate(tmp_path, dictionary, VALID, deposition_checks=True)) == []
+        # With a category marked for a context, which gemmi notes, and an atom with an inapplicable value
+        assert validate(tmp_path, dictionary, VALID, deposition_checks=True) == []
 
     def test_resources(self):
         assert DDL2Validator(RESOURCE).resources == (RESOURCE,)
-
-    def test_context(self, tmp_path, dictionary):
-        findings = validate(tmp_path, dictionary, VALID)
-        assert [(f.code, f.severity, f.where) for f in findings] == [
-            ('ddl2.context', Severity.INFO, 'model.cif:_measurement')
-        ]
 
     @pytest.mark.parametrize(
         'old, new, code, where',
@@ -77,7 +71,7 @@ class TestValidator:
         path.write_bytes(VALID.replace('_sample.instrument  ID22', '_sample.instrument\n;ID22\r\nI04\n;').encode())
         validator = DDL2Validator(RESOURCE)
         findings = validator([Artifact.from_file(path, 'model')], {RESOURCE.name: local(RESOURCE, dictionary)})
-        (finding,) = [f for f in findings if f.code != 'ddl2.context']
+        (finding,) = findings
         assert (finding.code, finding.severity) == ('ddl2.type', Severity.ERROR)
         assert finding.message.startswith("a value does not match the text type: 'ID22")
 
@@ -116,7 +110,7 @@ class TestDepositionChecks:
     )
     def test_warnings(self, tmp_path, dictionary, old, new, code):
         findings = validate(tmp_path, dictionary, VALID.replace(old, new), deposition_checks=True)
-        assert [(f.code, f.severity) for f in findings if f.code != 'ddl2.context'] == [(code, Severity.WARNING)]
+        assert [(f.code, f.severity) for f in findings] == [(code, Severity.WARNING)]
 
     def test_off(self, tmp_path, dictionary):
         assert found(validate(tmp_path, dictionary, VALID.replace('ID22', 'ID31'))) == []
@@ -124,7 +118,47 @@ class TestDepositionChecks:
     def test_dictionary_errors_once(self, tmp_path, dictionary):
         # Found by both passes, reported once, as the dictionary's
         findings = validate(tmp_path, dictionary, VALID.replace('powder', 'liquid'), deposition_checks=True)
-        assert [f.code for f in findings if f.code != 'ddl2.context'] == ['ddl2.enumeration']
+        assert [f.code for f in findings] == ['ddl2.enumeration']
+
+
+class TestLinkedGroups:
+    # As the atoms of a ligand, a row with an inapplicable value (.) has no parent to look for; gemmi counts it anyway
+    def test_inapplicable_only(self, tmp_path, dictionary):
+        assert validate(tmp_path, dictionary, VALID + 'a3 1 .\n') == []
+
+    def test_left_after_inapplicable(self, tmp_path, dictionary):
+        (finding,) = validate(tmp_path, dictionary, VALID + 'a3 1 7\n')
+        assert (finding.code, finding.severity, finding.where) == (
+            'ddl2.missing_parent',
+            Severity.WARNING,
+            'model.cif:_atom',
+        )
+        assert finding.message == (
+            '1 missing parent(s) in item-linked-group atom 1: child:  _atom.sample_id+seq parent: _sample.id+seq '
+            "1st miss: 1+7 (and 1 child row(s) with an inapplicable value '.', which need none) (block test)"
+        )
+
+    def test_none_inapplicable(self, tmp_path, dictionary):
+        # The message as gemmi gives it
+        (finding,) = validate(tmp_path, dictionary, VALID.replace('a2 1 .', 'a2 1 7'))
+        assert finding.message.startswith('1 missing parent(s) in item-linked-group atom 1: child:')
+        assert finding.message.endswith('1st miss: 1+7 (block test)')
+
+    def test_unknown_counts(self, tmp_path, dictionary):
+        # An unknown value (?) isn't an inapplicable one: its parent is missing
+        (finding,) = validate(tmp_path, dictionary, VALID + 'a3 1 ?\n')
+        assert finding.message.startswith('1 missing parent(s) in item-linked-group atom 1:')
+        assert '1st miss: 1+?' in finding.message
+
+    def test_null_throughout(self, tmp_path, dictionary):
+        # gemmi skips it already
+        assert validate(tmp_path, dictionary, VALID + 'a3 . ?\n') == []
+
+    def test_linked_tags(self):
+        assert _linked_tags('_atom_site.label_comp_id+label_seq_id') == [
+            '_atom_site.label_comp_id',
+            '_atom_site.label_seq_id',
+        ]
 
 
 class TestMessage:

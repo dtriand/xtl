@@ -190,11 +190,6 @@ class PDBMXTarget:
                 where='sf.cif:_refln',
                 reason='the reflections of a wavelength doublet, told apart by _refln.wavelength_id',
             ),
-            Waiver(
-                code='ddl2.missing_parent',
-                where='model.cif:_atom_site',
-                reason="ions, ligands and waters have no _entity_poly_seq row: their label_seq_id is '.'",
-            ),
         ]
 
     # --- check
