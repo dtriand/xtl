@@ -58,6 +58,9 @@ class GSASEnt:
     skipped: list[tuple[int, str]] = field(default_factory=list)
     """Records left out because gemmi would read no atoms after them, as (line number, record): ``END`` records
     before the last atom record (e.g. ``END OF HEADER``), and empty ``DBREF`` records"""
+    seqres_dropped: dict[str, list[str]] = field(default_factory=dict)
+    """Residues dropped from the ``SEQRES`` of each chain, by chain name: the waters and ligands GSAS2PDB lists there
+    with the polymer's residues"""
 
     def coordinate_esd(self, key: AtomKey) -> gemmi.Position | None:
         """
@@ -143,13 +146,58 @@ def _check_atoms(lines: Sequence[str], structure: gemmi.Structure) -> None:
     )
 
 
+def _trim_seqres(structure: gemmi.Structure) -> dict[str, list[str]]:
+    """
+    Drop from each polymer's sequence the waters, and the residues that are only in the chain's non-polymer part
+    (ligands, ions), which GSAS2PDB lists in ``SEQRES`` too; the atoms stay as they are. Entities whose polymers are
+    then the same are merged.
+
+    :return: The residues dropped, by chain name
+    """
+    if not len(structure):
+        return {}
+    model = structure[0]
+    chain_of = {res.subchain: chain.name for chain in model for res in chain}
+    residues_of: dict[str, set[str]] = {}
+    for chain in model:
+        for res in chain:
+            residues_of.setdefault(res.subchain, set()).add(res.name)
+    other = {
+        name
+        for e in structure.entities
+        if e.entity_type != gemmi.EntityType.Polymer
+        for s in e.subchains
+        for name in residues_of.get(s, ())
+    }
+    dropped: dict[str, list[str]] = {}
+    for entity in structure.entities:
+        if entity.entity_type != gemmi.EntityType.Polymer or not entity.full_sequence:
+            continue
+        polymer = {name for s in entity.subchains for name in residues_of.get(s, ())}
+        drop = [name for name in entity.full_sequence if _is_water(name) or (name in other and name not in polymer)]
+        if not drop:
+            continue
+        entity.full_sequence = [name for name in entity.full_sequence if name not in set(drop)]
+        for chain in dict.fromkeys(chain_of[s] for s in entity.subchains if s in chain_of):
+            dropped[chain] = drop
+    if dropped:
+        structure.deduplicate_entities()
+    return dropped
+
+
+def _is_water(name: str) -> bool:
+    info = gemmi.find_tabulated_residue(name)
+    return info is not None and info.is_water()
+
+
 def read_ent_string(text: str) -> GSASEnt:
     """
     Read a GSAS ``.ENT`` file from a string, as :func:`gemmi.read_pdb_string`.
 
     Records after which gemmi would read no atoms, without an error, are left out (see :attr:`GSASEnt.skipped`):
     ``END`` records before the last atom record, e.g. ``END OF HEADER``, since gemmi stops at the first ``END``; and
-    empty ``DBREF`` records (gemmi 0.7.5).
+    empty ``DBREF`` records (gemmi 0.7.5). Waters and ligands that GSAS2PDB lists in ``SEQRES`` are dropped from the
+    sequences (see :attr:`GSASEnt.seqres_dropped`).
 
     :raises ValueError: if gemmi can't read the file, or doesn't read every ``ATOM``/``HETATM`` record
     """
@@ -165,6 +213,7 @@ def read_ent_string(text: str) -> GSASEnt:
         raise ValueError(str(e)) from e
     _check_atoms(lines, structure)
     structure.setup_entities()
+    seqres_dropped = _trim_seqres(structure)
     remarks = list(structure.raw_remarks)
     restraints, remark250 = _read_remark250(remarks)
     return GSASEnt(
@@ -174,6 +223,7 @@ def read_ent_string(text: str) -> GSASEnt:
         remark250=remark250,
         remark250_text=[line[10:].rstrip() for line in remarks if line.startswith('REMARK 250')],
         skipped=skipped,
+        seqres_dropped=seqres_dropped,
     )
 
 

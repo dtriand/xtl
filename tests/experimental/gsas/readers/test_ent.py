@@ -125,6 +125,71 @@ class TestSkipped:
         assert (ent.structure[0].count_atom_sites(), ent.skipped) == (3, [])
 
 
+def _atom(serial: int, name: str, resn: str, chain: str, seq: int, x: float, element: str, record='ATOM') -> str:
+    name_field = f' {name:<3}' if len(element) == 1 else f'{name:<4}'
+    return (
+        f'{record:<6}{serial:>5} {name_field} {resn:>3} {chain}{seq:>4}    '
+        f'{x:8.3f}{0.0:8.3f}{0.0:8.3f}{1.0:6.2f}{20.0:6.2f}          {element:>2}'
+    )
+
+
+def chain_text(chain: str, start: int, x0: float, middle: str = 'ILE') -> list[str]:
+    """A chain as GSAS2PDB writes it: GLY, a middle residue and VAL, then a phenol and two waters, all in SEQRES."""
+    return [
+        f'SEQRES   1 {chain}    6  GLY {middle} VAL RCO HOH HOH',
+        _atom(start, 'CA', 'GLY', chain, 1, x0, 'C'),
+        _atom(start + 1, 'CA', middle, chain, 2, x0 + 3.8, 'C', 'HETATM' if middle == 'MSE' else 'ATOM'),
+        _atom(start + 2, 'CA', 'VAL', chain, 3, x0 + 7.6, 'C'),
+        _atom(start + 3, 'C1', 'RCO', chain, 22, x0 + 20.0, 'C', 'HETATM'),
+        _atom(start + 4, 'O', 'HOH', chain, 101, x0 + 30.0, 'O', 'HETATM'),
+        _atom(start + 5, 'O', 'HOH', chain, 102, x0 + 33.0, 'O', 'HETATM'),
+    ]
+
+
+def seqres_ent(*chains: list[str]) -> str:
+    lines = ['CRYST1   61.192   61.876   47.840  90.00 110.50  90.00 P 1 21 1      2']
+    lines += [line for chain in chains for line in chain if line.startswith('SEQRES')]
+    lines += [line for chain in chains for line in chain if not line.startswith('SEQRES')]
+    return '\n'.join([*lines, 'END']) + '\n'
+
+
+class TestSeqres:
+    # GSAS2PDB lists a chain's ligands and waters in SEQRES with its polymer residues
+    def test_trimmed(self):
+        ent = read_ent_string(seqres_ent(chain_text('A', 1, 1.0)))
+        polymer = ent.structure.get_entity_of(ent.structure[0]['A'].get_polymer())
+        assert polymer.full_sequence == ['GLY', 'ILE', 'VAL']
+        assert ent.seqres_dropped == {'A': ['RCO', 'HOH', 'HOH']}
+
+    def test_atoms_kept(self):
+        # The sequence is all that changes: every atom, in its entity
+        ent = read_ent_string(seqres_ent(chain_text('A', 1, 1.0)))
+        assert ent.structure[0].count_atom_sites() == 6
+        types = sorted(e.entity_type.name for e in ent.structure.entities)
+        assert types == ['NonPolymer', 'Polymer', 'Water']
+
+    def test_modified_residue_kept(self):
+        # A selenomethionine in the chain is part of the polymer, though written as HETATM
+        ent = read_ent_string(seqres_ent(chain_text('A', 1, 1.0, middle='MSE')))
+        polymer = ent.structure.get_entity_of(ent.structure[0]['A'].get_polymer())
+        assert polymer.full_sequence == ['GLY', 'MSE', 'VAL']
+
+    def test_entities_merged(self):
+        # Two copies of the chain, with another number of waters listed: one polymer entity once their sequences are
+        # the polymer's
+        chain_b = [
+            line.replace('B    6  GLY ILE VAL RCO HOH HOH', 'B    7  GLY ILE VAL RCO HOH HOH HOH')
+            for line in chain_text('B', 7, 50.0)
+        ]
+        st = read_ent_string(seqres_ent(chain_text('A', 1, 1.0), chain_b)).structure
+        polymers = [e for e in st.entities if e.entity_type == gemmi.EntityType.Polymer]
+        assert len(polymers) == 1 and polymers[0].full_sequence == ['GLY', 'ILE', 'VAL']
+
+    def test_polymer_only(self, ent):
+        # A SEQRES of the polymer alone is left as it is
+        assert ent.seqres_dropped == {}
+
+
 class TestCheckAtoms:
     def test_malformed(self):
         # gemmi's RuntimeError, as the ValueError of the other readers
