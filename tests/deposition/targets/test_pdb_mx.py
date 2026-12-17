@@ -191,6 +191,13 @@ class TestModel:
         rows = table(built['model'].sole_block(), '_atom_site')
         assert [(r['auth_comp_id'], r['auth_atom_id']) for r in rows] == [('GLY', 'N'), ('ZN', 'ZN'), ('HOH', 'O')]
 
+    def test_header(self):
+        # The HEADER's classification as keywords, and its id code not taken for the entry's
+        header = 'HEADER    INSULIN, POWDER DIFFRACTION             01-JAN-26   1ABC\n'
+        block = model_document(Structure(atoms=read_ent_string(header + ent_text()).structure), 'xxxx').sole_block()
+        assert table(block, '_struct_keywords') == [{'entry_id': 'xxxx', 'text': 'INSULIN, POWDER DIFFRACTION'}]
+        assert block.find_value('_entry.id') == 'xxxx'
+
     def test_water_last(self):
         # A chloride after the water in the file: entities and asyms of polymers, then ligands, then water
         chloride = _atom('HETATM', 4, 'CL', 'CL', 'D', '601', (1.0, 2.0, 3.0), 'CL') + '\n'
