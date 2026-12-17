@@ -32,7 +32,7 @@ from xtl.deposition.models.diffraction import CellSU, Probe, RadiationSource, Re
 from xtl.deposition.models.powder import PowderDiffractionSet, PowderFit, PowderProfile
 from xtl.deposition.models.refinement import LeastSquares, Refinement, RestraintStatistics, Software
 from xtl.deposition.models.structure import AtomESD, AtomKey, Structure
-from xtl.diffraction.powder.cell import Dij, independent_terms, strained_cell, strained_cell_su
+from xtl.diffraction.powder.cell import Dij, cell_volume_su, independent_terms, strained_cell, strained_cell_su
 from xtl.diffraction.powder.sigma import sigma_profile, sigma_sqrt
 from xtl.experimental.gsas.readers.ent import GSASEnt, read_ent
 from xtl.experimental.gsas.readers.lst import GENLESCycle, GENLESHistogram, GENLESParameter, GSASListing, read_lst
@@ -190,7 +190,13 @@ class GSASSource:
                 )
             )
         self._findings += _compare_states(pdcif, ent)
-        return Structure(atoms=atoms, esds=esds, unit_cell_su=cast(CellSU, pdcif.phase.cell_su))
+        phase = pdcif.phase
+        return Structure(
+            atoms=atoms,
+            esds=esds,
+            unit_cell_su=cast(CellSU, phase.cell_su),
+            unit_cell_volume_su=cell_volume_su(phase.cell, cast(CellSU, phase.cell_su), phase.spacegroup),
+        )
 
     def _datasets(self, pdcif: GSASPdCIF, cycle: GENLESCycle | None) -> dict[str, PowderDiffractionSet]:
         tables = cycle.profile_coefficients if cycle else {}
@@ -213,10 +219,13 @@ class GSASSource:
             strain = _strain_terms(hid, tables.get((h.number, 1), {}), group)
             values = {term: cast(float, p.value) for term, p in strain.items()}
             dij = Dij.from_terms(group, values) if strain else Dij()
-            cell, cell_su = strained_cell(phase.cell, dij), cast(CellSU, phase.cell_su)
+            phase_su = cast(CellSU, phase.cell_su)
+            cell, cell_su = strained_cell(phase.cell, dij), phase_su
+            volume_su = cell_volume_su(phase.cell, phase_su, group)
             if strain and (not dij.is_zero or any(p.refined for p in strain.values())):
                 sus = {term: p.su for term, p in strain.items()}
-                cell_su = strained_cell_su(phase.cell, cell_su, group, values, sus)
+                cell_su = strained_cell_su(phase.cell, phase_su, group, values, sus)
+                volume_su = cell_volume_su(phase.cell, phase_su, group, values, sus)
             if not dij.is_zero:
                 terms = ', '.join(
                     f'{name} {value:g}' for name, value in dij.as_dict().items() if name in independent_terms(group)
@@ -233,11 +242,16 @@ class GSASSource:
                 )
             # GSAS2CIF writes the d spacings of the phase cell, also for a strained histogram
             self._findings += _check_d_spacing(hid, h, phase.cell)
-            datasets[hid] = self._dataset(pdcif, h, cell, cell_su)
+            datasets[hid] = self._dataset(pdcif, h, cell, cell_su, volume_su)
         return datasets
 
     def _dataset(
-        self, pdcif: GSASPdCIF, h: GSASHistogram, cell: gemmi.UnitCell, cell_su: CellSU
+        self,
+        pdcif: GSASPdCIF,
+        h: GSASHistogram,
+        cell: gemmi.UnitCell,
+        cell_su: CellSU,
+        volume_su: float | None,
     ) -> PowderDiffractionSet:
         hid = _hid(h)
         wavelengths = tuple(Wavelength(id=w.id, value=w.value, weight=w.weight, label=w.type) for w in h.wavelengths)
@@ -300,6 +314,7 @@ class GSASSource:
                 columns=columns,
                 unit_cell=cell,
                 unit_cell_su=cell_su,
+                unit_cell_volume_su=volume_su,
                 space_group=pdcif.phase.spacegroup,
                 sigma_method=self.options.sigma,
             ),

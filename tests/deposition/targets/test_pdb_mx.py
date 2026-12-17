@@ -132,10 +132,14 @@ class TestModel:
             '_cell.angle_alpha',
             '_cell.angle_beta',
             '_cell.angle_gamma',
+            '_cell.volume',
+            '_cell.volume_esd',
             '_cell.Z_PDB',
         ]
         cell = table(block, '_cell')[0]
         assert (cell['length_a'], cell['length_a_esd']) == ('78.86015', '0.00007')
+        # V = a³ and σ(V) = 3a²σ(a) for the cubic cell
+        assert (cell['volume'], cell['volume_esd']) == (f'{78.86015**3:.1f}', '1.3')
 
     def test_atoms_and_esds(self, built):
         rows = table(built['model'].sole_block(), '_atom_site')
@@ -447,10 +451,9 @@ class TestStructureFactors:
 
 class TestCellItems:
     def test_items(self):
-        # Each parameter followed by its esd, to two significant digits; none for the fixed angles
-        items = cell_items(
-            gemmi.UnitCell(78.967412, 78.967412, 90.5, 90, 90, 120), (0.00431, 0.00431, 0.12, None, None, None)
-        )
+        # Each parameter and the volume followed by its esd, to two significant digits; none for the fixed angles
+        cell = gemmi.UnitCell(78.967412, 78.967412, 90.5, 90, 90, 120)
+        items = cell_items(cell, (0.00431, 0.00431, 0.12, None, None, None), 72.3)
         assert items == {
             'length_a': '78.9674',
             'length_a_esd': '0.0043',
@@ -461,6 +464,8 @@ class TestCellItems:
             'angle_alpha': '90',
             'angle_beta': '90',
             'angle_gamma': '120',
+            'volume': f'{round(cell.volume):.0f}',
+            'volume_esd': '72',
         }
 
     def test_as_read(self):
@@ -479,6 +484,8 @@ class TestCellItems:
             'angle_alpha': '90',
             'angle_beta': '100',
             'angle_gamma': '90',
+            # Without an esd, to one decimal
+            'volume': f'{round(gemmi.UnitCell(10, 20, 30, 90, 100, 90).volume, 1)}',
         }
 
     def test_parents_of_refln(self, built):

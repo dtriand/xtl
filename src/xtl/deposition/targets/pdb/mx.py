@@ -237,12 +237,13 @@ class PDBMXTarget:
         sf = gemmi.cif.Document()
         for key, ds in datasets.items():
             assert isinstance(ds, PowderDiffractionSet)  # check() refuses the others
+            r = ds.reflections
             if self.metadata.strained_cells:
-                cell, cell_su = ds.reflections.unit_cell, ds.reflections.unit_cell_su
+                cell = r.unit_cell, r.unit_cell_su, r.unit_cell_volume_su
             else:
-                cell, cell_su = structure.unit_cell, structure.unit_cell_su
+                cell = structure.unit_cell, structure.unit_cell_su, structure.unit_cell_volume_su
             self._write_structure_factors(
-                sf.add_new_block(f'r{self.metadata.entry_id}_h{key}sf'), key, ds, cell, cell_su, wavelength_ids
+                sf.add_new_block(f'r{self.metadata.entry_id}_h{key}sf'), key, ds, cell, wavelength_ids
             )
         sf_path = out_dir / 'sf.cif'
         write_cif(sf, sf_path)
@@ -382,17 +383,20 @@ class PDBMXTarget:
         block: gemmi.cif.Block,
         key: str,
         ds: PowderDiffractionSet,
-        cell: gemmi.UnitCell,
-        cell_su: CellSU | None,
+        cell_with_su: tuple[gemmi.UnitCell, CellSU | None, float | None],
         wavelength_ids: dict[tuple[str, str], str],
     ) -> None:
+        """
+        :param cell_with_su: The cell the block gives its reflections, with the s.u.s of its parameters and volume
+        """
+        cell = cell_with_su[0]
         group = ds.reflections.space_group
         entry_id = self.metadata.entry_id
         set_rows(block, '_entry', [{'id': entry_id}])
         # What _refln.crystal_id and _refln.scale_group_code refer to
         set_rows(block, '_exptl_crystal', [{'id': key}])
         set_rows(block, '_reflns_scale', [{'group_code': '1'}])
-        set_rows(block, '_cell', [{'entry_id': entry_id, **cell_items(cell, cell_su)}])
+        set_rows(block, '_cell', [{'entry_id': entry_id, **cell_items(*cell_with_su)}])
         set_rows(
             block,
             '_symmetry',

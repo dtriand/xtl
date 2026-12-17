@@ -81,16 +81,18 @@ def significant_digits(text: str) -> int:
     return max(len(digits), 1)
 
 
-def cell_items(cell: gemmi.UnitCell, su: CellSU | None = None) -> dict[str, str]:
+def cell_items(cell: gemmi.UnitCell, su: CellSU | None = None, volume_su: float | None = None) -> dict[str, str]:
     """
-    The :mmcif-category:`cell` items of a unit cell, each parameter followed by its esd (e.g.
-    :mmcif:`_cell.length_a_esd`) where it has one. The esd is rounded to two significant digits, and the parameter
-    to as many decimals; a parameter without an esd (fixed by symmetry, or not refined) has no esd item.
+    The :mmcif-category:`cell` items of a unit cell: its parameters and :mmcif:`_cell.volume`, each followed by its
+    esd (e.g. :mmcif:`_cell.length_a_esd`) where it has one. The esd is rounded to two significant digits, and the
+    value to as many decimals; one without an esd (a parameter fixed by symmetry, or not refined) has no esd item, and
+    the volume then has one decimal.
     """
     items = {}
-    for name, value, esd in zip(_CELL_ITEMS, cell.parameters, su or (None,) * 6, strict=True):
+    values = (*zip(_CELL_ITEMS, cell.parameters, su or (None,) * 6), ('volume', cell.volume, volume_su))
+    for name, value, esd in values:
         if not esd:
-            items[name] = cast(str, cif_value(float(value)))
+            items[name] = cast(str, cif_value(round(float(value), 1) if name == 'volume' else float(value)))
             continue
         decimals = max(0, 1 - math.floor(math.log10(esd)))
         items[name] = cast(str, cif_value(round(float(value), decimals)))
@@ -147,7 +149,10 @@ def model_document(structure: Structure, entry_id: str = ENTRY_ID) -> gemmi.cif.
     document = st.make_mmcif_document(groups)
     _add_schemes(document.sole_block(), st)
     # The cell as refined, with its esds, rather than as gemmi rounds it
-    _replace_cell(document.sole_block(), cell_items(structure.unit_cell, structure.unit_cell_su))
+    _replace_cell(
+        document.sole_block(),
+        cell_items(structure.unit_cell, structure.unit_cell_su, structure.unit_cell_volume_su),
+    )
     if structure.esds:
         _add_esds(document.sole_block(), structure)
     return document
