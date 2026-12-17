@@ -276,36 +276,39 @@ last complete GENLES cycle fills what it lacks, and its R factors are checked ag
 
    * - Item
      - From
+   * - :mmcif:`_refine.pdbx_method_to_determine_struct`, :mmcif:`_refine.pdbx_ls_cross_valid_method`
+     - ``[target]``
    * - :mmcif:`_refine.ls_d_res_high`, :mmcif:`_refine.ls_d_res_low`
      - pdCIF ``_reflns_d_resolution_high``/``_low`` of the histogram; else the d range of its reflections. Overall:
        the range over all histograms
+   * - :mmcif:`_refine.ls_number_reflns_obs`
+     - pdCIF ``_reflns_number_total``; else the LST's; else the reflections listed. Overall: the sum
+   * - :mmcif:`_refine.ls_percent_reflns_obs`
+     - Computed: the unique reflections with a measured F², as a percentage of those the space group allows in the d
+       range of the histogram's reflections (overall: of all of them)
    * - :mmcif:`_refine.ls_number_parameters`
      - pdCIF ``_refine_ls_number_parameters``; else the variables of the LST
    * - :mmcif:`_refine.ls_number_restraints`
      - pdCIF ``_refine_ls_number_restraints``; else the restraints of the LST
-   * - :mmcif:`_refine.pdbx_ls_cross_valid_method`, :mmcif:`_refine.pdbx_method_to_determine_struct`
-     - ``[target]``
-   * - :mmcif:`_refine.pdbx_pd_number_of_powder_patterns`
-     - The number of histograms in the pdCIF
    * - :mmcif:`_refine.ls_goodness_of_fit_all`
      - pdCIF ``_refine_ls_goodness_of_fit_all``; else √ of the LST's reduced χ². The same in every row
    * - :mmcif:`_refine.ls_wR_factor_all`
      - pdCIF overall ``_pd_proc_ls_prof_wR_factor``; else the LST's powder totals. The same in every row
-   * - :mmcif:`_refine.pdbx_pd_proc_ls_prof_R_factor`, :mmcif:`_refine.pdbx_pd_proc_ls_prof_wR_factor`
-     - pdCIF ``_pd_proc_ls_prof_R_factor`` and ``_wR_factor`` of the histogram (overall: of the overall block);
-       else the LST's
-   * - :mmcif:`_refine.pdbx_pd_Fsqrd_R_factor`, :mmcif:`_refine.ls_R_Fsqd_factor_obs`
+   * - :mmcif:`_refine.ls_R_Fsqd_factor_obs`, :mmcif:`_refine.pdbx_pd_Fsqrd_R_factor`
      - pdCIF ``_refine_ls_R_Fsqd_factor`` of the histogram; else the LST's R(F²). None overall
-   * - :mmcif:`_refine.ls_number_reflns_obs`
-     - pdCIF ``_reflns_number_total``; else the LST's; else the reflections listed. Overall: the sum
+   * - :mmcif:`_refine.pdbx_pd_number_of_powder_patterns`
+     - The number of histograms in the pdCIF
    * - :mmcif:`_refine.pdbx_pd_meas_number_of_points`
      - The points of the histogram's profile in the pdCIF. Overall: the sum
    * - :mmcif:`_refine.pdbx_pd_number_of_points`
      - The points fitted, without excluded regions: the LST's ``Ndata``; else the pdCIF's points with a weight.
        Overall: the sum
-   * - :mmcif:`_refine.ls_percent_reflns_obs`
-     - Computed: the unique reflections with a measured F², as a percentage of those the space group allows in the d
-       range of the histogram's reflections (overall: of all of them)
+   * - :mmcif:`_refine.pdbx_pd_proc_ls_prof_R_factor`, :mmcif:`_refine.pdbx_pd_proc_ls_prof_wR_factor`
+     - pdCIF ``_pd_proc_ls_prof_R_factor`` and ``_wR_factor`` of the histogram (overall: of the overall block);
+       else the LST's
+
+The items are written grouped: the identifiers, then the least-squares items (``ls_*``), then the powder ones
+(``pdbx_pd_*``).
 
 ``sf.cif``
 ^^^^^^^^^^

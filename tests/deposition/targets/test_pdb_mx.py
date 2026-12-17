@@ -262,9 +262,11 @@ class TestModel:
         assert (rows[0]['ls_number_reflns_obs'], rows[1]['ls_number_reflns_obs']) == ('3', '1200')
 
     def test_refine_items(self, built):
-        # The items of a powder entry, in the order of the wwPDB template
-        tags = built['model'].sole_block().find_mmcif_category('_refine.').tags
-        assert [t.removeprefix('_refine.') for t in tags] == list(_REFINE_ITEMS)
+        # The items of a powder entry, grouped: the identifiers, then the ls_ items, then the pdbx_pd_ items
+        tags = [t.removeprefix('_refine.') for t in built['model'].sole_block().find_mmcif_category('_refine.').tags]
+        assert tags == list(_REFINE_ITEMS)
+        groups = ['pd' if t.startswith('pdbx_pd_') else 'ls' if t.startswith('ls_') else 'id' for t in tags]
+        assert groups == sorted(groups, key=['id', 'ls', 'pd'].index)
 
     def test_refine_per_dataset_values(self, built):
         first, second = table(built['model'].sole_block(), '_refine')
