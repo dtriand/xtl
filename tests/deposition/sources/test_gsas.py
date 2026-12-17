@@ -480,6 +480,17 @@ class TestCheck:
         assert finding.severity is Severity.INFO
         assert "'DBREF' (line 7), 'END OF HEADER' (line 8)" in finding.message
 
+    def test_seqres_trimmed(self, tmp_path):
+        # A water of chain A that GSAS2PDB lists in its SEQRES: left out of the sequence, kept as an atom
+        water = _atom('HETATM', 5, 'O', 'HOH', 'A', '201', _orth((0.3, 0.3, 0.3)), 'O') + '\n'
+        ent = ent_text(extra=water).replace('SEQRES   1 A    2  GLY ALA', 'SEQRES   1 A    3  GLY ALA HOH')
+        source, bundle = read(write_inputs(tmp_path, ent=ent))
+        st = bundle['structure'].atoms
+        assert st.get_entity_of(st[0]['A'].get_polymer()).full_sequence == ['GLY', 'ALA']
+        assert AtomKey('A', 201, '', 'O') in bundle['structure'].keys()
+        finding = next(f for f in source.check(bundle) if f.code == 'gsas.ent.seqres')
+        assert finding.severity is Severity.INFO and finding.message.endswith('chain A: HOH ×1')
+
     def test_no_atoms(self, tmp_path):
         ent = 'REMARK 250\nCRYST1   78.860   78.860   78.860  90.00  90.00  90.00 I 21 3\nEND\n'
         with pytest.raises(SourceError, match='the PDB file has no atoms'):

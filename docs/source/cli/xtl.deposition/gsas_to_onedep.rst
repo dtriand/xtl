@@ -226,7 +226,8 @@ The following tables describe where the data in the final deposition files comes
    * - :mmcif-category:`entity`, :mmcif-category:`entity_poly`, :mmcif-category:`entity_poly_seq`,
        :mmcif-category:`struct_asym`
      - ENT: the chains, and the full sequences from ``SEQRES``; entities numbered 1, 2, 3… and chains A, B, C… in the
-       order they appear
+       order they appear. GSAS2PDB lists a chain's waters and ligands in ``SEQRES`` too: they are left out of the
+       sequences (``gsas.ent.seqres``), and stay in the model as its non-polymer entities
    * - :mmcif-category:`cell`, :mmcif-category:`symmetry`
      - pdCIF: the refined cell (the PDB file rounds it) with the esds of its refined parameters, and the space
        group

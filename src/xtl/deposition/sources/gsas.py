@@ -15,6 +15,7 @@ reflections then refer to its own cell, while the model keeps the phase's.
 
 import math
 import re
+from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import ClassVar, Literal, TypeVar, cast
@@ -139,6 +140,20 @@ class GSASSource:
                     'gsas.ent.skipped',
                     f'{len(ent.skipped)} record(s) of the PDB file skipped, after which gemmi would read no atoms: '
                     f'{listed}' + (', …' if len(ent.skipped) > 3 else ''),
+                    where='ent',
+                    origin=_ORIGIN,
+                )
+            )
+        if ent.seqres_dropped:
+            listed = '; '.join(
+                f'chain {chain}: ' + ', '.join(f'{name} ×{n}' for name, n in Counter(names).items())
+                for chain, names in ent.seqres_dropped.items()
+            )
+            self._findings.append(
+                Finding(
+                    Severity.INFO,
+                    'gsas.ent.seqres',
+                    f'waters and ligands left out of the sequences, which the PDB file lists in SEQRES: {listed}',
                     where='ent',
                     origin=_ORIGIN,
                 )
