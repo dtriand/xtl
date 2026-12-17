@@ -132,6 +132,11 @@ def model_document(structure: Structure, entry_id: str = ENTRY_ID) -> gemmi.cif.
     """
     st = structure.atoms.clone()
     st.name = entry_id
+    st.info['_entry.id'] = entry_id
+    # The HEADER's classification is free text: keywords, rather than one of the terms of pdbx_keywords
+    if '_struct_keywords.pdbx_keywords' in st.info:
+        st.info['_struct_keywords.text'] = st.info['_struct_keywords.pdbx_keywords']
+        del st.info['_struct_keywords.pdbx_keywords']
     _order_entities(st)
     _pdb_ids(st)
     # The residues numbered along their entity's sequence, which _atom_site.label_seq_id refers to

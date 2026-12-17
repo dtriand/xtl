@@ -235,6 +235,8 @@ The following tables describe where the data in the final deposition files comes
        :mmcif-category:`pdbx_nonpoly_scheme`
      - ENT: the component of each non-polymer entity, and the author's chain and number of each residue of the
        sequences (``?`` for one not in the model) and of each ligand, ion and water molecule
+   * - :mmcif-category:`struct_keywords`
+     - ENT: the classification of the ``HEADER`` record, as :mmcif:`_struct_keywords.text`
    * - :mmcif-category:`cell`, :mmcif-category:`symmetry`
      - pdCIF: the refined cell (the PDB file rounds it) with the esds of its refined parameters, and the space
        group
