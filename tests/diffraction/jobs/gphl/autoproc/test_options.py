@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import gemmi
 from pydantic import AfterValidator
 import pytest
 
@@ -105,6 +106,19 @@ class TestMacro:
             read_macro(f'# comment\n{line}\n')
 
 
+class TestCrystal:
+    def test_values(self):
+        options = AutoPROCOptions(unit_cell='50, 60.5, 70, 90, 100, 90', space_group=4)
+        assert options.unit_cell == gemmi.UnitCell(50, 60.5, 70, 90, 100, 90)
+        assert options.space_group == gemmi.SpaceGroup('P 1 21 1')
+        assert options.to_dict()['unit_cell'] == [50, 60.5, 70, 90, 100, 90]
+        assert options.to_dict()['space_group'] == 'P 1 21 1'
+
+    def test_hexagonal_setting(self):
+        for name, symbol in (('H 3', 'H3'), ('R3', 'H3'), ('R 3:R', 'R3')):
+            assert read_assignments(AutoPROCOptions(space_group=name).to_macro()) == {'symm': symbol}
+
+
 class TestMacros:
     def test_order(self):
         options = AutoPROCOptions(macros=['B', '/data/my macros/a.macro'], resolution_cutoff_criterion='CC1/2')
@@ -194,7 +208,9 @@ class TestValidation:
         [
             ({'spacegroup': 'P 1'}, 'spacegroup'),  # a typo
             ({'xds': {'jobs': 8}}, 'xds.jobs'),
-            ({'unit_cell': [50, 60, 70]}, 'Expected length 6'),
+            ({'unit_cell': [50, 60, 70]}, 'Expected the six parameters of a unit cell, not 3'),
+            ({'space_group': 'P 99'}, "There is no space group 'P 99'"),
+            ({'extra_params': {'symm': 'P99'}}, "There is no space group 'P99'"),
             ({'resolution_high': 1.5}, 'must be given together'),
             ({'extra_params': {'init_reso': '40'}}, 'takes 2 values, not 1'),
             ({'xds': {'integrate_refine_params': ['SEGMENT']}}, 'xds.integrate_refine_params'),

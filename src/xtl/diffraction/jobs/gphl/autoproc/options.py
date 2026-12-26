@@ -4,7 +4,8 @@ from typing import Any, ClassVar, Literal
 
 from pydantic import ConfigDict, field_validator, model_validator
 
-from xtl.diffraction.jobs.gphl.options import GPhLOption, GPhLOptions, quote
+from xtl.diffraction.crystals import SpaceGroupField, UnitCellField, compact_sg
+from xtl.diffraction.jobs.gphl.options import GPhLOption, GPhLOptions, format_value, quote
 from xtl_core.options import Option, Options
 from xtl_core.system.compatibility.py310 import Self, StrEnum
 
@@ -126,14 +127,18 @@ class AutoPROCOptions(GPhLOptions):
     }
 
     # User parameters
-    unit_cell: list[float] | None = GPhLOption(
-        default=None, alias='cell', group='user_params', length=6, desc='Target unit cell for the dataset'
+    unit_cell: UnitCellField | None = GPhLOption(
+        default=None,
+        alias='cell',
+        group='user_params',
+        formatter=lambda cell: format_value(cell.parameters),
+        desc='Target unit cell for the dataset',
     )
-    space_group: str | None = GPhLOption(
+    space_group: SpaceGroupField | None = GPhLOption(
         default=None,
         alias='symm',
         group='user_params',
-        formatter=lambda x: x.replace(' ', ''),
+        formatter=compact_sg,
         desc='Target space group for the dataset',
     )
     wavelength: float | None = GPhLOption(
