@@ -20,7 +20,6 @@ from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import ClassVar, Literal, TypeVar, cast
 
-import gemmi
 import numpy as np
 
 from xtl.deposition.core.findings import Finding, Severity
@@ -42,7 +41,11 @@ from xtl.experimental.gsas.readers.pdcif import (
     make_pdcif_from_document,
     read_pdcif_document,
 )
+from xtl.shared.dependencies import requires_extra
 from xtl_core.options import Option
+
+with requires_extra('extra'):
+    import gemmi
 
 __all__ = ['GSASSource']
 

@@ -11,10 +11,13 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import gemmi
 import numpy as np
 
 from xtl.math.uncertainty import ValueSU, ValueSUArray
+from xtl.shared.dependencies import requires_extra
+
+with requires_extra('extra'):
+    import gemmi
 
 __all__ = [
     'GSASAtom',

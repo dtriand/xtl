@@ -24,7 +24,10 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, fields
 from typing import cast
 
-import gemmi
+from xtl.shared.dependencies import requires_extra
+
+with requires_extra('extra'):
+    import gemmi
 
 __all__ = [
     'CENTIDEGREES',

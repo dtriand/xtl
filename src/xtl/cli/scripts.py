@@ -69,6 +69,7 @@ class Script:
 
 
 autoproc = Script('xtl.autoproc', 'xtl.cli.autoproc.app', extra='extra')
+deposition = Script('xtl.deposition', 'xtl.cli.deposition.app', extra='extra')
 diffplot = Script('diffplot', 'xtl.cli.cli_diffplot.app', extra='all')
 diffraction = Script('xtl.diffraction', 'xtl.cli.diffraction.app', extra='all')
 difftegrate = Script('difftegrate', 'xtl.cli.cli_difftegrate.app', extra='all')

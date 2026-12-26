@@ -9,7 +9,6 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, cast
 
-import gemmi
 import numpy as np
 
 from xtl.deposition.core.artifacts import Artifact
@@ -18,7 +17,11 @@ from xtl.deposition.models.fields import category, item_values
 from xtl.deposition.models.diffraction import CellSU, Reflections
 from xtl.deposition.models.refinement import Software
 from xtl.deposition.models.structure import AtomKey, Structure
+from xtl.shared.dependencies import requires_extra
 from xtl_core.options import Options
+
+with requires_extra('extra'):
+    import gemmi
 
 __all__ = [
     'ENTRY_ID',

@@ -8,14 +8,17 @@ and the reflections. Field names follow the items of the PDBx/mmCIF dictionary t
 
 from typing import Any, ClassVar, Protocol, runtime_checkable
 
-import gemmi
 import numpy as np
 from numpy.typing import NDArray
 from pydantic import ConfigDict, field_validator, model_validator
 
 from xtl.deposition.models.fields import ModelOption
+from xtl.shared.dependencies import requires_extra
 from xtl_core.options import Option, Options
 from xtl_core.system.compatibility.py310 import StrEnum
+
+with requires_extra('extra'):
+    import gemmi
 
 __all__ = [
     'CellSU',

@@ -40,11 +40,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
 
-import gemmi
-
 from xtl.deposition.core.artifacts import Artifact
 from xtl.deposition.core.findings import Finding, Severity
 from xtl.deposition.core.resources import Resource, ResourceFile
+from xtl.shared.dependencies import requires_extra
+
+with requires_extra('extra'):
+    import gemmi
 
 __all__ = ['DDL2Validator']
 

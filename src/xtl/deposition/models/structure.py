@@ -4,12 +4,15 @@ The ``structure`` model: the atomic model, with the coordinate esds a refinement
 
 from typing import NamedTuple
 
-import gemmi
 from pydantic import ConfigDict, field_validator, model_validator
 
 from xtl.deposition.models.diffraction import CellSU
 from xtl.deposition.models.fields import ModelOption
+from xtl.shared.dependencies import requires_extra
 from xtl_core.options import Option, Options
+
+with requires_extra('extra'):
+    import gemmi
 
 __all__ = ['AtomESD', 'AtomKey', 'Structure']
 

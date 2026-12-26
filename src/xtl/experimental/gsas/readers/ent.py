@@ -11,7 +11,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import gemmi
+from xtl.shared.dependencies import requires_extra
+
+with requires_extra('extra'):
+    import gemmi
 
 __all__ = ['AtomKey', 'GSASEnt', 'GSASRestraintRMS', 'atom_key', 'read_ent', 'read_ent_string']
 

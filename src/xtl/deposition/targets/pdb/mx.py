@@ -17,7 +17,6 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, ClassVar, Literal
 
-import gemmi
 import numpy as np
 
 from xtl.deposition.core.artifacts import Artifact
@@ -45,7 +44,11 @@ from xtl.deposition.targets.pdb.base import (
     write_cif,
 )
 from xtl.deposition.validators.ddl2 import DDL2Validator
+from xtl.shared.dependencies import requires_extra
 from xtl_core.options import Option, Options
+
+with requires_extra('extra'):
+    import gemmi
 
 __all__ = ['PDBMXTarget']
 

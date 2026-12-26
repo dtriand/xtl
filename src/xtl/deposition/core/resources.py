@@ -20,6 +20,7 @@ from pathlib import Path
 import platformdirs
 
 from xtl.deposition.core.artifacts import sha256_file
+from xtl.shared.dependencies import requires_extra
 
 __all__ = ['Resource', 'ResourceError', 'ResourceFile', 'cache_dir', 'cif_dictionary_version', 'fetch', 'local']
 
@@ -91,7 +92,8 @@ def cache_dir() -> Path:
 
 
 def _download(url: str, path: Path) -> None:
-    import requests
+    with requires_extra('extra'):
+        import requests
 
     with requests.get(url, timeout=_TIMEOUT, stream=True) as response:
         response.raise_for_status()
