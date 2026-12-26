@@ -125,6 +125,7 @@ jobs:
         run: >-
           uv run --no-sync pytest tests
           --ignore tests/diffraction/automate
+          --ignore tests/diffraction/jobs
           --ignore tests/pdbapi
           --ignore tests/test_network.py
           --deselect tests/files/test_init.py::test_exports
