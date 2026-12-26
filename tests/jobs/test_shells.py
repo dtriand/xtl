@@ -70,6 +70,17 @@ class TestBaseShell:
         with pytest.raises(ValueError, match='Unexpected key'):
             WrongShell2()
 
+    @pytest.mark.parametrize('shell', [BashShell(), PowerShell()], ids=lambda s: s.name)
+    def test_is_comment(self, shell):
+        assert all(shell.is_comment(line) for line in ('# note', '#note', '#', '  # indented'))
+        assert not any(shell.is_comment(line) for line in ('echo a  # trailing', 'rem note', ''))
+
+    def test_is_comment_cmd(self):
+        # `rem` is a command, so it's a word of its own, in any case
+        cmd = CmdShell()
+        assert all(cmd.is_comment(line) for line in ('rem note', 'REM note', 'rem', '  rem\tindented'))
+        assert not any(cmd.is_comment(line) for line in ('remove.exe', 'echo rem', '# note', ''))
+
     def test_get_execute_batch_command(self):
         bash = BashShell()
         assert bash.get_execute_batch_command('script.sh') == '/bin/bash script.sh'

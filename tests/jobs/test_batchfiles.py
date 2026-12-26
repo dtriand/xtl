@@ -84,7 +84,8 @@ class TestContent:
     def test_cmd_comments(self, tmp_path):
         batch = BatchFile(tmp_path / 'job', shell=CmdShell())
         batch.add_comment('note')
-        assert batch.get_content() == 'rem note'
+        batch.add_comment('remove the old files')  # not a comment yet
+        assert batch.get_content() == 'rem note\r\nrem remove the old files'
 
     def test_lines_must_be_strings(self, tmp_path):
         with pytest.raises(TypeError, match='list of strings'):
@@ -122,6 +123,12 @@ class TestContent:
         batch.add_line('')
         # Blank lines aren't commands: the policy leaves them alone
         assert batch.get_content() == 'nice -n 10 cat <<EOF\nnice -n 10 a\n\nnice -n 10 b\nnice -n 10 EOF\n'
+
+    def test_policy_leaves_comments_alone(self, tmp_path):
+        batch = BatchFile(tmp_path / 'job', shell=BashShell(), compute_site=NiceSite())
+        batch.add_comment('note')
+        batch.add_lines(['  # indented', 'xds_par  # trailing'])
+        assert batch.get_content() == '# note\n  # indented\nnice -n 10 xds_par  # trailing'
 
     def test_save_does_not_overwrite(self, tmp_path):
         batch = BatchFile(tmp_path / 'job')

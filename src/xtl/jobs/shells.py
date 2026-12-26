@@ -253,6 +253,17 @@ class BaseShell:
             cls.__singleton = super().__new__(cls)
         return cls.__singleton
 
+    def is_comment(self, line: str) -> bool:
+        """
+        Whether a line of a batch file is only a comment.
+
+        :param line: The line
+        """
+        if self.comment_char.isalpha():
+            # A command, e.g. cmd's `rem`, in any case; not the start of another one (`remove.exe`)
+            return line.lower().split()[:1] == [self.comment_char.lower()]
+        return line.lstrip().startswith(self.comment_char)
+
     def get_execute_batch_command(
         self, file: str | Path, arguments: Optional[Iterable[str]] = None, as_list: bool = False
     ) -> str | list[str]:

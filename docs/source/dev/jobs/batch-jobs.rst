@@ -439,9 +439,10 @@ Command policies
 ----------------
 
 A command policy (:mod:`xtl.jobs.policies`) changes a batch file's parts when the batch file is saved, after the
-compute site has written them: the preamble, each command of the content (blank lines aren't commands), the whole
-content, and the postamble. It's a way to apply a rule to every batch file of a site, e.g. to run every command with
-lower priority (:class:`~xtl.jobs.policies.NiceCommandPolicy` puts ``nice -n 10`` before each command).
+compute site has written them: the preamble, each command of the content (each line but blank ones and comments),
+the whole content, and the postamble. It's a way to apply a rule to every batch file of a site, e.g. to run every
+command with lower priority (:class:`~xtl.jobs.policies.NiceCommandPolicy` puts ``nice -n 10`` before each command).
+``nice`` only runs programs: a line with a command of the shell itself, such as ``cd`` or ``export``, fails under it.
 
 A policy implements the four ``intercept_*`` methods, each returning its part, changed or not. This one makes a bash
 batch file stop at the first failing command, and say so if none failed:
