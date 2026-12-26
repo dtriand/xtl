@@ -50,10 +50,10 @@ from xtl_core.utils.paths import absolute_path, path_exists
 from xtl_core.utils.strings import format_duration
 from xtl_core.options import Option, Options
 from xtl_core.system.os.permissions import chmod_recursively
-from xtl.jobs.exceptions import SubprocessError
+from xtl.jobs.exceptions import DependencyError, SubprocessError
 from xtl.jobs.batchfiles import BatchFileStatus
 from xtl.jobs.config import JobConfig, BatchJobConfig, SteppedJobConfig
-from xtl.jobs.dependencies import ensure_dependencies, select_site_and_shell
+from xtl.jobs.dependencies import dependency_name, ensure_dependencies, select_site_and_shell
 from xtl.jobs.directories import (
     DirectoryMode,
     RunDirectory,
@@ -72,6 +72,7 @@ from xtl.jobs.logging import (
 )
 from xtl.jobs.resources import Resources, get_rc_manager
 from xtl.jobs.results import JobResults, BatchResults, SteppedJobResults
+from xtl.jobs.shells import GUARD_MESSAGE, GUARD_RETURN_CODE
 
 
 __all__ = ['Job', 'BatchJob', 'SteppedJob', 'JobData']
@@ -1333,20 +1334,54 @@ class BatchJob(Job[BatchJobConfig], Generic[BatchJobConfigType]):
         rc = process.returncode
         if rc is None:
             raise RuntimeError('Batch execution finished without a return code')
+        # NB: A program may write in any encoding, which mustn't fail the job; the log files keep the bytes as they were
         results = BatchResults(
-            stdout=cfg.stdout.read_text(encoding='utf-8'), stderr=cfg.stderr.read_text(encoding='utf-8'), return_code=rc
+            stdout=cfg.stdout.read_text(encoding='utf-8', errors='replace'),
+            stderr=cfg.stderr.read_text(encoding='utf-8', errors='replace'),
+            return_code=rc,
         )
 
-        # Check for errors
-        if results.return_code != 0:
-            raise SubprocessError(
-                f'Batch execution of {batch.file} failed with return code {results.return_code}',
-                command=(batch.file,) + tuple(cfg.arguments),
-            )
-
+        self._check_guards(results)
+        self._check_results(results)
         self.logger.debug('Batch execution completed successfully')
 
         return results
+
+    def _check_guards(self, results: BatchResults) -> None:
+        """
+        Fail the job if a guard line ended the batch file, before any of its commands ran (see
+        :meth:`~xtl.jobs.shells.BaseShell.get_guard_command`). A guard is told by its message too, since a program can
+        return the same code for its own reasons.
+
+        :param results: The return code and output of the batch file.
+        :raises DependencyError: If an executable of the job's dependencies wasn't found.
+        """
+        if results.return_code != GUARD_RETURN_CODE:
+            return
+        lines = {line.strip() for line in results.stderr.splitlines()}
+        for dependency in self._batch.dependencies:
+            for executable in sorted(dependency.provides):
+                if GUARD_MESSAGE.format(executable=executable) in lines:
+                    name = dependency_name(dependency)
+                    raise DependencyError(
+                        f'Executable {executable} not found by {self._batch.file} (required for {name})',
+                        dependencies=(name,),
+                    )
+
+    def _check_results(self, results: BatchResults) -> None:
+        """
+        Decide whether the batch file succeeded, once it has ended by itself: the job fails with what this raises. By
+        default, any return code but 0 is a failure. Override it for a program whose return code says something else.
+        It isn't called if an executable of the job's dependencies wasn't found; the job has failed by then.
+
+        :param results: The return code and output of the batch file.
+        :raises SubprocessError: If the batch file failed.
+        """
+        if results.return_code != 0:
+            raise SubprocessError(
+                f'Batch execution of {self._batch.file} failed with return code {results.return_code}',
+                command=(self._batch.file, *self.config.arguments),
+            )
 
     @property
     def context(self) -> dict:

@@ -76,11 +76,28 @@ from xtl_core.system.compatibility import OS_WINDOWS
 from xtl_core.system.compatibility.py310 import StrEnum
 
 
-__all__ = ['Shell', 'ShellType', 'BaseShell', 'BashShell', 'CmdShell', 'PowerShell', 'DefaultShell', 'CHECK_MARKER']
+__all__ = [
+    'Shell',
+    'ShellType',
+    'BaseShell',
+    'BashShell',
+    'CmdShell',
+    'PowerShell',
+    'DefaultShell',
+    'CHECK_MARKER',
+    'GUARD_MESSAGE',
+    'GUARD_RETURN_CODE',
+]
 
 
 CHECK_MARKER = 'xtl-check'
 """The first word of the lines that a dependency check prints, e.g. ``xtl-check executable datcmp 0`` (0 if found)"""
+
+GUARD_MESSAGE = 'xtl: {executable} not found'
+"""What a guard line writes to stderr if its executable isn't found (see :meth:`BaseShell.get_guard_command`)"""
+
+GUARD_RETURN_CODE = 127
+"""The exit code of a batch file ended by a guard line: the one of POSIX shells for a command that isn't found"""
 
 
 class Shell(StrEnum):
@@ -522,7 +539,8 @@ class BashShell(BaseShell):
 
     def get_guard_command(self, executable: str) -> str:
         exe = self._safe_executable_name(executable)
-        return f"command -v {exe} > /dev/null 2>&1 || {{ echo 'xtl: {exe} not found' >&2; exit 127; }}"
+        message = GUARD_MESSAGE.format(executable=exe)
+        return f"command -v {exe} > /dev/null 2>&1 || {{ echo '{message}' >&2; exit {GUARD_RETURN_CODE}; }}"
 
 
 class CmdShell(BaseShell):
@@ -568,7 +586,8 @@ class CmdShell(BaseShell):
 
     def get_guard_command(self, executable: str) -> str:
         exe = self._safe_executable_name(executable)
-        return f'where {exe} > nul 2>&1 || (echo xtl: {exe} not found 1>&2 & exit /b 127)'
+        message = GUARD_MESSAGE.format(executable=exe)
+        return f'where {exe} > nul 2>&1 || (echo {message} 1>&2 & exit /b {GUARD_RETURN_CODE})'
 
 
 class PowerShell(BaseShell):
@@ -620,9 +639,10 @@ class PowerShell(BaseShell):
 
     def get_guard_command(self, executable: str) -> str:
         exe = self._safe_executable_name(executable)
+        message = GUARD_MESSAGE.format(executable=exe)
         return (
             f'if (-not (Get-Command {exe} -ErrorAction SilentlyContinue)) '
-            f"{{ [Console]::Error.WriteLine('xtl: {exe} not found'); exit 127 }}"
+            f"{{ [Console]::Error.WriteLine('{message}'); exit {GUARD_RETURN_CODE} }}"
         )
 
 

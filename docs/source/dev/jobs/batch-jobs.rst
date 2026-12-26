@@ -87,7 +87,8 @@ On the local compute site, the job writes one of these batch files, depending on
           echo Hi, %USERNAME%
 
 ``result.data`` is a |BatchResults|: the program's ``stdout`` and ``stderr`` as strings, and its ``return_code``. A
-non-zero return code makes the job fail with a |SubprocessError|.
+non-zero return code makes the job fail with a |SubprocessError|, unless its class decides otherwise (see
+`Running a batch job`_).
 
 Configuration
 -------------
@@ -280,7 +281,22 @@ The batch file runs:
   (pass them as ``Path``);
 - without input: a program that reads its input gets end-of-file, instead of waiting for the keyboard;
 - with its output copied to the log files as it comes. The log files hold the program's raw output: they stay out of
-  the job's log, and are kept or deleted with the job directory.
+  the job's log, and are kept or deleted with the job directory. |BatchResults| has the output read as UTF-8, with
+  ``�`` in place of any bytes that aren't.
+
+A return code other than 0 makes the job fail. For a program whose return code means something else, override
+``_check_results()``, which gets the |BatchResults| and raises an exception if the run failed. ``grep``, for instance,
+returns 1 when it finds nothing:
+
+.. code-block:: python
+
+    class GrepJob(BatchJob[GrepConfig]):
+        def _check_results(self, results):
+            if results.return_code != 1:
+                super()._check_results(results)
+
+If a guard line ended the batch file because one of the job's programs isn't found (see `Compute sites`_), the job fails
+with a :class:`~xtl.jobs.exceptions.DependencyError` that names it, and ``_check_results()`` isn't called.
 
 If the job is cancelled, or Ctrl+C is pressed, the batch file and every program it started are stopped, and the job
 ends cancelled. On POSIX, the programs get ``SIGINT``, then ``SIGTERM`` and ``SIGKILL`` 5 seconds apart if they still
