@@ -36,6 +36,7 @@ from xtl.jobs.shells import BashShell, CmdShell, DefaultShell, Shell
 from xtl.jobs.sites import ComputeSite, LocalSite, ModulesSite
 from xtl.jobs.steps import StepSpec
 from xtl.shared.cli import ExitCode
+from xtl.shared.dependencies import MissingDependencyError
 from xtl.tui.console import ConsoleIO
 from xtl_core.options import Option
 from xtl_core.system.compatibility import OS_WINDOWS
@@ -319,10 +320,14 @@ class TestDeclarations:
 
 
 def job_classes() -> list[type[Job]]:
-    """Every job class that xtl defines, from the modules of its `jobs` packages."""
+    """
+    Every job class that xtl defines, from the modules of its `jobs` packages. Those that need an extra that isn't
+    installed are left out.
+    """
     for module in pkgutil.walk_packages(xtl.__path__, prefix='xtl.'):
         if '.jobs' in module.name:
-            importlib.import_module(module.name)
+            with contextlib.suppress(MissingDependencyError):
+                importlib.import_module(module.name)
     classes, todo = [], [Job]
     while todo:
         cls = todo.pop()
