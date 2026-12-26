@@ -92,6 +92,43 @@ jobs:
       - name: Check that xtl-core never imports xtl
         run: uv run --no-sync lint-imports --config packages/xtl-core/pyproject.toml
 
+  # xtl without its extras: what `pip install xtl` gives
+  base:
+    name: base / ubuntu-latest / py${{ matrix.python-version }}
+    if: github.event_name != 'schedule'
+    needs: core
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.10', '3.14']
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: true
+
+      - name: Install xtl without extras
+        run: uv sync --no-default-groups --group test --locked --python "$PYTHON_VERSION"
+        env:
+          PYTHON_VERSION: ${{ matrix.python-version }}
+
+      - name: Check that the extras and xtl-web are not installed
+        run: >-
+          uv run --no-sync python -c "import sys, importlib.util as u;
+          found = [m for m in ('gemmi', 'matplotlib', 'pandas', 'pyFAI', 'scipy', 'xtl_web') if u.find_spec(m)];
+          sys.exit(f'Installed, but must not be: {found}' if found else 0)"
+
+      # The ignored tests need an extra; the `uv` job runs them
+      - name: Test
+        run: >-
+          uv run --no-sync pytest tests
+          --ignore tests/diffraction/automate
+          --ignore tests/pdbapi
+          --ignore tests/test_network.py
+          --deselect tests/files/test_init.py::test_exports
+
   # Locked dependencies (uv.lock) through tox-uv, as when testing locally
   uv:
     name: uv / ${{ matrix.os }} / py${{ matrix.python-version }}
@@ -161,7 +198,7 @@ jobs:
       - name: Install xtl and test dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install ./packages/xtl-core . --group test  # xtl-core from the repo, not PyPI
+          pip install ./packages/xtl-core ".[all]" --group test  # xtl-core from the repo, not PyPI
 
       - name: Test with pytest
         run: pytest -v

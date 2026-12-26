@@ -2,19 +2,22 @@ from datetime import datetime
 from functools import partial
 from pathlib import Path
 
-from matplotlib.colors import Normalize, LogNorm, to_rgba, LinearSegmentedColormap
-from matplotlib.image import AxesImage
-import matplotlib.pyplot as plt
 import numpy as np
-
-try:  # pyFAI >= 2025.01
-    from pyFAI.integrator.azimuthal import AzimuthalIntegrator as _AzimuthalIntegrator
-except ImportError:  # pyFAI < 2025.01
-    from pyFAI.azimuthalIntegrator import AzimuthalIntegrator as _AzimuthalIntegrator
-from pyFAI.containers import Integrate1dResult, Integrate2dResult
 
 from .images import Image
 from xtl.files.npx import NpxFile
+from xtl.shared.dependencies import requires_extra
+
+with requires_extra('all'):
+    from matplotlib.colors import Normalize, LogNorm, to_rgba, LinearSegmentedColormap
+    from matplotlib.image import AxesImage
+    import matplotlib.pyplot as plt
+
+    try:  # pyFAI >= 2025.01
+        from pyFAI.integrator.azimuthal import AzimuthalIntegrator as _AzimuthalIntegrator
+    except ImportError:  # pyFAI < 2025.01
+        from pyFAI.azimuthalIntegrator import AzimuthalIntegrator as _AzimuthalIntegrator
+    from pyFAI.containers import Integrate1dResult, Integrate2dResult
 
 
 class _Integrator:

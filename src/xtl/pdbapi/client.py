@@ -1,4 +1,3 @@
-import requests
 import warnings
 
 from xtl.pdbapi.attributes import DataAttribute
@@ -6,6 +5,10 @@ from xtl.pdbapi.search.options import ReturnType, RequestOptions
 from xtl.pdbapi.search.nodes import SearchQueryNode, SearchQueryField, SearchQueryGroup
 from xtl.pdbapi.data.options import GQLField
 from xtl.pdbapi.data.nodes import DataQueryField, DataQueryGroup
+from xtl.shared.dependencies import requires_extra
+
+with requires_extra('extra'):
+    import requests
 
 
 class SearchQueryResponse:

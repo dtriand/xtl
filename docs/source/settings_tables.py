@@ -38,6 +38,8 @@ def _commands_by_dependency() -> dict[str, list[str]]:
 
     import typer
 
+    from xtl.cli.scripts import Script
+
     used_by: dict[str, list[str]] = defaultdict(list)
 
     def walk(app: typer.Typer, prefix: str) -> None:
@@ -54,6 +56,8 @@ def _commands_by_dependency() -> dict[str, list[str]]:
             continue
         try:
             app = entry_point.load()
+            if isinstance(app, Script):
+                app = app.load()
         except Exception as e:
             logger.warning('Cannot load the command %s: %s', entry_point.name, e)
             continue

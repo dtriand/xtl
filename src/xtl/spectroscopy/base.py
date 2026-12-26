@@ -4,7 +4,11 @@ from glob import glob
 from pathlib import Path
 
 import numpy as np
-import matplotlib.pyplot as plt
+
+from xtl.shared.dependencies import requires_extra
+
+with requires_extra('extra'):
+    import matplotlib.pyplot as plt
 
 
 class SpectrumData:

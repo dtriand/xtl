@@ -1,5 +1,3 @@
-import requests
-
 from xtl.pdbapi.attributes import (
     SearchAttribute,
     SearchAttributeGroup,
@@ -7,6 +5,10 @@ from xtl.pdbapi.attributes import (
     DataAttributeGroup,
 )
 from xtl.pdbapi.data.options import DataService
+from xtl.shared.dependencies import requires_extra
+
+with requires_extra('extra'):
+    import requests
 
 
 class _RCSBSchema:

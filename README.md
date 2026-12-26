@@ -28,13 +28,21 @@ XTL is a collection of library code for everyday tasks in the workflow of the ma
 ## Installation
 XTL can be installed using:
 ```shell
-pip install xtl
+pip install "xtl[all]"
 ```
 
-or directly from GitHub:
+Smaller installations are possible too:
+
+| Command | What you get |
+|---|---|
+| `pip install xtl` | Units, `xtl.math`, crystallization, job execution and SAXS jobs |
+| `pip install "xtl[extra]"` | Also `xtl.autoproc`, `pdbapi`, mmCIF files, scattering profiles, spectroscopy, tables and plots |
+| `pip install "xtl[all]"` | Also diffraction images: `xtl.diffraction`, `diffplot`, `difftegrate`, `h5peek` |
+
+XTL can also be installed directly from GitHub:
 ```shell
 git clone https://github.com/dtriand/xtl .
-pip install .
+pip install "./packages/xtl-core" ".[all]"
 ```
 
 ## Documentation

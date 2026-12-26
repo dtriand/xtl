@@ -3,16 +3,19 @@ from datetime import datetime
 from functools import partial
 from pathlib import Path
 
-from matplotlib.cm import ScalarMappable
-from matplotlib.colors import Normalize, LogNorm, SymLogNorm
-from matplotlib.image import AxesImage
-import matplotlib.pyplot as plt
 import numpy as np
-from scipy.stats import binned_statistic
 
 import xtl
 from xtl.diffraction.images import Image
 from xtl.files.npx import NpxFile
+from xtl.shared.dependencies import requires_extra
+
+with requires_extra('all'):
+    from matplotlib.cm import ScalarMappable
+    from matplotlib.colors import Normalize, LogNorm, SymLogNorm
+    from matplotlib.image import AxesImage
+    import matplotlib.pyplot as plt
+    from scipy.stats import binned_statistic
 
 
 AzimuthalCrossCorrelationResult = namedtuple('AzimuthalCrossCorrelationResult', ['radial', 'azimuthal', 'ccf'])

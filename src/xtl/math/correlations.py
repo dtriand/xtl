@@ -1,5 +1,9 @@
 import numpy as np
-import scipy as sc
+
+from xtl.shared.dependencies import requires_extra
+
+with requires_extra('all'):
+    import scipy as sc
 
 
 def _check_arrays_for_dcf(x1: np.array, y1: np.array, e1: np.array, x2: np.array, y2: np.array, e2: np.array):

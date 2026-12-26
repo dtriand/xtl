@@ -2,7 +2,6 @@ import asyncio
 import copy
 from datetime import datetime
 from functools import partial
-import f90nml
 from pathlib import Path
 import platform
 from random import randint
@@ -20,6 +19,10 @@ from xtl_core.system.os.permissions import chmod_recursively
 from xtl.diffraction.images.datasets import DiffractionDataset
 from xtl.diffraction.automate.autoproc_utils import AutoPROCConfig, AutoPROCJobResults
 from xtl.cli.utils import Catcher
+from xtl.shared.dependencies import requires_extra
+
+with requires_extra('extra'):
+    import f90nml
 
 
 class AutoPROCJob(Job):

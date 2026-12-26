@@ -1,7 +1,11 @@
 import os
-import gemmi
 import numpy as np
 import tabulate
+
+from xtl.shared.dependencies import requires_extra
+
+with requires_extra('extra'):
+    import gemmi
 
 
 class mmCIF:
