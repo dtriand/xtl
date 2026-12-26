@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from xtl.diffraction.sweeps import ImageSweep, find_named_sweep, find_sweep
+from xtl.diffraction.images.sweeps import ImageSweep, find_named_sweep, find_sweep
 from xtl_core.options.exceptions import OptionsValidationError
 
 

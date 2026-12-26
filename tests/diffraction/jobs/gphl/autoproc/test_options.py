@@ -3,12 +3,12 @@ from pathlib import Path
 from pydantic import AfterValidator
 import pytest
 
-from xtl.diffraction.jobs.gphl.autoproc_options import AutoPROCOptions, ResolutionCutoff, XDSOptions
+from xtl.diffraction.jobs.gphl.autoproc.options import AutoPROCOptions, ResolutionCutoff, XDSOptions
 from xtl.diffraction.jobs.gphl.options import GPhLOption, GPhLOptions, read_macro
 from xtl_core.options.exceptions import OptionsValidationError
 
-from .test_autoproc_reference import CASES, read_args
-from .test_autoproc_reference import read_macro as read_assignments
+from ..test_autoproc_reference import CASES, read_args
+from ..test_autoproc_reference import read_macro as read_assignments
 
 ALL_OPTIONS = {
     **{k: v for k, v in CASES['all options'].options.items() if k not in ('beamline', 'batch_mode')},

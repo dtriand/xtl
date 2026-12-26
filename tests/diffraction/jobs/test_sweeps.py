@@ -1,7 +1,7 @@
 import pytest
 
+from xtl.diffraction.images.sweeps import find_sweep
 from xtl.diffraction.jobs.sweeps import FindImageSweepJob, FindImageSweepJobConfig
-from xtl.diffraction.sweeps import find_sweep
 from xtl.jobs import AsyncPool, MultiprocessPool
 from xtl_core.options.exceptions import OptionsValidationError
 

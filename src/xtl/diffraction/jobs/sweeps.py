@@ -3,7 +3,7 @@ from pathlib import Path
 
 from pydantic import model_validator
 
-from xtl.diffraction.sweeps import ImageSweep, find_named_sweep, find_sweep
+from xtl.diffraction.images.sweeps import ImageSweep, find_named_sweep, find_sweep
 from xtl.jobs import Job, JobConfig
 from xtl_core.options import Option
 from xtl_core.system.compatibility.py310 import Self
@@ -29,9 +29,9 @@ class FindImageSweepJobConfig(JobConfig):
 
 class FindImageSweepJob(Job[FindImageSweepJobConfig]):
     """
-    Find the images of a sweep with :func:`~xtl.diffraction.sweeps.find_sweep`, or with
-    :func:`~xtl.diffraction.sweeps.find_named_sweep` if they are given by name. The job fails
-    if there are none, and warns if some are missing in between.
+    Find the images of a sweep with :func:`~xtl.diffraction.images.sweeps.find_sweep`, or with
+    :func:`~xtl.diffraction.images.sweeps.find_named_sweep` if they are given by name. The job
+    fails if there are none, and warns if some are missing in between.
     """
 
     async def _execute(self) -> ImageSweep:

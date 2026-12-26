@@ -6,7 +6,7 @@ The sweeps of a Global Phasing workflow, from the namelist file (``stratcal_gen.
 from pathlib import Path
 from typing import Any
 
-from xtl.diffraction.sweeps import ImageSweep
+from xtl.diffraction.images.sweeps import ImageSweep
 from xtl.shared.dependencies import requires_extra
 from xtl_core.options import Option, Options
 
