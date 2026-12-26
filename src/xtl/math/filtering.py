@@ -1,5 +1,4 @@
 import numpy as np
-from scipy import signal as ss
 
 
 def moving_average(x: np.ndarray, w: int = 3):
@@ -8,4 +7,6 @@ def moving_average(x: np.ndarray, w: int = 3):
 
 
 def savitzky_golay(x: np.ndarray, w: int = 5, n: int = 3, **kwargs):
+    from scipy import signal as ss
+
     return ss.savgol_filter(x, window_length=w, polyorder=n, **kwargs)
