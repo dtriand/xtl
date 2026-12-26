@@ -23,6 +23,17 @@ class MissingDependencyError(ModuleNotFoundError):
         self.extra = extra
 
 
+def missing_dependency_message(user: str, package: str, extra: str) -> str:
+    """
+    What is missing, and how to install it.
+
+    :param user: The module or command that needs the package
+    :param package: Name of the missing package
+    :param extra: The extra of xtl that installs it
+    """
+    return f'{user} needs {package}, which is not installed.\nInstall it with: pip install "xtl[{extra}]"'
+
+
 class requires_extra:
     """
     Context manager for the imports of optional packages. If one of them is not installed, it raises a
@@ -56,8 +67,5 @@ class requires_extra:
         if exc.name is None or '.' in exc.name:
             return
         raise MissingDependencyError(
-            f'{self._module} needs {exc.name}, which is not installed.\n'
-            f'Install it with: pip install "xtl[{self.extra}]"',
-            name=exc.name,
-            extra=self.extra,
+            missing_dependency_message(self._module, exc.name, self.extra), name=exc.name, extra=self.extra
         ) from exc
