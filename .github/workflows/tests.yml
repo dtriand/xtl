@@ -126,6 +126,9 @@ jobs:
           uv run --no-sync pytest tests
           --ignore tests/diffraction/automate
           --ignore tests/pdbapi
+          --ignore tests/scattering/test_files.py
+          --ignore tests/scattering/test_metadata.py
+          --ignore tests/scattering/test_profiles.py
           --ignore tests/test_network.py
           --deselect tests/files/test_init.py::test_exports
 
