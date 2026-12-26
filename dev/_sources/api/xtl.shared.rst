@@ -15,4 +15,5 @@ Submodules
 .. toctree::
    :maxdepth: 3
 
+   xtl.shared.dependencies
    xtl.shared.environment
