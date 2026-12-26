@@ -188,6 +188,9 @@ class Job(abc.ABC, Generic[JobConfigType]):
         self._error: BaseException | None = None
         # The job directory and its parents that the run created, deepest first (see `run()`)
         self._created_directories: list[Path] = []
+        # The batch files of the job and its steps, which keep their own permissions; one set, shared with the steps,
+        #  since a stepped job's directory holds theirs
+        self._batch_files: set[Path] = set()
 
         # The record of the run, if the job records its provenance, and whether the job is a step of another
         self._record: Optional['RunRecord'] = None
@@ -522,12 +525,14 @@ class Job(abc.ABC, Generic[JobConfigType]):
         self._created_directories = self._missing_directories()
         handlers = self._open_log_handlers()
         run_token = None
+        launched = False
         try:
             self._is_running = True
             # A job that can't run leaves no directory behind
             await self._check_dependencies()
             if self._creates_directory or self._records_provenance:
                 self._make_job_directory()
+            launched = True
             # The runs that this one starts in this process take it as their parent
             run_token = await self._start_record()
             self._logger.debug('Launching job')
@@ -580,6 +585,10 @@ class Job(abc.ABC, Generic[JobConfigType]):
             if not self._error:
                 # Clean files when no errors occurred
                 await self._tidy_up()
+            elif launched and not isinstance(self._error, asyncio.CancelledError):
+                # What a failed run leaves is for others to read too. A cancelled run stops at once, and one that
+                #  never got to its directory leaves it alone
+                await self._update_permissions()
 
         return JobResults(job_id=self._job_id, data=result, error=self._error)
 
@@ -813,8 +822,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
         1. Deletes the job directory, if the job created it, and the parents that creating it made, if they are
            empty (unless ``Job._keep_files = True`` or ``settings.jobs.keep_temp = True``). A directory that existed
            before the job stays, as do its files.
-        2. Updates the permissions of the files and directories that stay on POSIX systems (unless
-           ``settings.jobs.permissions.update = False``).
+        2. Updates the permissions of the files and directories that stay (see :meth:`_update_permissions`).
         """
         # Skip when no config (implies no job_dir)
         cfg = self.config
@@ -841,35 +849,44 @@ class Job(abc.ABC, Generic[JobConfigType]):
         else:
             if not created:
                 self.logger.debug('Keeping job directory %s, which existed before the job', job_dir)
-            # Skip permission update on non-POSIX systems
-            if not OS_POSIX:
-                return
+            await self._update_permissions()
 
-            # Skip permission update if disallowed on settings
-            if not settings.jobs.permissions.update:
-                return
+    async def _update_permissions(self) -> None:
+        """
+        Give the job directory, and all files and directories in it, the permissions in ``settings.jobs.permissions``,
+        on POSIX systems (unless ``settings.jobs.permissions.update = False``). The batch files of the job and its
+        steps keep their own, so that they can still be executed. Permissions that can't be changed are reported, and
+        the run's outcome stands.
+        """
+        if not (OS_POSIX and settings.jobs.permissions.update):
+            return
+        cfg = self.config
+        job_dir = cfg.job_directory if cfg is not None else None
+        if job_dir is None or not job_dir.exists():
+            return
 
-            try:
-                self.logger.debug(
-                    'Updating permissions (f: %s, d: %s) in job directory: %s',
-                    settings.jobs.permissions.files.octal,
-                    settings.jobs.permissions.directories.octal,
+        try:
+            self.logger.debug(
+                'Updating permissions (f: %s, d: %s) in job directory: %s',
+                settings.jobs.permissions.files.octal,
+                settings.jobs.permissions.directories.octal,
+                job_dir,
+            )
+            async with self.lock():
+                chmod_recursively(
                     job_dir,
+                    files_permissions=settings.jobs.permissions.files,
+                    directories_permissions=settings.jobs.permissions.directories,
+                    skip_files=self._batch_files,
                 )
-                async with self.lock():
-                    chmod_recursively(
-                        job_dir,
-                        files_permissions=settings.jobs.permissions.files,
-                        directories_permissions=settings.jobs.permissions.directories,
-                    )
-                self.logger.debug('Permissions updated successfully')
-            except OSError as e:
-                self.logger.error(
-                    'Failed to update permissions in job directory %s due to error: %s',
-                    job_dir,
-                    str(e),
-                    exc_info=settings.jobs.tracebacks,
-                )
+            self.logger.debug('Permissions updated successfully')
+        except OSError as e:
+            self.logger.error(
+                'Failed to update permissions in job directory %s due to error: %s',
+                job_dir,
+                str(e),
+                exc_info=settings.jobs.tracebacks,
+            )
 
     def _remove_created_parents(self, job_dir: Path) -> None:
         """
@@ -1049,6 +1066,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
         child._keep_files = child._keep_files or self._keep_files
         child._provenance = child._provenance or self._provenance
         child._is_step = True
+        child._batch_files = self._batch_files
 
         # Optionally propagate pool
         if inherit_pool:
@@ -1118,6 +1136,7 @@ class BatchJob(Job[BatchJobConfig], Generic[BatchJobConfigType]):
         self._batch = batch
 
         # Save batch file
+        self._batch_files.add(batch.file)
         try:
             batch.save(update_permissions=True)
             self.logger.debug('Batch file created: %s', batch.file)

@@ -138,6 +138,11 @@ its inputs and logs can be inspected. A job that writes results the user wants t
 ``_keep_files = True``, or writes them outside its job directory. The steps of a stepped job that keeps its files keep
 theirs too.
 
+On POSIX systems, a job directory that stays, after a success or a failure, gets ``jobs.permissions.files`` and
+``jobs.permissions.directories`` with everything in it, when ``jobs.permissions.update`` is on. Only the batch files of
+the job and its steps keep their own (``jobs.permissions.scripts``), so that they can be executed again. A cancelled run
+leaves the permissions as they are, so that it stops at once.
+
 Run records
 -----------
 

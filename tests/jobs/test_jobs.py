@@ -167,6 +167,20 @@ class TwoSteps(SteppedJob[SteppedJobConfig]):
     )
 
 
+class BatchSteps(SteppedJob[SteppedJobConfig]):
+    """Two batch files, of which the second fails."""
+
+    _keep_files = True
+    _steps = (
+        StepSpec(
+            name='one', job_cls=BatchJob, config_cls=BatchJobConfig, defaults={'templates': {SYSTEM_SHELL: 'echo one'}}
+        ),
+        StepSpec(
+            name='two', job_cls=BatchJob, config_cls=BatchJobConfig, defaults={'templates': {SYSTEM_SHELL: EXIT_3}}
+        ),
+    )
+
+
 class Configured(SteppedJob[SteppedJobConfig]):
     """Defaults, dynamic defaults from the first step's result, overrides, a condition and a post-processor."""
 
@@ -558,6 +572,7 @@ class TestJob:
                 {
                     'files_permissions': settings.jobs.permissions.files,
                     'directories_permissions': settings.jobs.permissions.directories,
+                    'skip_files': set(),
                 },
             )
         ]
@@ -566,6 +581,90 @@ class TestJob:
         monkeypatch.setattr(settings.jobs.permissions, 'update', False)
         assert (await KeptTalker(JobConfig(job_directory=tmp_path), job_id='a22').run()).success
         assert calls == []
+
+    @pytest.fixture
+    def updated(self, monkeypatch):
+        """The directories whose permissions were updated with all that's in them, as on POSIX."""
+        paths = []
+        monkeypatch.setattr(jobs_module, 'OS_POSIX', True)
+        monkeypatch.setattr(jobs_module, 'chmod_recursively', lambda path, **kwargs: paths.append(path))
+        monkeypatch.setattr(settings.jobs.permissions, 'update', True)
+        return paths
+
+    @pytest.mark.asyncio
+    async def test_failed_run_updates_permissions(self, tmp_path, updated, monkeypatch):
+        result = await FailsInItsDirectory(JobConfig(job_directory=tmp_path / 'a'), job_id='a25').run()
+        assert isinstance(result.error, ValueError)
+        assert updated == [tmp_path / 'a']
+
+        updated.clear()
+        monkeypatch.setattr(settings.jobs.permissions, 'update', False)
+        await FailsInItsDirectory(JobConfig(job_directory=tmp_path / 'b'), job_id='a26').run()
+        assert updated == []
+
+    @pytest.mark.asyncio
+    async def test_failed_run_without_a_directory(self, updated):
+        assert not (await Failing(job_id='a27').run()).success
+        assert updated == []
+
+    @pytest.mark.asyncio
+    async def test_run_that_never_started_leaves_permissions(self, tmp_path, updated, monkeypatch):
+        async def fails(self):
+            raise RuntimeError('missing')
+
+        monkeypatch.setattr(Job, '_check_dependencies', fails)
+        assert not (await SeesDirectory(JobConfig(job_directory=tmp_path), job_id='a28').run()).success
+        assert updated == []
+
+    @pytest.mark.asyncio
+    async def test_cancelled_run_leaves_permissions(self, tmp_path, updated):
+        task = asyncio.create_task(Waits(JobConfig(job_directory=tmp_path), job_id='a29').run())
+        await asyncio.sleep(0.05)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        assert updated == []
+
+    @pytest.mark.asyncio
+    async def test_batch_files_keep_their_permissions(self, tmp_path, monkeypatch):
+        skipped = []
+        monkeypatch.setattr(jobs_module, 'OS_POSIX', True)
+        monkeypatch.setattr(
+            jobs_module, 'chmod_recursively', lambda path, skip_files, **kwargs: skipped.append((path, set(skip_files)))
+        )
+        monkeypatch.setattr(settings.jobs.permissions, 'update', True)
+        assert not (await run_stepped(BatchSteps, job_directory=tmp_path / 'job')).success
+        first, second = (
+            tmp_path / 'job' / step / f'batch_job{DefaultShell().batch_extension}' for step in ('1_one', '2_two')
+        )
+        # The stepped job goes through its steps' directories again, so it skips the batch files of both
+        assert skipped == [
+            (first.parent, {first}),
+            (second.parent, {first, second}),
+            (tmp_path / 'job', {first, second}),
+        ]
+
+    @skipif_not_linux
+    @pytest.mark.asyncio
+    async def test_batch_files_keep_their_permissions_on_disk(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(settings.jobs.permissions, 'update', True)
+        monkeypatch.setattr(settings.jobs.permissions, 'files', FilePermissions(0o640))
+        monkeypatch.setattr(settings.jobs.permissions, 'scripts', FilePermissions(0o750))
+        await run_stepped(BatchSteps, job_directory=tmp_path / 'job')
+        for step in ('1_one', '2_two'):
+            assert (tmp_path / 'job' / step / 'batch_job.sh').stat().st_mode & 0o777 == 0o750
+            assert (tmp_path / 'job' / step / 'batch_job.stdout.log').stat().st_mode & 0o777 == 0o640
+
+    @skipif_not_linux
+    @pytest.mark.asyncio
+    async def test_failed_run_updates_permissions_on_disk(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(settings.jobs.permissions, 'update', True)
+        monkeypatch.setattr(settings.jobs.permissions, 'files', FilePermissions(0o640))
+        monkeypatch.setattr(settings.jobs.permissions, 'directories', FilePermissions(0o750))
+        directory = tmp_path / 'job'
+        await FailsInItsDirectory(JobConfig(job_directory=directory), job_id='a30').run()
+        assert directory.stat().st_mode & 0o777 == 0o750
+        assert (directory / 'output.txt').stat().st_mode & 0o777 == 0o640
 
     @pytest.mark.asyncio
     async def test_tidy_up_permissions_that_cannot_be_updated(self, tmp_path, monkeypatch):

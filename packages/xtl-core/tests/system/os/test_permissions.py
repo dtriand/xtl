@@ -688,6 +688,17 @@ class TestChmodRecursively:
         assert [mode(d) for d in self.directories(tree)] == [0o750] * 3
 
     @posix_only
+    def test_skip_files(self, tree):
+        a, b, c = self.files(tree)
+        for f in (a, b, c):
+            f.chmod(0o700)
+        chmod_recursively(tree, files_permissions='640', directories_permissions='750', skip_files=[a, str(c)])
+        assert [mode(f) for f in (a, b, c)] == [0o700, 0o640, 0o700]
+        assert [mode(d) for d in self.directories(tree)] == [0o750] * 3
+        chmod_recursively(a, files_permissions='640', skip_files=[a])
+        assert mode(a) == 0o700
+
+    @posix_only
     def test_no_permissions(self, tree):
         # 0 is a mode, not a missing value
         chmod_recursively(tree, files_permissions=0, directories_permissions='700')
@@ -756,6 +767,8 @@ class TestChmodRecursively:
         # Only the read-only flag changes on Windows
         chmod_recursively(tree, files_permissions='400')
         assert [mode(f) for f in self.files(tree)] == [0o444] * 3
+        chmod_recursively(tree, files_permissions='600', skip_files=[tree / 'sub' / 'b.txt'])
+        assert [mode(f) for f in self.files(tree)] == [0o666, 0o444, 0o666]
         chmod_recursively(tree, files_permissions='600')
         assert [mode(f) for f in self.files(tree)] == [0o666] * 3
 
