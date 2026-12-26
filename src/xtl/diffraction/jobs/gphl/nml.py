@@ -4,9 +4,9 @@ The sweeps of a Global Phasing workflow, from the namelist file (``stratcal_gen.
 """
 
 from pathlib import Path
-import re
 from typing import Any
 
+from xtl.diffraction.sweeps import ImageSweep
 from xtl.shared.dependencies import requires_extra
 from xtl_core.options import Option, Options
 
@@ -18,9 +18,7 @@ class WorkflowSweep(Options):
     """A sweep of a workflow, and the settings of the beamline it was collected with."""
 
     sweep_id: int = Option(desc='Number of the sweep in the file, from 1')
-    image_template: str = Option(desc='Path to the images, with a question mark for each digit of their number')
-    first_image: int = Option(desc='Number of the first image')
-    last_image: int = Option(desc='Number of the last image')
+    images: ImageSweep = Option(desc='The images as the file gives them; not checked to exist')
     exposure: float | None = Option(default=None, desc='Exposure time per image, in seconds')
     scan_axis: int | None = Option(default=None, desc='Number of the goniostat axis that is rotated')
     start_angle: float | None = Option(default=None, desc='Angle of the scan axis at the first image, in degrees')
@@ -30,11 +28,6 @@ class WorkflowSweep(Options):
     translations: list[float] | None = Option(default=None, desc='Translations of the centred goniostat, in mm')
     wavelength: float | None = Option(default=None, desc='Wavelength in Angstroms')
     detector_distance: float | None = Option(default=None, desc='Distance of the detector along its normal, in mm')
-
-    @property
-    def first_image_path(self) -> Path:
-        """The path to the first image."""
-        return Path(re.sub(r'\?+', lambda m: str(self.first_image).zfill(len(m[0])), self.image_template))
 
 
 def _groups(nml: Any, name: str) -> list[Any]:
@@ -79,12 +72,17 @@ def read_workflow_sweeps(nml_file: str | Path) -> list[WorkflowSweep]:
         beam = setting(sweep, 'beam_setting_id', 'simcal_beam_setting_list')
         detector = setting(sweep, 'detector_setting_id', 'detector_setting_list')
         translations = [centred.get(f'trans_{axis}') for axis in (1, 2, 3)]
+        template = Path(sweep['name_template'])
+        images = ImageSweep(
+            directory=template.parent,
+            template=template.name.replace('?', '#'),
+            first_image=sweep['image_no'],
+            last_image=sweep['image_no'] + sweep['n_frames'] - 1,
+        )
         sweeps.append(
             WorkflowSweep(
                 sweep_id=i,
-                image_template=sweep['name_template'],
-                first_image=sweep['image_no'],
-                last_image=sweep['image_no'] + sweep['n_frames'] - 1,
+                images=images,
                 exposure=sweep.get('exposure'),
                 scan_axis=goniostat.get('scan_axis_no'),
                 start_angle=sweep.get('start_deg'),

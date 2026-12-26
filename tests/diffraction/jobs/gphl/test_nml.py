@@ -37,9 +37,13 @@ def test_two_sweeps(read):
     first, second = read(NML.replace('{raw}', '/raw'))
     assert first.to_dict() == {
         'sweep_id': 1,
-        'image_template': '/raw/xtal_1_?????.cbf.gz',
-        'first_image': 1,
-        'last_image': 5,
+        'images': {
+            'directory': Path('/raw'),
+            'template': 'xtal_1_#####.cbf.gz',
+            'first_image': 1,
+            'last_image': 5,
+            'missing_images': None,
+        },
         'exposure': 0.5,
         'scan_axis': 3,
         'start_angle': 0.0,
@@ -50,7 +54,7 @@ def test_two_sweeps(read):
         'wavelength': 1.25,
         'detector_distance': 200.0,
     }
-    assert first.first_image_path == Path('/raw/xtal_1_00001.cbf.gz')
+    assert first.images.first_image_path == Path('/raw/xtal_1_00001.cbf.gz')
     # Its own goniostat, but the beam and the detector of the first
     assert (second.sweep_id, second.start_angle, second.kappa_angle) == (2, -90.0, 30.0)
     assert (second.wavelength, second.detector_distance) == (1.25, 200.0)
@@ -59,8 +63,8 @@ def test_two_sweeps(read):
 
 def test_one_sweep_without_settings(read):
     (sweep,) = read(SWEEP.format(beam=1).replace("BEAM_SETTING_ID='beam-1'\n", ''))
-    assert (sweep.first_image, sweep.last_image) == (11, 20)
-    assert sweep.first_image_path == Path('/raw/xtal_1_0011.cbf')
+    assert (sweep.images.first_image, sweep.images.last_image) == (11, 20)
+    assert sweep.images.first_image_path == Path('/raw/xtal_1_0011.cbf')
     assert sweep.wavelength is None and sweep.kappa_angle is None and sweep.translations is None
 
 
