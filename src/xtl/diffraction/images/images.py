@@ -3,17 +3,20 @@ from difflib import SequenceMatcher
 from functools import partial
 from pathlib import Path
 
-import fabio
-from matplotlib.colors import Normalize, LogNorm, to_rgba, LinearSegmentedColormap
-from matplotlib.image import AxesImage
-import matplotlib.path
-import matplotlib.pyplot as plt
 import numpy as np
-from pyFAI.geometry import Geometry
-from pyFAI.containers import Integrate1dResult, Integrate2dResult
 
 import xtl  # for type hinting
 from xtl.diffraction.images.masks import detector_masks
+from xtl.shared.dependencies import requires_extra
+
+with requires_extra('all'):
+    import fabio
+    from matplotlib.colors import Normalize, LogNorm, to_rgba, LinearSegmentedColormap
+    from matplotlib.image import AxesImage
+    import matplotlib.path
+    import matplotlib.pyplot as plt
+    from pyFAI.geometry import Geometry
+    from pyFAI.containers import Integrate1dResult, Integrate2dResult
 
 
 class Image:

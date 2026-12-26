@@ -1,12 +1,15 @@
 from dataclasses import dataclass, field
 from datetime import datetime
-from dateutil import parser as date_parser
 from pathlib import Path
 import re
 import traceback
 import warnings
 
 from xtl.exceptions import XTLWarning
+from xtl.shared.dependencies import requires_extra
+
+with requires_extra('extra'):
+    from dateutil import parser as date_parser
 
 
 @dataclass

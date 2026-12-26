@@ -5,10 +5,12 @@ from typing import TYPE_CHECKING
 import numpy as np
 from typing_extensions import Self
 
-import pandas as pd
-from pandas._typing import Dtype, ArrayLike
-
+from xtl.shared.dependencies import requires_extra
 from xtl.units.base import Units
+
+with requires_extra('extra'):
+    import pandas as pd
+    from pandas._typing import Dtype, ArrayLike
 
 if TYPE_CHECKING:
     import matplotlib.pyplot as plt
@@ -278,7 +280,8 @@ class ScatteringProfile(_ScatteringBase):
     def plot(
         self, ax: 'plt.Axes' = None, units: RadialUnits | str = RadialUnits.Q_NM, errors: bool = False, **kwargs
     ) -> 'plt.Axes':
-        import matplotlib.pyplot as plt
+        with requires_extra('extra'):
+            import matplotlib.pyplot as plt
 
         units = RadialUnits(units)
         kwargs.setdefault('title', 'SAXS profile')

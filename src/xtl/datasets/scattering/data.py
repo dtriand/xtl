@@ -1,12 +1,14 @@
 from collections.abc import Iterable, Mapping
 from typing import Optional
 
-import pandas as pd
-from pandas._typing import Dtype, ArrayLike
-
 from xtl.datasets.scattering.dtypes import ScatteringAngleDtype, ANGULAR_DTYPES
 from xtl.math.constants import KEV_PER_A
+from xtl.shared.dependencies import requires_extra
 from xtl.units.scattering.radial import RadialUnits, RadialValue
+
+with requires_extra('extra'):
+    import pandas as pd
+    from pandas._typing import Dtype, ArrayLike
 
 
 class ScatteringData(pd.DataFrame):

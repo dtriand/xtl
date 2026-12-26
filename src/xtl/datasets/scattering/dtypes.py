@@ -11,11 +11,14 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
-from pandas.api.extensions import ExtensionDtype, ExtensionArray, register_extension_dtype, take as ext_take
 
+from xtl.shared.dependencies import requires_extra
 from xtl.units.base import Units
 from xtl.units.scattering.radial import RadialUnits
 from xtl.units.scattering.intensity import IntensityUnits
+
+with requires_extra('extra'):
+    from pandas.api.extensions import ExtensionDtype, ExtensionArray, register_extension_dtype, take as ext_take
 
 
 class ScatteringDtype(ExtensionDtype):

@@ -1,10 +1,13 @@
 from copy import deepcopy
 
-import matplotlib.pyplot as plt
 import numpy as np
 
+from xtl.shared.dependencies import requires_extra
 from xtl.spectroscopy.base import Spectrum
 from xtl.math.filtering import moving_average
+
+with requires_extra('extra'):
+    import matplotlib.pyplot as plt
 
 
 class Baseline:

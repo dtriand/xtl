@@ -1,7 +1,6 @@
 import copy
 from dataclasses import dataclass, field
 from datetime import datetime, date
-import dateutil.parser
 import json
 from pathlib import Path
 import os
@@ -10,8 +9,6 @@ import shutil
 from typing import TYPE_CHECKING, Optional, Sequence
 import warnings
 
-from defusedxml import ElementTree as DET
-
 from xtl.shared.annotated_dataclass import afield, pfield, cfield
 from xtl.shared.annotated_dataclass import _ifield
 from xtl_core.system.os.permissions import get_permissions_in_decimal
@@ -19,6 +16,11 @@ from xtl.diffraction.automate.gphl_utils import GPhLConfig
 from xtl.diffraction.automate.xds_utils import CorrectLp
 from xtl.diffraction.images.datasets import DiffractionDataset
 from xtl.exceptions import XTLWarning
+from xtl.shared.dependencies import requires_extra
+
+with requires_extra('extra'):
+    import dateutil.parser
+    from defusedxml import ElementTree as DET
 
 if TYPE_CHECKING:
     from xml.etree.ElementTree import Element
