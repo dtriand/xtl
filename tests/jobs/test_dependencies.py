@@ -28,7 +28,7 @@ from xtl.jobs.dependencies import (
     unknown_dependencies,
     unknown_programs,
 )
-from xtl.jobs.exceptions import DependencyError
+from xtl.jobs.exceptions import DependencyError, SubprocessError
 from xtl.jobs.jobs import BatchJob, Job, SteppedJob
 from xtl.jobs.pools import AsyncPool
 from xtl.jobs.results import JobStatus
@@ -237,6 +237,13 @@ class OnlyDatop(Echo):
     _programs = 'datop'
 
 
+class Tolerant(Echo):
+    """Succeeds whatever its program returns."""
+
+    def _check_results(self, results) -> None:
+        pass
+
+
 def echo_config(tmp_path) -> BatchJobConfig:
     return BatchJobConfig(job_directory=tmp_path / 'job', templates={SYSTEM_SHELL: 'echo ran'})
 
@@ -399,10 +406,27 @@ class TestChecksBeforeRunning:
     async def test_switched_off_the_guards_still_stop_the_job(self, tmp_path, monkeypatch):
         # ATSAS isn't installed: no check, but the batch file stops before its first command
         monkeypatch.setattr(settings.dependencies, 'check', False)
-        result = await Echo(echo_config(tmp_path), job_id='e7').run()
-        assert 'failed with return code 127' in str(result.error)
+        result = await Tolerant(echo_config(tmp_path), job_id='e7').run()
+        assert isinstance(result.error, DependencyError)
+        assert result.error.dependencies == ('atsas',)
+        assert 'Executable datcmp not found' in str(result.error)
         assert 'xtl: datcmp not found' in (tmp_path / 'job' / 'batch_job.stderr.log').read_text()
         assert 'ran' not in (tmp_path / 'job' / 'batch_job.stdout.log').read_text()
+
+    @pytest.mark.asyncio
+    async def test_a_program_that_returns_the_code_of_the_guards(self, tmp_path, monkeypatch, fake_atsas):
+        # Not a missing dependency: the job's class judges it, like any other return code
+        checks(monkeypatch, found=True)
+        exit_127 = 'exit /b 127' if OS_WINDOWS else 'exit 127'
+        strict, tolerant = (
+            BatchJobConfig(job_directory=tmp_path / name, templates={SYSTEM_SHELL: exit_127})
+            for name in ('strict', 'tolerant')
+        )
+        result = await Echo(strict, job_id='e8').run()
+        assert isinstance(result.error, SubprocessError)
+        result = await Tolerant(tolerant, job_id='e9').run()
+        assert result.success, result.error
+        assert result.data.return_code == 127
 
     @pytest.mark.asyncio
     async def test_batch_file_guards_the_executables(self, tmp_path, monkeypatch, fake_atsas):

@@ -157,6 +157,16 @@ def batch_config(tmp_path: Path, *lines: str, **kwargs) -> BatchJobConfig:
     return BatchJobConfig(job_directory=tmp_path / 'job', templates={SYSTEM_SHELL: '\n'.join(lines)}, **kwargs)
 
 
+class Judges(BatchJob[BatchJobConfig]):
+    """A batch job for a program that returns 3 when it's done, and says so when it isn't."""
+
+    def _check_results(self, results: BatchResults) -> None:
+        if 'not done' in results.stdout:
+            raise ValueError('The program was not done')
+        if results.return_code != 3:
+            super()._check_results(results)
+
+
 class WhoConfig(BatchJobConfig):
     who: str = Option(default='me', desc='Who to name in the batch file')
 
@@ -824,6 +834,37 @@ class TestBatchJob:
         assert isinstance(result.error, SubprocessError)
         assert 'failed with return code 3' in str(result.error)
         assert (tmp_path / 'job').exists()
+
+    @pytest.mark.asyncio
+    async def test_run_output_that_is_not_utf8(self, tmp_path):
+        file = tmp_path / 'latin1.txt'
+        file.write_bytes(b'caf\xe9\n')
+        show = f'type "{file}"' if OS_WINDOWS else f"cat '{file}'"
+        job = BatchJob(batch_config(tmp_path, show, f'{show} 1>&2'), job_id='b15')
+        job._directory_mode = DirectoryMode.PERMANENT
+        result = await job.run()
+        assert result.success, result.error
+        assert (result.data.stdout.strip(), result.data.stderr.strip()) == ('caf\ufffd', 'caf\ufffd')
+        # As the program wrote it
+        assert job.config.stdout.read_bytes().strip() == b'caf\xe9'
+
+    @pytest.mark.asyncio
+    async def test_run_judging_its_results(self, tmp_path):
+        result = await Judges(batch_config(tmp_path, 'echo hello', EXIT_3), job_id='b12').run()
+        assert result.success, result.error
+        assert (result.data.stdout.split(), result.data.return_code) == (['hello'], 3)
+        assert not (tmp_path / 'job').exists()
+
+        # A return code of 0 can be a failure too
+        result = await Judges(batch_config(tmp_path, 'echo not done'), job_id='b13').run()
+        assert isinstance(result.error, ValueError)
+        assert (tmp_path / 'job').exists()
+
+    @pytest.mark.asyncio
+    async def test_run_judging_other_return_codes(self, tmp_path):
+        result = await Judges(batch_config(tmp_path, EXIT_3.replace('3', '4')), job_id='b14').run()
+        assert isinstance(result.error, SubprocessError)
+        assert 'failed with return code 4' in str(result.error)
 
     @pytest.mark.asyncio
     async def test_run_unconfigured(self):

@@ -75,10 +75,10 @@ class BatchResults:
     """
 
     stdout: str
-    """Standard output captured from the batch execution."""
+    """Standard output captured from the batch execution, read as UTF-8; other bytes are replaced with ``\ufffd``."""
 
     stderr: str
-    """Standard error captured from the batch execution."""
+    """Standard error captured from the batch execution, read like ``stdout``."""
 
     return_code: int
     """Return code from the batch execution."""
