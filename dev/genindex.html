@@ -269,6 +269,7 @@
 </details></li>
 <li class="toctree-l3"><a class="reference internal" href="api/xtl.jobs.submissions.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.submissions</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/xtl.jobs.logging.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.logging</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/xtl.jobs.provenance.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.provenance</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/xtl.jobs.batchfiles.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.batchfiles</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/xtl.jobs.shells.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.shells</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/xtl.jobs.sites.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.sites</span></code> module</a></li>
@@ -638,9 +639,13 @@
 </li>
       <li><a href="api/xtl.jobs.submissions.html#xtl.jobs.submissions.JobSubmission.apply_settings">apply_settings() (xtl.jobs.submissions.JobSubmission method)</a>
 </li>
+      <li><a href="api/xtl.jobs.config.html#xtl.jobs.config.BatchJobConfig.arguments">arguments (xtl.jobs.config.BatchJobConfig attribute)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/xtl.jobs.config.html#xtl.jobs.config.BatchJobConfig.arguments">arguments (xtl.jobs.config.BatchJobConfig attribute)</a>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.artifact">artifact() (in module xtl.jobs.provenance)</a>
+</li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef">ArtifactRef (class in xtl.jobs.provenance)</a>
 </li>
       <li><a href="api/xtl.jobs.pools.html#xtl.jobs.pools.JobPool.ASYNC">ASYNC (xtl.jobs.pools.JobPool attribute)</a>
 </li>
@@ -758,6 +763,8 @@
 </li>
       <li><a href="api/xtl_core.options.validators.html#xtl_core.options.validators.CastAsValidator">CastAsValidator() (in module xtl_core.options.validators)</a>
 </li>
+      <li><a href="api/xtl.jobs.resources.html#xtl.jobs.resources.ResourceManager.ceiling">ceiling() (xtl.jobs.resources.ResourceManager method)</a>
+</li>
       <li><a href="api/xtl_core.system.os.permissions.html#xtl_core.system.os.permissions.FileType.CHARACTER_DEVICE">CHARACTER_DEVICE (xtl_core.system.os.permissions.FileType attribute)</a>
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.DependenciesSettings.check">check (xtl.config.settings.DependenciesSettings attribute)</a>
@@ -798,10 +805,10 @@
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.CLIConsoleFormatSettings">CLIConsoleFormatSettings (class in xtl.config.settings)</a>
 </li>
-      <li><a href="api/xtl.config.settings.html#xtl.config.settings.CLISettings">CLISettings (class in xtl.config.settings)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/xtl.config.settings.html#xtl.config.settings.CLISettings">CLISettings (class in xtl.config.settings)</a>
+</li>
       <li><a href="api/xtl.jobs.shells.html#xtl.jobs.shells.Shell.CMD">CMD (xtl.jobs.shells.Shell attribute)</a>
 </li>
       <li><a href="api/xtl.jobs.shells.html#xtl.jobs.shells.CmdShell">CmdShell (class in xtl.jobs.shells)</a>
@@ -994,9 +1001,17 @@
       </ul></li>
       <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.FileHandlerConfig.encoding">encoding (xtl.jobs.logging.FileHandlerConfig attribute)</a>
 </li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.env">env (xtl.jobs.provenance.RunRecord attribute)</a>
+</li>
       <li><a href="api/xtl_core.system.environment.html#xtl_core.system.environment.EnvVar">EnvVar (class in xtl_core.system.environment)</a>
 </li>
-      <li><a href="api/xtl.jobs.results.html#xtl.jobs.results.JobResults.error">error (xtl.jobs.results.JobResults attribute)</a>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.error">error (xtl.jobs.provenance.RunRecord attribute)</a>
+
+      <ul>
+        <li><a href="api/xtl.jobs.results.html#xtl.jobs.results.JobResults.error">(xtl.jobs.results.JobResults attribute)</a>
+</li>
+      </ul></li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.ErrorInfo">ErrorInfo (class in xtl.jobs.provenance)</a>
 </li>
       <li><a href="api/xtl.jobs.shells.html#xtl.jobs.shells.BaseShell.executable">executable (xtl.jobs.shells.BaseShell attribute)</a>
 
@@ -1084,6 +1099,8 @@
 </li>
       <li><a href="api/xtl_core.version_info.html#xtl_core.version_info.ReleaseLevel.FINAL">FINAL (xtl_core.version_info.ReleaseLevel attribute)</a>
 </li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.finished">finished (xtl.jobs.provenance.RunRecord attribute)</a>
+</li>
       <li><a href="api/xtl.jobs.resources.html#xtl.jobs.resources.Resources.fits_in">fits_in() (xtl.jobs.resources.Resources method)</a>
 </li>
       <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.JobNameFilter.for_logger">for_logger() (xtl.jobs.logging.JobNameFilter class method)</a>
@@ -1116,6 +1133,8 @@
         <li><a href="api/xtl_core.options.versioned.html#xtl_core.options.versioned.VersionedOptions.from_dict">(xtl_core.options.versioned.VersionedOptions class method)</a>
 </li>
       </ul></li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.ErrorInfo.from_exception">from_exception() (xtl.jobs.provenance.ErrorInfo class method)</a>
+</li>
       <li><a href="api/xtl.jobs.ipc.async_.html#xtl.jobs.ipc.async_.AsyncIPCBackend.from_handle">from_handle() (xtl.jobs.ipc.async_.AsyncIPCBackend class method)</a>
 
       <ul>
@@ -1400,6 +1419,8 @@
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.XTLSettings.initialize">initialize() (xtl.config.settings.XTLSettings class method)</a>
 </li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.inputs">inputs (xtl.jobs.provenance.RunRecord attribute)</a>
+</li>
       <li><a href="api/xtl.jobs.policies.html#xtl.jobs.policies.BaseCommandPolicy.intercept_command">intercept_command() (xtl.jobs.policies.BaseCommandPolicy method)</a>
 
       <ul>
@@ -1490,6 +1511,8 @@
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.Job">Job (class in xtl.jobs.jobs)</a>
 </li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.job">job (xtl.jobs.provenance.RunRecord attribute)</a>
+</li>
       <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.JobData.job_cls">job_cls (xtl.jobs.jobs.JobData attribute)</a>
 
       <ul>
@@ -1562,8 +1585,6 @@
         <li><a href="api/xtl.config.settings.html#xtl.config.settings.JobsSettings.keep_temp">(xtl.config.settings.JobsSettings attribute)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/xtl.jobs.ipc.base.html#xtl.jobs.ipc.base.IPCState.keys">keys() (xtl.jobs.ipc.base.IPCState method)</a>
 
       <ul>
@@ -1572,6 +1593,10 @@
         <li><a href="api/xtl.jobs.ipc.threads.html#xtl.jobs.ipc.threads.ThreadedState.keys">(xtl.jobs.ipc.threads.ThreadedState method)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.kind">kind (xtl.jobs.provenance.RunRecord attribute)</a>
+</li>
   </ul></td>
 </tr></table>
 
@@ -1600,16 +1625,18 @@
         <li><a href="api/xtl_core.version_info.html#xtl_core.version_info.VersionInfo.level">(xtl_core.version_info.VersionInfo attribute)</a>
 </li>
       </ul></li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.load_producers">load_producers() (in module xtl.jobs.provenance)</a>
+</li>
       <li><a href="api/xtl.jobs.sites.html#xtl.jobs.sites.ComputeSite.LOCAL">LOCAL (xtl.jobs.sites.ComputeSite attribute)</a>
 </li>
       <li><a href="api/xtl.jobs.sites.html#xtl.jobs.sites.LocalSite">LocalSite (class in xtl.jobs.sites)</a>
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.XTLSettings.locations">locations() (xtl.config.settings.XTLSettings class method)</a>
 </li>
-      <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.Job.lock">lock() (xtl.jobs.jobs.Job method)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.Job.lock">lock() (xtl.jobs.jobs.Job method)</a>
+</li>
       <li><a href="api/xtl.jobs.ipc.base.html#xtl.jobs.ipc.base.IPCHandle.locks">locks (xtl.jobs.ipc.base.IPCHandle property)</a>
 
       <ul>
@@ -1662,6 +1689,12 @@
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.ResourcesSettings.max_threads">max_threads (xtl.config.settings.ResourcesSettings attribute)</a>
 </li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.ErrorInfo.message">message (xtl.jobs.provenance.ErrorInfo attribute)</a>
+</li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef.meta">meta (xtl.jobs.provenance.ArtifactRef attribute)</a>
+</li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.metrics">metrics (xtl.jobs.provenance.RunRecord attribute)</a>
+</li>
       <li><a href="api/xtl_core.version_info.html#xtl_core.version_info.VersionInfo.micro">micro (xtl_core.version_info.VersionInfo attribute)</a>
 </li>
       <li><a href="api/xtl_core.version_info.html#xtl_core.version_info.VersionInfo.minor">minor (xtl_core.version_info.VersionInfo attribute)</a>
@@ -1707,6 +1740,12 @@
 </li>
         <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.StreamHandlerConfig.model_config">(xtl.jobs.logging.StreamHandlerConfig attribute)</a>
 </li>
+        <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef.model_config">(xtl.jobs.provenance.ArtifactRef attribute)</a>
+</li>
+        <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.ErrorInfo.model_config">(xtl.jobs.provenance.ErrorInfo attribute)</a>
+</li>
+        <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.model_config">(xtl.jobs.provenance.RunRecord attribute)</a>
+</li>
         <li><a href="api/xtl.jobs.steps.html#xtl.jobs.steps.JobContext.model_config">(xtl.jobs.steps.JobContext attribute)</a>
 </li>
         <li><a href="api/xtl.jobs.steps.html#xtl.jobs.steps.StepSpec.model_config">(xtl.jobs.steps.StepSpec attribute)</a>
@@ -1734,6 +1773,12 @@
         <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.LoggingFormat.model_post_init">(xtl.jobs.logging.LoggingFormat method)</a>
 </li>
         <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.StreamHandlerConfig.model_post_init">(xtl.jobs.logging.StreamHandlerConfig method)</a>
+</li>
+        <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef.model_post_init">(xtl.jobs.provenance.ArtifactRef method)</a>
+</li>
+        <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.ErrorInfo.model_post_init">(xtl.jobs.provenance.ErrorInfo method)</a>
+</li>
+        <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.model_post_init">(xtl.jobs.provenance.RunRecord method)</a>
 </li>
         <li><a href="api/xtl.jobs.steps.html#xtl.jobs.steps.JobContext.model_post_init">(xtl.jobs.steps.JobContext method)</a>
 </li>
@@ -1783,6 +1828,8 @@
         <li><a href="api/xtl.jobs.policies.html#module-xtl.jobs.policies">xtl.jobs.policies</a>
 </li>
         <li><a href="api/xtl.jobs.pools.html#module-xtl.jobs.pools">xtl.jobs.pools</a>
+</li>
+        <li><a href="api/xtl.jobs.provenance.html#module-xtl.jobs.provenance">xtl.jobs.provenance</a>
 </li>
         <li><a href="api/xtl.jobs.resources.html#module-xtl.jobs.resources">xtl.jobs.resources</a>
 </li>
@@ -1861,6 +1908,8 @@
 </li>
       <li><a href="api/xtl.jobs.sites.html#xtl.jobs.sites.ModulesSite">ModulesSite (class in xtl.jobs.sites)</a>
 </li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef.mtime">mtime (xtl.jobs.provenance.ArtifactRef attribute)</a>
+</li>
       <li><a href="api/xtl.jobs.pools.html#xtl.jobs.pools.MultiprocessPool">MultiprocessPool (class in xtl.jobs.pools)</a>
 </li>
   </ul></td>
@@ -1937,13 +1986,15 @@
       </ul></li>
       <li><a href="api/xtl_core.options.base.html#xtl_core.options.base.Option">Option() (in module xtl_core.options.base)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/xtl_core.options.base.html#xtl_core.options.base.Options">Options (class in xtl_core.options.base)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.HandlerConfig.options">options (xtl.jobs.logging.HandlerConfig attribute)</a>
 </li>
       <li><a href="api/xtl_core.system.os.permissions.html#xtl_core.system.os.permissions.FilePermissions.other">other (xtl_core.system.os.permissions.FilePermissions attribute)</a>
+</li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.outputs">outputs (xtl.jobs.provenance.RunRecord attribute)</a>
 </li>
       <li><a href="api/xtl_core.system.os.permissions.html#xtl_core.system.os.permissions.FilePermissions.owner">owner (xtl_core.system.os.permissions.FilePermissions attribute)</a>
 </li>
@@ -1955,6 +2006,8 @@
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/xtl.jobs.steps.html#xtl.jobs.steps.JobContext.parent">parent (xtl.jobs.steps.JobContext attribute)</a>
 </li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.parent_id">parent_id (xtl.jobs.provenance.RunRecord attribute)</a>
+</li>
       <li><a href="api/xtl_core.system.environment.html#xtl_core.system.environment.EnvVar.parser">parser (xtl_core.system.environment.EnvVar attribute)</a>
 </li>
       <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.pass_through">pass_through() (in module xtl.jobs.logging)</a>
@@ -1965,6 +2018,8 @@
         <li><a href="api/xtl.config.settings.html#xtl.config.settings.DependenciesSettings.path">(xtl.config.settings.DependenciesSettings attribute)</a>
 </li>
         <li><a href="api/xtl.config.settings.html#xtl.config.settings.DependencySettings.path">(xtl.config.settings.DependencySettings attribute)</a>
+</li>
+        <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef.path">(xtl.jobs.provenance.ArtifactRef attribute)</a>
 </li>
       </ul></li>
       <li><a href="api/xtl_core.system.compatibility.py313.html#xtl_core.system.compatibility.py313.path_exists">path_exists() (in module xtl_core.system.compatibility.py313)</a>
@@ -2075,6 +2130,8 @@
 </li>
       <li><a href="api/xtl.jobs.ipc.processes.html#xtl.jobs.ipc.processes.ProcessState">ProcessState (class in xtl.jobs.ipc.processes)</a>
 </li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef.produced_by">produced_by (xtl.jobs.provenance.ArtifactRef attribute)</a>
+</li>
       <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.LoggerConfig.propagate">propagate (xtl.jobs.logging.LoggerConfig attribute)</a>
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.DependencySettings.provides">provides (xtl.config.settings.DependencySettings property)</a>
@@ -2134,6 +2191,10 @@
 </li>
       <li><a href="api/xtl_core.version_info.html#xtl_core.version_info.ReleaseLevel.RC">RC (xtl_core.version_info.ReleaseLevel attribute)</a>
 </li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.read_record">read_record() (in module xtl.jobs.provenance)</a>
+</li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RECORD_NAME">RECORD_NAME (in module xtl.jobs.provenance)</a>
+</li>
       <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.RelayHandler.record_to_dict">record_to_dict() (xtl.jobs.logging.RelayHandler static method)</a>
 </li>
       <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.register_pool_class">register_pool_class() (in module xtl.jobs.logging)</a>
@@ -2166,10 +2227,10 @@
 </li>
       <li><a href="api/xtl.shared.dependencies.html#xtl.shared.dependencies.requires_extra">requires_extra (class in xtl.shared.dependencies)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.DependenciesSettings.resolution">resolution (xtl.config.settings.DependenciesSettings attribute)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.DependenciesSettings.resolve">resolve() (xtl.config.settings.DependenciesSettings method)</a>
 </li>
       <li><a href="api/xtl.jobs.sites.html#xtl.jobs.sites.BaseComputeSite.resolve_dependencies">resolve_dependencies() (xtl.jobs.sites.BaseComputeSite static method)</a>
@@ -2198,18 +2259,24 @@
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.CLIConsoleFormatSettings.rich">rich (xtl.config.settings.CLIConsoleFormatSettings attribute)</a>
 </li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef.role">role (xtl.jobs.provenance.ArtifactRef attribute)</a>
+</li>
       <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.Job.run">run() (xtl.jobs.jobs.Job method)</a>
 
       <ul>
         <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.SteppedJob.run">(xtl.jobs.jobs.SteppedJob method)</a>
 </li>
       </ul></li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.run_id">run_id (xtl.jobs.provenance.RunRecord attribute)</a>
+</li>
       <li><a href="api/xtl.jobs.batchfiles.html#xtl.jobs.batchfiles.BatchFileStatus.RUNNING">RUNNING (xtl.jobs.batchfiles.BatchFileStatus attribute)</a>
 
       <ul>
         <li><a href="api/xtl.jobs.results.html#xtl.jobs.results.JobStatus.RUNNING">(xtl.jobs.results.JobStatus attribute)</a>
 </li>
       </ul></li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord">RunRecord (class in xtl.jobs.provenance)</a>
+</li>
   </ul></td>
 </tr></table>
 
@@ -2221,6 +2288,8 @@
       <li><a href="api/xtl.jobs.batchfiles.html#xtl.jobs.batchfiles.BatchFile.save">save() (xtl.jobs.batchfiles.BatchFile method)</a>
 </li>
       <li><a href="api/xtl.jobs.batchfiles.html#xtl.jobs.batchfiles.BatchFileStatus.SCHEDULED">SCHEDULED (xtl.jobs.batchfiles.BatchFileStatus attribute)</a>
+</li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.schema_version">schema_version (xtl.jobs.provenance.RunRecord attribute)</a>
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.AutomatePermissionsSettings.scripts">scripts (xtl.config.settings.AutomatePermissionsSettings attribute)</a>
 </li>
@@ -2243,6 +2312,8 @@
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.Settings">Settings (class in xtl.config.settings)</a>
 </li>
       <li><a href="api/xtl.html#xtl.settings">settings (in module xtl)</a>
+</li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef.sha256">sha256 (xtl.jobs.provenance.ArtifactRef attribute)</a>
 </li>
       <li><a href="api/xtl_core.containers.tables.html#xtl_core.containers.tables.Table.shape">shape (xtl_core.containers.tables.Table property)</a>
 </li>
@@ -2274,7 +2345,13 @@
 </li>
       <li><a href="api/xtl.jobs.config.html#xtl.jobs.config.BatchJobConfig.site_resources">site_resources (xtl.jobs.config.BatchJobConfig attribute)</a>
 </li>
-      <li><a href="api/xtl_core.containers.tables.html#xtl_core.containers.tables.Table.size">size (xtl_core.containers.tables.Table property)</a>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef.size">size (xtl.jobs.provenance.ArtifactRef attribute)</a>
+
+      <ul>
+        <li><a href="api/xtl_core.containers.tables.html#xtl_core.containers.tables.Table.size">(xtl_core.containers.tables.Table property)</a>
+</li>
+      </ul></li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.slug">slug (xtl.jobs.provenance.RunRecord attribute)</a>
 </li>
       <li><a href="api/xtl_core.system.os.permissions.html#xtl_core.system.os.permissions.FileType.SOCKET">SOCKET (xtl_core.system.os.permissions.FileType attribute)</a>
 </li>
@@ -2294,6 +2371,8 @@
       </ul></li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.started">started (xtl.jobs.provenance.RunRecord attribute)</a>
+</li>
       <li><a href="api/xtl.jobs.ipc.base.html#xtl.jobs.ipc.base.IPCHandle.state">state (xtl.jobs.ipc.base.IPCHandle property)</a>
 </li>
       <li><a href="api/xtl.jobs.ipc.base.html#xtl.jobs.ipc.base.IPCHandleNames.states">states (xtl.jobs.ipc.base.IPCHandleNames attribute)</a>
@@ -2302,6 +2381,8 @@
 
       <ul>
         <li><a href="api/xtl.jobs.pools.html#xtl.jobs.pools.BasePool.status">(xtl.jobs.pools.BasePool property)</a>
+</li>
+        <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.status">(xtl.jobs.provenance.RunRecord attribute)</a>
 </li>
       </ul></li>
       <li><a href="api/xtl.jobs.config.html#xtl.jobs.config.BatchJobConfig.stderr">stderr (xtl.jobs.config.BatchJobConfig property)</a>
@@ -2416,10 +2497,10 @@
         <li><a href="api/xtl_core.options.base.html#xtl_core.options.base.Options.to_dict">(xtl_core.options.base.Options method)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/xtl.jobs.ipc.base.html#xtl.jobs.ipc.base.IPCBackend.to_handle">to_handle() (xtl.jobs.ipc.base.IPCBackend method)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/xtl.jobs.submissions.html#xtl.jobs.submissions.JobSubmission.to_job">to_job() (xtl.jobs.submissions.JobSubmission method)</a>
 </li>
       <li><a href="api/xtl_core.options.base.html#xtl_core.options.base.Options.to_json">to_json() (xtl_core.options.base.Options method)</a>
@@ -2451,6 +2532,8 @@
 </li>
       </ul></li>
       <li><a href="api/xtl_core.version_info.html#xtl_core.version_info.VersionInfo.tuple_safe">tuple_safe (xtl_core.version_info.VersionInfo property)</a>
+</li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.ErrorInfo.type">type (xtl.jobs.provenance.ErrorInfo attribute)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -2666,6 +2749,13 @@
 
       <ul>
         <li><a href="api/xtl.jobs.pools.html#module-xtl.jobs.pools">module</a>
+</li>
+      </ul></li>
+      <li>
+    xtl.jobs.provenance
+
+      <ul>
+        <li><a href="api/xtl.jobs.provenance.html#module-xtl.jobs.provenance">module</a>
 </li>
       </ul></li>
       <li>

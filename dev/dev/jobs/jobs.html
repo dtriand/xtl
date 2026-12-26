@@ -275,6 +275,7 @@
 </details></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/xtl.jobs.submissions.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.submissions</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/xtl.jobs.logging.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.logging</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/xtl.jobs.provenance.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.provenance</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/xtl.jobs.batchfiles.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.batchfiles</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/xtl.jobs.shells.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.shells</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/xtl.jobs.sites.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.sites</span></code> module</a></li>
@@ -460,6 +461,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#running-a-job">Running a job</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#errors">Errors</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#job-directory">Job directory</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#run-records">Run records</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#class-attributes">Class attributes</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jobs-and-pools">Jobs and pools</a><ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#thread-and-process-pools-gotchas">Thread and process pools gotchas</a></li>
@@ -591,7 +593,42 @@ that creating it made, as long as they are empty (another job’s files next to 
 before the run stays, with everything in it, so a job never deletes a folder it didn’t make. Nothing is deleted if the
 job class sets <code class="docutils literal notranslate"><span class="pre">_keep_files</span> <span class="pre">=</span> <span class="pre">True</span></code> or <code class="docutils literal notranslate"><span class="pre">jobs.keep_temp</span></code> is on in <code class="docutils literal notranslate"><span class="pre">xtl.toml</span></code>. When it fails, everything stays, so
 its inputs and logs can be inspected. A job that writes results the user wants to keep either sets
-<code class="docutils literal notranslate"><span class="pre">_keep_files</span> <span class="pre">=</span> <span class="pre">True</span></code>, or writes them outside its job directory.</p>
+<code class="docutils literal notranslate"><span class="pre">_keep_files</span> <span class="pre">=</span> <span class="pre">True</span></code>, or writes them outside its job directory. The steps of a stepped job that keeps its files keep
+theirs too.</p>
+</section>
+<section id="run-records">
+<h2>Run records<a class="headerlink" href="#run-records" title="Link to this heading">#</a></h2>
+<p>A job class that sets <code class="docutils literal notranslate"><span class="pre">_provenance</span> <span class="pre">=</span> <span class="pre">True</span></code> writes a record of each run, <code class="docutils literal notranslate"><span class="pre">xtl-run.json</span></code>, in its job directory (a job
+without one writes none): a unique run ID, the job’s class and configuration as it ran (so that
+<code class="docutils literal notranslate"><span class="pre">Job.deserialize(record.job)</span></code> gives a job that runs again), where and when it ran, how it went (<code class="docutils literal notranslate"><span class="pre">running</span></code>,
+<code class="docutils literal notranslate"><span class="pre">succeeded</span></code>, <code class="docutils literal notranslate"><span class="pre">failed</span></code> or <code class="docutils literal notranslate"><span class="pre">cancelled</span></code>, with the error), the files it read and wrote, and its metrics. The record is
+written as the run starts and again as it ends. Records link up into a graph:</p>
+<ul class="simple">
+<li><p>a run started by a recorded run in the same process (a step, or a job in a pool that the job opened) names it as its
+<code class="docutils literal notranslate"><span class="pre">parent_id</span></code>; steps are of <code class="docutils literal notranslate"><span class="pre">kind</span></code> <code class="docutils literal notranslate"><span class="pre">'step'</span></code>, and record their runs as their parent does;</p></li>
+<li><p>a file that a run reads names the run that wrote it (<code class="docutils literal notranslate"><span class="pre">produced_by</span></code>), if that run was recorded in the same process
+and the file hasn’t changed since; its SHA-256 ties it to that record in any case. Runs of an earlier command or
+another process count too once their records are loaded with <a class="reference internal" href="../../api/xtl.jobs.provenance.html#xtl.jobs.provenance.load_producers" title="xtl.jobs.provenance.load_producers"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_producers()</span></code></a> (e.g. the
+records of the runs that wrote a command’s inputs, read before it starts its jobs).</p></li>
+</ul>
+<p>A job declares its files and metrics by overriding <code class="docutils literal notranslate"><span class="pre">_provenance_inputs()</span></code>, <code class="docutils literal notranslate"><span class="pre">_provenance_outputs(result)</span></code> and
+<code class="docutils literal notranslate"><span class="pre">_provenance_metrics(result)</span></code>, with <a class="reference internal" href="../../api/xtl.jobs.provenance.html#xtl.jobs.provenance.artifact" title="xtl.jobs.provenance.artifact"><code class="xref py py-func docutils literal notranslate"><span class="pre">artifact()</span></code></a> for each file. Batch jobs record their batch
+file and its standard output and error. A record that can’t be written is reported in the job’s log, and the job’s
+outcome stands. Read one with <a class="reference internal" href="../../api/xtl.jobs.provenance.html#xtl.jobs.provenance.read_record" title="xtl.jobs.provenance.read_record"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_record()</span></code></a>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">xtl.jobs.provenance</span><span class="w"> </span><span class="kn">import</span> <span class="n">artifact</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">CopyJob</span><span class="p">(</span><span class="n">Job</span><span class="p">[</span><span class="n">CopyConfig</span><span class="p">]):</span>
+    <span class="n">_provenance</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">_keep_files</span> <span class="o">=</span> <span class="kc">True</span>  <span class="c1"># or the record goes with the directory</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_provenance_inputs</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">artifact</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="s1">'text'</span><span class="p">)]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_provenance_outputs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">result</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">artifact</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">target</span><span class="p">,</span> <span class="s1">'text.copy'</span><span class="p">)]</span>
+</pre></div>
+</div>
 </section>
 <section id="class-attributes">
 <h2>Class attributes<a class="headerlink" href="#class-attributes" title="Link to this heading">#</a></h2>
@@ -610,13 +647,17 @@ its inputs and logs can be inspected. A job that writes results the user wants t
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">_keep_files</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">False</span></code></p></td>
-<td><p>Keep the job directory after a successful run.</p></td>
+<td><p>Keep the job directory after a successful run; its steps keep theirs.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">_resources</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">_provenance</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">False</span></code></p></td>
+<td><p>Write a record of each run in the job directory (see <a class="reference internal" href="#run-records">Run records</a>); its steps write theirs.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">_resources</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
 <td><p>The job type’s resource limit, used when its configuration has none (see <a class="reference internal" href="pools.html"><span class="doc">Pools</span></a>).</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">_dependencies</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">_dependencies</span></code></p></td>
 <td><p>empty</p></td>
 <td><p>Names of the external programs the job needs, as in the <code class="docutils literal notranslate"><span class="pre">[dependencies]</span></code> section of <code class="docutils literal notranslate"><span class="pre">xtl.toml</span></code> (e.g.
 <code class="docutils literal notranslate"><span class="pre">{'atsas'}</span></code>); <code class="docutils literal notranslate"><span class="pre">dependencies()</span></code> returns them. They are checked before the job runs, and a missing one fails
@@ -735,6 +776,7 @@ with each job.</p></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#running-a-job">Running a job</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#errors">Errors</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#job-directory">Job directory</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#run-records">Run records</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#class-attributes">Class attributes</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jobs-and-pools">Jobs and pools</a><ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#thread-and-process-pools-gotchas">Thread and process pools gotchas</a></li>

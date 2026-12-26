@@ -275,6 +275,7 @@
 </details></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/xtl.jobs.submissions.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.submissions</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/xtl.jobs.logging.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.logging</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/xtl.jobs.provenance.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.provenance</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/xtl.jobs.batchfiles.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.batchfiles</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/xtl.jobs.shells.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.shells</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/xtl.jobs.sites.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.sites</span></code> module</a></li>
@@ -616,7 +617,8 @@ records appear under the stepped job’s (<a class="reference internal" href="lo
 <p>If one of a step’s functions raises, or the options for a step are invalid, the stepped job fails with that error.
 Either way, <code class="docutils literal notranslate"><span class="pre">steps</span></code> and <code class="docutils literal notranslate"><span class="pre">data</span></code> keep what the steps before it produced.</p>
 <p>Each step deletes its directory as soon as it succeeds, like any job (<a class="reference internal" href="jobs.html"><span class="doc">Writing jobs</span></a>). If a later step may need its files
-to debug a failure, set <code class="docutils literal notranslate"><span class="pre">_keep_files</span> <span class="pre">=</span> <span class="pre">True</span></code> on the step’s job class.</p>
+to debug a failure, set <code class="docutils literal notranslate"><span class="pre">_keep_files</span> <span class="pre">=</span> <span class="pre">True</span></code> on the step’s job class. A stepped job that keeps its files
+(<code class="docutils literal notranslate"><span class="pre">_keep_files</span></code>) or records its runs (<code class="docutils literal notranslate"><span class="pre">_provenance</span></code>, see <a class="reference internal" href="jobs.html"><span class="doc">Writing jobs</span></a>) passes that on to its steps.</p>
 <p>A stepped job’s <code class="docutils literal notranslate"><span class="pre">dependencies()</span></code> are its own and those of its steps’ job classes, and of their steps. The job checks
 them all before its first step, so that a missing program fails it before any step runs. Since a step’s options are
 only known when the step starts, this check uses the compute site and shell that the dependencies set in <code class="docutils literal notranslate"><span class="pre">xtl.toml</span></code>,

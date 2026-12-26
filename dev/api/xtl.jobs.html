@@ -275,6 +275,7 @@
 </details></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.submissions.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.submissions</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.logging.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.logging</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.provenance</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.batchfiles.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.batchfiles</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.shells.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.shells</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.sites.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.sites</span></code> module</a></li>
@@ -686,6 +687,7 @@ documented in the modules below.</p>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.resources.html#xtl.jobs.resources.ResourceManager.__init__"><code class="docutils literal notranslate"><span class="pre">ResourceManager.__init__()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.resources.html#xtl.jobs.resources.ResourceManager.acquire"><code class="docutils literal notranslate"><span class="pre">ResourceManager.acquire()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.resources.html#xtl.jobs.resources.ResourceManager.available"><code class="docutils literal notranslate"><span class="pre">ResourceManager.available()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.resources.html#xtl.jobs.resources.ResourceManager.ceiling"><code class="docutils literal notranslate"><span class="pre">ResourceManager.ceiling()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="xtl.jobs.resources.html#xtl.jobs.resources.Resources"><code class="docutils literal notranslate"><span class="pre">Resources</span></code></a><ul>
@@ -817,6 +819,52 @@ documented in the modules below.</p>
 <li class="toctree-l2"><a class="reference internal" href="xtl.jobs.logging.html#xtl.jobs.logging.pool_label"><code class="docutils literal notranslate"><span class="pre">pool_label()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="xtl.jobs.logging.html#xtl.jobs.logging.register_pool_class"><code class="docutils literal notranslate"><span class="pre">register_pool_class()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="xtl.jobs.logging.html#xtl.jobs.logging.set_default_level"><code class="docutils literal notranslate"><span class="pre">set_default_level()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="xtl.jobs.provenance.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.provenance</span></code> module</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef"><code class="docutils literal notranslate"><span class="pre">ArtifactRef</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef.meta"><code class="docutils literal notranslate"><span class="pre">ArtifactRef.meta</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef.model_config"><code class="docutils literal notranslate"><span class="pre">ArtifactRef.model_config</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef.model_post_init"><code class="docutils literal notranslate"><span class="pre">ArtifactRef.model_post_init()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef.mtime"><code class="docutils literal notranslate"><span class="pre">ArtifactRef.mtime</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef.path"><code class="docutils literal notranslate"><span class="pre">ArtifactRef.path</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef.produced_by"><code class="docutils literal notranslate"><span class="pre">ArtifactRef.produced_by</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef.role"><code class="docutils literal notranslate"><span class="pre">ArtifactRef.role</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef.sha256"><code class="docutils literal notranslate"><span class="pre">ArtifactRef.sha256</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef.size"><code class="docutils literal notranslate"><span class="pre">ArtifactRef.size</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.ErrorInfo"><code class="docutils literal notranslate"><span class="pre">ErrorInfo</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.ErrorInfo.from_exception"><code class="docutils literal notranslate"><span class="pre">ErrorInfo.from_exception()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.ErrorInfo.message"><code class="docutils literal notranslate"><span class="pre">ErrorInfo.message</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.ErrorInfo.model_config"><code class="docutils literal notranslate"><span class="pre">ErrorInfo.model_config</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.ErrorInfo.model_post_init"><code class="docutils literal notranslate"><span class="pre">ErrorInfo.model_post_init()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.ErrorInfo.type"><code class="docutils literal notranslate"><span class="pre">ErrorInfo.type</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.RECORD_NAME"><code class="docutils literal notranslate"><span class="pre">RECORD_NAME</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord"><code class="docutils literal notranslate"><span class="pre">RunRecord</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.env"><code class="docutils literal notranslate"><span class="pre">RunRecord.env</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.error"><code class="docutils literal notranslate"><span class="pre">RunRecord.error</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.finished"><code class="docutils literal notranslate"><span class="pre">RunRecord.finished</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.inputs"><code class="docutils literal notranslate"><span class="pre">RunRecord.inputs</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.job"><code class="docutils literal notranslate"><span class="pre">RunRecord.job</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.kind"><code class="docutils literal notranslate"><span class="pre">RunRecord.kind</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.metrics"><code class="docutils literal notranslate"><span class="pre">RunRecord.metrics</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.model_config"><code class="docutils literal notranslate"><span class="pre">RunRecord.model_config</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.model_post_init"><code class="docutils literal notranslate"><span class="pre">RunRecord.model_post_init()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.outputs"><code class="docutils literal notranslate"><span class="pre">RunRecord.outputs</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.parent_id"><code class="docutils literal notranslate"><span class="pre">RunRecord.parent_id</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.run_id"><code class="docutils literal notranslate"><span class="pre">RunRecord.run_id</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.schema_version"><code class="docutils literal notranslate"><span class="pre">RunRecord.schema_version</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.slug"><code class="docutils literal notranslate"><span class="pre">RunRecord.slug</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.started"><code class="docutils literal notranslate"><span class="pre">RunRecord.started</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.status"><code class="docutils literal notranslate"><span class="pre">RunRecord.status</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.artifact"><code class="docutils literal notranslate"><span class="pre">artifact()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.load_producers"><code class="docutils literal notranslate"><span class="pre">load_producers()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.jobs.provenance.html#xtl.jobs.provenance.read_record"><code class="docutils literal notranslate"><span class="pre">read_record()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="xtl.jobs.batchfiles.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.batchfiles</span></code> module</a><ul>

@@ -275,6 +275,7 @@
 </details></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.submissions.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.submissions</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.logging.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.logging</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.provenance.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.provenance</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.batchfiles.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.batchfiles</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.shells.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.shells</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.sites.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.sites</span></code> module</a></li>
@@ -460,6 +461,7 @@
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.jobs.resources.ResourceManager.__init__"><code class="docutils literal notranslate"><span class="pre">ResourceManager.__init__()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.jobs.resources.ResourceManager.acquire"><code class="docutils literal notranslate"><span class="pre">ResourceManager.acquire()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.jobs.resources.ResourceManager.available"><code class="docutils literal notranslate"><span class="pre">ResourceManager.available()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.jobs.resources.ResourceManager.ceiling"><code class="docutils literal notranslate"><span class="pre">ResourceManager.ceiling()</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.jobs.resources.Resources"><code class="docutils literal notranslate"><span class="pre">Resources</span></code></a><ul class="pst-show_toc_level nav section-nav flex-column">
@@ -495,7 +497,7 @@
 <span id="xtl-jobs-resources-module"></span><h1><code class="docutils literal notranslate"><span class="pre">xtl.jobs.resources</span></code> module<a class="headerlink" href="#module-xtl.jobs.resources" title="Link to this heading">#</a></h1>
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.resources.ResourceManager">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.resources.</span></span><span class="sig-name descname"><span class="pre">ResourceManager</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/resources.py#L202-L272"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.resources.ResourceManager" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.resources.</span></span><span class="sig-name descname"><span class="pre">ResourceManager</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/resources.py#L202-L283"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.resources.ResourceManager" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>Manages a global pool of resources and grants leases to requesters. Supports hierarchical resource management
 through nested leases. Each ResourceManager is intended to be used within a single event loop to avoid sharing
@@ -540,6 +542,19 @@ acquire a child lease from it instead, ensuring that nested pools share the same
 <dt class="sig sig-object py" id="xtl.jobs.resources.ResourceManager.available">
 <span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">available</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/resources.py#L267-L272"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.resources.ResourceManager.available" title="Link to this definition">#</a></dt>
 <dd><p>Get the currently available resources in the manager.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#xtl.jobs.resources.Resources" title="xtl.jobs.resources.Resources"><em>Resources</em></a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="xtl.jobs.resources.ResourceManager.ceiling">
+<span class="sig-name descname"><span class="pre">ceiling</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/resources.py#L274-L283"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.resources.ResourceManager.ceiling" title="Link to this definition">#</a></dt>
+<dd><p>The most that a pool opened now, in the current scope, can be granted: the resources of the lease in scope
+(shared with its other child pools, so that the pool may wait for them), or the manager’s total outside a
+lease.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference internal" href="#xtl.jobs.resources.Resources" title="xtl.jobs.resources.Resources"><em>Resources</em></a></p>
@@ -712,7 +727,7 @@ scope goes back to what it was before this lease.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="xtl.jobs.resources.get_rc_manager">
-<span class="sig-prename descclassname"><span class="pre">xtl.jobs.resources.</span></span><span class="sig-name descname"><span class="pre">get_rc_manager</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">total</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/resources.py#L290-L304"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.resources.get_rc_manager" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">xtl.jobs.resources.</span></span><span class="sig-name descname"><span class="pre">get_rc_manager</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">total</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/resources.py#L301-L315"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.resources.get_rc_manager" title="Link to this definition">#</a></dt>
 <dd><p>Returns one ResourceManager per running event loop. Avoids sharing asyncio primitives across loops.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -730,7 +745,7 @@ loop has no manager yet.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="xtl.jobs.resources.get_total_resources">
-<span class="sig-prename descclassname"><span class="pre">xtl.jobs.resources.</span></span><span class="sig-name descname"><span class="pre">get_total_resources</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/resources.py#L275-L283"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.resources.get_total_resources" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">xtl.jobs.resources.</span></span><span class="sig-name descname"><span class="pre">get_total_resources</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/resources.py#L286-L294"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.resources.get_total_resources" title="Link to this definition">#</a></dt>
 <dd><p>Get the total resources available for job execution, as defined in the settings.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -792,6 +807,7 @@ loop has no manager yet.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.jobs.resources.ResourceManager.__init__"><code class="docutils literal notranslate"><span class="pre">ResourceManager.__init__()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.jobs.resources.ResourceManager.acquire"><code class="docutils literal notranslate"><span class="pre">ResourceManager.acquire()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.jobs.resources.ResourceManager.available"><code class="docutils literal notranslate"><span class="pre">ResourceManager.available()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.jobs.resources.ResourceManager.ceiling"><code class="docutils literal notranslate"><span class="pre">ResourceManager.ceiling()</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.jobs.resources.Resources"><code class="docutils literal notranslate"><span class="pre">Resources</span></code></a><ul class="pst-show_toc_level nav section-nav flex-column">
