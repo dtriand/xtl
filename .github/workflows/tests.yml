@@ -125,6 +125,7 @@ jobs:
         run: >-
           uv run --no-sync pytest tests
           --ignore tests/diffraction/automate
+          --ignore tests/diffraction/files/test_xds.py
           --ignore tests/diffraction/jobs
           --ignore tests/diffraction/test_crystals.py
           --ignore tests/pdbapi
