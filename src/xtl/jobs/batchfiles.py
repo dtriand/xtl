@@ -220,9 +220,8 @@ class BatchFile:
 
         :param comment: The comment text to add, without the comment character.
         """
-        char = self.shell.comment_char
-        if not comment.startswith(char):
-            comment = f'{char} {comment}'
+        if not self.shell.is_comment(comment):
+            comment = f'{self.shell.comment_char} {comment}'
         self._add_line(comment)
 
     def get_preamble(self) -> str:
@@ -237,9 +236,12 @@ class BatchFile:
         """
         Returns the main content of the batch file.
         """
-        # Blank lines aren't commands, e.g. for a policy that prefixes each command
-        commands = [self.compute_site.prepare_command(line) if line.strip() else line for line in self._lines]
-        content = self.shell.new_line_char.join(commands)
+        # Blank lines and comments aren't commands, e.g. for a policy that prefixes each command
+        lines = [
+            line if not line.strip() or self.shell.is_comment(line) else self.compute_site.prepare_command(line)
+            for line in self._lines
+        ]
+        content = self.shell.new_line_char.join(lines)
         return self.compute_site.prepare_content(content)
 
     def get_postamble(self) -> str:

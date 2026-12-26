@@ -128,7 +128,8 @@ class BaseCommandPolicy(ABC):
     @abstractmethod
     def intercept_command(self, command: str) -> str:
         """
-        Intercepts a single command/line before it is added to the batch file.
+        Intercepts a single command/line before it is added to the batch file. Blank
+        lines and comments aren't commands, and are added as they are.
 
         :param command: The command string to be intercepted.
         :return: The modified command string.
