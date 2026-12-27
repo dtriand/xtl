@@ -11,7 +11,7 @@ from xtl.jobs.batchfiles import BatchFile
 from xtl.jobs.config import BatchJobConfig, JobConfig, SiteResources, SteppedJobConfig
 from xtl.jobs.exceptions import DependencyError
 from xtl.jobs.logging import StreamHandlerConfig
-from xtl.jobs.policies import CommandPolicy
+from xtl.jobs.policies import NiceCommandPolicy
 from xtl.jobs.resources import Resources
 from xtl.jobs.shells import BashShell, DefaultShell, PowerShell, Shell
 from xtl.jobs.sites import ComputeSite, LocalSite, ModulesSite
@@ -173,7 +173,8 @@ class TestSiteAndShellChoice:
     def test_dependency_policy(self):
         settings.dependencies.atsas.policy = 'nice'
         site, _ = BatchJobConfig().select_site_and_shell(['atsas'])
-        assert site.policy == CommandPolicy.NICE
+        assert isinstance(site.policy, NiceCommandPolicy)  # not its name, which is equal to the enum member
+        assert site.prepare_command('datcmp') == 'nice -n 10 datcmp'
         assert BatchJobConfig().select_site_and_shell()[0].policy is None
 
     @pytest.mark.parametrize('field, values', [('compute_site', ('local', 'modules')), ('shell', ('cmd', 'bash'))])

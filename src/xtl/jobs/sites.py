@@ -73,7 +73,7 @@ class BaseComputeSite(ABC):
         self,
         default_shell: Optional[Shell | ShellType] = None,
         shells: Optional[Iterable[Shell | ShellType]] = None,
-        policy: Optional[CommandPolicy | CommandPolicyType] = None,
+        policy: Optional[CommandPolicy | str | CommandPolicyType] = None,
     ):
         """
         :param default_shell: The shell to prefer, instead of the site's own default
@@ -88,7 +88,8 @@ class BaseComputeSite(ABC):
             if not self.is_valid_shell(self._default_shell):
                 raise ValueError(f'Shell {self._default_shell!r} is not one of the shells that the site supports')
         if policy is not None:
-            self._policy = policy.get() if isinstance(policy, CommandPolicy) else policy
+            # NB: Settings hold the value of an enum member, a string
+            self._policy = CommandPolicy(policy).get() if isinstance(policy, str) else policy
 
     @staticmethod
     def _as_shell(shell: Shell | ShellType) -> Shell:
