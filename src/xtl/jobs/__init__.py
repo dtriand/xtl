@@ -9,6 +9,7 @@ __all__ = [
     'JobConfig',
     'BatchJobConfig',
     'SteppedJobConfig',
+    'RunDirectory',
     'Job',
     'BatchJob',
     'SteppedJob',
@@ -35,6 +36,7 @@ __all__ = [
 if TYPE_CHECKING:
     from .batchfiles import BatchFile
     from .config import JobConfig, BatchJobConfig, SteppedJobConfig
+    from .directories import RunDirectory
     from .jobs import Job, BatchJob, SteppedJob
     from .policies import CommandPolicy, CommandPolicyType
     from .pools import JobPool, SimplePool, AsyncPool, ThreadedPool, MultiprocessPool
@@ -50,6 +52,7 @@ _EXPORTS = {
     'JobConfig': ('.config', 'JobConfig'),
     'BatchJobConfig': ('.config', 'BatchJobConfig'),
     'SteppedJobConfig': ('.config', 'SteppedJobConfig'),
+    'RunDirectory': ('.directories', 'RunDirectory'),
     'Job': ('.jobs', 'Job'),
     'BatchJob': ('.jobs', 'BatchJob'),
     'SteppedJob': ('.jobs', 'SteppedJob'),
