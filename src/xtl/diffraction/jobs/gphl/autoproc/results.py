@@ -125,15 +125,17 @@ class AutoPROCResults(VersionedOptions):
     problems: list[Problem] = Option(default_factory=list, desc='What could not be read')
 
     @classmethod
-    def from_directory(cls, directory: str | Path, sweep_ids: Iterable[str]) -> Self:
+    def from_directory(cls, directory: str | Path, sweep_ids: Iterable[str], stdout: str | Path | None = None) -> Self:
         """
         Read the results in an output directory of autoPROC.
 
         :param directory: The directory that autoPROC wrote its output to.
         :param sweep_ids: The IDs that the sweeps were given in autoPROC, in the same order.
+        :param stdout: The file with autoPROC's standard output, which tells its version if the
+            log files don't.
         :raises ValueError: If there are no IDs, or two are the same.
         """
-        return cls.from_logs(AutoPROCLogs.from_directory(directory, sweep_ids))
+        return cls.from_logs(AutoPROCLogs.from_directory(directory, sweep_ids, stdout))
 
     @classmethod
     def from_logs(cls, logs: AutoPROCLogs) -> Self:
@@ -147,7 +149,7 @@ class AutoPROCResults(VersionedOptions):
 
         builds = [correct.xds.build for correct in logs.correct.values()]
         versions = {
-            'autoproc': logs.truncate.autoproc_version or logs.staraniso.autoproc_version,
+            'autoproc': logs.autoproc_version,
             'xds': next(filter(None, builds), None),
         }
         return cls(

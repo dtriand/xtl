@@ -2,7 +2,13 @@ from pathlib import Path
 
 import pytest
 
-from xtl.diffraction.jobs.gphl.autoproc.logs import AutoPROCLogs, ImgInfoData, StaranisoXmlData, TruncateXmlData
+from xtl.diffraction.jobs.gphl.autoproc.logs import (
+    AutoPROCLogs,
+    ImgInfoData,
+    StaranisoXmlData,
+    TruncateXmlData,
+    read_version,
+)
 
 from ..test_autoproc_results_reference import IMGINFO, reflections_xml
 
@@ -101,6 +107,34 @@ class TestReflectionsXml:
         data = StaranisoXmlData.from_file(file)
         assert data.resolution_ellipsoid_axes == [[None] * 3] * 3
         assert len(data.problems) == 5  # the cell, the scaling and three shells
+
+
+class TestVersion:
+    @pytest.mark.parametrize(
+        'text, version',
+        [
+            ('\n  autoPROC\n      Version:  1.2.3   \n Version: 4.5\n', '1.2.3'),
+            ('      Version:  unknown\n', None),
+            ('\n' * 100 + 'Version: 4.5\n', None),  # of another program
+            ('', None),
+        ],
+    )
+    def test_stdout(self, tmp_path, text, version):
+        file = tmp_path / 'stdout.log'
+        file.write_text(text)
+        assert read_version(file) == version
+
+    def test_missing_stdout(self, tmp_path):
+        assert read_version(tmp_path / 'stdout.log') is None
+
+    def test_log_files_first(self, tmp_path):
+        stdout = tmp_path / 'stdout.log'
+        stdout.write_text('Version: 4.5\n')
+        assert AutoPROCLogs.from_directory(tmp_path, ['test']).autoproc_version is None
+        assert AutoPROCLogs.from_directory(tmp_path, ['test'], stdout).autoproc_version == '4.5'
+        text = reflections_xml(staraniso=True).replace('<AutoProcContainer>', f'<AutoProcContainer>{VERSION}')
+        (tmp_path / 'staraniso_alldata-unique.xml').write_text(text)
+        assert AutoPROCLogs.from_directory(tmp_path, ['test'], stdout).autoproc_version == '1.2.3'
 
 
 @pytest.mark.parametrize('ids', [[], ['test', 'test']])

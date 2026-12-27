@@ -4,6 +4,7 @@ The log files of autoPROC, each as a model of what it says.
 
 from collections.abc import Callable, Iterable
 from datetime import datetime
+from itertools import islice
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Any
@@ -261,6 +262,27 @@ class StaranisoXmlData(TruncateXmlData):
         }
 
 
+_BANNER_LINES = 50
+
+
+def read_version(stdout: str | Path) -> str | None:
+    """
+    The version of autoPROC, from the banner at the start of its standard output; ``None`` if it
+    isn't there, or the file can't be read.
+
+    :param stdout: The file with the standard output.
+    """
+    try:
+        with Path(stdout).open(encoding='utf-8', errors='replace') as f:
+            # Only the start, since other programs tell their versions further down
+            for line in islice(f, _BANNER_LINES):
+                if match := re.match(r'\s*Version:\s+(\d\S*)', line):
+                    return match[1]
+    except OSError:
+        pass
+    return None
+
+
 class AutoPROCLogs(Options):
     """
     The log files of a run of autoPROC. Files that are missing or can't be read don't raise an
@@ -272,14 +294,17 @@ class AutoPROCLogs(Options):
     truncate: TruncateXmlData = Option(desc='The isotropic data')
     staraniso: StaranisoXmlData = Option(desc='The anisotropic data')
     correct: dict[str, CorrectLpData] = Option(desc='The scaling of each sweep by XDS, by its ID')
+    autoproc_version: str | None = Option(default=None, desc='Version of autoPROC, if known')
 
     @classmethod
-    def from_directory(cls, directory: str | Path, sweep_ids: Iterable[str]) -> Self:
+    def from_directory(cls, directory: str | Path, sweep_ids: Iterable[str], stdout: str | Path | None = None) -> Self:
         """
         Read the log files in an output directory.
 
         :param directory: The directory that autoPROC wrote its output to.
         :param sweep_ids: The IDs that the sweeps were given in autoPROC, in the same order.
+        :param stdout: The file with autoPROC's standard output, which tells its version if the
+            log files don't, as after most failed runs.
         :raises ValueError: If there are no IDs, or two are the same.
         """
         directory = absolute_path(directory)
@@ -288,12 +313,18 @@ class AutoPROCLogs(Options):
             raise ValueError(f'Every sweep must have an ID of its own, not {sweep_ids}')
         # The files of a single sweep are next to the others
         sweeps = {id_: directory / id_ if len(sweep_ids) > 1 else directory for id_ in sweep_ids}
+        truncate = TruncateXmlData.from_file_or_blank(directory / 'truncate-unique.xml')
+        staraniso = StaranisoXmlData.from_file_or_blank(directory / 'staraniso_alldata-unique.xml')
+        version = truncate.autoproc_version or staraniso.autoproc_version
+        if version is None and stdout is not None:
+            version = read_version(stdout)
         return cls(
             directory=directory,
             imginfo={id_: ImgInfoData.from_file_or_blank(sweep / 'imginfo.xml') for id_, sweep in sweeps.items()},
-            truncate=TruncateXmlData.from_file_or_blank(directory / 'truncate-unique.xml'),
-            staraniso=StaranisoXmlData.from_file_or_blank(directory / 'staraniso_alldata-unique.xml'),
+            truncate=truncate,
+            staraniso=staraniso,
             correct={id_: CorrectLpData.from_file_or_blank(sweep / 'CORRECT.LP') for id_, sweep in sweeps.items()},
+            autoproc_version=version,
         )
 
     @property

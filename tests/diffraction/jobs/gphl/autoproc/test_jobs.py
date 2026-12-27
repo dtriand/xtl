@@ -12,11 +12,14 @@ from xtl.diffraction.images.sweeps import ImageSweep
 from xtl.diffraction.jobs.gphl.autoproc.jobs import (
     AutoPROCBatchJob,
     AutoPROCBatchJobConfig,
+    AutoPROCSummaryJob,
+    AutoPROCSummaryJobConfig,
     AutoPROCWorkflowBatchJob,
     AutoPROCWorkflowBatchJobConfig,
     move_links,
 )
 from xtl.diffraction.jobs.gphl.autoproc.options import AutoPROCOptions
+from xtl.diffraction.jobs.gphl.autoproc.results import RESULTS_NAME, AutoPROCResults
 from xtl.jobs.config import BatchJobConfig
 from xtl.jobs.directories import RunDirectory
 from xtl.jobs.jobs import BatchJob, Job
@@ -24,6 +27,8 @@ from xtl.jobs.policies import CommandPolicy
 from xtl.jobs.results import BatchResults
 from xtl.jobs.shells import Shell
 from xtl_core.options.exceptions import OptionsValidationError
+
+from ..test_autoproc_results_reference import Run
 
 RESULTS = ['truncate-unique.mtz', 'staraniso_alldata-unique.mtz', 'report.pdf', 'report_staraniso.pdf']
 
@@ -195,6 +200,83 @@ class TestRun:
         results = await run(AutoPROCBatchJob, config(tmp_path), {})
         assert isinstance(results.error, FileExistsError)
         assert (tmp_path / 'xtl_autoPROC.dat').read_text() == 'earlier'
+
+
+class TestSummary:
+    @pytest.fixture
+    def summarize(self, caplog):
+        async def summarize_(run: Run, directory, **kwargs):
+            config_ = AutoPROCSummaryJobConfig(
+                output_directory=run.autoproc, sweep_ids=run.ids, job_directory=directory, **kwargs
+            )
+            logger = logging.getLogger('test_autoproc_summary')
+            with caplog.at_level(logging.INFO, logger=logger.name):
+                results = await AutoPROCSummaryJob(config_, logger=logger).run()
+            assert results.error is None
+            # Saved, whatever the outcome, and nothing else is
+            assert [path.name for path in directory.iterdir()] == [RESULTS_NAME]
+            assert AutoPROCResults.from_json(directory / RESULTS_NAME) == results.data
+            return results.data
+
+        return summarize_
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('ids', [['test'], ['tests01', 'tests02']])
+    async def test_complete(self, summarize, tmp_path, caplog, ids):
+        run = Run(tmp_path, ids)
+        results = await summarize(run, run.directory / '2_summary')
+        assert results.outcome == 'complete'
+        assert [sweep.sweep_id for sweep in results.sweeps] == ids
+        assert results.directory == run.autoproc
+        assert pickle.loads(pickle.dumps(results)) == results  # for process pools
+        assert not caplog.records
+
+    @pytest.mark.asyncio
+    async def test_isotropic_only(self, summarize, tmp_path, caplog):
+        run = Run(tmp_path, ['test'])
+        for file in run.autoproc.glob('*staraniso*'):
+            file.unlink()
+        results = await summarize(run, tmp_path / 'summary')
+        assert results.outcome == 'isotropic_only' and results.isotropic is not None
+        assert [record.getMessage() for record in caplog.records] == [
+            'autoPROC wrote only the isotropic reflections',
+            'Some results could not be read: staraniso_alldata-unique.xml: The file is missing',
+        ]
+
+    @pytest.mark.asyncio
+    async def test_failed(self, summarize, tmp_path, caplog):
+        run = Run(tmp_path, ['test'])
+        shutil.rmtree(run.autoproc)
+        stdout = tmp_path / 'process.stdout.log'
+        stdout.write_text('\n  autoPROC\n\n      Version:  1.2.3\n')
+        results = await summarize(run, tmp_path / 'summary', stdout=stdout)
+        assert results.outcome == 'failed'
+        assert results.versions == {'autoproc': '1.2.3'}
+        assert [record.getMessage() for record in caplog.records] == ['autoPROC wrote no merged reflections']
+
+    @pytest.mark.asyncio
+    async def test_unreadable_files(self, summarize, tmp_path, caplog):
+        run = Run(tmp_path, [f'tests{i:02d}' for i in range(1, 8)])
+        (run.autoproc / 'truncate-unique.xml').write_text('<AutoProcContainer>')
+        for file in run.autoproc.rglob('CORRECT.LP'):
+            file.unlink()
+        results = await summarize(run, tmp_path / 'summary')
+        assert results.outcome == 'complete' and results.isotropic is None
+        (record,) = caplog.records
+        assert 'truncate-unique.xml: ' in record.getMessage()
+        assert record.getMessage().endswith(f'; and {len(results.problems) - 5} more')
+
+    @pytest.mark.asyncio
+    async def test_needs_a_directory(self, tmp_path):
+        config_ = AutoPROCSummaryJobConfig(output_directory=tmp_path, sweep_ids=['test'])
+        results = await AutoPROCSummaryJob(config_).run()
+        assert isinstance(results.error, ValueError) and 'job_directory' in str(results.error)
+
+    def test_round_trip(self, tmp_path):
+        config_ = AutoPROCSummaryJobConfig(output_directory=tmp_path, sweep_ids=['a', 'b'], stdout=tmp_path / 'out.log')
+        restored = Job.deserialize(AutoPROCSummaryJob(config_).serialize())
+        assert type(restored) is AutoPROCSummaryJob
+        assert restored.config.to_dict() == config_.to_dict()
 
 
 @skipif_not_linux

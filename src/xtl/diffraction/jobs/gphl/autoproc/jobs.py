@@ -11,10 +11,10 @@ from typing import Any
 from pydantic import ConfigDict
 
 from xtl.diffraction.jobs.gphl.autoproc.inputs import AutoPROCInput, AutoPROCInputBase, AutoPROCWorkflowInput
-from xtl.diffraction.jobs.gphl.autoproc.results import FILES
-from xtl.jobs.config import BatchJobConfig
+from xtl.diffraction.jobs.gphl.autoproc.results import FILES, RESULTS_NAME, AutoPROCResults
+from xtl.jobs.config import BatchJobConfig, JobConfig
 from xtl.jobs.directories import JobDirectoryType, cast_as_job_directory
-from xtl.jobs.jobs import BatchJob
+from xtl.jobs.jobs import BatchJob, Job
 from xtl.jobs.results import BatchResults
 from xtl.jobs.shells import Shell
 from xtl_core.options import Option
@@ -153,6 +153,51 @@ class AutoPROCWorkflowBatchJob(AutoPROCBatchJobBase, BatchJob[AutoPROCWorkflowBa
     """Runs ``aP_wf_process`` of autoPROC, see :class:`AutoPROCBatchJobBase`."""
 
     _programs = {AutoPROCWorkflowInput.program}
+
+
+class AutoPROCSummaryJobConfig(JobConfig):
+    """Configuration of :class:`AutoPROCSummaryJob`: where a run of autoPROC left its output."""
+
+    output_directory: Path = Option(desc='The directory that autoPROC wrote its output to')
+    sweep_ids: list[str] = Option(min_length=1, desc='IDs of the sweeps in autoPROC, in the order they were given')
+    stdout: Path | None = Option(
+        default=None, desc="File with autoPROC's standard output, for its version if the log files don't tell it"
+    )
+
+
+class AutoPROCSummaryJob(Job[AutoPROCSummaryJobConfig]):
+    """
+    Reads the log files of a run of autoPROC, and saves its results in the job directory, as
+    :data:`~xtl.diffraction.jobs.gphl.autoproc.results.RESULTS_NAME`. The job doesn't fail if
+    autoPROC did: the ``outcome`` of the results tells how far it got.
+    """
+
+    _creates_directory = True
+    _keep_files = True
+
+    async def _execute(self) -> AutoPROCResults:
+        if self.config is None or self.directory is None:
+            raise ValueError(f'{type(self).__name__} requires a config object with a `job_directory`')
+        # In a thread, since the files can be on a slow disk
+        results = await asyncio.to_thread(self._summarize, self.config, self.directory / RESULTS_NAME)
+        if results.outcome == 'failed':
+            self.logger.warning('autoPROC wrote no merged reflections')
+            return results  # most files are missing then
+        if results.outcome == 'isotropic_only':
+            self.logger.warning('autoPROC wrote only the isotropic reflections')
+        if results.problems:
+            self.logger.warning(
+                'Some results could not be read: %s',
+                '; '.join(f'{problem.file}: {problem.message}' for problem in results.problems[:5])
+                + (f'; and {len(results.problems) - 5} more' if len(results.problems) > 5 else ''),
+            )
+        return results
+
+    @staticmethod
+    def _summarize(cfg: AutoPROCSummaryJobConfig, file: Path) -> AutoPROCResults:
+        results = AutoPROCResults.from_directory(cfg.output_directory, cfg.sweep_ids, cfg.stdout)
+        results.to_json(file)
+        return results
 
 
 _LINK = re.compile(r"""(<(?:a|img)\b[^>]*?\s(?:href|src)\s*=\s*)(["'])(.*?)\2""", re.IGNORECASE | re.DOTALL)
