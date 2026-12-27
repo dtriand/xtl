@@ -27,7 +27,7 @@ from xtl_core.utils.paths import absolute_path
 RESULTS_NAME = 'xtl_autoPROC_results.json'
 """File name of the results of a run."""
 
-_FILES = {
+FILES = {
     'mtz.iso': 'truncate-unique.mtz',
     'mtz.aniso': 'staraniso_alldata-unique.mtz',
     'statistics.iso': 'truncate-unique.xml',
@@ -36,7 +36,7 @@ _FILES = {
     'report.aniso': 'report_staraniso.pdf',
     'summary': 'summary.html',
 }
-"""The role of each file of a run."""
+"""The files of a run, by their role."""
 
 _STATISTICS = {
     'd_max': 'resolution_low',
@@ -138,7 +138,7 @@ class AutoPROCResults(VersionedOptions):
     @classmethod
     def from_logs(cls, logs: AutoPROCLogs) -> Self:
         """The results, from log files that were read already."""
-        files = {role: logs.directory / name for role, name in _FILES.items()}
+        files = {role: logs.directory / name for role, name in FILES.items()}
         for id_ in logs.imginfo:
             files[f'dat.{id_}'] = logs.directory / f'{id_}.dat'
             files[f'imginfo.{id_}'] = logs.imginfo[id_].file
