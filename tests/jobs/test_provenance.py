@@ -2,8 +2,11 @@
 Tests for the records of job runs (:mod:`xtl.jobs.provenance`).
 """
 
+import asyncio
 import hashlib
 import json
+import logging
+import os
 from pathlib import Path
 
 import pytest
@@ -43,11 +46,63 @@ class Copies(Job[CopyConfig]):
         return [artifact(self.config.target, 'text.copy')]
 
     def _provenance_metrics(self, result) -> dict:
-        return {'bytes': result}
+        return {'bytes': result} if result is not None else {}
 
 
 class Unrecorded(Copies):
     _provenance = False
+
+
+class FailsAfterCopying(Copies):
+    """Fails (or is cancelled) once it has written the copy; its metrics don't need the result."""
+
+    error: BaseException = ValueError('too late')
+
+    async def _execute(self):
+        await super()._execute()
+        raise self.error
+
+    def _provenance_metrics(self, result) -> dict:
+        return {'result': str(result)}
+
+
+class CancelledAfterCopying(FailsAfterCopying):
+    error = asyncio.CancelledError()
+
+
+class NeedsTheResult(FailsAfterCopying):
+    """Its outputs can't be told without the result."""
+
+    def _provenance_outputs(self, result) -> list[ArtifactRef]:
+        return [artifact(result.path, 'text.copy')]
+
+
+class NeedsTheResultForMetrics(FailsAfterCopying):
+    def _provenance_metrics(self, result) -> dict:
+        return {'bytes': result.size}
+
+
+class BrokenHook(Copies):
+    """Succeeds, but can't tell its outputs."""
+
+    def _provenance_outputs(self, result) -> list[ArtifactRef]:
+        raise RuntimeError('broken hook')
+
+
+class DeclaresOldFile(Copies):
+    """Declares a file that it doesn't write, next to the copy."""
+
+    def _provenance_outputs(self, result) -> list[ArtifactRef]:
+        return [artifact(self.config.target.with_name('old.txt'), 'text')] + super()._provenance_outputs(result)
+
+
+class FailsWithOldFile(DeclaresOldFile, FailsAfterCopying):
+    pass
+
+
+class DeclaresTooMuch(Copies):
+    def _provenance_outputs(self, result) -> list[ArtifactRef]:
+        return [artifact(self.config.target.with_name('missing.txt'), 'text')] + super()._provenance_outputs(result)
 
 
 class Temporary(Copies):
@@ -266,6 +321,91 @@ class TestRecords:
         assert record.status == 'succeeded' and record.job is None
 
 
+class TestFailedRuns:
+    @pytest.mark.asyncio
+    async def test_outputs_and_metrics(self, tmp_path, source):
+        config = copy_config(tmp_path, source)
+        assert not (await FailsAfterCopying(config).run()).success
+        record = read_record(config.job_directory)
+        assert record.status == 'failed' and record.error.message == 'too late'
+        assert [(ref.role, ref.path) for ref in record.outputs] == [('text.copy', config.target.resolve())]
+        assert record.metrics == {'result': 'None'}
+
+    @pytest.mark.asyncio
+    async def test_not_after_a_cancellation(self, tmp_path, source):
+        config = copy_config(tmp_path, source)
+        with pytest.raises(asyncio.CancelledError):
+            await CancelledAfterCopying(config).run()
+        assert config.target.exists()
+        record = read_record(config.job_directory)
+        assert record.status == 'cancelled'
+        assert record.outputs == [] and record.metrics == {}
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        'job_cls, outputs, metrics', [(NeedsTheResult, 0, {'result': 'None'}), (NeedsTheResultForMetrics, 1, {})]
+    )
+    async def test_hook_that_needs_the_result(self, tmp_path, source, caplog, job_cls, outputs, metrics):
+        config = copy_config(tmp_path, source)
+        job = job_cls(config)
+        job.logger.addHandler(caplog.handler)
+        job.logger.setLevel(logging.DEBUG)
+        result = await job.run()
+        assert str(result.error) == 'too late'
+        record = read_record(config.job_directory)
+        assert record.error.message == 'too late'
+        assert len(record.outputs) == outputs and record.metrics == metrics
+        levels = {r.levelno for r in caplog.records if r.getMessage().startswith('Could not')}
+        assert levels == {logging.DEBUG}
+
+    @pytest.mark.asyncio
+    async def test_broken_hook_is_reported_after_a_success(self, tmp_path, source, caplog):
+        config = copy_config(tmp_path, source)
+        job = BrokenHook(config)
+        job.logger.addHandler(caplog.handler)
+        assert (await job.run()).success
+        record = read_record(config.job_directory)
+        assert record.outputs == [] and record.metrics == {'bytes': 9}
+        levels = {r.levelno for r in caplog.records if 'broken hook' in r.getMessage()}
+        assert levels == {logging.WARNING}
+
+    @pytest.mark.asyncio
+    async def test_missing_outputs_are_left_out(self, tmp_path, source):
+        config = copy_config(tmp_path, source)
+        assert (await DeclaresTooMuch(config).run()).success
+        assert [ref.path for ref in read_record(config.job_directory).outputs] == [config.target.resolve()]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('fails, listed', [(True, False), (False, True)])
+    async def test_files_of_earlier_runs(self, tmp_path, source, fails, listed):
+        # Only a failed run may not have written its outputs
+        config = copy_config(tmp_path, source)
+        old = config.target.with_name('old.txt')
+        old.write_text('from an earlier run', encoding='utf-8')
+        os.utime(old, (1e9, 1e9))
+        job_cls = FailsWithOldFile if fails else DeclaresOldFile
+        assert (await job_cls(config).run()).success is not fails
+        names = [ref.path.name for ref in read_record(config.job_directory).outputs]
+        assert names == (['old.txt'] if listed else []) + [config.target.name]
+
+    @pytest.mark.asyncio
+    async def test_old_directories_are_kept(self, tmp_path, source):
+        config = copy_config(tmp_path, source)
+        old = config.target.with_name('old.txt')
+        old.mkdir()
+        os.utime(old, (1e9, 1e9))
+        await FailsWithOldFile(config).run()
+        assert len(read_record(config.job_directory).outputs) == 2
+
+    @pytest.mark.asyncio
+    async def test_named_by_the_runs_that_read_its_files(self, tmp_path, source):
+        failed = copy_config(tmp_path, source, 'failed')
+        await FailsAfterCopying(failed).run()
+        reader = CopyConfig(job_directory=tmp_path / 'reader', source=failed.target, target=tmp_path / 'r.txt')
+        await Copies(reader).run()
+        assert read_record(reader.job_directory).inputs[0].produced_by == read_record(failed.job_directory).run_id
+
+
 class TestLinks:
     @pytest.mark.asyncio
     async def test_produced_by(self, tmp_path, source):
@@ -422,3 +562,22 @@ class TestBatchJobs:
         assert [ref.role for ref in record.outputs] == ['batch', 'stdout', 'stderr']
         assert record.outputs[0].path.parent == config.job_directory.resolve()
         assert all(ref.sha256 for ref in record.outputs)
+
+    @pytest.mark.asyncio
+    async def test_failed_batch(self, tmp_path):
+        config = BatchJobConfig(job_directory=tmp_path / 'job', templates={Shell(DefaultShell().name): 'exit 3'})
+        assert not (await RecordedBatch(config).run()).success
+        record = read_record(config.job_directory)
+        assert record.status == 'failed'
+        assert [ref.role for ref in record.outputs] == ['batch', 'stdout', 'stderr']
+
+    @pytest.mark.asyncio
+    async def test_batch_file_not_written(self, tmp_path, monkeypatch):
+        def fails(*args, **kwargs):
+            raise OSError('disk full')
+
+        monkeypatch.setattr('xtl.jobs.batchfiles.BatchFile.save', fails)
+        config = BatchJobConfig(job_directory=tmp_path / 'job', templates={Shell(DefaultShell().name): 'echo hello'})
+        assert not (await RecordedBatch(config).run()).success
+        record = read_record(config.job_directory)
+        assert record.error.message == 'disk full' and record.outputs == []

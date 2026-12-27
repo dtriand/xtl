@@ -217,6 +217,8 @@ class Job(abc.ABC, Generic[JobConfigType]):
 
         # The record of the run, if the job records its provenance, and whether the job is a step of another
         self._record: Optional['RunRecord'] = None
+        # When the record was first written (ns), by the clock of its file system; None if it couldn't be
+        self._record_mtime: int | None = None
         self._is_step = False
         # Whether the job is a step of one that keeps its directory
         self._parent_keeps_directory = False
@@ -768,14 +770,16 @@ class Job(abc.ABC, Generic[JobConfigType]):
             inputs=inputs,
         )
         await self._write_record()
+        with contextlib.suppress(OSError):
+            self._record_mtime = (self.directory / provenance.RECORD_NAME).stat().st_mtime_ns
         return provenance.current_run.set(self._record.run_id)
 
     async def _finish_record(self, result: Any) -> None:
         """
-        Complete the record of the run, if there is one: its status, the end time and, if the run succeeded, its
-        outputs and metrics; or the error. A record that can't be written is reported, and the run's outcome stands.
+        Complete the record of the run, if there is one: its status, the end time, the error and, unless the run was
+        cancelled, its outputs and metrics. A record that can't be written is reported, and the run's outcome stands.
 
-        :param result: What :meth:`_execute` returned.
+        :param result: What :meth:`_execute` returned; None if it raised.
         """
         record = self._record
         if record is None:
@@ -784,19 +788,49 @@ class Job(abc.ABC, Generic[JobConfigType]):
 
         error = self._error
         cancelled = isinstance(error, asyncio.CancelledError)
-        if error is None:
+        if not cancelled:
+            # A failed run may have outputs and metrics too, but a hook needn't cope with one
+            level = logging.WARNING if error is None else logging.DEBUG
             try:
-                record.outputs = await asyncio.to_thread(self._provenance_outputs, result)
+                record.outputs = await asyncio.to_thread(self._existing_outputs, result)
+            except Exception as e:
+                self.logger.log(level, 'Could not reference the outputs of the job for its record: %s', e)
+            try:
                 record.metrics = self._provenance_metrics(result)
             except Exception as e:
-                self.logger.warning('Could not reference the outputs of the job for its record: %s', e)
+                self.logger.log(level, 'Could not get the metrics of the job for its record: %s', e)
         record.status = 'succeeded' if error is None else 'cancelled' if cancelled else 'failed'
         record.finished = provenance.now()
         record.error = provenance.ErrorInfo.from_exception(error) if error is not None else None
         # NB: A cancelled run doesn't wait for a thread
         await self._write_record(in_thread=not cancelled)
-        if error is None:
+        if not cancelled:
             provenance.register_outputs(record)
+
+    def _existing_outputs(self, result: Any) -> list['ArtifactRef']:
+        """
+        The outputs that the job declares (see :meth:`_provenance_outputs`), without the files that don't exist and, if
+        the run failed, those last written before it started: an earlier run wrote them, not this one.
+        """
+        outputs = []
+        for output in self._provenance_outputs(result):
+            if not path_exists(output.path):
+                self.logger.debug('Output left out of the record, since it does not exist: %s', output.path)
+            elif self._error is not None and self._is_older_than_run(output.path):
+                self.logger.debug('Output left out of the record, since it is older than the run: %s', output.path)
+            else:
+                outputs.append(output)
+        return outputs
+
+    def _is_older_than_run(self, path: Path) -> bool:
+        """
+        Whether a file was last written before the run started. Its time is compared with that of the record written
+        then, not with this computer's clock, which may differ from that of a file server. Never for directories: their
+        time doesn't change with the files further down.
+        """
+        if self._record_mtime is None or path.is_dir():
+            return False
+        return path.stat().st_mtime_ns < self._record_mtime
 
     async def _write_record(self, in_thread: bool = True) -> None:
         """Write the record of the run in the job directory; a record that can't be written is reported."""
@@ -819,19 +853,22 @@ class Job(abc.ABC, Generic[JobConfigType]):
 
     def _provenance_outputs(self, result: Any) -> list['ArtifactRef']:
         """
-        The files that the job wrote, for its record, after it succeeded (see :func:`xtl.jobs.provenance.artifact`).
-        None by default; called in a thread.
+        The files that the job wrote, for its record, after it succeeded or failed, but not after a cancellation (see
+        :func:`xtl.jobs.provenance.artifact`). Files that don't exist are left out of the record, and so are, after a
+        failure, files older than the run, so there is no need to check. None by default; called in a thread.
 
-        :param result: What :meth:`_execute` returned.
+        :param result: What :meth:`_execute` returned; None if it raised. An error that this method raises after a
+            failure is only logged at the DEBUG level.
         """
         return []
 
     def _provenance_metrics(self, result: Any) -> dict[str, Any]:
         """
-        Scalars that describe the run, for its record, after it succeeded, by flat dotted keys (e.g.
-        ``'frames.merged'``). None by default.
+        Scalars that describe the run, for its record, after it succeeded or failed, but not after a cancellation, by
+        flat dotted keys (e.g. ``'frames.merged'``). None by default.
 
-        :param result: What :meth:`_execute` returned.
+        :param result: What :meth:`_execute` returned; None if it raised. An error that this method raises after a
+            failure is only logged at the DEBUG level.
         """
         return {}
 
