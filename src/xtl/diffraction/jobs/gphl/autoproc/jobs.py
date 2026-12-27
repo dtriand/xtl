@@ -12,11 +12,13 @@ from pydantic import ConfigDict
 
 from xtl.diffraction.jobs.gphl.autoproc.inputs import AutoPROCInput, AutoPROCInputBase, AutoPROCWorkflowInput
 from xtl.diffraction.jobs.gphl.autoproc.results import FILES, RESULTS_NAME, AutoPROCResults
-from xtl.jobs.config import BatchJobConfig, JobConfig
+from xtl.jobs.config import BatchJobConfig, JobConfig, SteppedJobConfig
 from xtl.jobs.directories import JobDirectoryType, cast_as_job_directory
-from xtl.jobs.jobs import BatchJob, Job
-from xtl.jobs.results import BatchResults
+from xtl.jobs.jobs import BatchJob, Job, SteppedJob
+from xtl.jobs.provenance import ArtifactRef, artifact
+from xtl.jobs.results import BatchResults, JobResults
 from xtl.jobs.shells import Shell
+from xtl.jobs.steps import StepSpec
 from xtl_core.options import Option
 from xtl_core.utils.paths import absolute_path
 
@@ -67,6 +69,22 @@ class AutoPROCBatchJobConfigBase(AutoPROCInputBase, BatchJobConfig):
         """
         self._check_claimed()
         return absolute_path(self.job_directory) / 'autoproc'
+
+    @property
+    def copies(self) -> dict[str, Path]:
+        """
+        Where the main results are copied to, by their role in :attr:`AutoPROCResults.files
+        <xtl.diffraction.jobs.gphl.autoproc.results.AutoPROCResults.files>`.
+
+        :raises ValueError: If the job directory is a run directory that isn't claimed yet.
+        """
+        directory = self.output_directory.parent
+        prefix = f'{self.options.mtz.dataset_name}_' if self.options.mtz.dataset_name else ''
+        return {
+            **{role: directory / f'{prefix}{FILES[role]}' for role in ('mtz.iso', 'mtz.aniso')},
+            **{role: directory / FILES[role] for role in ('report.iso', 'report.aniso', 'summary')},
+            **{f'dat.{id_}': directory / f'{id_}.dat' for id_ in self.sweep_ids},
+        }
 
     def get_context(self) -> dict:
         return super().get_context() | {
@@ -122,18 +140,13 @@ class AutoPROCBatchJobBase(BatchJob[AutoPROCBatchJobConfigBase]):
         Copy the main results next to the output directory, as far as they exist. One that can't
         be copied is reported, and is still in the output directory.
         """
-        cfg = self.config
-        output = cfg.output_directory
-        prefix = f'{cfg.options.mtz.dataset_name}_' if cfg.options.mtz.dataset_name else ''
-        names = {FILES[role]: prefix + FILES[role] for role in ('mtz.iso', 'mtz.aniso')}
-        names |= {FILES[role]: FILES[role] for role in ('report.iso', 'report.aniso', 'summary')}
-        names |= {f'{id_}.dat': f'{id_}.dat' for id_ in cfg.sweep_ids}
-        for name, new_name in names.items():
-            source, target = output / name, output.parent / new_name
+        output = self.config.output_directory
+        for role, target in self.config.copies.items():
+            source = output / FILES.get(role, target.name)
             try:
                 if not source.exists():
                     self.logger.debug('autoPROC did not write %s', source)
-                elif name == FILES['summary']:
+                elif role == 'summary':
                     # Bytes that aren't UTF-8 stay as they are
                     html = source.read_bytes().decode('utf-8', errors='surrogateescape')
                     target.write_bytes(move_links(html, output).encode('utf-8', errors='surrogateescape'))
@@ -141,6 +154,17 @@ class AutoPROCBatchJobBase(BatchJob[AutoPROCBatchJobConfigBase]):
                     shutil.copy(source, target)
             except OSError as e:
                 self.logger.warning('Failed to copy %s to %s: %s', source, target, e)
+
+    def _provenance_inputs(self) -> list[ArtifactRef]:
+        return input_artifacts(self.config)
+
+    def _provenance_outputs(self, result: Any) -> list[ArtifactRef]:
+        cfg = self.config
+        return [
+            *super()._provenance_outputs(result),
+            artifact(cfg.macro_file, 'macro'),
+            *(artifact(path, role) for role, path in cfg.copies.items()),
+        ]
 
 
 class AutoPROCBatchJob(AutoPROCBatchJobBase, BatchJob[AutoPROCBatchJobConfig]):
@@ -198,6 +222,158 @@ class AutoPROCSummaryJob(Job[AutoPROCSummaryJobConfig]):
         results = AutoPROCResults.from_directory(cfg.output_directory, cfg.sweep_ids, cfg.stdout)
         results.to_json(file)
         return results
+
+    def _provenance_outputs(self, result: AutoPROCResults | None) -> list[ArtifactRef]:
+        return [artifact(self.directory / RESULTS_NAME, 'results')]
+
+    def _provenance_metrics(self, result: AutoPROCResults | None) -> dict[str, Any]:
+        return result.metrics() if result is not None else {}
+
+    def _provenance_versions(self, result: AutoPROCResults | None) -> dict[str, str | None]:
+        return result.versions if result is not None else {}
+
+
+class AutoPROCProcessJobConfigBase(AutoPROCInputBase, SteppedJobConfig):
+    """What the configurations of the stepped jobs have in common."""
+
+    # NB: Without a directory the results of the process step would be nowhere to be found
+    job_directory: JobDirectoryType = Option(
+        default_factory=lambda: cast_as_job_directory(None, prefix='xtl_autoproc_'),
+        desc='Directory for job execution and results',
+        cast_as=lambda x: cast_as_job_directory(x, prefix='xtl_autoproc_'),
+    )
+
+
+class AutoPROCProcessJobConfig(AutoPROCInput, AutoPROCProcessJobConfigBase):
+    """Configuration of :class:`AutoPROCProcessJob`."""
+
+
+class AutoPROCProcessWFJobConfig(AutoPROCWorkflowInput, AutoPROCProcessJobConfigBase):
+    """Configuration of :class:`AutoPROCProcessWFJob`."""
+
+
+def process_steps(name: str, job_cls: type[AutoPROCBatchJobBase]) -> tuple[StepSpec, ...]:
+    """
+    The steps of a run: the program, then the summary of its output.
+
+    :param name: Name of the step that runs the program.
+    :param job_cls: The job that runs the program.
+    """
+    return (
+        StepSpec(
+            name=name,
+            desc='Run autoPROC, and copy its main results',
+            job_cls=job_cls,
+            config_cls=job_cls._config_class,
+            # As dicts, so that `steps` can override single options
+            dynamic_defaults=lambda ctx: {
+                name: value
+                for name, value in ctx.parent.config.to_dict().items()
+                if name not in SteppedJobConfig.model_fields
+            },
+            # From the configuration that the step ran with
+            post_processor=lambda results, ctx: {
+                'output_directory': ctx.step.config.output_directory,
+                'sweep_ids': ctx.step.config.sweep_ids,
+                'copies': ctx.step.config.copies,
+                'stdout': ctx.step.config.stdout,
+                'stderr': ctx.step.config.stderr,
+            },
+        ),
+        StepSpec(
+            name='summary',
+            desc='Read the log files, and save the results',
+            job_cls=AutoPROCSummaryJob,
+            config_cls=AutoPROCSummaryJobConfig,
+            dynamic_defaults=lambda ctx: {name: ctx.data[name] for name in ('output_directory', 'sweep_ids', 'stdout')},
+            post_processor=lambda results, ctx: {'results': results.data},
+        ),
+    )
+
+
+class AutoPROCProcessJobBase(SteppedJob[AutoPROCProcessJobConfigBase]):
+    """
+    Runs a program of autoPROC in its first step, and saves a summary of its results in
+    ``2_summary``. The job succeeds if autoPROC wrote merged reflections, whether anisotropic or
+    only isotropic: ``data['results']`` has its :class:`AutoPROCResults
+    <xtl.diffraction.jobs.gphl.autoproc.results.AutoPROCResults>`, also after it failed.
+    """
+
+    _keep_files = True
+    _provenance = True
+
+    async def _execute(self) -> tuple[dict[str, JobResults | None], dict[str, Any]]:
+        steps, data = await super()._execute()
+        results: AutoPROCResults | None = data.get('results')  # None if a step failed
+        if results is not None and results.outcome == 'failed':
+            see = results.path('summary') if 'summary' in results.files else data['stdout']
+            raise RuntimeError(f'autoPROC wrote no merged reflections, see {see}')
+        return steps, data
+
+    @property
+    def _results(self) -> AutoPROCResults | None:
+        # NB: The hooks get no result after a failure, but the data of the steps are still here
+        return self._progress[1].get('results')
+
+    def _provenance_inputs(self) -> list[ArtifactRef]:
+        return input_artifacts(self.config)
+
+    def _provenance_outputs(self, result: Any) -> list[ArtifactRef]:
+        """The logs and the results; of a result that was copied, the copy."""
+        data = self._progress[1]
+        outputs = [artifact(data[name], name) for name in ('stdout', 'stderr') if name in data]
+        if (results := self._results) is None:
+            return outputs
+        steps = self._progress[0]
+        outputs.append(artifact(steps['summary'].job_directory / RESULTS_NAME, 'results'))
+        for role in results.files:
+            copy = data['copies'].get(role)
+            outputs.append(artifact(copy if copy is not None and copy.exists() else results.path(role), role))
+        return outputs
+
+    def _provenance_metrics(self, result: Any) -> dict[str, Any]:
+        return self._results.metrics() if self._results is not None else {}
+
+    def _provenance_versions(self, result: Any) -> dict[str, str | None]:
+        return self._results.versions if self._results is not None else {}
+
+
+class AutoPROCProcessJob(AutoPROCProcessJobBase, SteppedJob[AutoPROCProcessJobConfig]):
+    """
+    Processes sweeps with ``process`` of autoPROC, in ``1_process``, see
+    :class:`AutoPROCProcessJobBase`.
+    """
+
+    _steps = process_steps('process', AutoPROCBatchJob)
+
+
+class AutoPROCProcessWFJob(AutoPROCProcessJobBase, SteppedJob[AutoPROCProcessWFJobConfig]):
+    """
+    Processes the sweeps of a workflow with ``aP_wf_process`` of autoPROC, in
+    ``1_process_wf``, see :class:`AutoPROCProcessJobBase`.
+    """
+
+    _steps = process_steps('process_wf', AutoPROCWorkflowBatchJob)
+
+
+def input_artifacts(cfg: AutoPROCInputBase) -> list[ArtifactRef]:
+    """
+    The files that autoPROC is given, for the record of a run. The images of a sweep are a single
+    item: their directory, or the HDF5 master file.
+    """
+    inputs = []
+    for id_, sweep in zip(cfg.sweep_ids, cfg.sweeps):
+        meta = {'sweep_id': id_, 'template': sweep.template}
+        meta |= {'first_image': sweep.first_image, 'last_image': sweep.last_image, 'missing': sweep.missing_ranges}
+        path = sweep.directory / sweep.template if sweep.is_hdf5 else sweep.directory
+        inputs.append(artifact(path, 'images', meta={k: v for k, v in meta.items() if v not in (None, [])}))
+    if isinstance(cfg, AutoPROCWorkflowInput):
+        inputs.append(artifact(cfg.nml_file, 'nml'))
+    for role, mtz in (('mtz.reference', cfg.options.reference_mtz), ('mtz.rfree', cfg.options.rfree_mtz)):
+        if mtz is not None:
+            inputs.append(artifact(mtz, role))
+    # The others are names of built-in macros
+    return inputs + [artifact(macro, 'macro') for macro in cfg.options.macros if Path(macro).is_file()]
 
 
 _LINK = re.compile(r"""(<(?:a|img)\b[^>]*?\s(?:href|src)\s*=\s*)(["'])(.*?)\2""", re.IGNORECASE | re.DOTALL)
