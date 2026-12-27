@@ -34,7 +34,9 @@ Files
 
 .. rst-class:: checklist
 
-- Working files go in ``config.job_directory``.
+- Working files go in ``self.directory``, the path of the job directory.
+- A configuration that redefines ``job_directory`` has the type ``JobDirectoryType``, so that it takes a run directory
+  too.
 - Results the user keeps go outside it (e.g. an ``output`` field), or the job class sets ``_keep_files = True``.
 
 Batch jobs

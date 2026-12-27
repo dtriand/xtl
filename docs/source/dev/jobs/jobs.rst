@@ -3,6 +3,7 @@
 .. |JobConfig| replace:: :class:`JobConfig <xtl.jobs.config.JobConfig>`
 .. |JobResults| replace:: :class:`JobResults <xtl.jobs.results.JobResults>`
 .. |Options| replace:: :class:`Options <xtl_core.options.base.Options>`
+.. |RunDirectory| replace:: :class:`RunDirectory <xtl.jobs.directories.RunDirectory>`
 .. |run| replace:: :meth:`run() <xtl.jobs.jobs.Job.run>`
 .. |SteppedJob| replace:: :class:`SteppedJob <xtl.jobs.jobs.SteppedJob>`
 
@@ -58,10 +59,11 @@ A few things to note:
 * Inside ``_execute()``, ``self.config`` is the configuration and ``self.logger`` the job's logger. Log with it
   instead of ``print()``, so that messages carry the job's name and reach the pool's handlers.
 * What ``_execute()`` returns becomes the job's result.
+* A job that works with files does so in ``self.directory``, the path of its `Job directory`_.
 
 Every |JobConfig| also has these fields:
 
-- ``job_directory`` (default: ``None``): where the job works (see `Job directory`_);
+- ``job_directory`` (default: ``None``): where the job works, a path or a |RunDirectory| (see `Job directory`_);
 - ``resources`` (default: ``None``): the most resources the job may use in a pool (see :doc:`pools`);
 - ``log_handlers`` (default: empty): log handlers of the job's own (see :doc:`logging`).
 
@@ -99,7 +101,9 @@ Either way, each job gives a |JobResults|:
 - ``data``: what ``_execute()`` returned, or ``None`` if it failed;
 - ``error``: the exception that made the job fail (above, a :class:`ZeroDivisionError` for the empty list), or
   ``None``;
-- ``success``: ``True`` if there is no error.
+- ``success``: ``True`` if there is no error;
+- ``job_directory``: the path of the job's directory, or ``None`` if there is none after the run (see
+  `Job directory`_).
 
 A stepped job's results also have the results of each step (see :doc:`stepped-jobs`).
 
@@ -142,6 +146,57 @@ On POSIX systems, a job directory that stays, after a success or a failure, gets
 ``jobs.permissions.directories`` with everything in it, when ``jobs.permissions.update`` is on. Only the batch files of
 the job and its steps keep their own (``jobs.permissions.scripts``), so that they can be executed again. A cancelled run
 leaves the permissions as they are, so that it stops at once.
+
+Run directories
+^^^^^^^^^^^^^^^
+
+Runs whose results are kept next to each other, *e.g.* of one dataset processed with different options, each need a
+directory of their own. Give such a job a |RunDirectory| instead of a path:
+
+.. code-block:: python
+
+    from xtl.jobs import JobConfig, RunDirectory
+
+    config = JobConfig(job_directory=RunDirectory(parent='processed', job='autoproc', label='p21'))
+
+    job = MyJob(config)
+    job.directory               # None
+    results = await job.run()
+    job.directory               # processed/xtl_autoproc_run01_p21
+    results.job_directory       # the same; None if the job removed it
+
+The job **claims** the directory when it starts: it creates ``xtl_<job>_run<NN>[_<label>]``, with a number one above the
+highest that this ``job`` has in the parent directory, whatever the labels. No two runs get the same directory, even if
+they start at the same time from different commands or computers. The optional label may have letters, digits, ``.``,
+``_`` and ``-``, but no dot at the end.
+
+- **Before the claim there is no path.** A job that waits in a pool, is cancelled before it starts or lacks a dependency
+  creates nothing and uses up no number. Hence its log files are opened after the claim, and an error before it is only
+  in the results and in the log of the pool.
+- **The configuration isn't changed**, so it can be used for several runs. The job works with a copy that has the path:
+  its run record, its steps and its batch files only see that.
+- **Read the path from** ``results.job_directory``. ``job.directory`` has it too, but not for the job objects submitted
+  to a thread or process pool, which aren't updated.
+- **It is a job directory like any other after that**: deleted on success unless the job keeps its files, and kept on
+  failure. Only the parents stay in any case, since they are for other runs too.
+
+Which one to use is up to the caller: a run directory for runs to keep and compare, a path for one exact place, and
+nothing (or a temporary path, for a batch job) for work that leaves no files behind.
+
+A configuration class that redefines ``job_directory`` should still take a run directory. If the job always needs a
+directory, :func:`~xtl.jobs.directories.cast_as_job_directory` makes a temporary path when none is given:
+
+.. code-block:: python
+
+    from xtl.jobs.directories import JobDirectoryType, cast_as_job_directory
+
+
+    class MyConfig(JobConfig):
+        job_directory: JobDirectoryType = Option(
+            default_factory=lambda: cast_as_job_directory(None, prefix='xtl_myjob_'),
+            desc='Directory for job execution and results',
+            cast_as=lambda x: cast_as_job_directory(x, prefix='xtl_myjob_'),
+        )
 
 Run records
 -----------
@@ -232,7 +287,8 @@ A job meets two kinds of pool:
 The jobs of a pool can share three kinds of objects, by name, through their parent pool:
 
 - **locks**, to let one job at a time do something: ``async with self.lock(name):`` (or the pool's default lock
-  when no name is given); outside a pool, it locks nothing
+  when no name is given); outside a pool, it locks nothing. A job that takes a lock it already holds waits forever, so
+  don't run another job that needs the same lock while holding it
 - **queues**, to pass items between jobs: ``self.pool.get_queue(name)``, with ``await put(item)`` and
   ``await get()``
 - **states**, dicts shared by all jobs: ``self.pool.get_state(name)``. Each read or write is atomic, but a

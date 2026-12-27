@@ -60,7 +60,7 @@ class TestRunDirectory:
 
     def test_is_not_a_path(self, tmp_path):
         run_directory = RunDirectory(parent=tmp_path, job='test')
-        with pytest.raises(TypeError, match="Cannot join 'file.txt' to a RunDirectory: it has no path until"):
+        with pytest.raises(TypeError, match="Cannot join 'file.txt' to a RunDirectory.*Use the `directory` of the job"):
             run_directory / 'file.txt'
         with pytest.raises(TypeError):
             Path(run_directory)

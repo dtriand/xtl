@@ -91,7 +91,7 @@ class RunDirectory(Options):
         """
         raise TypeError(
             f'Cannot join {str(other)!r} to a {type(self).__name__}: it has no path until it is claimed. '
-            f'Use the path that `claim()` returns'
+            f'Use the `directory` of the job, or the `job_directory` of its results'
         )
 
     @staticmethod
