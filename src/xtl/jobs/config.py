@@ -220,6 +220,7 @@ class BatchJobConfig(JobConfig):
         dependencies: Iterable[DependencySettings | str] | None = None,
         compute_site: Optional[ComputeSiteType] = None,
         shell: Optional[ShellType] = None,
+        programs: Iterable[str] | None = None,
     ) -> 'BatchFile':
         """
         A batch file for this configuration, with the template of its shell rendered.
@@ -230,13 +231,20 @@ class BatchJobConfig(JobConfig):
         :param compute_site: The compute site, if already chosen; otherwise chosen with the shell (see
             :meth:`select_site_and_shell`).
         :param shell: The shell, if already chosen (together with ``compute_site``).
+        :param programs: The executables of the dependencies that the batch file runs (default: all that they
+            provide).
         """
         from xtl.jobs.batchfiles import BatchFile
 
         if compute_site is None or shell is None:
             compute_site, shell = self.select_site_and_shell(dependencies)
         return BatchFile.from_config(
-            self, context=context, compute_site=compute_site, shell=shell, dependencies=dependencies
+            self,
+            context=context,
+            compute_site=compute_site,
+            shell=shell,
+            dependencies=dependencies,
+            programs=programs,
         )
 
     def get_template(self, shell: Shell | ShellType) -> Optional[str]:

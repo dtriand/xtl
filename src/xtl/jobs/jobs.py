@@ -149,6 +149,10 @@ class Job(abc.ABC, Generic[JobConfigType]):
     _dependencies: ClassVar[frozenset[str]] = frozenset()
     """Names of the external programs that the job needs, as in ``settings.dependencies`` (e.g. ``{'atsas'}``)"""
 
+    _programs: ClassVar[frozenset[str] | None] = None
+    """The executables of the dependencies that the job runs (e.g. ``{'datcmp'}``); the job doesn't fail if others are
+    missing. By default, all that the dependencies provide"""
+
     def __init__(
         self,
         config: JobConfigType | None = None,
@@ -204,10 +208,11 @@ class Job(abc.ABC, Generic[JobConfigType]):
     def __init_subclass__(cls, **kwargs):
         super().__init_subclass__(**kwargs)
 
-        # Dependencies as a frozenset, whichever collection the class gives them in (a string is one name)
-        dependencies = cls.__dict__.get('_dependencies')
-        if dependencies is not None:
-            cls._dependencies = frozenset({dependencies} if isinstance(dependencies, str) else dependencies)
+        # Dependencies and programs as frozensets, whichever collection the class gives them in (a string is one name)
+        for attribute in ('_dependencies', '_programs'):
+            names = cls.__dict__.get(attribute)
+            if names is not None:
+                setattr(cls, attribute, frozenset({names} if isinstance(names, str) else names))
 
         # Check if the class was defined with a generic parameter
         config_class = None
@@ -246,6 +251,13 @@ class Job(abc.ABC, Generic[JobConfigType]):
         """
         return cls._dependencies
 
+    @classmethod
+    def programs(cls) -> frozenset[str] | None:
+        """
+        The programs of its dependencies that this job type runs (``_programs``), or None for all that they provide.
+        """
+        return cls._programs
+
     def _select_site_and_shell(self) -> tuple['ComputeSiteType', 'ShellType']:
         """
         The compute site and shell that the job's dependencies are checked on: those they set in the settings, or the
@@ -266,7 +278,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
             return
         site, shell = self._select_site_and_shell()
         # NB: A check runs a shell, which mustn't hold up the other jobs of the event loop
-        await asyncio.to_thread(ensure_dependencies, dependencies, site, shell)
+        await asyncio.to_thread(ensure_dependencies, dependencies, site, shell, programs=self.programs())
 
     def configure(self, config: JobConfigType) -> None:
         """
@@ -1095,7 +1107,13 @@ class BatchJob(Job[BatchJobConfig], Generic[BatchJobConfigType]):
         # Create batch file, on the compute site and in the shell that its dependencies were checked on
         self.logger.debug('Creating batch file in %s', job_dir)
         site, shell = self._select_site_and_shell()
-        batch = cfg.get_batch(context=self.context, dependencies=self.dependencies(), compute_site=site, shell=shell)
+        batch = cfg.get_batch(
+            context=self.context,
+            dependencies=self.dependencies(),
+            compute_site=site,
+            shell=shell,
+            programs=self.programs(),
+        )
         batch.logger = self.logger  # the compute site reports to this job
         self._batch = batch
 
@@ -1203,6 +1221,25 @@ class SteppedJob(Job[SteppedJobConfig], Generic[JobConfigType]):
         for spec in cls._steps:
             names |= spec.job_cls.dependencies()
         return frozenset(names)
+
+    @classmethod
+    def programs(cls) -> frozenset[str] | None:
+        """
+        The programs that this job type runs: its own (``_programs``) and those of its steps, or None if it and its
+        steps have no dependencies.
+        """
+        if not cls.dependencies():
+            return None
+        programs = set()
+        for names, some in (
+            (cls._dependencies, cls._programs),
+            *((spec.job_cls.dependencies(), spec.job_cls.programs()) for spec in cls._steps),
+        ):
+            if some is None:
+                # All that its dependencies provide
+                some = {exe for dep in settings.dependencies.resolve(names) for exe in dep.provides}
+            programs |= some
+        return frozenset(programs)
 
     def configure(self, config: SteppedJobConfig) -> None:
         """

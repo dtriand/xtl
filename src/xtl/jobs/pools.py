@@ -78,7 +78,7 @@ def _dependency_errors(jobs: list[Job]) -> dict[str, Exception]:
             continue
         try:
             site, shell = job._select_site_and_shell()
-            ensure_dependencies(dependencies, site, shell)
+            ensure_dependencies(dependencies, site, shell, programs=job.programs())
         except (DependencyError, ValueError) as error:
             errors[job.job_id] = error
     return errors

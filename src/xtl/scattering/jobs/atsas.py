@@ -26,11 +26,11 @@ class ATSASBatchJobConfig(BatchJobConfig, abc.ABC):
     description: Optional[str] = 'ATSAS batch job'
     templates: dict[Shell, str] = Option(
         default_factory=lambda: {
-            Shell.BASH: '__XTL_COMMENT__ __XTL_DOCSTRING____XTL_NL__'
+            Shell.BASH: '__XTL_COMMENT__ Run __ATSAS_EXEC____XTL_NL__'
             '__ATSAS_EXEC__ __INPUT_FILES__ __ATSAS_KWARGS____XTL_NL__',
-            Shell.CMD: '__XTL_COMMENT__ __XTL_DOCSTRING____XTL_NL__'
+            Shell.CMD: '__XTL_COMMENT__ Run __ATSAS_EXEC____XTL_NL__'
             '__ATSAS_EXEC__ __INPUT_FILES__ __ATSAS_KWARGS____XTL_NL__',
-            Shell.POWERSHELL: '__XTL_COMMENT__ __XTL_DOCSTRING____XTL_NL__'
+            Shell.POWERSHELL: '__XTL_COMMENT__ Run __ATSAS_EXEC____XTL_NL__'
             '__ATSAS_EXEC__ __INPUT_FILES__ __ATSAS_KWARGS____XTL_NL__',
         },
         desc='Templates for the content of the batch file for different shells',
@@ -73,11 +73,11 @@ class DatopBatchJobConfig(ATSASBatchJobConfig):
     description: Optional[str] = 'DATOP batch job'
     templates: dict[Shell, str] = Option(
         default_factory=lambda: {
-            Shell.BASH: '__XTL_COMMENT__ __XTL_DOCSTRING____XTL_NL__'
+            Shell.BASH: '__XTL_COMMENT__ Run __ATSAS_EXEC____XTL_NL__'
             '__ATSAS_EXEC__ __OPERATOR__ __INPUT_FILE__ __OP_VALUE__ __ATSAS_KWARGS____XTL_NL__',
-            Shell.CMD: '__XTL_COMMENT__ __XTL_DOCSTRING____XTL_NL__'
+            Shell.CMD: '__XTL_COMMENT__ Run __ATSAS_EXEC____XTL_NL__'
             '__ATSAS_EXEC__ __OPERATOR__ __INPUT_FILE__ __OP_VALUE__ __ATSAS_KWARGS____XTL_NL__',
-            Shell.POWERSHELL: '__XTL_COMMENT__ __XTL_DOCSTRING____XTL_NL__'
+            Shell.POWERSHELL: '__XTL_COMMENT__ Run __ATSAS_EXEC____XTL_NL__'
             '__ATSAS_EXEC__ __OPERATOR__ __INPUT_FILE__ __OP_VALUE__ __ATSAS_KWARGS____XTL_NL__',
         },
         desc='Templates for the content of the batch file for different shells',

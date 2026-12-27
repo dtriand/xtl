@@ -252,10 +252,13 @@ class TestLocalSite:
         # A guard line per executable of the dependencies, sorted
         assert site.prepare_preamble(dependencies=['autoproc'], shell=shell).splitlines() == [
             shell.shebang,
+            '',
+            '# Check that the programs exist',
             shell.get_guard_command('aP_wf_process'),
             shell.get_guard_command('process'),
         ]
         assert site.prepare_preamble(dependencies=None, shell=shell) == f'{shell.shebang}\n'
+        assert site.prepare_preamble(None, shell, docstring='A note') == f'{shell.shebang}\n# A note\n'
         assert site.prepare_command('echo hi') == 'echo hi'
         assert site.prepare_content('echo hi') == 'echo hi'
         assert site.prepare_postamble() == ''
@@ -285,11 +288,28 @@ class TestLocalSite:
         lines = LocalSite().prepare_preamble([Tool(path='C:/tool')], shell=shell).split('\r\n')
         assert lines == [
             shell.shebang,
+            '',
+            'rem Add programs to PATH',
             shell.get_path_command(Path('C:/tool')),
+            '',
+            'rem Check that the programs exist',
             shell.get_guard_command('helper'),
             shell.get_guard_command('tool'),
             '',
         ]
+
+    def test_preamble_without_a_first_line(self, modules):
+        # PowerShell's: no blank line at the start
+        shell = PowerShell()
+        lines = LocalSite().prepare_preamble([Tool()], shell=shell).splitlines()
+        assert lines[0] == '# Check that the programs exist'
+
+    @pytest.mark.parametrize('programs, guarded', [(None, ['helper', 'tool']), (['tool', 'other'], ['tool']), ([], [])])
+    def test_guards_of_some_programs(self, modules, programs, guarded):
+        shell = BashShell()
+        lines = LocalSite().prepare_preamble([Tool()], shell=shell, programs=programs).splitlines()
+        assert lines[3:] == [shell.get_guard_command(program) for program in guarded]
+        assert ('# Check that the programs exist' in lines) == bool(guarded)
 
     def test_check_runs_the_setup_then_looks_up_each_executable(self, modules, monkeypatch):
         scripts = Scripts(report('helper', 'tool'))
@@ -657,24 +677,31 @@ class TestModulesSite:
         settings.dependencies.modules = ['gcc/12', 'openmpi/4']
         settings.dependencies.autoproc.modules = ['autoPROC/2024']
         shell = BashShell()
-        lines = ModulesSite().prepare_preamble(dependencies=['autoproc'], shell=shell).splitlines()
+        lines = ModulesSite().prepare_preamble(dependencies=['autoproc'], shell=shell, docstring='A note').splitlines()
         assert lines == [
             shell.shebang,
+            '# A note',
+            '',
+            '# Make the module command available',
             shell.module_setup,
+            '',
+            '# Load modules',
             'module purge',
             'module load gcc/12 openmpi/4',
             'module load autoPROC/2024',
+            '',
+            '# Check that the programs exist',
             shell.get_guard_command('aP_wf_process'),
             shell.get_guard_command('process'),
         ]
 
     def test_no_common_modules(self, modules):
         lines = ModulesSite().prepare_preamble(dependencies=None, shell=CmdShell()).split('\r\n')
-        assert lines == [CmdShell().shebang, 'call module purge', '']
+        assert lines == [CmdShell().shebang, '', 'rem Load modules', 'call module purge', '']
 
     def test_dependency_without_modules(self, modules):
         lines = ModulesSite().prepare_preamble(dependencies=[Tool()], shell=CmdShell()).split('\r\n')
-        assert lines[1:3] == ['call module purge', CmdShell().get_guard_command('helper')]
+        assert lines[3] == 'call module purge' and lines[6] == CmdShell().get_guard_command('helper')
 
     def test_paths_after_the_modules(self, modules):
         settings.dependencies.path = Path('C:/common')
@@ -851,13 +878,24 @@ class TestSlurmSites:
     def test_directives_before_the_setup_and_guards(self, modules, directives):
         settings.dependencies.autoproc.modules = ['autoPROC/2024']
         shell = BashShell()
-        lines = SlurmModulesSite().prepare_preamble(['autoproc'], shell=shell, config={'x': 1}).splitlines()
+        lines = (
+            SlurmModulesSite()
+            .prepare_preamble(['autoproc'], shell=shell, docstring='A note', config={'x': 1})
+            .splitlines()
+        )
         assert lines == [
             shell.shebang,
+            '# A note',
             '#SBATCH -n 1',
+            '',
+            '# Make the module command available',
             shell.module_setup,
+            '',
+            '# Load modules',
             'module purge',
             'module load autoPROC/2024',
+            '',
+            '# Check that the programs exist',
             shell.get_guard_command('aP_wf_process'),
             shell.get_guard_command('process'),
         ]
@@ -866,6 +904,8 @@ class TestSlurmSites:
         shell = BashShell()
         assert SlurmLocalSite().prepare_preamble(['autoproc'], shell=shell).splitlines() == [
             shell.shebang,
+            '',
+            '# Check that the programs exist',
             shell.get_guard_command('aP_wf_process'),
             shell.get_guard_command('process'),
         ]

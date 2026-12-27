@@ -198,6 +198,10 @@ Class attributes
      - Names of the external programs the job needs, as in the ``[dependencies]`` section of ``xtl.toml`` (e.g.
        ``{'atsas'}``); ``dependencies()`` returns them. They are checked before the job runs, and a missing one fails
        the job with a :class:`~xtl.jobs.exceptions.DependencyError` (see :doc:`batch-jobs`).
+   * - ``_programs``
+     - ``None``
+     - Names of the programs of its dependencies that the job runs (e.g. ``{'datcmp'}``), if not all that they
+       provide; ``programs()`` returns them. The job doesn't fail if another one is missing.
 
 Jobs and pools
 --------------

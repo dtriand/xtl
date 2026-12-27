@@ -134,7 +134,11 @@ class BaseComputeSite(ABC):
 
     @abstractmethod
     def prepare_preamble(
-        self, dependencies: Iterable[DependencySettings | str] | DependencySettings | str | None, shell: ShellType
+        self,
+        dependencies: Iterable[DependencySettings | str] | DependencySettings | str | None,
+        shell: ShellType,
+        docstring: str | None = None,
+        programs: Iterable[str] | None = None,
     ) -> str: ...
 
     @abstractmethod
@@ -246,22 +250,37 @@ class LocalSite(BaseComputeSite):
         lines = self._setup_lines(self.resolve_dependencies(dependencies), shell)
         return ''.join(line + shell.new_line_char for line in lines)
 
-    def _setup_lines(self, dependencies: list[DependencySettings], shell: ShellType, report: bool = False) -> list[str]:
+    def _setup_sections(
+        self, dependencies: list[DependencySettings], shell: ShellType, report: bool = False
+    ) -> list[tuple[str, list[str]]]:
         """
-        The lines of :meth:`prepare_setup`; with ``report``, as a check runs them, reporting what didn't work.
+        The lines of :meth:`prepare_setup` in sections, each with a comment that says what its lines do; with
+        ``report``, as a check runs them, reporting what didn't work.
         """
         from xtl import settings
 
         directories = [settings.dependencies.path, *(dep.path for dep in dependencies)]
-        return [shell.get_path_command(directory) for directory in directories if directory is not None]
+        lines = [shell.get_path_command(directory) for directory in directories if directory is not None]
+        return [('Add programs to PATH', lines)]
+
+    def _setup_lines(self, dependencies: list[DependencySettings], shell: ShellType, report: bool = False) -> list[str]:
+        """
+        The lines of :meth:`_setup_sections`, without the comments.
+        """
+        return [line for _, lines in self._setup_sections(dependencies, shell, report=report) for line in lines]
 
     @staticmethod
-    def _guard_lines(dependencies: list[DependencySettings], shell: ShellType) -> list[str]:
+    def _guard_lines(
+        dependencies: list[DependencySettings], shell: ShellType, programs: Iterable[str] | None = None
+    ) -> list[str]:
         """
-        One line per executable of the dependencies, which ends the batch file if the executable isn't found.
+        One line per executable of the dependencies, or only those in ``programs`` if given, which ends the batch
+        file if the executable isn't found.
         """
-        executables = sorted({exe for dep in dependencies for exe in dep.provides})
-        return [shell.get_guard_command(exe) for exe in executables]
+        executables = {exe for dep in dependencies for exe in dep.provides}
+        if programs is not None:
+            executables &= set(programs)
+        return [shell.get_guard_command(exe) for exe in sorted(executables)]
 
     def _prepare_directives(self, shell: ShellType, **kwargs) -> str:
         """
@@ -273,22 +292,36 @@ class LocalSite(BaseComputeSite):
         self,
         dependencies: Iterable[DependencySettings | str] | DependencySettings | str | None,
         shell: ShellType,
+        docstring: str | None = None,
+        programs: Iterable[str] | None = None,
         **kwargs,
     ) -> str:
         """
-        The preamble of a batch file: the shebang, the site's directives (if any), the setup of the dependencies
-        (see :meth:`prepare_setup`), and a guard line for each executable they provide, which ends the batch file with
-        exit code 127 if the executable isn't found, before any command runs. Then passed through the policy, if any.
+        The preamble of a batch file: the shebang, the docstring, the site's directives (if any), the setup of the
+        dependencies (see :meth:`prepare_setup`), and a guard line for each executable they provide, which ends the
+        batch file with exit code 127 if the executable isn't found, before any command runs. The setup and the guards
+        are in sections, each after a blank line and with a comment. Then passed through the policy, if any.
 
         :param dependencies: Dependency names or settings, or None.
         :param shell: The shell to write the preamble for.
+        :param docstring: A line about the batch file, written as a comment.
+        :param programs: The executables to guard, if not all that the dependencies provide.
         :param kwargs: Passed to the site's directives, e.g. ``config`` on a Slurm site.
         :raises ValueError: If a name or a directory can't be written safely in the shell.
         """
+        nl, comment = shell.new_line_char, shell.comment_char
         resolved = self.resolve_dependencies(dependencies)
-        lines = [*self._setup_lines(resolved, shell), *self._guard_lines(resolved, shell)]
-        preamble = self._prepare_shebang(shell) + self._prepare_directives(shell, **kwargs)
-        preamble += ''.join(line + shell.new_line_char for line in lines)
+        preamble = self._prepare_shebang(shell)
+        if docstring:
+            preamble += f'{comment} {docstring}{nl}'
+        preamble += self._prepare_directives(shell, **kwargs)
+        for title, lines in (
+            *self._setup_sections(resolved, shell),
+            ('Check that the programs exist', self._guard_lines(resolved, shell, programs)),
+        ):
+            if lines:
+                preamble += nl if preamble else ''
+                preamble += ''.join(line + nl for line in (f'{comment} {title}', *lines))
         return self.policy.intercept_preamble(preamble) if self.policy else preamble
 
     def prepare_command(self, command: str) -> str:
@@ -592,7 +625,9 @@ class ModulesSite(LocalSite):
     software dependencies.
     """
 
-    def _setup_lines(self, dependencies: list[DependencySettings], shell: ShellType, report: bool = False) -> list[str]:
+    def _setup_sections(
+        self, dependencies: list[DependencySettings], shell: ShellType, report: bool = False
+    ) -> list[tuple[str, list[str]]]:
         """
         On this site: the module command made available if the shell needs it, ``module purge``, the common modules
         and then each dependency's, in their order (one line per dependency, or per module with ``report``), then the
@@ -600,12 +635,12 @@ class ModulesSite(LocalSite):
         """
         from xtl import settings
 
-        lines = [shell.module_setup] if shell.module_setup else []
+        command = [shell.module_setup] if shell.module_setup else []
         groups = [settings.dependencies.modules, *(dep.modules for dep in dependencies)]
         if report and any(groups):
             # Whether the shell has the module command, so that a missing one is told apart from missing modules
-            lines.append(shell.get_found_report_command(shell.module_command, kind='command'))
-        lines.append(shell.get_module_command('purge'))
+            command.append(shell.get_found_report_command(shell.module_command, kind='command'))
+        lines = [shell.get_module_command('purge')]
         for modules in groups:
             if not modules:
                 continue
@@ -613,7 +648,11 @@ class ModulesSite(LocalSite):
                 lines.extend(shell.get_load_report_command(module) for module in modules)
             else:
                 lines.append(shell.get_load_command(modules))
-        return lines + super()._setup_lines(dependencies, shell, report=report)
+        return [
+            ('Make the module command available', command),
+            ('Load modules', lines),
+            *super()._setup_sections(dependencies, shell, report=report),
+        ]
 
 
 class SchedulerSite(BaseComputeSite):

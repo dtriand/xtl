@@ -24,11 +24,11 @@ class NanoBraggBatchJobConfig(BatchJobConfig):
     description: Optional[str] = 'nanoBragg batch job'
     templates: dict[Shell, str] = Option(
         default_factory=lambda: {
-            Shell.BASH: '__XTL_COMMENT__ __XTL_DOCSTRING____XTL_NL__'
+            Shell.BASH: '__XTL_COMMENT__ Run nanoBragg__XTL_NL__'
             'easyBragg.python __NANOBRAGG_SCRIPT__ --config=__NANOBRAGG_CONFIG__ '
             '--output=__NANOBRAGG_OUTPUT_DIR__ __NANOBRAGG_EXTRA_ARGS____XTL_NL__',
             # TODO: Remove WINDOWS
-            Shell.CMD: '__XTL_COMMENT__ __XTL_DOCSTRING____XTL_NL__'
+            Shell.CMD: '__XTL_COMMENT__ Run nanoBragg__XTL_NL__'
             'echo __NANOBRAGG_SCRIPT__ --config=__NANOBRAGG_CONFIG__ '
             '--output=__NANOBRAGG_OUTPUT_DIR__ __NANOBRAGG_EXTRA_ARGS____XTL_NL__'
             '@echo off __XTL_NL__'

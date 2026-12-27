@@ -1,3 +1,4 @@
+from dataclasses import replace
 import importlib
 import inspect
 from pathlib import Path
@@ -127,6 +128,17 @@ class TestDependencyCheck:
         assert DependencyCheck.from_dict(MISSING.to_dict()) == MISSING
         assert DependencyCheck.from_dict({'dependency': 'atsas', 'found': True}) == FOUND
 
+    def test_for_programs(self):
+        assert MISSING.for_programs({'datcmp', 'datop'}) is MISSING
+        assert MISSING.for_programs({'datop'}).found
+        assert FOUND.for_programs({'datop'}) is FOUND
+        # Other problems count, whatever the job runs
+        for problem in ({'missing_modules': ('atsas/9',)}, {'missing_command': 'module'}):
+            check = replace(MISSING, **problem).for_programs({'datop'})
+            assert not check.found and check.missing_executables == ()
+        error = DependencyCheck(dependency='atsas', found=False, error='timed out')
+        assert error.for_programs({'datop'}) is error
+
 
 class TestChecksOnSettings:
     def test_remember_and_forget(self):
@@ -209,6 +221,10 @@ class Echo(BatchJob[BatchJobConfig]):
     _dependencies = {'atsas'}
 
 
+class OnlyDatop(Echo):
+    _programs = 'datop'
+
+
 def echo_config(tmp_path) -> BatchJobConfig:
     return BatchJobConfig(job_directory=tmp_path / 'job', templates={SYSTEM_SHELL: 'echo ran'})
 
@@ -269,6 +285,26 @@ class TestDeclarations:
         assert Inner.dependencies() == frozenset({'atsas'})
         assert Outer.dependencies() == frozenset({'atsas', 'autoproc'})
 
+    def test_programs(self):
+        assert Echo.programs() is None and Ran.programs() is None  # all, or none to run
+        assert OnlyDatop.programs() == frozenset({'datop'})
+
+        class Steps(SteppedJob[SteppedJobConfig]):
+            _steps = (
+                StepSpec(name='datop', job_cls=OnlyDatop, config_cls=BatchJobConfig),
+                StepSpec(name='ran', job_cls=Ran, config_cls=ValueConfig),
+            )
+
+        assert Steps.programs() == frozenset({'datop'})
+        # A step that needs all of a dependency's
+        assert Inner.programs() == settings.dependencies.atsas.provides
+        assert Outer.programs() == settings.dependencies.atsas.provides | settings.dependencies.autoproc.provides
+
+        class NoPrograms(SteppedJob[SteppedJobConfig]):
+            _steps = (StepSpec(name='ran', job_cls=Ran, config_cls=ValueConfig),)
+
+        assert NoPrograms.programs() is None
+
 
 def job_classes() -> list[type[Job]]:
     """Every job class that xtl defines, from the modules of its `jobs` packages."""
@@ -292,6 +328,8 @@ class TestJobsOfXtl:
     @pytest.mark.parametrize('cls', job_classes(), ids=lambda cls: cls.__name__)
     def test_dependencies_are_known(self, cls):
         assert unknown_dependencies(cls.dependencies()) == []
+        provided = {exe for name in cls.dependencies() for exe in settings.dependencies.get(name).provides}
+        assert (cls.programs() or set()) <= provided
 
     def test_atsas_jobs_run_executables_that_atsas_provides(self):
         from xtl.scattering.jobs.atsas_utils import ATSASOptions
@@ -408,6 +446,23 @@ class TestPools:
         assert [result.success for result in results] == [True] * 3, [result.error for result in results]
         # Once, before the jobs started; they found the outcome (workers of a process pool, with the settings)
         assert len(scripts.scripts) == 1
+
+    @pool_types
+    @pytest.mark.asyncio
+    async def test_a_missing_program_that_a_job_does_not_run(self, pool_cls, tmp_path, monkeypatch, fake_atsas):
+        # Without datcmp, only the job that may run it fails; one check for both
+        (missing,) = settings.dependencies.atsas.path.glob('datcmp*')
+        missing.unlink()
+        output = 'xtl-check executable datcmp 1\nxtl-check executable datop 0\n'
+        result = subprocess.CompletedProcess(['script'], 0, stdout=output, stderr='')
+        monkeypatch.setattr(LocalSite, '_run_script', lambda *args: result)
+        async with pool_cls(max_jobs=2) as pool:
+            pool.submit(OnlyDatop, echo_config(tmp_path / 'a'), job_ids=['a'])
+            pool.submit(Echo, echo_config(tmp_path / 'b'), job_ids=['b'])
+            a, b = await pool.launch()
+        assert a.success, a.error
+        assert isinstance(b.error, DependencyError)
+        assert '- executable datcmp not found (required for atsas)' in str(b.error)
 
     @pool_types
     @pytest.mark.asyncio

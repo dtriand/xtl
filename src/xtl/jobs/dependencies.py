@@ -10,7 +10,7 @@ check, and how a compute site is told apart in the records of checks.
 """
 
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import logging
 from typing import Any, Iterable, Optional, TYPE_CHECKING
 
@@ -65,6 +65,18 @@ class DependencyCheck:
         """Everything that wasn't found: the module command, modules, executables"""
         command = (self.missing_command,) if self.missing_command else ()
         return command + self.missing_modules + self.missing_executables
+
+    def for_programs(self, programs: Iterable[str]) -> DependencyCheck:
+        """
+        The check for a job that runs only some of the executables: missing ones that it doesn't run don't count.
+
+        :param programs: The executables that the job runs.
+        """
+        needed = tuple(exe for exe in self.missing_executables if exe in set(programs))
+        if needed == self.missing_executables:
+            return self
+        found = not (self.error or self.missing_command or self.missing_modules or needed)
+        return replace(self, found=found, missing_executables=needed)
 
     def problems(self) -> list[str]:
         """
@@ -268,7 +280,10 @@ def select_site_and_shell(
 
 
 def ensure_dependencies(
-    dependencies: Iterable[DependencySettings | str] | None, site: ComputeSiteType, shell: ShellType
+    dependencies: Iterable[DependencySettings | str] | None,
+    site: ComputeSiteType,
+    shell: ShellType,
+    programs: Iterable[str] | None = None,
 ) -> None:
     """
     Make sure that dependencies can be found on a compute site, in a shell, as checked by the site (see
@@ -278,6 +293,7 @@ def ensure_dependencies(
     :param dependencies: Names or settings of the dependencies.
     :param site: The compute site.
     :param shell: The shell.
+    :param programs: The executables that must be found, if not all that the dependencies provide.
     :raises DependencyError: If a dependency is missing, with what the check found.
     """
     from xtl import settings
@@ -285,7 +301,10 @@ def ensure_dependencies(
 
     if not dependencies or not settings.dependencies.check:
         return
-    missing = [check for check in site.check_dependencies(dependencies, shell=shell) if not check.found]
+    checks = site.check_dependencies(dependencies, shell=shell)
+    if programs is not None:
+        checks = [check.for_programs(programs) for check in checks]
+    missing = [check for check in checks if not check.found]
     if not missing:
         return
     lines = [
