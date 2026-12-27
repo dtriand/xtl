@@ -5,15 +5,11 @@ from pathlib import Path
 import pytest
 
 from tests.conftest import skipif_not_linux
+from tests.jobs.helpers import claim
 from xtl import settings
 from xtl.jobs import directories
 from xtl.jobs.directories import RunDirectory
 from xtl_core.system.os.permissions import FilePermissions
-
-
-def claim(run_directory: RunDirectory) -> Path:
-    """Claim in a worker process (a function that can be pickled)."""
-    return run_directory.claim()
 
 
 class TestRunDirectory:

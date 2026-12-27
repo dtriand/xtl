@@ -1,14 +1,17 @@
 """
 Pools and jobs shared by the tests of :mod:`xtl.jobs`.
 
-Jobs are defined at module level, so that worker processes can import them.
+Jobs are defined at module level, so that worker processes can import them. Don't import ``tests.conftest`` here: it
+recreates a directory when it's imported, which fails when several workers do so at once.
 """
 
 import asyncio
 import time
+from pathlib import Path
 from typing import Callable
 
 from xtl.jobs.config import JobConfig
+from xtl.jobs.directories import RunDirectory
 from xtl.jobs.jobs import Job
 from xtl.jobs.pools import AsyncPool, MultiprocessPool, SimplePool, ThreadedPool
 
@@ -22,6 +25,11 @@ async def until(condition: Callable[[], bool], timeout: float = 20) -> None:
     while not condition():
         assert time.monotonic() < deadline, 'timed out'
         await asyncio.sleep(0.02)
+
+
+def claim(run_directory: RunDirectory) -> Path:
+    """Claim a run directory in a worker process."""
+    return run_directory.claim()
 
 
 class Talker(Job[JobConfig]):
