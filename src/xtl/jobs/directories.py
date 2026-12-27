@@ -6,15 +6,16 @@ import random
 import re
 import time
 from pathlib import Path
-from typing import Any, Iterable, NoReturn, Optional
+from typing import Any, Iterable, NoReturn, Optional, TypeAlias
 
 from xtl import settings
 from xtl_core.options import Option, Options
+from xtl_core.options.validators import cast_as_temp_dir_if_none
 from xtl_core.system.compatibility import OS_POSIX
 from xtl_core.system.compatibility.py313 import path_exists
 
 
-__all__ = ['RunDirectory']
+__all__ = ['RunDirectory', 'JobDirectoryType', 'cast_as_job_directory']
 
 
 logger = logging.getLogger(__name__)
@@ -115,3 +116,23 @@ class RunDirectory(Options):
         pattern = re.compile(rf'xtl_{re.escape(self.job)}_run([0-9]+)(?:_.*)?')
         matches = (pattern.fullmatch(name) for name in os.listdir(self.parent))
         return {match.group(): int(match.group(1)) for match in matches if match}
+
+
+JobDirectoryType: TypeAlias = Path | RunDirectory | None
+"""The ``job_directory`` of a configuration: a path, a run directory that the job claims, or None."""
+
+
+def cast_as_job_directory(value: Any, prefix: str = 'xtl_') -> Path | RunDirectory:
+    """
+    Cast the ``job_directory`` of a configuration that always needs one: None to a new path in the temporary directory
+    (see :func:`~xtl_core.options.validators.cast_as_temp_dir_if_none`), a dict (a serialized :class:`RunDirectory`)
+    to a run directory, and anything else to a path. A run directory is left as it is.
+
+    :param value: The value of the option.
+    :param prefix: Prefix of the name of the temporary directory.
+    """
+    if isinstance(value, RunDirectory):
+        return value
+    if isinstance(value, dict):
+        return RunDirectory.from_dict(value)
+    return cast_as_temp_dir_if_none(value, prefix=prefix)

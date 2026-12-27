@@ -9,12 +9,15 @@ from tests.conftest import skipif_not_windows
 from xtl import settings
 from xtl.jobs.batchfiles import BatchFile
 from xtl.jobs.config import BatchJobConfig, JobConfig, SiteResources, SteppedJobConfig
+from xtl.jobs.directories import RunDirectory
 from xtl.jobs.exceptions import DependencyError
 from xtl.jobs.logging import StreamHandlerConfig
 from xtl.jobs.policies import NiceCommandPolicy
 from xtl.jobs.resources import Resources
 from xtl.jobs.shells import BashShell, DefaultShell, PowerShell, Shell
 from xtl.jobs.sites import ComputeSite, LocalSite, ModulesSite
+from xtl.nanobragg.jobs.nanobragg import NanoBraggBatchJobConfig
+from xtl.scattering.jobs.atsas import DatcmpBatchJobConfig
 from xtl_core.system.os.permissions import FilePermissions
 
 SYSTEM_SHELL = Shell(DefaultShell().name)
@@ -38,6 +41,58 @@ class TestJobConfig:
             assert isinstance(restored['console'], StreamHandlerConfig)
             assert restored['console'].stream == 'stderr'
             assert restored['file'] is None
+
+
+CONFIGS = [
+    pytest.param(JobConfig, {}, id='job'),
+    pytest.param(SteppedJobConfig, {}, id='stepped'),
+    pytest.param(BatchJobConfig, {}, id='batch'),
+    pytest.param(NanoBraggBatchJobConfig, {'input': 'options.json'}, id='nanobragg'),
+    pytest.param(DatcmpBatchJobConfig, {'input': ['a.dat']}, id='atsas'),
+]
+
+
+@pytest.mark.parametrize('config_cls, options', CONFIGS)
+class TestRunDirectoryInConfigs:
+    """Every configuration takes a run directory as its ``job_directory``, also those that redefine the field."""
+
+    def test_accepted(self, tmp_path, config_cls, options):
+        run_directory = RunDirectory(parent=tmp_path, job='test', label='p21')
+        config = config_cls(job_directory=run_directory, **options)
+        assert config.job_directory == run_directory
+        repr(config), config.to_toml()
+        assert list(tmp_path.iterdir()) == []
+
+    def test_assigned(self, tmp_path, config_cls, options):
+        # As when a job claims its directory: from a run directory to a path
+        run_directory = RunDirectory(parent=tmp_path, job='test')
+        config = config_cls(**options)
+        config.job_directory = run_directory
+        assert config.job_directory == run_directory
+        config.job_directory = tmp_path / 'claimed'
+        assert config.job_directory == tmp_path / 'claimed'
+
+    def test_round_trip(self, tmp_path, config_cls, options):
+        run_directory = RunDirectory(parent=tmp_path, job='test', label='p21')
+        config = config_cls(job_directory=run_directory, **options)
+        restored = [
+            config_cls.from_dict(config.to_dict()),
+            config_cls.from_json(config.to_json()),
+            pickle.loads(pickle.dumps(config)),
+        ]
+        for other in restored:
+            assert isinstance(other.job_directory, RunDirectory)
+            assert other.job_directory == run_directory
+
+    def test_paths_stay_paths(self, tmp_path, config_cls, options):
+        for value in (tmp_path, str(tmp_path)):
+            config = config_cls(job_directory=value, **options)
+            assert config.job_directory == tmp_path
+            assert config_cls.from_json(config.to_json()).job_directory == tmp_path
+
+    def test_bad_run_directory(self, tmp_path, config_cls, options):
+        with pytest.raises(ValueError, match='job_directory'):
+            config_cls(job_directory={'parent': str(tmp_path), 'job': 'a b'}, **options)
 
 
 class TestSiteResources:
@@ -79,6 +134,16 @@ class TestBatchJobConfig:
         assert config.get_file(BashShell()) == tmp_path / 'run.sh'
         assert config.stdout == tmp_path / 'run.stdout.log'
         assert config.stderr == tmp_path / 'run.stderr.log'
+
+    def test_no_paths_before_the_claim(self, tmp_path):
+        config = BatchJobConfig(job_directory=RunDirectory(parent=tmp_path, job='test'), filename='run')
+        assert (config.stdout, config.stderr) == (None, None)
+        for needs_a_path in (lambda: config.get_file(BashShell()), config.get_batch, config.to_slurm):
+            with pytest.raises(ValueError, match='has no path until the job claims it'):
+                needs_a_path()
+        config.job_directory = tmp_path
+        assert config.stdout == tmp_path / 'run.stdout.log'
+        assert config.get_file(BashShell()) == tmp_path / 'run.sh'
 
     def test_permissions(self, monkeypatch):
         assert BatchJobConfig(permissions='750').permissions == FilePermissions('750')

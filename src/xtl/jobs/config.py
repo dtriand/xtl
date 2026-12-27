@@ -11,7 +11,7 @@ from xtl import settings
 from xtl_core.options import Option, Options
 from xtl_core.system.os.permissions import FilePermissions
 from xtl_core.options.serializers import PermissionOctal
-from xtl_core.options.validators import cast_as_temp_dir_if_none
+from xtl.jobs.directories import JobDirectoryType, RunDirectory, cast_as_job_directory
 from xtl.jobs.shells import Shell
 from xtl.jobs.sites import ComputeSite
 from xtl.jobs.resources import Resources
@@ -35,7 +35,11 @@ class JobConfig(Options):
     Base class for job configuration, containing fields common to all jobs.
     """
 
-    job_directory: Optional[Path] = Option(default=None, desc='Directory for job execution and results')
+    job_directory: JobDirectoryType = Option(
+        default=None,
+        desc='Directory for job execution and results: a path, or a run directory, which gets its path when the job '
+        'claims it',
+    )
 
     resources: Optional[Resources] = Option(
         default=None, desc='Resources to allocate for this job. Overrides job-defined resources'
@@ -123,10 +127,10 @@ class SiteResources(Options):
 
 class BatchJobConfig(JobConfig):
     # Batch jobs always require a job directory
-    job_directory: Optional[Path] = Option(
-        default_factory=lambda: cast_as_temp_dir_if_none(None, prefix='xtl_batch_'),
+    job_directory: JobDirectoryType = Option(
+        default_factory=lambda: cast_as_job_directory(None, prefix='xtl_batch_'),
         desc='Directory for job execution and results',
-        cast_as=lambda x: cast_as_temp_dir_if_none(x, prefix='xtl_batch_'),
+        cast_as=lambda x: cast_as_job_directory(x, prefix='xtl_batch_'),
     )
     filename: str = Option(default='batch_job', desc='Batch file name (without extension)')
     name: Optional[str] = Option(default=None, desc='Name of the batch job')  # for slurm --job-name
@@ -184,20 +188,35 @@ class BatchJobConfig(JobConfig):
             dependencies, compute_site=self.compute_site, default_shell=self.default_shell, shells=self.templates
         )
 
+    def _check_claimed(self) -> None:
+        """
+        Check that the job directory has a path.
+
+        :raises ValueError: If it's a run directory that no job has claimed yet.
+        """
+        if isinstance(self.job_directory, RunDirectory):
+            raise ValueError('The run directory in `job_directory` has no path until the job claims it')
+
     def get_file(self, shell: ShellType) -> Path:
         """
         The path of the batch file in a shell: the job directory, the ``filename`` and the shell's extension.
 
         :param shell: The shell.
+        :raises ValueError: If the job directory is a run directory that isn't claimed yet.
         """
+        self._check_claimed()
         return self.job_directory / f'{self.filename}{shell.batch_extension}'
 
+    # NB: Computed fields are read whenever the configuration is serialized or printed, so these two mustn't raise
     @computed_field
     @property
-    def stdout(self) -> Path:
+    def stdout(self) -> Optional[Path]:
         """
-        Path to the standard output log file for the batch job.
+        Path to the standard output log file for the batch job. None while the job directory is a run directory that
+        isn't claimed yet.
         """
+        if isinstance(self.job_directory, RunDirectory):
+            return None
         f = 'stdout.log'
         if self.filename:
             f = f'{self.filename}.{f}'
@@ -205,10 +224,12 @@ class BatchJobConfig(JobConfig):
 
     @computed_field
     @property
-    def stderr(self) -> Path:
+    def stderr(self) -> Optional[Path]:
         """
-        Path to the standard error log file for the batch job.
+        Path to the standard error log file for the batch job. None like ``stdout``.
         """
+        if isinstance(self.job_directory, RunDirectory):
+            return None
         f = 'stderr.log'
         if self.filename:
             f = f'{self.filename}.{f}'
@@ -264,7 +285,10 @@ class BatchJobConfig(JobConfig):
     def to_slurm(self) -> list[str]:
         """
         Convert the batch job configuration to a list of SLURM command-line arguments.
+
+        :raises ValueError: If the job directory is a run directory that isn't claimed yet.
         """
+        self._check_claimed()
         args = []
         if self.name:
             args.append(f'--job-name={self.name}')
