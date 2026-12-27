@@ -244,12 +244,16 @@ A job declares its files and metrics by overriding ``_provenance_inputs()``, ``_
 file and its standard output and error. A record that can't be written is reported in the job's log, and the job's
 outcome stands. Read one with :func:`~xtl.jobs.provenance.read_record`.
 
-The outputs and metrics of a failed run are recorded too, since it may have written files before it failed. The two
-methods are therefore also called after a failure (not after a cancellation), with ``None`` as the ``result`` if
-``_execute()`` raised an error. They needn't cope with that: what they raise after a failure is only logged at the
-``DEBUG`` level, and one doesn't stop the other. Outputs that don't exist are left out of the record. After a failure,
-so are files last written before the run started, *e.g.* by an earlier run with the same output path; this includes files
-that the job copied with their old modification time.
+A job that runs external programs can also record their versions, with ``_provenance_versions(result)``: a dict by
+program name, e.g. ``{'xds': '...'}``, written to ``env['dependencies']``. It is called after the run, since programs
+often tell their version only in their output. A version that is ``None`` is left out.
+
+What a failed run gives is recorded too, since it may have written files before it failed. The methods that take the
+``result`` are therefore also called after a failure (not after a cancellation), with ``None`` if ``_execute()`` raised
+an error. They needn't cope with that: what they raise after a failure is only logged at the ``DEBUG`` level, and one
+doesn't stop the others. Outputs that don't exist are left out of the record. After a failure, so are files last written
+before the run started, *e.g.* by an earlier run with the same output path; this includes files that the job copied with
+their old modification time.
 
 .. code-block:: python
 
