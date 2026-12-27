@@ -777,7 +777,8 @@ class Job(abc.ABC, Generic[JobConfigType]):
     async def _finish_record(self, result: Any) -> None:
         """
         Complete the record of the run, if there is one: its status, the end time, the error and, unless the run was
-        cancelled, its outputs and metrics. A record that can't be written is reported, and the run's outcome stands.
+        cancelled, its outputs, its metrics and the versions of its programs. A record that can't be written is
+        reported, and the run's outcome stands.
 
         :param result: What :meth:`_execute` returned; None if it raised.
         """
@@ -799,6 +800,12 @@ class Job(abc.ABC, Generic[JobConfigType]):
                 record.metrics = self._provenance_metrics(result)
             except Exception as e:
                 self.logger.log(level, 'Could not get the metrics of the job for its record: %s', e)
+            try:
+                versions = await asyncio.to_thread(self._provenance_versions, result)
+                if known := {name: str(version) for name, version in versions.items() if version is not None}:
+                    record.env['dependencies'] = known
+            except Exception as e:
+                self.logger.log(level, 'Could not get the versions of the programs for the record of the job: %s', e)
         record.status = 'succeeded' if error is None else 'cancelled' if cancelled else 'failed'
         record.finished = provenance.now()
         record.error = provenance.ErrorInfo.from_exception(error) if error is not None else None
@@ -866,6 +873,18 @@ class Job(abc.ABC, Generic[JobConfigType]):
         """
         Scalars that describe the run, for its record, after it succeeded or failed, but not after a cancellation, by
         flat dotted keys (e.g. ``'frames.merged'``). None by default.
+
+        :param result: What :meth:`_execute` returned; None if it raised. An error that this method raises after a
+            failure is only logged at the DEBUG level.
+        """
+        return {}
+
+    def _provenance_versions(self, result: Any) -> dict[str, str | None]:
+        """
+        The versions of the external programs that the job ran, by name (e.g. ``{'xds': '...'}``), for
+        ``env['dependencies']`` in its record; those that are None are left out. Called after the job succeeded or
+        failed, but not after a cancellation, since programs often tell their version only in their output. None by
+        default; called in a thread.
 
         :param result: What :meth:`_execute` returned; None if it raised. An error that this method raises after a
             failure is only logged at the DEBUG level.

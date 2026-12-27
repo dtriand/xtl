@@ -76,7 +76,7 @@ class RunRecord(Options):
     job: Optional[dict[str, Any]] = Option(
         default=None, desc='The job as it ran (JobData: class, ID and config), for Job.deserialize()'
     )
-    env: dict[str, Any] = Option(default_factory=dict, desc='Host, user, platform, Python and xtl versions')
+    env: dict[str, Any] = Option(default_factory=dict, desc='Host, user, platform; Python, xtl and program versions')
     inputs: list[ArtifactRef] = Option(default_factory=list, desc='Files the run read')
     outputs: list[ArtifactRef] = Option(default_factory=list, desc='Files the run wrote')
     metrics: dict[str, Any] = Option(default_factory=dict, desc='Scalars, by flat dotted keys')

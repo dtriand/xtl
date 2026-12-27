@@ -100,6 +100,28 @@ class FailsWithOldFile(DeclaresOldFile, FailsAfterCopying):
     pass
 
 
+class HasVersions(Copies):
+    def _provenance_versions(self, result) -> dict[str, str | None]:
+        return {'copier': '1.2', 'unknown': None}
+
+
+class FailsWithVersions(HasVersions, FailsAfterCopying):
+    pass
+
+
+class CancelledWithVersions(HasVersions, CancelledAfterCopying):
+    pass
+
+
+class BrokenVersions(Copies):
+    def _provenance_versions(self, result) -> dict[str, str | None]:
+        raise RuntimeError('no version')
+
+
+class FailsWithBrokenVersions(BrokenVersions, FailsAfterCopying):
+    pass
+
+
 class DeclaresTooMuch(Copies):
     def _provenance_outputs(self, result) -> list[ArtifactRef]:
         return [artifact(self.config.target.with_name('missing.txt'), 'text')] + super()._provenance_outputs(result)
@@ -404,6 +426,48 @@ class TestFailedRuns:
         reader = CopyConfig(job_directory=tmp_path / 'reader', source=failed.target, target=tmp_path / 'r.txt')
         await Copies(reader).run()
         assert read_record(reader.job_directory).inputs[0].produced_by == read_record(failed.job_directory).run_id
+
+
+class TestVersions:
+    @pytest.mark.asyncio
+    async def test_none_by_default(self, tmp_path, source):
+        config = copy_config(tmp_path, source)
+        await Copies(config).run()
+        assert 'dependencies' not in read_record(config.job_directory).env
+
+    @pytest.mark.asyncio
+    async def test_known_versions(self, tmp_path, source):
+        config = copy_config(tmp_path, source)
+        await HasVersions(config).run()
+        env = read_record(config.job_directory).env
+        assert env['dependencies'] == {'copier': '1.2'}
+        assert env['python'] and env['xtl']
+
+    @pytest.mark.asyncio
+    async def test_after_a_failure(self, tmp_path, source):
+        config = copy_config(tmp_path, source)
+        assert not (await FailsWithVersions(config).run()).success
+        assert read_record(config.job_directory).env['dependencies'] == {'copier': '1.2'}
+
+    @pytest.mark.asyncio
+    async def test_not_after_a_cancellation(self, tmp_path, source):
+        config = copy_config(tmp_path, source)
+        with pytest.raises(asyncio.CancelledError):
+            await CancelledWithVersions(config).run()
+        assert 'dependencies' not in read_record(config.job_directory).env
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('fails, level', [(False, logging.WARNING), (True, logging.DEBUG)])
+    async def test_error_in_the_hook(self, tmp_path, source, caplog, fails, level):
+        config = copy_config(tmp_path, source)
+        job = (FailsWithBrokenVersions if fails else BrokenVersions)(config)
+        job.logger.addHandler(caplog.handler)
+        job.logger.setLevel(logging.DEBUG)
+        assert (await job.run()).success is not fails
+        record = read_record(config.job_directory)
+        assert 'dependencies' not in record.env
+        assert len(record.outputs) == 1 and record.metrics
+        assert {r.levelno for r in caplog.records if 'no version' in r.getMessage()} == {level}
 
 
 class TestLinks:
