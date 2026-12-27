@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from tests.conftest import skipif_not_linux
-from tests.jobs.helpers import POOLS, KeepsDirectory, claim
+from tests.jobs.helpers import POOLS, FailsAfterClaim, KeepsDirectory, Talker, claim
 from xtl import settings
 from xtl.jobs import directories, jobs
 from xtl.jobs.config import BatchJobConfig, JobConfig, SteppedJobConfig
@@ -20,14 +20,6 @@ from xtl.jobs.provenance import read_record
 from xtl.jobs.shells import DefaultShell, Shell
 from xtl.jobs.steps import StepSpec
 from xtl_core.system.os.permissions import FilePermissions
-
-
-class FailsInDirectory(KeepsDirectory):
-    _keep_files = False
-
-    async def _execute(self):
-        await super()._execute()
-        raise ValueError('boom')
 
 
 class RemovesDirectory(KeepsDirectory):
@@ -297,7 +289,7 @@ class TestClaimByJobs:
 
     @pytest.mark.asyncio
     async def test_kept_after_a_failure(self, run_directory, first):
-        assert not (await FailsInDirectory(JobConfig(job_directory=run_directory), job_id='d11').run()).success
+        assert not (await FailsAfterClaim(JobConfig(job_directory=run_directory), job_id='d11').run()).success
         assert (first / 'output.txt').is_file()
 
     @pytest.mark.asyncio
@@ -342,6 +334,37 @@ class TestClaimByJobs:
         names = [f'xtl_test_run{i:02d}_p21' for i in range(1, 7)]
         assert sorted(r.data.name for r in results) == names
         assert sorted(p.name for p in run_directory.parent.iterdir()) == names
+
+        # Also from workers, where the job is a copy of the one submitted
+        assert [r.job_directory for r in results] == [r.data for r in results]
+
+    @pytest.mark.parametrize('pool_cls', POOLS, ids=lambda c: c.__name__)
+    @pytest.mark.asyncio
+    async def test_results_of_failed_jobs_name_the_directory(self, run_directory, first, pool_cls):
+        async with pool_cls(max_jobs=1) as pool:
+            pool.submit(FailsAfterClaim, configs=JobConfig(job_directory=run_directory))
+            (results,) = await pool.launch()
+        assert not results.success
+        assert results.job_directory == first
+
+    @pytest.mark.asyncio
+    async def test_results_without_a_directory(self, tmp_path, run_directory):
+        # None given, a path that the job doesn't create, and a directory removed on success
+        configs = [JobConfig(), JobConfig(job_directory=tmp_path / 'a'), JobConfig(job_directory=run_directory)]
+        for config in configs:
+            results = await Talker(config).run()
+            assert results.success and results.job_directory is None
+
+    @pytest.mark.parametrize('keep', [True, False], ids=['kept', 'removed'])
+    @pytest.mark.asyncio
+    async def test_results_of_steps(self, run_directory, first, keep):
+        # The first step keeps its directory either way, unless it goes with the directory of the whole job
+        job = Steps(SteppedJobConfig(job_directory=run_directory), job_id='d17')
+        job._keep_files = keep
+        results = await job.run()
+        assert results.success
+        directories = [results.job_directory, *(step.job_directory for step in results.steps.values())]
+        assert directories == ([first, first / '1_one', first / '2_two'] if keep else [None, None, None])
 
     @pytest.mark.asyncio
     async def test_waits_for_the_pool_lock(self, run_directory):

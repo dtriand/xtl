@@ -646,7 +646,9 @@ class Job(abc.ABC, Generic[JobConfigType]):
                 #  never got to its directory leaves it alone
                 await self._update_permissions()
 
-        return JobResults(job_id=self._job_id, data=result, error=self._error)
+        results = JobResults(job_id=self._job_id, data=result, error=self._error, job_directory=self.directory)
+        results._drop_removed_directories()
+        return results
 
     @property
     def _records_provenance(self) -> bool:
@@ -1443,8 +1445,14 @@ class SteppedJob(Job[SteppedJobConfig], Generic[JobConfigType]):
 
         # Cast the results to SteppedJobResults
         stepped_results = SteppedJobResults(
-            job_id=base_results.job_id, steps=steps, data=data, error=base_results.error
+            job_id=base_results.job_id,
+            steps=steps,
+            data=data,
+            error=base_results.error,
+            job_directory=base_results.job_directory,
         )
+        # A step may have kept its directory, which then went with this job's
+        stepped_results._drop_removed_directories()
 
         # Check for errors in any of the steps and set the overall error if any step failed
         for step in stepped_results.steps.values():

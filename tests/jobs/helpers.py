@@ -42,6 +42,16 @@ class KeepsDirectory(Job[JobConfig]):
         return self.config.job_directory
 
 
+class FailsAfterClaim(KeepsDirectory):
+    """Writes its file, then fails; it wouldn't keep its directory if it succeeded."""
+
+    _keep_files = False
+
+    async def _execute(self):
+        await super()._execute()
+        raise ValueError('boom')
+
+
 class Talker(Job[JobConfig]):
     """Logs one record per level and returns its id."""
 

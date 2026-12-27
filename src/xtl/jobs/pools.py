@@ -189,7 +189,7 @@ def _picklable_results(results: JobResults | None, logger: logging.Logger) -> Jo
         # E.g. a field added by a subclass of the results
         message = f"The job's results ({type(results).__name__}) can't be sent back from its worker process"
         logger.error(message)
-        fixed = JobResults(job_id=results.job_id, error=WorkerError(message))
+        fixed = JobResults(job_id=results.job_id, error=WorkerError(message), job_directory=results.job_directory)
     return fixed
 
 

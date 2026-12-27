@@ -1,7 +1,9 @@
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from xtl_core.system.compatibility.py310 import StrEnum
+from xtl_core.system.compatibility.py313 import path_exists
 
 
 __all__ = ['JobStatus', 'JobResults', 'SteppedJobResults', 'BatchResults']
@@ -49,12 +51,21 @@ class JobResults:
     error: Any | None = None
     """Error that occurred during job execution, if any."""
 
+    job_directory: Path | None = None
+    """The directory of the job after it ran, e.g. the run directory that it claimed. None if there is none: the job had
+    no directory, never got to create it, or removed it on success."""
+
     @property
     def success(self) -> bool:
         """
         Whether the job completed successfully without errors.
         """
         return self.error is None
+
+    def _drop_removed_directories(self) -> None:
+        """Set ``job_directory`` to None if the directory doesn't exist."""
+        if self.job_directory is not None and not path_exists(self.job_directory):
+            self.job_directory = None
 
 
 @dataclass(frozen=True)
@@ -81,3 +92,10 @@ class SteppedJobResults(JobResults):
 
     steps: dict[str, JobResults] = field(default_factory=dict)
     """A dictionary mapping step names to their results."""
+
+    def _drop_removed_directories(self) -> None:
+        """As for any job, and for the steps: their directories go with the one of the stepped job."""
+        super()._drop_removed_directories()
+        for step in self.steps.values():
+            if step is not None:
+                step._drop_removed_directories()

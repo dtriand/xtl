@@ -40,6 +40,12 @@ class TestJobResults:
     def test_falsy_data_is_still_a_success(self):
         assert JobResults(job_id='a', data=0).success
 
+    def test_removed_directories(self, tmp_path):
+        kept, removed = JobResults('a', job_directory=tmp_path), JobResults('b', job_directory=tmp_path / 'b')
+        for results in (kept, removed, JobResults('c')):
+            results._drop_removed_directories()
+        assert (kept.job_directory, removed.job_directory) == (tmp_path, None)
+
 
 class TestBatchResults:
     def test_frozen(self):
