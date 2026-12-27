@@ -1,3 +1,5 @@
+import asyncio
+import logging
 import os
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
@@ -5,11 +7,57 @@ from pathlib import Path
 import pytest
 
 from tests.conftest import skipif_not_linux
-from tests.jobs.helpers import claim
+from tests.jobs.helpers import POOLS, KeepsDirectory, claim
 from xtl import settings
-from xtl.jobs import directories
+from xtl.jobs import directories, jobs
+from xtl.jobs.config import BatchJobConfig, JobConfig, SteppedJobConfig
 from xtl.jobs.directories import RunDirectory
+from xtl.jobs.exceptions import DependencyError
+from xtl.jobs.jobs import HOUSEKEEPING_LOCK, BatchJob, Job, SteppedJob
+from xtl.jobs.logging import JobFileHandlerConfig
+from xtl.jobs.pools import AsyncPool
+from xtl.jobs.provenance import read_record
+from xtl.jobs.shells import DefaultShell, Shell
+from xtl.jobs.steps import StepSpec
 from xtl_core.system.os.permissions import FilePermissions
+
+
+class FailsInDirectory(KeepsDirectory):
+    _keep_files = False
+
+    async def _execute(self):
+        await super()._execute()
+        raise ValueError('boom')
+
+
+class RemovesDirectory(KeepsDirectory):
+    _keep_files = False
+
+
+class Steps(SteppedJob[SteppedJobConfig]):
+    _keep_files = True
+    _provenance = True
+    _steps = (
+        StepSpec(name='one', job_cls=KeepsDirectory, config_cls=JobConfig),
+        StepSpec(
+            name='two',
+            job_cls=BatchJob,
+            config_cls=BatchJobConfig,
+            defaults={'templates': {Shell(DefaultShell().name): 'echo two'}},
+        ),
+    )
+
+
+class RunsAnother(Job[JobConfig]):
+    """Runs a job that claims a directory, while it holds the pool's default lock."""
+
+    child_cls: type[Job]
+    child_config: JobConfig
+
+    async def _execute(self):
+        async with self.lock():
+            child = self._create_child(self.child_cls, self.child_config, suffix='child')
+            return (await child.run()).data
 
 
 class TestRunDirectory:
@@ -185,3 +233,143 @@ class TestClaim:
         assert sorted(claimed) == sorted(tmp_path.iterdir())
         numbers = {directory.name.split('_')[2] for directory in claimed}
         assert len(numbers) == len(runs)
+
+
+class TestClaimByJobs:
+    @pytest.fixture
+    def run_directory(self, tmp_path):
+        return RunDirectory(parent=tmp_path / 'processed', job='test', label='p21')
+
+    @pytest.fixture
+    def first(self, run_directory):
+        """The directory of the first run."""
+        return run_directory.parent / 'xtl_test_run01_p21'
+
+    @pytest.mark.asyncio
+    async def test_job_claims_when_it_runs(self, run_directory, first):
+        config = JobConfig(job_directory=run_directory)
+        job = KeepsDirectory(config, job_id='d1')
+        assert job.directory is None
+        assert not run_directory.parent.exists()
+        results = await job.run()
+        assert results.success
+        assert results.data == job.directory == job.config.job_directory == first
+        assert (first / 'output.txt').is_file()
+        # The configuration that the job was given is as it was, for another run
+        assert config.job_directory == run_directory
+        assert (await KeepsDirectory(config, job_id='d2').run()).data.name == 'xtl_test_run02_p21'
+
+    def test_directory_of_other_jobs(self, tmp_path):
+        assert KeepsDirectory(job_id='d3').directory is None
+        assert KeepsDirectory(JobConfig(), job_id='d4').directory is None
+        assert KeepsDirectory(JobConfig(job_directory=tmp_path / 'a'), job_id='d5').directory == tmp_path / 'a'
+
+    @pytest.mark.asyncio
+    async def test_claim_before_the_run(self, run_directory, first):
+        # As a pool of cluster jobs does on submission
+        job = KeepsDirectory(JobConfig(job_directory=run_directory), job_id='d6')
+        assert await job.claim_directory() == first
+        assert await job.claim_directory() == first
+        assert (await job.run()).data == first
+        assert list(first.parent.iterdir()) == [first]
+
+    @pytest.mark.asyncio
+    async def test_claim_without_a_run_directory(self, tmp_path):
+        assert await KeepsDirectory(job_id='d7').claim_directory() is None
+        job = KeepsDirectory(JobConfig(job_directory=tmp_path / 'a'), job_id='d8')
+        assert await job.claim_directory() == tmp_path / 'a'
+        assert not (tmp_path / 'a').exists()
+
+    @pytest.mark.asyncio
+    async def test_log_file_in_the_directory(self, run_directory, first):
+        config = JobConfig(job_directory=run_directory, log_handlers={'file': JobFileHandlerConfig()})
+        job = KeepsDirectory(config, job_id='d9')
+        job.logger.setLevel(logging.DEBUG)
+        assert (await job.run()).success
+        assert 'Launching job' in (first / 'xtl.log').read_text()
+        assert list(first.parent.iterdir()) == [first]
+
+    @pytest.mark.asyncio
+    async def test_removed_on_success_unless_kept(self, run_directory):
+        assert (await RemovesDirectory(JobConfig(job_directory=run_directory), job_id='d10').run()).success
+        # The parent is for other runs too, and stays
+        assert list(run_directory.parent.iterdir()) == []
+
+    @pytest.mark.asyncio
+    async def test_kept_after_a_failure(self, run_directory, first):
+        assert not (await FailsInDirectory(JobConfig(job_directory=run_directory), job_id='d11').run()).success
+        assert (first / 'output.txt').is_file()
+
+    @pytest.mark.asyncio
+    async def test_missing_dependency_uses_no_number(self, run_directory, monkeypatch):
+        async def missing(self):
+            raise DependencyError('not found')
+
+        monkeypatch.setattr(Job, '_check_dependencies', missing)
+        config = JobConfig(job_directory=run_directory, log_handlers={'file': JobFileHandlerConfig()})
+        job = KeepsDirectory(config, job_id='d12')
+        results = await job.run()
+        assert isinstance(results.error, DependencyError)
+        assert job.directory is None
+        assert not run_directory.parent.exists()
+
+    @pytest.mark.asyncio
+    async def test_failed_claim_fails_the_job(self, tmp_path):
+        (tmp_path / 'file').touch()
+        run_directory = RunDirectory(parent=tmp_path / 'file', job='test')
+        results = await KeepsDirectory(JobConfig(job_directory=run_directory), job_id='d13').run()
+        assert isinstance(results.error, OSError)
+
+    @pytest.mark.asyncio
+    async def test_steps_and_record(self, run_directory, first):
+        config = SteppedJobConfig(job_directory=run_directory)
+        assert (await Steps(config, job_id='d14').run()).success
+        assert (first / '1_one' / 'output.txt').is_file()
+        assert (first / '2_two' / 'batch_job.stdout.log').read_text().strip() == 'two'
+        # The record names the directory, not how it was claimed
+        record = read_record(first)
+        assert (record.status, record.job['config']['job_directory']) == ('succeeded', str(first))
+
+    @pytest.mark.parametrize('pool_cls', POOLS, ids=lambda c: c.__name__)
+    @pytest.mark.asyncio
+    async def test_pools(self, run_directory, pool_cls):
+        config = JobConfig(job_directory=run_directory)
+        async with pool_cls(max_jobs=4) as pool:
+            pool.submit(KeepsDirectory, configs=[config] * 6)
+            results = await pool.launch()
+        assert [r.error for r in results] == [None] * 6
+        # One at a time, so without gaps
+        names = [f'xtl_test_run{i:02d}_p21' for i in range(1, 7)]
+        assert sorted(r.data.name for r in results) == names
+        assert sorted(p.name for p in run_directory.parent.iterdir()) == names
+
+    @pytest.mark.asyncio
+    async def test_waits_for_the_pool_lock(self, run_directory):
+        async with AsyncPool(max_jobs=1) as pool:
+            job = KeepsDirectory(JobConfig(job_directory=run_directory), job_id='d15')
+            job.pool = pool
+            async with pool.get_lock(HOUSEKEEPING_LOCK):
+                task = asyncio.create_task(job.run())
+                await asyncio.sleep(0.05)
+                assert not run_directory.parent.exists()
+                # A job that is cancelled while it waits has created nothing
+                task.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await task
+        assert not run_directory.parent.exists()
+
+    @pytest.mark.parametrize('child_cls', [RemovesDirectory, KeepsDirectory], ids=['removed', 'kept'])
+    @pytest.mark.asyncio
+    async def test_housekeeping_inside_the_default_lock(self, run_directory, first, child_cls, monkeypatch):
+        # The inner job claims its directory, and then deletes it or sets its permissions
+        updated = []
+        monkeypatch.setattr(jobs, 'OS_POSIX', True)
+        monkeypatch.setattr(jobs, 'chmod_recursively', lambda path, **kwargs: updated.append(path))
+        monkeypatch.setattr(settings.jobs.permissions, 'update', True)
+        async with AsyncPool(max_jobs=1) as pool:
+            job = RunsAnother(job_id='d16')
+            job.child_cls = child_cls
+            job.child_config = JobConfig(job_directory=run_directory)
+            job.pool = pool
+            assert (await asyncio.wait_for(job.run(), timeout=10)).data == first
+        assert (first.exists(), updated) == ((True, [first]) if child_cls is KeepsDirectory else (False, []))

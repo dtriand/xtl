@@ -52,6 +52,7 @@ from xtl.jobs.exceptions import SubprocessError
 from xtl.jobs.batchfiles import BatchFileStatus
 from xtl.jobs.config import JobConfig, BatchJobConfig, SteppedJobConfig
 from xtl.jobs.dependencies import ensure_dependencies, select_site_and_shell
+from xtl.jobs.directories import RunDirectory
 from xtl.jobs.logging import (
     HandlerConfig,
     JobNameFilter,
@@ -68,6 +69,11 @@ __all__ = ['Job', 'BatchJob', 'SteppedJob', 'JobData']
 
 
 uuid = UUIDFactory()
+
+HOUSEKEEPING_LOCK = '__xtl_housekeeping__'
+"""Name of the lock of every pool under which its jobs create, delete and set the permissions of their directories,
+before and after :meth:`Job._execute`. Not the pool's default lock: a job's own code may hold that one while it runs
+another job, whose housekeeping would then wait forever."""
 
 
 class _DummyLock:
@@ -303,6 +309,49 @@ class Job(abc.ABC, Generic[JobConfigType]):
         return self._config
 
     @property
+    def directory(self) -> Path | None:
+        """
+        The path of the job directory. None if the job has none, or if it's a run directory that the job hasn't claimed
+        yet (see :meth:`claim_directory`).
+        """
+        cfg = self.config
+        if cfg is None or isinstance(cfg.job_directory, RunDirectory):
+            return None
+        return cfg.job_directory
+
+    async def claim_directory(self) -> Path | None:
+        """
+        Claim the run directory of the job, if its configuration has one: create it (see
+        :meth:`RunDirectory.claim() <xtl.jobs.directories.RunDirectory.claim>`), and put its path in a copy of the
+        configuration, which replaces the job's; the one that the job was given stays as it is. The jobs of a pool claim
+        one at a time.
+
+        :meth:`run` does this when the job starts, so there's no need to call it. A job whose directory was claimed
+        before its run has a path like any other, and keeps the directory after the run.
+
+        :return: The path of the job directory (see :attr:`directory`).
+        :raises OSError: If the directory can't be created.
+        """
+        cfg = self.config
+        if not self._has_unclaimed_directory:
+            return self.directory
+        async with self.lock(HOUSEKEEPING_LOCK):
+            # NB: Not in a thread, which would go on after a cancellation and leave a directory behind
+            directory = cfg.job_directory.claim()
+        # NB: Without validation, which would check all the other options again
+        self._config = cfg.model_copy(update={'job_directory': directory})
+        # Without the parents, which are for other runs too
+        self._created_directories = [directory]
+        self.logger.info('Run directory: %s', directory)
+        return directory
+
+    @property
+    def _has_unclaimed_directory(self) -> bool:
+        """Whether the job directory is a run directory that the job has yet to claim."""
+        cfg = self.config
+        return cfg is not None and isinstance(cfg.job_directory, RunDirectory)
+
+    @property
     def job_id(self) -> str:
         """
         Get the unique identifier of the job. It can be used as it is in file names and commands.
@@ -520,17 +569,24 @@ class Job(abc.ABC, Generic[JobConfigType]):
             return None
 
         result = None
-        # Before anything creates them (a file handler makes its file's directory), so that the job knows which
-        #  directories it made, and removes only those on success
-        self._created_directories = self._missing_directories()
-        handlers = self._open_log_handlers()
+        handlers = []
         run_token = None
         launched = False
+        claims = self._has_unclaimed_directory
+        if not claims:
+            # Before anything creates them (a file handler makes its file's directory), so that the job knows which
+            #  directories it made, and removes only those on success
+            self._created_directories = self._missing_directories()
+            handlers = self._open_log_handlers()
         try:
             self._is_running = True
             # A job that can't run leaves no directory behind
             await self._check_dependencies()
-            if self._creates_directory or self._records_provenance:
+            if claims:
+                await self.claim_directory()
+                # Only now, since a log file may go in the directory
+                handlers = self._open_log_handlers()
+            elif self._creates_directory or self._records_provenance:
                 self._make_job_directory()
             launched = True
             # The runs that this one starts in this process take it as their parent
@@ -595,8 +651,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
     @property
     def _records_provenance(self) -> bool:
         """Whether this run is recorded: the job records its provenance and has a job directory."""
-        cfg = self.config
-        return self._provenance and cfg is not None and cfg.job_directory is not None
+        return self._provenance and self.directory is not None
 
     async def _start_record(self) -> 'contextvars.Token | None':
         """
@@ -669,9 +724,9 @@ class Job(abc.ABC, Generic[JobConfigType]):
 
         try:
             if in_thread:
-                await asyncio.to_thread(write_record, self._record, self.config.job_directory)
+                await asyncio.to_thread(write_record, self._record, self.directory)
             else:
-                write_record(self._record, self.config.job_directory)
+                write_record(self._record, self.directory)
         except Exception as e:
             self.logger.warning('Could not write the record of the job: %s', e)
 
@@ -726,8 +781,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
         if not specs:
             return []
 
-        cfg = self.config
-        job_dir = cfg.job_directory if cfg is not None else None
+        job_dir = self.directory
         values = {
             'job_directory': str(job_dir) if job_dir is not None else None,
             'job_id': self.job_id,
@@ -776,8 +830,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
         The job directory and those of its parents that don't exist yet, deepest first: what creating the job
         directory makes.
         """
-        cfg = self.config
-        directory = cfg.job_directory if cfg is not None else None
+        directory = self.directory
         missing = []
         while directory is not None and not path_exists(directory):
             missing.append(directory)
@@ -793,8 +846,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
 
         :raises OSError: If it can't be created.
         """
-        cfg = self.config
-        job_dir = cfg.job_directory if cfg is not None else None
+        job_dir = self.directory
         if job_dir is None:
             return
         if not job_dir.is_dir():
@@ -824,20 +876,15 @@ class Job(abc.ABC, Generic[JobConfigType]):
            before the job stays, as do its files.
         2. Updates the permissions of the files and directories that stay (see :meth:`_update_permissions`).
         """
-        # Skip when no config (implies no job_dir)
-        cfg = self.config
-        if cfg is None:
-            return
-
         # Skip when no job_directory was created
-        job_dir = cfg.job_directory
+        job_dir = self.directory
         if job_dir is None or not job_dir.exists():
             return
 
         created = job_dir in self._created_directories
         if created and not (self._keep_files or settings.jobs.keep_temp):
             self.logger.debug('Cleaning up job directory: %s', job_dir)
-            async with self.lock():
+            async with self.lock(HOUSEKEEPING_LOCK):
                 shutil.rmtree(job_dir, ignore_errors=True)
                 # NB: rmtree goes on past what it can't delete (e.g. a file that is still open on Windows)
                 if not job_dir.exists():
@@ -860,8 +907,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
         """
         if not (OS_POSIX and settings.jobs.permissions.update):
             return
-        cfg = self.config
-        job_dir = cfg.job_directory if cfg is not None else None
+        job_dir = self.directory
         if job_dir is None or not job_dir.exists():
             return
 
@@ -872,7 +918,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
                 settings.jobs.permissions.directories.octal,
                 job_dir,
             )
-            async with self.lock():
+            async with self.lock(HOUSEKEEPING_LOCK):
                 chmod_recursively(
                     job_dir,
                     files_permissions=settings.jobs.permissions.files,
@@ -1118,7 +1164,7 @@ class BatchJob(Job[BatchJobConfig], Generic[BatchJobConfigType]):
             raise ValueError('Job is not configured.')
 
         # The directory itself is created by `run()`
-        job_dir = cfg.job_directory
+        job_dir = self.directory
         if not job_dir:
             raise ValueError('Job configuration does not specify `job_directory`')
 
@@ -1343,10 +1389,8 @@ class SteppedJob(Job[SteppedJobConfig], Generic[JobConfigType]):
             step_config = self._get_step_config(spec.name, ctx=ctx)
 
             # Propagate parent's job directory, if specified for the main job
-            parent_config = self.config
-            if parent_config:
-                if parent_config.job_directory:
-                    step_config.job_directory = parent_config.job_directory / f'{i}_{spec.name}'
+            if self.directory is not None:
+                step_config.job_directory = self.directory / f'{i}_{spec.name}'
 
             self.logger.debug('Preparing %(job_cls)s', {'job_cls': spec.job_cls.__name__})
 

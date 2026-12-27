@@ -32,6 +32,16 @@ def claim(run_directory: RunDirectory) -> Path:
     return run_directory.claim()
 
 
+class KeepsDirectory(Job[JobConfig]):
+    """Writes a file in its directory, which it keeps, and returns the path that its configuration has by then."""
+
+    _keep_files = True
+
+    async def _execute(self):
+        (self.directory / 'output.txt').write_text(self.job_id)
+        return self.config.job_directory
+
+
 class Talker(Job[JobConfig]):
     """Logs one record per level and returns its id."""
 

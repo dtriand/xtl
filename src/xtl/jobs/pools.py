@@ -16,7 +16,7 @@ from typing import Any, AsyncIterator, Literal, overload, Type, Iterable, Protoc
 from xtl import settings
 from xtl_core.system.compatibility.py310 import Self, StrEnum
 from xtl.jobs.config import JobConfig
-from xtl.jobs.jobs import Job
+from xtl.jobs.jobs import HOUSEKEEPING_LOCK, Job
 from xtl.jobs.dependencies import ensure_dependencies
 from xtl.jobs.exceptions import DependencyError, WorkerError
 from xtl.jobs.results import JobResults, JobStatus, SteppedJobResults
@@ -548,7 +548,9 @@ class BasePool(PoolProtocol, abc.ABC):
         ipc = self._ipc_cls()
         ipc.start()
         self._ipc = ipc
-        self.get_lock(None)  # Jobs in workers can only use what the pool has registered
+        # Jobs in workers can only use what the pool has registered
+        self.get_lock(None)
+        self.get_lock(HOUSEKEEPING_LOCK)
         if self._executor_cls is not None:
             self.get_state(_CANCEL_STATE)
 
