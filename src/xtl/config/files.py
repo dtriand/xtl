@@ -4,7 +4,9 @@ runs before :mod:`xtl.config.settings`, or without it, since that takes long to 
 ``xtl.settings``. Nothing here creates a file.
 """
 
+import copy
 from dataclasses import dataclass
+from functools import lru_cache
 import logging
 from pathlib import Path
 from typing import Any, Literal
@@ -89,9 +91,32 @@ def read_values(path: Path) -> dict[str, Any]:
     :raises OSError: If the file can't be read.
     :raises ValueError: If it isn't valid TOML.
     """
+    # A copy, since the parsed values are kept
+    return copy.deepcopy(_parse(path.read_text(encoding='utf-8')))
+
+
+@lru_cache(maxsize=1)
+def _parse(text: str) -> dict[str, Any]:
+    """
+    The values in the text of a config file. They are kept, since the log of a command and its console both need them,
+    and parsing takes much longer than reading the file.
+    """
     import tomlkit
 
-    return tomlkit.parse(path.read_text(encoding='utf-8')).unwrap()
+    return tomlkit.parse(text).unwrap()
+
+
+def read_active_values() -> dict[str, Any]:
+    """
+    The values in the config file that is used. Empty if there is none, or if it can't be read.
+    """
+    config = get_active()
+    if config is None:
+        return {}
+    try:
+        return read_values(config.path)
+    except (OSError, ValueError):
+        return {}
 
 
 def get_flag(values: dict[str, Any], key: str, default: bool) -> bool:

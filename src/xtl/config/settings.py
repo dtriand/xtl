@@ -469,7 +469,8 @@ class CLIConsoleFormatSettings(Settings):
     """
 
     # Model attributes
-    rich: bool = Option(default=True, desc='Enable rich formatted output')
+    # NB: `xtl.cli.utilities.console` reads these from the file itself, without loading the settings
+    rich: bool = Option(default=True, desc='Colors and styles in what commands print')
     striped_tables: bool = Option(default=True, desc='Alternating row colors in tables')
 
 

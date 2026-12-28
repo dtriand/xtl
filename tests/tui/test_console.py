@@ -13,6 +13,7 @@ from xtl.cli.cliio import CliIO, Console
 from xtl.shared.cli import Caller
 from xtl.shared.cli.logging import CommandLog
 from xtl.tui.console import ConsoleIO
+from xtl_core.containers.tables import Table as XTLTable
 
 
 @pytest.mark.parametrize(
@@ -22,6 +23,114 @@ def test_print_plain(text):
     console = ConsoleIO(file=io.StringIO(), width=20)
     console.print_plain(text, style='bold')
     assert console.file.getvalue() == f'{text}\n'
+
+
+class TestPrintTable:
+    @staticmethod
+    def printed(table, *, striped: bool = True, **kwargs) -> str:
+        console = ConsoleIO(
+            file=io.StringIO(), width=40, force_terminal=True, color_system='standard', striped_tables=striped
+        )
+        console.print_table(table, **kwargs)
+        return console.file.getvalue()
+
+    def test_text_and_arguments(self):
+        table = XTLTable([['[units]'], ['b']], headers=['a'])
+        text = self.printed(table, title='Results', box=None)
+        assert all(part in text for part in ('Results', '[units]'))
+        assert '\u2502' not in text
+        assert '[units]' not in self.printed(table, markup=True)
+
+    @pytest.mark.parametrize('kind', ['xtl', 'rich'])
+    def test_stripes(self, kind):
+        def table():
+            if kind == 'xtl':
+                return XTLTable([['a'], ['b']])
+            rich_table = Table()
+            rich_table.add_row('a')
+            rich_table.add_row('b')
+            return rich_table
+
+        dim = '\x1b[2m'
+        assert dim in self.printed(table())
+        assert dim not in self.printed(table(), striped=False)
+
+    def test_own_row_styles(self):
+        text = self.printed(XTLTable([['a'], ['b']]), row_styles=['bold'])
+        assert '\x1b[2m' not in text
+
+    def test_arguments_for_a_rich_table(self):
+        with pytest.raises(TypeError, match='title'):
+            self.printed(Table(), title='Results')
+
+
+class TestAsk:
+    @pytest.fixture
+    def ask(self, monkeypatch):
+        """The answer, and what was printed."""
+
+        def ask(typed: str, *args, **kwargs):
+            monkeypatch.setattr(sys, 'stdin', io.StringIO(typed))
+            console = ConsoleIO(file=io.StringIO(), width=80)
+            return console.ask(*args, **kwargs), console.file.getvalue()
+
+        return ask
+
+    def test_answers(self, ask):
+        assert ask('a b\n', 'Name [x]') == ('a b', 'Name [x]: ')
+        answer, text = ask('\n', 'Distance [mm]', type=float, default=100.0)
+        assert (answer, type(answer), text) == (100.0, float, 'Distance [mm] (100.0): ')
+        assert ask('2.5\n', 'Distance', type=float, default=100.0)[0] == 2.5
+        assert ask('\n', 'Name', default='')[0] == ''
+
+    def test_types(self, ask):
+        answer, _ = ask('\n', 'Distance', type=float, default=100)
+        assert (answer, type(answer)) == (100.0, float)
+        for wrong in ({'type': int, 'default': 1.5}, {'type': float, 'default': '1'}, {'default': 1}):
+            with pytest.raises(TypeError, match='The default has to be of type'):
+                ask('\n', 'Distance', **wrong)
+        with pytest.raises(TypeError, match='Can only ask for str, int or float'):
+            ask('y\n', 'Start?', type=bool)
+
+    def test_asks_again(self, ask):
+        answer, text = ask('a\n1.5\n3\n', 'Pixels', type=int)
+        assert (answer, text.count('Pixels: ')) == (3, 3)
+        # Nothing isn't an answer, unless there is a default
+        answer, text = ask('\n\na\n', 'Name')
+        assert (answer, text.count('Name: ')) == ('a', 3)
+        assert ask('c\na\n', 'Name', choices=['a', 'b'])[0] == 'a'
+
+
+class TestStderr:
+    def test_all_methods(self, capsys):
+        console = ConsoleIO()
+        for action in (
+            lambda **kwargs: console.print('[red]a[/]', **kwargs),
+            lambda **kwargs: console.print_plain('[a]', **kwargs),
+            lambda **kwargs: console.print_json(data={'a': 1}, **kwargs),
+            lambda **kwargs: console.print_table(XTLTable([['a']]), box=None, **kwargs),
+            lambda **kwargs: console.print_traceback(ValueError('a'), message='b', **kwargs),
+        ):
+            action()
+            out, err = capsys.readouterr()
+            assert (out != '', err) == (True, '')
+            action(stderr=True)
+            assert capsys.readouterr() == ('', out)
+
+    @pytest.mark.parametrize('kwargs', [{'verbose': 1}, {'debug': True}])
+    def test_tracebacks(self, capsys, kwargs):
+        ConsoleIO(**kwargs).print_traceback(ValueError('a'), message='b', stderr=True)
+        out, err = capsys.readouterr()
+        assert out == ''
+        assert 'ValueError: a' in err
+        assert err.endswith('b\n')
+
+    def test_same_format(self, capsys):
+        # Also if the console itself prints to a file
+        console = ConsoleIO(file=io.StringIO(), width=5, highlight=False)
+        console.print('words words', stderr=True)
+        assert capsys.readouterr() == ('', 'words\nwords\n')
+        assert console.file.getvalue() == ''
 
 
 class TestLoggedConsole:
@@ -82,6 +191,7 @@ class TestLoggedConsole:
     def test_answers(self, logged, monkeypatch):
         monkeypatch.setattr('builtins.input', lambda: 'y')
         assert logged(lambda c: c.confirm('Start?')) == 'Start? [y/n]: y\n'
+        assert logged(lambda c: c.ask('Name [x]', default='a')) == 'Name [x] (a): y\n'
         monkeypatch.setattr('getpass.getpass', lambda *args, **kwargs: 'secret')
         assert logged(lambda c: c.input('Password: ', password=True)) == 'Password: (hidden)\n'
 
@@ -93,6 +203,28 @@ class TestLoggedConsole:
             assert console.file.getvalue() == 'a\nb\n'
 
         assert logged(show) == 'b\n'
+
+    def test_stderr(self, logged, capsys):
+        def show(console):
+            console.print('a')
+            console.print('b', stderr=True)
+            with console.dont_log():
+                console.print('c', stderr=True)
+            console.print('d', stderr=True)
+
+        assert logged(show) == 'a\nb\nd\n'
+        assert capsys.readouterr().err == 'b\nc\nd\n'
+
+    def test_stderr_during_a_live_display(self, logged, capsys):
+        def show(console):
+            with console.status('Waiting'):
+                console.print('a', stderr=True)
+
+        # Once in the log, also where the display catches it
+        assert logged(show, force_terminal=True) == 'a\n'
+        assert capsys.readouterr().err == ''
+        assert logged(show) == 'a\n'
+        assert capsys.readouterr().err == 'a\n'
 
     def test_logged_before_it_is_printed(self, logged):
         class Closed(io.StringIO):

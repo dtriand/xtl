@@ -197,6 +197,8 @@ the pool has exited. A tool that reports failed jobs itself turns that off with 
 
 The messages of the jobs, and what the tool prints with its console, are also in the log of the command (see
 :ref:`command-logs`). For output that other programs read, use ``console.print_plain()``: it prints text as it is.
+Its warnings then go to stderr, with ``stderr=True``, which all ``print`` methods have. ``console.print_table()`` prints a
+:class:`~xtl_core.containers.tables.Table`, and ``console.ask()`` asks for text or a number.
 
 A command line tool gets its console from the decorator :func:`~xtl.cli.utilities.console.attach_console`, which adds
 the flags that the tool asks for, and says what the tool needs:

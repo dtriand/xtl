@@ -3,7 +3,7 @@ import sys
 
 import pytest
 
-from xtl.config.files import get_active, get_flag, get_locations, read_values
+from xtl.config.files import get_active, get_flag, get_locations, read_active_values, read_values
 from xtl.config.settings import XTLSettings
 
 
@@ -49,6 +49,20 @@ def test_unreadable_files(tmp_path):
     file.write_bytes(b'a = "\xff"')
     with pytest.raises(ValueError):
         read_values(file)
+
+
+def test_values_of_the_active_file(locs):
+    assert read_active_values() == {}
+    locs.write(locs.user, 'a = [1]')
+    values = read_active_values()
+    assert values == {'a': [1]}
+    # What is kept doesn't change with it
+    values['a'].append(2)
+    assert read_active_values() == {'a': [1]}
+    locs.write(locs.user, 'a = 3')
+    assert read_active_values() == {'a': 3}
+    locs.write(locs.user, 'a = ')
+    assert read_active_values() == {}
 
 
 def test_does_not_load_the_settings():

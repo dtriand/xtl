@@ -4,10 +4,11 @@ The console that commands print to, ask with, and run their jobs from.
 
 import contextlib
 from datetime import datetime
+from functools import cached_property
 from pathlib import Path
 import re
 import sys
-from typing import Any, cast, Generator, IO, Iterable, NamedTuple, Optional, TYPE_CHECKING
+from typing import Any, cast, Generator, IO, Iterable, NamedTuple, Optional, TYPE_CHECKING, TypeVar
 
 import rich.console
 import rich.control
@@ -19,11 +20,16 @@ from xtl.shared.directories import XTL_STATE_DIR
 from xtl_core.system.compatibility import OS_LINUX, OS_MACOS, OS_WINDOWS
 
 if TYPE_CHECKING:
+    import rich.table
+
+    from xtl_core.containers.tables import Table
     from xtl.jobs.pools import PoolType
     from xtl.cli.utilities.common import JobOptions
     from xtl.shared.cli import Caller
     from xtl.shared.cli.logging import CommandLog
     from xtl.tui.live_pool import LivePool
+
+T = TypeVar('T', str, int, float)
 
 
 class System(NamedTuple):
@@ -135,6 +141,7 @@ class ConsoleIO(LoggedConsole):
         requires: Iterable[str] = (),
         systems: Iterable[str] = (),
         caller: Optional['Caller'] = None,
+        striped_tables: bool = True,
         **kwargs: Any,
     ):
         """
@@ -152,9 +159,12 @@ class ConsoleIO(LoggedConsole):
             all).
         :param caller: The program and command that the console is for, which name its files (see
             :meth:`get_state_file`).
+        :param striped_tables: Whether every other row of a table is dimmed (see :meth:`print_table`).
         :param kwargs: Keyword arguments of :class:`rich.console.Console`, *e.g.* ``stderr=True``.
         """
         super().__init__(*args, **kwargs)
+        self.striped_tables = striped_tables
+        self._console_kwargs = kwargs
         self.verbose = verbose
         self.debug = debug
         self.assume_yes = assume_yes
@@ -170,6 +180,51 @@ class ConsoleIO(LoggedConsole):
         if self.caller is None:
             raise RuntimeError('The console has no caller: it needs one from `@attach_console()`, or as an argument')
         return self.caller
+
+    @cached_property
+    def _stderr_console(self) -> LoggedConsole:
+        """Prints to stderr what the ``print`` methods are asked to, with the same format."""
+        kwargs = {name: value for name, value in self._console_kwargs.items() if name not in ('file', 'stderr')}
+        return LoggedConsole(stderr=True, **kwargs)
+
+    def _get_output(self, stderr: bool) -> LoggedConsole:
+        """
+        The console that prints: this one, or that for stderr.
+        """
+        # A live display in a terminal catches what goes to stderr, and prints it with this console: it would be in the
+        # log twice
+        if not stderr or self.is_live and self.is_terminal:
+            return self
+        self._stderr_console._is_logged = self._is_logged
+        return self._stderr_console
+
+    def print(self, *objects: Any, stderr: bool = False, **kwargs: Any) -> None:
+        """
+        Print to the terminal and the log.
+
+        :param objects: What to print.
+        :param stderr: Whether to print to stderr, *e.g.* a warning of a command whose output another program may read.
+        :param kwargs: Other arguments of ``rich.console.Console.print()``.
+        """
+        output = self._get_output(stderr)
+        if output is self:
+            super().print(*objects, **kwargs)
+        else:
+            output.print(*objects, **kwargs)
+
+    def print_json(self, *args: Any, stderr: bool = False, **kwargs: Any) -> None:
+        """
+        Print JSON, formatted and in color.
+
+        :param args: The JSON.
+        :param stderr: Whether to print to stderr.
+        :param kwargs: Other arguments of ``rich.console.Console.print_json()``, *e.g.* ``data={'a': 1}``.
+        """
+        output = self._get_output(stderr)
+        if output is self:
+            super().print_json(*args, **kwargs)
+        else:
+            output.print_json(*args, **kwargs)
 
     @property
     def state_dir(self) -> Path:
@@ -250,7 +305,59 @@ class ConsoleIO(LoggedConsole):
         if not self.confirm(question, default=False):
             raise typer.Abort()
 
-    def print_plain(self, text: str, style: str | None = None) -> None:
+    def ask(self, question: 'rich.text.TextType', *, type: type[T] = str, default: T | None = None, **kwargs: Any) -> T:
+        """
+        Ask for text or a number, again until the answer is of the right type.
+
+        :param question: The question, shown as it is, *e.g.* with units in brackets. For styles, give it as a
+            :class:`rich.text.Text`.
+        :param type: The type of the answer: ``str``, ``int`` or ``float``.
+        :param default: The answer if nothing is typed. Without one, something has to be.
+        :param kwargs: Other arguments of ``rich.prompt.Prompt.ask()``, *e.g.* ``choices=['a', 'b']``.
+        :return: The answer.
+        :raises TypeError: If it can't ask for that type, or the default is of another one. A whole number is fine as the
+            default of a ``float``.
+        """
+        from rich.prompt import FloatPrompt, IntPrompt, Prompt
+
+        prompts: dict[Any, Any] = {str: Prompt, int: IntPrompt, float: FloatPrompt}
+        if type not in prompts:
+            raise TypeError(f'Can only ask for str, int or float, got {type!r}')
+        if default is not None:
+            # Rich returns it as it is
+            if not isinstance(default, (int, float) if type is float else type):
+                raise TypeError(f'The default has to be of type {type.__name__}, got {default!r}')
+            kwargs['default'] = type(default)
+        if isinstance(question, str):
+            question = rich.text.Text(question, style='prompt')
+        while True:
+            # Rich converts what is typed, and asks again if it can't
+            answer: T = prompts[type].ask(question, console=self, **kwargs)
+            # But it takes nothing for an answer if it asks for text
+            if answer != '' or default is not None:
+                return answer
+
+    def print_table(self, table: 'Table | rich.table.Table', *, stderr: bool = False, **kwargs: Any) -> None:
+        """
+        Print a table, with every other row dimmed if ``striped_tables`` is on.
+
+        :param table: The table. One of rich's is for what :class:`~xtl_core.containers.tables.Table` can't do.
+        :param stderr: Whether to print to stderr.
+        :param kwargs: Arguments of :meth:`Table.to_rich() <xtl_core.containers.tables.Table.to_rich>`, *e.g.*
+            ``title='Results'``, ``box=None``, or ``markup=True`` if the text in the table is markup.
+        :raises TypeError: If there are other arguments for one of rich's tables, which has its own already.
+        """
+        from rich.table import Table as RichTable
+
+        if not isinstance(table, RichTable):
+            table = table.to_rich(**kwargs)
+        elif kwargs:
+            raise TypeError(f'Not for a table of rich: {", ".join(kwargs)}')
+        if self.striped_tables and not table.row_styles:
+            table.row_styles = ['', 'dim']
+        self.print(table, stderr=stderr)
+
+    def print_plain(self, text: str, style: str | None = None, *, stderr: bool = False) -> None:
         """
         Print text as it is, e.g. with paths or messages of errors, or for another program to read: brackets aren't
         markup, ``:x:`` isn't an emoji, nothing is highlighted, and long lines aren't folded, so that a path can be
@@ -258,8 +365,9 @@ class ConsoleIO(LoggedConsole):
 
         :param text: The text.
         :param style: The style of all of the text.
+        :param stderr: Whether to print to stderr.
         """
-        self.print(text, style=style, markup=False, emoji=False, highlight=False, soft_wrap=True)
+        self.print(text, style=style, markup=False, emoji=False, highlight=False, soft_wrap=True, stderr=stderr)
 
     @property
     def is_live(self) -> bool:
@@ -473,28 +581,29 @@ class ConsoleIO(LoggedConsole):
             print_job_errors=print_job_errors,
         )
 
-    def print_traceback(self, exception: Exception, *, message: str | None = None) -> None:
+    def print_traceback(self, exception: Exception, *, message: str | None = None, stderr: bool = False) -> None:
         """
         Print an error: only its message, with ``-v`` its traceback, or with ``--debug`` that of rich, with the values
         of the variables.
 
         :param exception: The error.
         :param message: A line to print after it.
+        :param stderr: Whether to print to stderr.
         """
         if self.debug:
             # Rich traceback
             try:
                 raise exception
             except Exception:
-                self.print_exception(show_locals=True)
+                self._get_output(stderr).print_exception(show_locals=True)
         elif self.verbose:
             # Standard traceback
             import traceback
 
             for line in traceback.format_exception(type(exception), exception, exception.__traceback__):
-                self.print(line, style='red')
+                self.print(line, style='red', stderr=stderr)
         else:
             # Only exception message
-            self.print(f'{exception}', style='red')
+            self.print(f'{exception}', style='red', stderr=stderr)
         if message:
-            self.print(f'{message}', style='red')
+            self.print(f'{message}', style='red', stderr=stderr)

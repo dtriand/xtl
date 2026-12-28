@@ -12,6 +12,7 @@ from typing import Any, NamedTuple, get_type_hints
 import typer
 
 from xtl.cli.utilities.decorators import BadHookError, attach_hook, typer_async
+from xtl.config.files import get_flag, read_active_values
 from xtl.shared.cli import Caller, CLIGroup
 from xtl.tui.console import SYSTEMS, ConsoleIO
 
@@ -75,6 +76,17 @@ def _get_caller(ctx: typer.Context) -> Caller:
     return Caller(program=words[0], command=tuple(words[1:]))
 
 
+def _get_format() -> dict[str, Any]:
+    """
+    The arguments of :class:`~xtl.tui.console.ConsoleIO` that are set in ``xtl.toml``, under ``[cli.format]``.
+    """
+    values = read_active_values()
+    arguments: dict[str, Any] = {'striped_tables': get_flag(values, 'cli.format.striped_tables', default=True)}
+    if not get_flag(values, 'cli.format.rich', default=True):
+        arguments['color_system'] = None
+    return arguments
+
+
 def _has_context(func: Callable[..., Any]) -> bool:
     """
     Whether a command has an argument for typer's context.
@@ -109,7 +121,8 @@ def attach_console(
     When the command is called, and before its own code runs:
 
     1. the console is made from the flags. It knows what called the command (``console.caller``), and so where its files
-       go (:meth:`ConsoleIO.get_state_file() <xtl.tui.console.ConsoleIO.get_state_file>`);
+       go (:meth:`ConsoleIO.get_state_file() <xtl.tui.console.ConsoleIO.get_state_file>`). Whether it prints colors and
+       striped tables is set under ``[cli.format]`` in ``xtl.toml``;
     2. with ``jobs``, the flags for jobs go into the settings;
     3. the operating system is checked, then the programs, where the flags for jobs say. If something is missing, the
        command says what, and exits with code 1.
@@ -182,7 +195,7 @@ def attach_console(
         caller = _get_caller(ctx) if ctx is not None else None
         # What isn't for jobs is for the console. A flag that the command has itself doesn't get here
         job_values = {name: values.pop(name) for name in job_flags if name in values}
-        console = ConsoleIO(**values, requires=requires, systems=systems, caller=caller, **kwargs)
+        console = ConsoleIO(**values, requires=requires, systems=systems, caller=caller, **{**_get_format(), **kwargs})
         if jobs:
             from xtl.cli.utilities.common import get_job_options
 

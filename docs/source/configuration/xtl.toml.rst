@@ -83,7 +83,8 @@ The main tables are:
   whether jobs check that their dependencies can be found before they run (see
   :doc:`dependencies`)
 - ``[cli]``: options for the command line utilities, *e.g.* ``log_files`` for the logs of the commands (see
-  :ref:`command-logs`) and ``job_log_files`` for those of their jobs
+  :ref:`command-logs`) and ``job_log_files`` for those of their jobs. In ``[cli.format]``, ``rich = false`` turns off
+  colors and styles, and ``striped_tables = false`` the dimming of every other row in tables
 
 All settings, with their descriptions and default values, are listed in
 :class:`~xtl.config.settings.XTLSettings`, or can be printed with:

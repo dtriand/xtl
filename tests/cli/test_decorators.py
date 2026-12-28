@@ -3,6 +3,7 @@ import subprocess
 import sys
 
 import pytest
+from rich.color import ColorSystem
 import typer
 
 from tests.cli.helpers import invoke
@@ -119,6 +120,29 @@ class TestAttachConsole:
     def test_other_arguments_of_the_console(self):
         assert invoke(self.app(stderr=True)) == (0, 'ConsoleIO 0 False False True\n')
         assert invoke(self.app(stderr=True, yes=True), '-y') == (0, 'ConsoleIO 0 False True True\n')
+
+    @pytest.mark.parametrize(
+        'text, colors, striped',
+        [
+            ('', 'standard', True),
+            ('[cli.format]\nrich = false', None, True),
+            ('[cli.format]\nstriped_tables = false', 'standard', False),
+            ('[cli', 'standard', True),
+        ],
+    )
+    def test_format_of_the_config_file(self, monkeypatch, tmp_path, text, colors, striped):
+        file = tmp_path / 'xtl.toml'
+        file.write_text(text)
+        monkeypatch.setenv('XTL_CONFIG', str(file))
+        monkeypatch.setattr('rich.console.Console._detect_color_system', lambda console: ColorSystem.STANDARD)
+        app = typer.Typer()
+
+        @app.command()
+        @attach_console()
+        def show(*, console: ConsoleIO):
+            print(console.color_system, console.striped_tables, console._stderr_console.color_system)
+
+        assert invoke(app) == (0, f'{colors} {striped} {colors}\n')
 
     def test_job_flags_are_in_the_settings(self, restore_settings):
         app = typer.Typer()
