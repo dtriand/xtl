@@ -3,8 +3,9 @@ Links to the documentation of the external programs that xtl runs or writes file
 :data:`LINKS`.
 
 The descriptions of commands name them in braces, *e.g.* ``{atsas:datcmp}``, which their
-:class:`~xtl.cli.scripts.Script` replaces. Every command imports this module, so it must not import anything that takes
-long to load.
+:class:`~xtl.cli.scripts.Script` replaces. Docstrings and the docs use the role ``:ext:``.
+
+Every command imports this module, so it must not import anything that takes long to load.
 """
 
 from dataclasses import dataclass
@@ -66,6 +67,12 @@ LINKS: dict[str, Link] = {
     'autoproc:process': Link('process', 'https://www.globalphasing.com/autoproc/'),
     'autoproc:aP_wf_process': Link('aP_wf_process', 'https://www.globalphasing.com/autoproc/'),
     'autoproc:parameters': Link('autoPROC parameters', 'https://www.globalphasing.com/autoproc/manual/appendix1.html'),
+    'autoproc:installation': Link(
+        'autoPROC installation', 'https://www.globalphasing.com/autoproc/manual/installation/'
+    ),
+    'autoproc:multi-sweep': Link(
+        'Multi-sweep dataset processing', 'https://www.globalphasing.com/autoproc/manual/autoPROC7.html#step5'
+    ),
     'easybragg': Link('easyBragg', 'https://github.com/pixel-modelers/easyBragg'),
     'easybragg:easyBragg.python': Link('easyBragg.python', 'https://github.com/pixel-modelers/easyBragg'),
     'modules': Link('Environment Modules', 'https://modules.readthedocs.io/en/latest/'),
@@ -74,4 +81,6 @@ LINKS: dict[str, Link] = {
 """
 The links by name: a dependency, *e.g.* ``atsas``, or one of its programs, *e.g.* ``atsas:datcmp``, as commands and jobs
 require them. Other pages have names of the same form.
+
+:meta hide-value:
 """

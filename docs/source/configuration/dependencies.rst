@@ -60,8 +60,8 @@ one).
 ``modules``
 ^^^^^^^^^^^
 Runs jobs on this machine, after loading the modules of their dependencies with
-`Environment Modules <https://modules.readthedocs.io/>`_. Each batch file starts with ``module purge``, then loads ``dependencies.modules`` (for every job), then each dependency's ``modules``,
-in their order. The module command must be available in the shell the job runs in:
+:ext:`modules`. Each batch file starts with ``module purge``, then loads ``dependencies.modules`` (for every job), then
+each dependency's ``modules``, in their order. The module command must be available in the shell the job runs in:
 
 .. tab-set::
    :sync-group: shell

@@ -53,6 +53,7 @@ extensions = [
     'sphinx_design',  # Tabs, cards, ...
     'shell_tabs',  # Shell-specific commands as tabs (local)
     'settings_tables',  # Tables generated from the settings (local)
+    'external_links',  # Links to external programs by name (local)
 ]
 
 templates_path = ['_templates']

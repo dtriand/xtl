@@ -19,7 +19,6 @@ The known dependencies, the programs XTL looks for, and the commands that need t
 """
 
 from collections import defaultdict
-import re
 
 from docutils import nodes
 from docutils.parsers.rst import directives
@@ -57,15 +56,6 @@ def _commands_by_dependency() -> dict[str, list[str]]:
                 for dependency in getattr(command.callback, 'dependencies', ()):
                     used_by[dependency].append(' '.join(words))
     return {dependency: sorted(commands) for dependency, commands in used_by.items()}
-
-
-def _link(cls: type) -> str:
-    """
-    The dependency's name with its link, from the first line of its settings' docstring, e.g.
-    ``Settings for `ATSAS <https://...>`_`` → ``ATSAS <https://...>`_``.
-    """
-    doc = (cls.__doc__ or '').strip()
-    return re.sub(r'^Settings for\s+', '', doc.splitlines()[0]) if doc else cls.__name__
 
 
 class _TableDirective(SphinxDirective):
@@ -148,9 +138,9 @@ class DependencyProgramsDirective(_TableDirective):
         used_by = _commands_by_dependency()
         rows = []
         for name, dependency in settings.dependencies.items():
-            programs = ', '.join(f'``{program}``' for program in sorted(dependency.provides, key=str.lower))
+            programs = ', '.join(f':ext:`{name}:{program}`' for program in sorted(dependency.provides, key=str.lower))
             commands = ', '.join(f'``{command}``' for command in used_by.get(name, []))
-            rows.append([f'``{name}``', programs, _link(type(dependency)) + (f': {commands}' if commands else '')])
+            rows.append([f'``{name}``', programs, f':ext:`{name}`' + (f': {commands}' if commands else '')])
         return ['Dependency', 'Programs', 'Used by'], rows
 
 

@@ -18,3 +18,4 @@ Submodules
    xtl.shared.dependencies
    xtl.shared.directories
    xtl.shared.environment
+   xtl.shared.links

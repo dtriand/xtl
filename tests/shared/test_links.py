@@ -1,3 +1,4 @@
+from pathlib import Path
 import re
 
 import pytest
@@ -33,6 +34,15 @@ def test_every_program_has_a_link():
     for name, dependency in DependenciesSettings().items():
         names |= {name, *(f'{name}:{program}' for program in dependency.provides)}
     assert names <= LINKS.keys()
+
+
+def test_names_in_the_docs():
+    """The role `:ext:` only has names of links, in docstrings and on the pages of the docs."""
+    root = Path(__file__).parents[2]
+    files = [*(root / 'src/xtl').rglob('*.py'), *(root / 'docs/source').rglob('*.rst')]
+    used = {name for file in files for name in re.findall(r':ext:`(?:[^`<]*<)?([^`>]+)', file.read_text('utf-8'))}
+    assert 'autoproc:installation' in used
+    assert used <= LINKS.keys()
 
 
 @pytest.mark.parametrize('name', LINKS)

@@ -302,7 +302,7 @@ _checks_lock = threading.Lock()
 
 class AtsasSettings(DependencySettings):
     """
-    Settings for `ATSAS <https://biosaxs.com/software.html>`_
+    Settings for :ext:`atsas`
     """
 
     _provides = frozenset({'datcmp', 'datop'})
@@ -310,7 +310,7 @@ class AtsasSettings(DependencySettings):
 
 class AutoprocSettings(DependencySettings):
     """
-    Settings for `autoPROC <https://www.globalphasing.com/autoproc/>`_
+    Settings for :ext:`autoproc`
     """
 
     _provides = frozenset({'process', 'aP_wf_process'})
@@ -318,7 +318,7 @@ class AutoprocSettings(DependencySettings):
 
 class EasyBraggSettings(DependencySettings):
     """
-    Settings for `easyBragg <https://github.com/pixel-modelers/easyBragg>`_
+    Settings for :ext:`easybragg`
     """
 
     _provides = frozenset({'easyBragg.python'})

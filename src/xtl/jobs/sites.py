@@ -623,9 +623,7 @@ class LocalSite(BaseComputeSite):
 
 class ModulesSite(LocalSite):
     """
-    A compute site that uses
-    `Environment Modules <https://modules.readthedocs.io/en/latest/>`_ to manage
-    software dependencies.
+    A compute site that uses :ext:`modules` to manage software dependencies.
     """
 
     def _setup_sections(
@@ -675,8 +673,7 @@ class SchedulerSite(BaseComputeSite):
 
 class SlurmSite(SchedulerSite, ABC):
     """
-    Abstract base class for compute sites that utilize the
-    `SLURM <https://slurm.schedmd.com/>`_ job scheduler.
+    Abstract base class for compute sites that utilize the :ext:`slurm` job scheduler.
     """
 
     _default_shell = Shell.BASH
@@ -721,17 +718,15 @@ class SlurmSite(SchedulerSite, ABC):
 
 class SlurmLocalSite(SlurmSite, LocalSite):
     """
-    A compute site that utilizes the `SLURM <https://slurm.schedmd.com/>`_ job scheduler
-    and finds executables on PATH, as :class:`LocalSite` does. Dependencies are checked on
-    the submit host, and the guard lines of the batch file check them again on the
-    compute node, where the job runs.
+    A compute site that utilizes the :ext:`slurm` job scheduler and finds executables on
+    PATH, as :class:`LocalSite` does. Dependencies are checked on the submit host, and the
+    guard lines of the batch file check them again on the compute node, where the job runs.
     """
 
 
 class SlurmModulesSite(SlurmSite, ModulesSite):
     """
-    A compute site that utilizes the `SLURM <https://slurm.schedmd.com/>`_ job scheduler
-    and `Environment Modules <https://modules.readthedocs.io/en/latest/>`_ to manage
+    A compute site that utilizes the :ext:`slurm` job scheduler and :ext:`modules` to manage
     software dependencies, as :class:`ModulesSite` does. Dependencies are checked on the
     submit host, and the guard lines of the batch file check them again on the compute
     node, where the job runs.

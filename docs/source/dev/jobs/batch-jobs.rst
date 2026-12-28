@@ -316,7 +316,7 @@ Modules
 ^^^^^^^
 
 ``ComputeSite.MODULES`` runs the batch file on this machine too, but first loads the job's programs with
-`Environment Modules <https://modules.readthedocs.io/>`_. The modules come
+:ext:`modules`. The modules come
 from ``xtl.toml``: those in ``dependencies.modules`` are loaded for every job, then those of each of the job's
 dependencies, each in its order; directories in ``path`` are put on ``PATH`` after that. In
 PowerShell, Environment Modules' command is ``envmodule``, which comes from the PowerShell profile (batch files run
