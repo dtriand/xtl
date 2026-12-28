@@ -10,7 +10,8 @@ import typer
 from xtl.cli.utilities.decorators import attach_hook
 from xtl.cli.utilities.flags import flag_order, flags_from_options
 from xtl.diffraction.jobs.gphl.autoproc.datasets import DEFAULTS, read_extra_params
-from xtl.diffraction.jobs.gphl.autoproc.options import CLI_EXPERT_GROUP, CLI_MAIN_GROUP, AutoPROCOptions
+from xtl.diffraction.jobs.gphl.autoproc.options import AutoPROCOptions
+from xtl.shared.cli import CLIGroup
 
 
 def parse_resolution_range(text: str) -> tuple[float | None, float | None]:
@@ -46,7 +47,7 @@ def get_autoproc_options(
         '-r',
         '--resolution',
         metavar='LOW-HIGH',
-        rich_help_panel=CLI_MAIN_GROUP,
+        rich_help_panel=CLIGroup.MAIN,
         help='Resolution range in Angstroms, or a single limit: 80- for the low and 1.2 for the high one. '
         'A high limit turns the default cutoff off',
     ),
@@ -55,7 +56,7 @@ def get_autoproc_options(
         '-x',
         '--extra',
         metavar='PARAMETER=VALUE',
-        rich_help_panel=CLI_EXPERT_GROUP,
+        rich_help_panel=CLIGroup.EXPERT,
         help='Any other parameter of autoPROC; can be given several times',
     ),
 ) -> dict[str, Any]:
