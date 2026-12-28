@@ -2,7 +2,9 @@
 Tests for ``xtl.saxs`` that don't need ATSAS.
 """
 
+import csv
 import tempfile
+from types import SimpleNamespace
 
 import pytest
 
@@ -12,6 +14,28 @@ from xtl.cli.saxs import app
 from xtl.jobs.exceptions import DependencyError
 from xtl.jobs.jobs import Job
 from xtl.scattering.jobs.atsas import DatcmpBatchJob
+from xtl.tui.live_pool import LivePool
+
+
+def test_compare_prints_csv_as_it_is(tmp_path, monkeypatch):
+    # Neither folded when it is piped, nor read as markup
+    files = [tmp_path / f'{"long" * 60}_[red]{i}.dat' for i in range(3)]
+    cliques = [files[:2], files[2:]]
+
+    async def launch(self, mode):
+        return [SimpleNamespace(success=True, data={'cliques': [list(clique) for clique in cliques]})]
+
+    monkeypatch.setattr(settings.dependencies, 'check', False)
+    monkeypatch.setattr(LivePool, 'submit', lambda *args, **kwargs: None)
+    monkeypatch.setattr(LivePool, 'launch', launch)
+    monkeypatch.setattr('xtl.scattering.jobs.compare.SAXSCompareJobConfig', lambda **kwargs: None)
+    run = invoke(app, 'compare', *files, '--csv')
+    assert run.exit_code == 0
+    header, *rows = csv.reader(run.output.splitlines())
+    assert header[:2] == ['# Clique', 'Files']
+    assert [[cell for cell in row if cell] for row in rows] == [
+        [str(i), *map(str, clique)] for i, clique in enumerate(cliques, start=1)
+    ]
 
 
 class TestCompareFailures:

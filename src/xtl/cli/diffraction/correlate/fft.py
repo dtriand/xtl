@@ -23,7 +23,7 @@ def cli_diffraction_correlate_fft(
     ),
     # FFT parameters
     no_coeffs: int = typer.Option(
-        24, '-n', '--no-coeffs', help='Number of Fourier components to display', rich_help_panel='FFT parameters'
+        24, '--no-coeffs', help='Number of Fourier components to display', rich_help_panel='FFT parameters'
     ),
     fill_value: float = typer.Option(
         None, '--fill', help='Fill NaN values in CCF with a given value', rich_help_panel='FFT parameters'

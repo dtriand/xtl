@@ -150,7 +150,7 @@ def cli_diffraction_plot_2d(
                 cli.print(f'Colorbar: zmin={vmin:.4e}, zmax={vmax:.4e}', style='cyan')
 
         # Save image
-        if save:
+        if save or save_only:
             output_image = output_dir.expanduser().resolve() / f'{image.file.stem}.png'
             if output_image.exists() and not overwrite:
                 cli.print(f'Error: File {output_image} already exists, use --force to overwrite', style='red')

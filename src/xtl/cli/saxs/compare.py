@@ -63,7 +63,7 @@ async def cli_saxs_compare(
                 clique += [''] * (no_columns - len(clique))
             table.add_row([i + 1] + clique)
 
-        console.print(table.to_csv(header_char='# '), highlight=False)
+        console.print_plain(table.to_csv(header_char='# ').removesuffix('\n'))
     else:
         from rich.tree import Tree
 

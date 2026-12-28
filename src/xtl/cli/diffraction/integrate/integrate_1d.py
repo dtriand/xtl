@@ -140,13 +140,13 @@ def cli_diffraction_integrate_1d(
                 if plot:
                     image.ai1.plot(ax=ax, label=filename, xscale=xscale, yscale=yscale)
 
-    except Exception as e:
-        cli.print_traceback(e)
-        cli.print(f'Error: Failed to integrate image {input_images[i]}', style='red')
-        raise typer.Abort()
     except FileExistsError as e:
         cli.print_traceback(e)
         cli.print('Error: Output file already exists', style='red')
+        raise typer.Abort()
+    except Exception as e:
+        cli.print_traceback(e)
+        cli.print(f'Error: Failed to integrate image {input_images[i]}', style='red')
         raise typer.Abort()
 
     cli.print(f'Integration complete. Results saved to: {output_dir}', style='green')

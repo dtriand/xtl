@@ -1,3 +1,4 @@
+import math
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -53,7 +54,19 @@ def get_detectors_list() -> dict:
 
 
 def get_geometry_info(geometry: 'Geometry') -> dict:
-    return {f'{k}': f'{v}' for k, v in geometry.get_config().items() if k not in ['poni_version', 'detector_config']}
+    """
+    What is in the .poni file, in the units that the user enters it in.
+    """
+    return {
+        'Detector': geometry.detector.name,
+        'Distance \\[dist in mm]': f'{geometry.dist * 1e3:,.6g}',
+        'Point of normal incidence, horizontal \\[poni2 in px]': f'{geometry.poni2 / geometry.detector.pixel2:.6g}',
+        'Point of normal incidence, vertical \\[poni1 in px]': f'{geometry.poni1 / geometry.detector.pixel1:.6g}',
+        'Rotation around horizontal axis \\[rot2 in \u00b0]': f'{math.degrees(geometry.rot2):.6g}',
+        'Rotation around vertical axis \\[rot1 in \u00b0]': f'{math.degrees(geometry.rot1):.6g}',
+        'Rotation around beam axis \\[rot3 in \u00b0]': f'{math.degrees(geometry.rot3):.6g}',
+        'Wavelength \\[wave in \u212b]': f'{geometry.wavelength * 1e10:.6g}',
+    }
 
 
 @app.command('geometry', help='Create a .poni file for describing detector geometry (interactive)')
@@ -124,9 +137,9 @@ def cli_diffraction_geometry():
             poni1=poni1 * detector.pixel1,  # convert to meters
             poni2=poni2 * detector.pixel2,  # convert to meters
             dist=dist / 1000.0,  # convert to meters
-            rot1=rot1,  # in degrees
-            rot2=rot2,  # in degrees
-            rot3=rot3,  # in degrees
+            rot1=math.radians(rot1),
+            rot2=math.radians(rot2),
+            rot3=math.radians(rot3),
             wavelength=wavelength * 1e-10,  # convert to meters
         )
 
