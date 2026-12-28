@@ -164,7 +164,8 @@ class TestAttachConsole:
             'app = typer.Typer()\n'
             '@app.command()\n'
             '@attach_console(yes=True, systems=["linux", "macos", "windows"])\n'
-            'def show(*, console): print([m for m in ("xtl.config.settings", "pydantic", "asyncio") if m in sys.modules])\n'
+            # Not pydantic, which newer versions of typer load themselves
+            'def show(*, console): print([m for m in ("xtl.config.settings", "asyncio") if m in sys.modules])\n'
             'app()'
         )
         run = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True)

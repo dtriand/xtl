@@ -1,6 +1,6 @@
 from contextlib import contextmanager
 from dataclasses import dataclass
-from functools import cache
+from functools import cache, partial
 import os
 import random
 from pathlib import Path
@@ -80,6 +80,10 @@ def pytest_runtest_call(item):
     return (yield from _skip_network_outages(item))
 
 
+def _fake_user_dir(directory: str, appname: str, **kwargs) -> str:
+    return os.path.join(directory, appname)
+
+
 @pytest.fixture(autouse=True, scope='session')
 def _temp_dirs(tmp_path_factory):
     """
@@ -108,6 +112,10 @@ def _temp_dirs(tmp_path_factory):
                 mp.setenv(f'XDG_{name}_HOME', os.path.join(directory, name.lower()))
             # The same for Windows, where all of them are in one directory
             mp.setenv('WIN_PD_OVERRIDE_LOCAL_APPDATA', os.path.join(directory, 'appdata'))
+            # Older versions of `platformdirs` don't read these variables on macOS and Windows
+            for name in ('config', 'state', 'cache'):
+                user_dir = partial(_fake_user_dir, os.path.join(directory, name))
+                mp.setattr(f'platformdirs.user_{name}_dir', user_dir)
             yield
     finally:
         tempfile.tempdir = original

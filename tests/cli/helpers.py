@@ -1,12 +1,12 @@
 from collections.abc import Sequence
+import inspect
 from pathlib import Path
 import shlex
-from typing import NamedTuple
+from typing import Any, NamedTuple, get_args
 
 from click import unstyle
 import typer
 from typer.main import get_command
-from typer.models import TyperPath
 from typer.testing import CliRunner
 
 
@@ -55,14 +55,20 @@ def parse(app: typer.Typer, words: Sequence[str], args: str) -> None:
     # First only which value belongs to which argument, to find the paths
     parser = command.make_parser(typer.Context(command, info_name=words[-1], parent=parent))
     values, _, _ = parser.parse_args(shlex.split(args))
-    for param in command.params:
-        if isinstance(param.type, TyperPath):
-            value = values.get(param.name)
+    # From the signature, since typer's own types aren't the same in all of its versions
+    for name, param in inspect.signature(command.callback, eval_str=True).parameters.items():
+        if has_path(param.annotation):
+            value = values.get(name)
             for path in value if isinstance(value, (list, tuple)) else [value]:
                 if isinstance(path, str):
-                    create_path(path, is_file=param.type.file_okay)
+                    create_path(path, is_file=getattr(param.default, 'file_okay', True))
 
     command.make_context(words[-1], shlex.split(args), parent=parent)
+
+
+def has_path(annotation: Any) -> bool:
+    """Whether a type is a path or made of them, e.g. ``list[Path]``."""
+    return annotation is Path or any(has_path(arg) for arg in get_args(annotation))
 
 
 def create_path(path: str, is_file: bool) -> None:

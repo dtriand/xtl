@@ -129,8 +129,8 @@ class TestFindMistake:
             ('a.dat --sise 2', 'No such option: --sise'),
             ('a.dat -s', "Option '-s' requires an argument"),
             ('-s 2', 'Missing argument'),
-            ('a.dat -s big', "'big' is not a valid int"),
-            ('a.dat -s 6', '6 is not in the range x<=5'),
+            ('a.dat -s big', "Invalid value for '--size'"),
+            ('a.dat -s 6', "Invalid value for '--size'"),
         ],
     )
     def test_mistakes(self, app, args, message):
