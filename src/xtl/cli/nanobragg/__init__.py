@@ -1,12 +1,4 @@
-import typer
+from xtl.cli.nanobragg.simulate import app as simulate_app
+from xtl.cli.utilities.apps import make_app
 
-from .simulate import app as simulate_app
-
-
-app = typer.Typer(
-    name='xtl.nanobragg',
-    help='nanoBragg simulations and utilities',
-    add_completion=False,
-    rich_markup_mode='rich',
-)
-app.add_typer(simulate_app)
+app = make_app('xtl.nanobragg', simulate_app, help='nanoBragg simulations and utilities')

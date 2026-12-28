@@ -249,8 +249,8 @@ class ConsoleIO(LoggedConsole):
         """
         The path of the log of this run in :attr:`state_dir`: ``<program>_<command>_<time>.log``, *e.g.*
         ``xtl.saxs_subtract_20260131-154500.log``. The time is when the command started, followed by ``_2`` and so on if
-        others started in the same second. Nothing is created: the command's :class:`~xtl.cli.scripts.Script` writes
-        the log (see :mod:`xtl.shared.cli.logging`), unless ``cli.log_files`` is off.
+        others started in the same second. Nothing is created: the command's
+        :class:`~xtl.cli.utilities.scripts.Script` writes the log (see :mod:`xtl.shared.cli.logging`), unless ``cli.log_files`` is off.
 
         :raises RuntimeError: If the console has no caller.
         """

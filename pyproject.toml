@@ -72,16 +72,16 @@ homepage = "https://github.com/dtriand/xtl"
 
 [project.scripts]
 xtl = "xtl.cli.cli:cli_main"
-pdbapi = "xtl.cli.scripts:pdbapi"
-diffplot = "xtl.cli.scripts:diffplot"
-difftegrate = "xtl.cli.scripts:difftegrate"
-h5peek = "xtl.cli.scripts:h5peek"
-"xtl.autoproc" = "xtl.cli.scripts:autoproc"
-"xtl.config" = "xtl.cli.scripts:config"
-"xtl.diffraction" = "xtl.cli.scripts:diffraction"
-"xtl.math" = "xtl.cli.scripts:math"
-"xtl.nanobragg" = "xtl.cli.scripts:nanobragg"
-"xtl.saxs" = "xtl.cli.scripts:saxs"
+pdbapi = "xtl.cli.entry_points:pdbapi"
+diffplot = "xtl.cli.entry_points:diffplot"
+difftegrate = "xtl.cli.entry_points:difftegrate"
+h5peek = "xtl.cli.entry_points:h5peek"
+"xtl.autoproc" = "xtl.cli.entry_points:autoproc"
+"xtl.config" = "xtl.cli.entry_points:config"
+"xtl.diffraction" = "xtl.cli.entry_points:diffraction"
+"xtl.math" = "xtl.cli.entry_points:math"
+"xtl.nanobragg" = "xtl.cli.entry_points:nanobragg"
+"xtl.saxs" = "xtl.cli.entry_points:saxs"
 
 [dependency-groups]
 test = [

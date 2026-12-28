@@ -37,7 +37,7 @@ def _commands_by_dependency() -> dict[str, list[str]]:
 
     import typer
 
-    from xtl.cli.scripts import Script, walk_commands
+    from xtl.cli.utilities.scripts import Script, walk_commands
 
     used_by: dict[str, list[str]] = defaultdict(list)
 

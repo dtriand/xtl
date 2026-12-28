@@ -3,7 +3,7 @@ Links to the documentation of the external programs that xtl runs or writes file
 :data:`LINKS`.
 
 The descriptions of commands name them in braces, *e.g.* ``{atsas:datcmp}``, which their
-:class:`~xtl.cli.scripts.Script` replaces. Docstrings and the docs use the role ``:ext:``.
+:class:`~xtl.cli.utilities.scripts.Script` replaces. Docstrings and the docs use the role ``:ext:``.
 
 Every command imports this module, so it must not import anything that takes long to load.
 """

@@ -1,6 +1,6 @@
 """
 The logs of commands: what was typed, where, what it printed, how it ended. A program's
-:class:`~xtl.cli.scripts.Script` opens one for each command, unless ``cli.log_files`` is off in ``xtl.toml``, and the
+:class:`~xtl.cli.utilities.scripts.Script` opens one for each command, unless ``cli.log_files`` is off in ``xtl.toml``, and the
 rest of the CLI finds it with :func:`current_log`: the consoles add what they print (see
 :class:`~xtl.tui.console.LoggedConsole`), and the pools the messages of their jobs. Whatever goes wrong with a log, the
 command goes on.

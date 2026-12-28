@@ -1,7 +1,7 @@
 """
 Usage examples of commands, given as data. A command has them from :func:`examples`, and its
-:class:`~xtl.cli.scripts.Script` writes them into the help, where the words that call the command are known. The tests
-parse the examples of all commands, so that they can't name flags that a command doesn't have.
+:class:`~xtl.cli.utilities.scripts.Script` writes them into the help, where the words that call the command are known.
+The tests parse the examples of all commands, so that they can't name flags that a command doesn't have.
 """
 
 from collections.abc import Callable

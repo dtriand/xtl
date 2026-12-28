@@ -1,12 +1,4 @@
-import typer
+from xtl.cli.math.spacing import app as spacing_app
+from xtl.cli.utilities.apps import make_app
 
-from .spacing import app as spacing_app
-
-
-app = typer.Typer(
-    name='xtl.math',
-    help='Various crystallographic calculators',
-    add_completion=False,
-    rich_markup_mode='rich',
-)
-app.add_typer(spacing_app)
+app = make_app('xtl.math', spacing_app, help='Various crystallographic calculators')

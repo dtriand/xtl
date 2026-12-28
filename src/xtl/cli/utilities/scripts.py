@@ -1,7 +1,7 @@
 """
-Entry points of xtl's programs, each a :class:`Script`. They finish the help of their commands, and in an installation
-without the extra that a program needs, they say what to install instead of ending in a traceback. This module must not
-import any of the optional packages itself.
+What runs xtl's programs: each is a :class:`Script` in :mod:`xtl.cli.entry_points`. It finishes the help of its
+commands, opens their logs, and in an installation without the extra that a program needs, it says what to install
+instead of ending in a traceback. This module must not import any of the optional packages itself.
 """
 
 from collections.abc import Callable, Iterator, Sequence
@@ -277,15 +277,3 @@ def _drop_output() -> None:
         if not _can_flush(stream):
             with contextlib.suppress(OSError, ValueError):  # not a real file, e.g. in tests
                 os.dup2(os.open(os.devnull, os.O_WRONLY), stream.fileno())
-
-
-autoproc = Script('xtl.autoproc', 'xtl.cli.autoproc.app', extra='extra')
-config = Script('xtl.config', 'xtl.cli.config.app')
-diffplot = Script('diffplot', 'xtl.cli.cli_diffplot.app', extra='all')
-diffraction = Script('xtl.diffraction', 'xtl.cli.diffraction.app', extra='all')
-difftegrate = Script('difftegrate', 'xtl.cli.cli_difftegrate.app', extra='all')
-h5peek = Script('h5peek', 'xtl.cli.cli_h5peek.app', extra='all')
-math = Script('xtl.math', 'xtl.cli.math.app')
-nanobragg = Script('xtl.nanobragg', 'xtl.cli.nanobragg.app')
-pdbapi = Script('pdbapi', 'xtl.cli.cli_pdbapi.cli_pdbapi', extra='extra')
-saxs = Script('xtl.saxs', 'xtl.cli.saxs.app')

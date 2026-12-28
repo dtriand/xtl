@@ -4,10 +4,10 @@ import pytest
 import typer
 
 from tests.cli.helpers import find_mistake, invoke
-from xtl.cli import scripts
-from xtl.cli.scripts import Script
+from xtl.cli.utilities import scripts
 from xtl.cli.utilities.console import attach_console
 from xtl.cli.utilities.examples import Example, examples, get_examples
+from xtl.cli.utilities.scripts import Script
 
 
 class TestExample:

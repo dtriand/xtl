@@ -1,22 +1,26 @@
+from importlib.util import find_spec
+import os
 from pathlib import Path
 import re
 import subprocess
 import sys
 
+from click import unstyle
 import pytest
 import tomlkit
 import typer
 
 from tests.cli.helpers import find_mistake, invoke
-from xtl.cli import scripts
-from xtl.cli.scripts import Script, find_command, walk_commands
+from xtl.cli import entry_points
+from xtl.cli.utilities import scripts
 from xtl.cli.utilities.examples import Example, examples, get_examples
+from xtl.cli.utilities.scripts import Script, find_command, walk_commands
 from xtl.shared.dependencies import requires_extra
 from xtl.shared.links import LINKS
 from xtl.tui.console import ConsoleIO
 
 
-SCRIPTS = {name: script for name, script in vars(scripts).items() if isinstance(script, Script)}
+SCRIPTS = {name: script for name, script in vars(entry_points).items() if isinstance(script, Script)}
 
 
 @pytest.fixture
@@ -35,7 +39,10 @@ def make_script(monkeypatch):
 
 
 def test_importing_loads_no_optional_packages():
-    code = 'import sys, xtl.cli.scripts as s; print(sorted(s._optional_packages() & sys.modules.keys()))'
+    code = (
+        'import sys, xtl.cli.entry_points, xtl.cli.utilities.scripts as s; '
+        'print(sorted(s._optional_packages() & sys.modules.keys()))'
+    )
     result = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, timeout=120)
     assert result.stdout.strip() == '[]', result.stderr
 
@@ -60,7 +67,7 @@ class TestScript:
         # A `None` entry in `sys.modules` makes the import fail
         monkeypatch.setitem(sys.modules, 'h5py', None)
         monkeypatch.delitem(sys.modules, 'xtl.cli.cli_h5peek', raising=False)
-        assert scripts.h5peek() == 1
+        assert entry_points.h5peek() == 1
         output = capsys.readouterr()
         assert output.out == ''
         assert output.err == 'h5peek needs h5py, which is not installed.\nInstall it with: pip install "xtl[all]"\n'
@@ -173,7 +180,7 @@ class TestLogs:
         # As with `| head`, but nothing is read at all
         code = (
             'import sys, platformdirs; state = sys.argv.pop(1); platformdirs.user_state_dir = lambda *a, **k: state; '
-            'from xtl.cli.scripts import config; sys.exit(config())'
+            'from xtl.cli.entry_points import config; sys.exit(config())'
         )
         process = subprocess.Popen(
             [sys.executable, '-c', code, str(tmp_path), *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE
@@ -304,7 +311,7 @@ def test_entry_points_are_scripts():
     entry_points = dict(pyproject['project']['scripts'])
     # The old command, which only forwards to `pdbapi`
     assert entry_points.pop('xtl') == 'xtl.cli.cli:cli_main'
-    assert entry_points == {script.name: f'xtl.cli.scripts:{name}' for name, script in SCRIPTS.items()}
+    assert entry_points == {script.name: f'xtl.cli.entry_points:{name}' for name, script in SCRIPTS.items()}
 
 
 @pytest.mark.parametrize('name', sorted(SCRIPTS.keys() - {'pdbapi'}))
@@ -324,6 +331,45 @@ def test_help_pages(name):
     # Names of links that don't exist stay in their braces, with a colon or not
     for words, command in walk_commands(app, script.name):
         assert re.findall(r'\{[\w:.-]+\}', command.help or '') == [], words
+
+
+PACKAGES = {
+    name: module
+    for name, script in SCRIPTS.items()
+    if find_spec(module := script.target.rpartition('.')[0]).submodule_search_locations
+}
+"""The programs that are packages, not single files"""
+
+
+@pytest.mark.parametrize('name', PACKAGES)
+def test_run_as_a_module(name):
+    """``python -m`` runs the same as the program, not only its app."""
+    load(SCRIPTS[name])
+    env = os.environ | {'PYTHONUTF8': '1'}
+    run = subprocess.run(
+        [sys.executable, '-m', PACKAGES[name], '--help'],
+        capture_output=True,
+        text=True,
+        encoding='utf-8',
+        env=env,
+        timeout=120,
+    )
+    assert run.returncode == 0, run.stderr
+    assert f'Usage: {SCRIPTS[name].name} ' in unstyle(run.stdout)
+
+
+@pytest.mark.parametrize('name', PACKAGES)
+def test_without_arguments(name):
+    """The programs and their groups print their help."""
+    script = SCRIPTS[name]
+    app = load(script)
+    groups = {words[:i] for words, _ in walk_commands(app, script.name) for i in range(1, len(words))}
+    for words in sorted(groups):
+        run = invoke(app, *words[1:])
+        assert run.exit_code == 2
+        assert f'Usage: {" ".join(words)} ' in run.output
+        assert 'Missing command' not in run.output
+        assert '--install-completion' not in run.output
 
 
 def test_links_in_the_help(monkeypatch):
