@@ -2,16 +2,21 @@
 The console that commands print to, ask with, and run their jobs from.
 """
 
+from datetime import datetime
+from pathlib import Path
+import re
 import sys
 from typing import Any, Iterable, NamedTuple, Optional, TYPE_CHECKING
 
 import rich.console
 
+from xtl.shared.directories import XTL_STATE_DIR
 from xtl_core.system.compatibility import OS_LINUX, OS_MACOS, OS_WINDOWS
 
 if TYPE_CHECKING:
     from xtl.jobs.pools import PoolType
     from xtl.cli.utilities.common import JobOptions
+    from xtl.shared.cli import Caller
     from xtl.tui.live_pool import LivePool
 
 
@@ -44,6 +49,7 @@ class ConsoleIO(rich.console.Console):
         assume_yes: bool = False,
         requires: Iterable[str] = (),
         systems: Iterable[str] = (),
+        caller: Optional['Caller'] = None,
         **kwargs: Any,
     ):
         """
@@ -59,6 +65,8 @@ class ConsoleIO(rich.console.Console):
             for one program of a dependency (see :func:`~xtl.jobs.dependencies.parse_requirements`).
         :param systems: The operating systems that the command runs on, by their names in :data:`SYSTEMS` (default:
             all).
+        :param caller: The program and command that the console is for, which name its files (see
+            :meth:`get_state_file`).
         :param kwargs: Keyword arguments of :class:`rich.console.Console`, *e.g.* ``stderr=True``.
         """
         super().__init__(*args, **kwargs)
@@ -67,8 +75,58 @@ class ConsoleIO(rich.console.Console):
         self.assume_yes = assume_yes
         self.requires = tuple(requires)
         self.systems = tuple(systems)
+        self.caller = caller
+        # The same for all files of a run
+        self._started = datetime.now()
         # Whether the command has the flags for jobs, so that messages can suggest them
         self._has_job_options = False
+
+    def _get_caller(self) -> 'Caller':
+        if self.caller is None:
+            raise RuntimeError('The console has no caller: it needs one from `@attach_console()`, or as an argument')
+        return self.caller
+
+    @property
+    def state_dir(self) -> Path:
+        """
+        The directory for what the program keeps between runs, *e.g.* ``~/.local/state/xtl/xtl.saxs`` (see
+        :data:`~xtl.shared.directories.XTL_STATE_DIR`). It may not exist: whoever writes there creates it.
+
+        :raises RuntimeError: If the console has no caller.
+        """
+        return XTL_STATE_DIR.subdir(self._get_caller().program)
+
+    @property
+    def _run_name(self) -> str:
+        """What the names of all files of this run start with, so that they are next to each other."""
+        return f'{self._get_caller().slug}_{self._started:%Y%m%d-%H%M%S}'
+
+    def get_log_file(self) -> Path:
+        """
+        The path of the log of this run in :attr:`state_dir`: ``<program>_<command>_<time>.log``, *e.g.*
+        ``xtl.saxs_subtract_20260131-154500.log``. The time is when the command started. Nothing is created.
+
+        :raises RuntimeError: If the console has no caller.
+        """
+        return self.state_dir / f'{self._run_name}.log'
+
+    def get_state_file(self, filename: str) -> Path:
+        """
+        The path of a file of this run in :attr:`state_dir`: ``<program>_<command>_<time>_<filename>``, *e.g.*
+        ``xtl.saxs_subtract_20260131-154500_results.csv`` for ``results.csv``. The time is when the command started.
+        Nothing is created.
+
+        :param filename: The name of the file with its extension: letters, digits, ``.``, ``_`` and ``-``, not starting
+            with a dot.
+        :raises RuntimeError: If the console has no caller.
+        :raises ValueError: If the name has other characters, *e.g.* those of a path.
+        """
+        if not re.fullmatch(r'[A-Za-z0-9_-][A-Za-z0-9._-]*', filename):
+            raise ValueError(
+                f'The name of a file may have letters, digits, `.`, `_` and `-`, and not start with a dot, '
+                f'got {filename!r}'
+            )
+        return self.state_dir / f'{self._run_name}_{filename}'
 
     def confirm(self, question: str, **kwargs: Any) -> bool:
         """

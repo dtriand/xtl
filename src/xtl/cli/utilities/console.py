@@ -12,7 +12,7 @@ from typing import Any, NamedTuple, get_type_hints
 import typer
 
 from xtl.cli.utilities.decorators import BadHookError, attach_hook, typer_async
-from xtl.shared.cli import CLIGroup
+from xtl.shared.cli import Caller, CLIGroup
 from xtl.tui.console import SYSTEMS, ConsoleIO
 
 
@@ -64,6 +64,25 @@ def _unique_names(names: str | Iterable[str]) -> tuple[str, ...]:
     return tuple(dict.fromkeys([names] if isinstance(names, str) else names))
 
 
+def _get_caller(ctx: typer.Context) -> Caller:
+    """
+    What called a command, from the context that typer runs it in.
+    """
+    words, current = [], ctx
+    while current is not None:
+        words.insert(0, current.info_name)
+        current = current.parent
+    return Caller(program=words[0], command=tuple(words[1:]))
+
+
+def _has_context(func: Callable[..., Any]) -> bool:
+    """
+    Whether a command has an argument for typer's context.
+    """
+    types = get_type_hints(func).values()
+    return any(isinstance(type_, type) and issubclass(type_, typer.Context) for type_ in types)
+
+
 def attach_console(
     *,
     verbose: bool = True,
@@ -89,7 +108,8 @@ def attach_console(
 
     When the command is called, and before its own code runs:
 
-    1. the console is made from the flags;
+    1. the console is made from the flags. It knows what called the command (``console.caller``), and so where its files
+       go (:meth:`ConsoleIO.get_state_file() <xtl.tui.console.ConsoleIO.get_state_file>`);
     2. with ``jobs``, the flags for jobs go into the settings;
     3. the operating system is checked, then the programs, where the flags for jobs say. If something is missing, the
        command says what, and exits with code 1.
@@ -130,7 +150,8 @@ def attach_console(
     :param kwargs: Other arguments of :class:`~xtl.tui.console.ConsoleIO`, *e.g.* ``stderr=True``.
     :return: The decorator for the command.
     :raises ValueError: If a dependency, a program or a system isn't known.
-    :raises BadHookError: If the command has no argument ``console``.
+    :raises BadHookError: If the command has no argument ``console``, or one for typer's context, which only the console
+        can have.
     """
     # Mistakes in the names show when the command is defined, not when it runs
     requires, systems = _unique_names(requires), _unique_names(systems)
@@ -156,9 +177,12 @@ def attach_console(
     }
 
     def hook(**values: Any) -> ConsoleIO:
+        # Without a context, the command was called as a function, not by typer
+        ctx = values.pop('ctx', None)
+        caller = _get_caller(ctx) if ctx is not None else None
         # What isn't for jobs is for the console. A flag that the command has itself doesn't get here
         job_values = {name: values.pop(name) for name in job_flags if name in values}
-        console = ConsoleIO(**values, requires=requires, systems=systems, **kwargs)
+        console = ConsoleIO(**values, requires=requires, systems=systems, caller=caller, **kwargs)
         if jobs:
             from xtl.cli.utilities.common import get_job_options
 
@@ -170,15 +194,21 @@ def attach_console(
     # `attach_hook` reads the flags from the signature, as typer does, which `**values` alone doesn't have
     hook.__signature__ = inspect.Signature(  # pyright: ignore[reportFunctionMemberAccess]
         [
-            inspect.Parameter(name, inspect.Parameter.KEYWORD_ONLY, default=flag.option, annotation=flag.type)
-            for name, flag in flags.items()
+            inspect.Parameter('ctx', inspect.Parameter.KEYWORD_ONLY, annotation=typer.Context),
+            *(
+                inspect.Parameter(name, inspect.Parameter.KEYWORD_ONLY, default=flag.option, annotation=flag.type)
+                for name, flag in flags.items()
+            ),
         ]
     )
-    hook.__annotations__ = {name: flag.type for name, flag in flags.items()}
+    hook.__annotations__ = {'ctx': typer.Context, **{name: flag.type for name, flag in flags.items()}}
 
     def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
         if 'console' not in inspect.signature(func).parameters:
             raise BadHookError(f'`{func.__name__}()` needs an argument `console`')
+        if _has_context(func):
+            # Typer fills in only one, and the console needs it
+            raise BadHookError(f"`{func.__name__}()` can't have an argument for `typer.Context`: use `console.caller`")
         command = attach_hook(hook, hook_output='console', last=True)(typer_async(func))
         # The docs list the commands that need each dependency (`docs/source/settings_tables.py`)
         command.dependencies = dependencies  # pyright: ignore[reportFunctionMemberAccess]

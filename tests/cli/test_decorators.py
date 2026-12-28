@@ -242,3 +242,32 @@ class TestAttachConsole:
 
             @attach_console()
             def show(): ...
+
+    def test_caller(self):
+        def show(*, console: ConsoleIO):
+            print(console.caller, console.caller.command, console.state_dir.name)
+
+        app, plot, single = typer.Typer(name='tool'), typer.Typer(name='plot'), typer.Typer()
+        unnamed = typer.Typer()
+        for parent, name in ((plot, '2d'), (plot, '3d'), (unnamed, 'show'), (single, 'tool')):
+            parent.command(name)(attach_console()(show))
+        app.add_typer(plot)
+        app.add_typer(unnamed)
+        assert invoke(app, 'plot', '2d') == (0, "tool plot 2d ('plot', '2d') tool\n")
+        assert invoke(app, 'show', '-v') == (0, "tool show ('show',) tool\n")
+        # The program is the command
+        assert invoke(single) == (0, 'tool () tool\n')
+
+    def test_called_as_a_function(self):
+        @attach_console()
+        def show(*, console: ConsoleIO):
+            return console.caller
+
+        assert show() is None
+
+    def test_command_with_a_context(self):
+        # Typer fills in only one of them
+        with pytest.raises(BadHookError, match="can't have an argument for `typer.Context`"):
+
+            @attach_console()
+            def show(context: typer.Context, *, console: ConsoleIO): ...

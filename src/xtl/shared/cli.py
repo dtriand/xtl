@@ -1,6 +1,6 @@
 """
-What the CLI shares with the rest of xtl: the titles of the groups of flags, and the flags for the fields of |Options|.
-Flags are only noted here, as text, so that the options don't depend on the CLI;
+What the CLI shares with the rest of xtl: the titles of the groups of flags, the flags for the fields of |Options|, and
+what called a command. Flags are only noted here, as text, so that the options don't depend on the CLI;
 :func:`xtl.cli.utilities.flags.flags_from_options` makes the flags of a command from them.
 
 Every command imports this module, so it must not import anything that takes long to load, such as pydantic.
@@ -41,6 +41,27 @@ class CLIGroup:
 
     DEBUGGING = 'Debugging'
     """What a command prints about itself"""
+
+
+@dataclass(frozen=True)
+class Caller:
+    """
+    The words that call a command. As text, they are as typed in the shell: ``xtl.diffraction plot 2d``.
+    """
+
+    program: str
+    """The program, *e.g.* ``xtl.diffraction``"""
+
+    command: tuple[str, ...] = ()
+    """The command, after the groups that it is in, *e.g.* ``('plot', '2d')``. Empty if the program has only one."""
+
+    def __str__(self) -> str:
+        return ' '.join((self.program, *self.command))
+
+    @property
+    def slug(self) -> str:
+        """The same for the names of files, *e.g.* ``xtl.diffraction_plot_2d``."""
+        return '_'.join((self.program, *self.command))
 
 
 @dataclass(frozen=True, init=False)

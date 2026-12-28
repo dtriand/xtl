@@ -82,6 +82,8 @@ Command line tools
 - The command gets its console from ``@attach_console(jobs=True, requires=[...])``, with the same names as its jobs'
   ``_dependencies`` (``'atsas:datcmp'`` for jobs with ``_programs``), and ``systems=[...]`` if the programs
   don't run everywhere.
+- Files the command itself saves (not its jobs) go in the program's state directory:
+  ``console.get_state_file('results.csv')``.
 - With ``check=False``, it calls ``console.check_requirements()`` itself, before it starts any jobs.
 
 Tests
