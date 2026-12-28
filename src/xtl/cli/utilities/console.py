@@ -76,6 +76,17 @@ def _get_caller(ctx: typer.Context) -> Caller:
     return Caller(program=words[0], command=tuple(words[1:]))
 
 
+def get_console(ctx: typer.Context | None, **kwargs: Any) -> ConsoleIO:
+    """
+    A console without flags, set up as in ``xtl.toml``. For what runs before the command, *e.g.* the callback of a flag
+    that prints a list and exits; commands get theirs from :func:`attach_console`.
+
+    :param ctx: Typer's context, which says what the console is for. None if there is none.
+    :param kwargs: Arguments of :class:`~xtl.tui.console.ConsoleIO`.
+    """
+    return ConsoleIO(caller=_get_caller(ctx) if ctx is not None else None, **{**_get_format(), **kwargs})
+
+
 def _get_format() -> dict[str, Any]:
     """
     The arguments of :class:`~xtl.tui.console.ConsoleIO` that are set in ``xtl.toml``, under ``[cli.format]``.
@@ -192,10 +203,9 @@ def attach_console(
     def hook(**values: Any) -> ConsoleIO:
         # Without a context, the command was called as a function, not by typer
         ctx = values.pop('ctx', None)
-        caller = _get_caller(ctx) if ctx is not None else None
         # What isn't for jobs is for the console. A flag that the command has itself doesn't get here
         job_values = {name: values.pop(name) for name in job_flags if name in values}
-        console = ConsoleIO(**values, requires=requires, systems=systems, caller=caller, **{**_get_format(), **kwargs})
+        console = get_console(ctx, **values, requires=requires, systems=systems, **kwargs)
         if jobs:
             from xtl.cli.utilities.common import get_job_options
 

@@ -3,15 +3,17 @@ from pathlib import Path
 from rich.progress import Progress
 import typer
 
-from xtl.cli.cliio import Console
 from xtl.cli.diffraction.cli_utils import IntegrationErrorModel, IntegrationRadialUnits
+from xtl.cli.utilities.console import attach_console
 from xtl.shared.cli import CLIGroup
+from xtl.tui.console import ConsoleIO
 
 
 app = typer.Typer()
 
 
 @app.command('1d', help='Perform 1D integration')
+@attach_console(highlight=False)
 def cli_diffraction_integrate_1d(
     images: list[str] = typer.Argument(..., help='Images to integrate'),
     geometry: Path = typer.Option(..., '-g', '--geometry', help='Geometry .PONI file', exists=True),
@@ -70,15 +72,9 @@ def cli_diffraction_integrate_1d(
     overwrite: bool = typer.Option(
         False, '-f', '--force', help='Overwrite existing files', rich_help_panel=CLIGroup.OUTPUT, is_flag=True
     ),
-    # Debugging
-    verbose: int = typer.Option(
-        0, '-v', '--verbose', count=True, help='Print additional information', rich_help_panel=CLIGroup.DEBUGGING
-    ),
-    debug: bool = typer.Option(
-        False, '--debug', hidden=True, help='Print debug information', rich_help_panel=CLIGroup.DEBUGGING
-    ),
+    *,
+    console: ConsoleIO,
 ):
-    cli = Console(verbose=verbose, debug=debug)
     input_images = images
 
     try:
@@ -86,26 +82,26 @@ def cli_diffraction_integrate_1d(
 
         images = get_image_frames(input_images)
     except ValueError as e:
-        cli.print_traceback(e)
-        cli.print('Error: Failed to read all images', style='red')
+        console.print_traceback(e)
+        console.print('Error: Failed to read all images', style='red')
         raise typer.Abort()
 
     try:
         for i, image in enumerate(images):
             image.load_geometry(geometry)
     except Exception as e:
-        cli.print_traceback(e)
-        cli.print(f'Error: Failed to load geometry file {geometry} for image {input_images[i]}', style='red')
+        console.print_traceback(e)
+        console.print(f'Error: Failed to load geometry file {geometry} for image {input_images[i]}', style='red')
         raise typer.Abort()
     g = images[0].geometry
-    cli.print(f'Wavelength read from geometry file: {g.get_wavelength() * 1e10:.6f} \u212b')
+    console.print(f'Wavelength read from geometry file: {g.get_wavelength() * 1e10:.6f} \u212b')
 
     try:
         for i, image in enumerate(images):
             image.initialize_azimuthal_integrator(dim=1)
     except Exception as e:
-        cli.print_traceback(e)
-        cli.print(f'Error: Failed to initialize azimuthal integrator for image {input_images[i]}', style='red')
+        console.print_traceback(e)
+        console.print(f'Error: Failed to initialize azimuthal integrator for image {input_images[i]}', style='red')
         raise typer.Abort()
 
     integration_kwargs = {
@@ -121,7 +117,7 @@ def cli_diffraction_integrate_1d(
     xscale = 'log' if xlog else 'linear'
     yscale = 'log' if ylog else 'linear'
     try:
-        with Progress(*Progress.get_default_columns(), transient=True) as progress:
+        with Progress(*Progress.get_default_columns(), transient=True, console=console) as progress:
             task = progress.add_task('Integrating images... ', total=len(images))
             for i, image in enumerate(images):
                 # Integrate data
@@ -141,15 +137,15 @@ def cli_diffraction_integrate_1d(
                     image.ai1.plot(ax=ax, label=filename, xscale=xscale, yscale=yscale)
 
     except FileExistsError as e:
-        cli.print_traceback(e)
-        cli.print('Error: Output file already exists', style='red')
+        console.print_traceback(e)
+        console.print('Error: Output file already exists', style='red')
         raise typer.Abort()
     except Exception as e:
-        cli.print_traceback(e)
-        cli.print(f'Error: Failed to integrate image {input_images[i]}', style='red')
+        console.print_traceback(e)
+        console.print(f'Error: Failed to integrate image {input_images[i]}', style='red')
         raise typer.Abort()
 
-    cli.print(f'Integration complete. Results saved to: {output_dir}', style='green')
+    console.print(f'Integration complete. Results saved to: {output_dir}', style='green')
 
     if plot:
         ax.legend()

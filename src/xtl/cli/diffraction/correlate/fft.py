@@ -2,15 +2,17 @@ from pathlib import Path
 
 import typer
 
-from xtl.cli.cliio import Console
 from xtl.cli.diffraction.cli_utils import ZScale
+from xtl.cli.utilities.console import attach_console
 from xtl.shared.cli import CLIGroup
+from xtl.tui.console import ConsoleIO
 
 
 app = typer.Typer()
 
 
 @app.command('fft', help='Calculate the distribution of Fourier components')
+@attach_console(highlight=False)
 def cli_diffraction_correlate_fft(
     ccf_file: Path = typer.Argument(..., metavar='ccf.npx', help='CCF file to analyze'),
     ai2_file: Path = typer.Argument(None, metavar='ai2.npx', help='Azimuthal integration file'),
@@ -46,22 +48,17 @@ def cli_diffraction_correlate_fft(
     ),
     # polar_plots: bool = typer.Option(False, '--polar', help='Plot CCF and azimuthal integration in polar coordinates',
     #                                  rich_help_panel=CLIGroup.PLOTTING),
-    # Debugging
-    verbose: int = typer.Option(
-        0, '-v', '--verbose', count=True, help='Print additional information', rich_help_panel=CLIGroup.DEBUGGING
-    ),
-    debug: bool = typer.Option(
-        False, '--debug', hidden=True, help='Print debug information', rich_help_panel=CLIGroup.DEBUGGING
-    ),
+    *,
+    console: ConsoleIO,
 ):
-    cli = Console(verbose=verbose, debug=debug)
+    verbose = console.verbose
 
     # Check if at least one selection parameter is provided
     if selection_2theta is None and selection_q is None:
-        cli.print('Select a 2\u03b8 angle or Q value to calculate FFT (--2theta, --q)', style='red')
+        console.print('Select a 2\u03b8 angle or Q value to calculate FFT (--2theta, --q)', style='red')
         raise typer.Abort()
     elif selection_2theta is not None and selection_q is not None:
-        cli.print('Select only one parameter to calculate FFT (--2theta, --q)', style='red')
+        console.print('Select only one parameter to calculate FFT (--2theta, --q)', style='red')
         raise typer.Abort()
 
     from xtl.units.scattering.radial import RadialUnits, RadialValue
@@ -75,66 +72,72 @@ def cli_diffraction_correlate_fft(
     from xtl.cli.utils import Catcher
     from xtl.files.npx import NpxFile
 
-    with Catcher(echo_func=cli.print, traceback_func=cli.print_traceback) as catcher:
+    with Catcher(echo_func=console.print, traceback_func=console.print_traceback) as catcher:
         acc = NpxFile.load(ccf_file)
         for key in ['radial', 'delta', 'ccf']:
             if key not in acc.data.keys():
-                cli.print(f'Error: Missing key {key!r} in CCF file {ccf_file}', style='red')
+                console.print(f'Error: Missing key {key!r} in CCF file {ccf_file}', style='red')
                 raise typer.Abort()
     if catcher.raised:
-        cli.print(f'Error: Failed to load CCF file {ccf_file}', style='red')
+        console.print(f'Error: Failed to load CCF file {ccf_file}', style='red')
         raise typer.Abort()
 
     # Load azimuthal integration data
     has_ai2 = True if ai2_file is not None else False
     if has_ai2:
-        with Catcher(echo_func=cli.print, traceback_func=cli.print_traceback) as catcher:
+        with Catcher(echo_func=console.print, traceback_func=console.print_traceback) as catcher:
             ai2 = NpxFile.load(ai2_file)
             for key in ['radial', 'azimuthal', 'intensities']:
                 if key not in ai2.data.keys():
-                    cli.print(f'Error: Missing key {key!r} in 2D azimuthal integration file {ccf_file}', style='red')
+                    console.print(
+                        f'Error: Missing key {key!r} in 2D azimuthal integration file {ccf_file}', style='red'
+                    )
                     raise typer.Abort()
         if catcher.raised:
-            cli.print(f'Error: Failed to load azimuthal integration file {ai2_file}', style='red')
+            console.print(f'Error: Failed to load azimuthal integration file {ai2_file}', style='red')
             raise typer.Abort()
 
     # Get geometry from CCF file
     from xtl.cli.diffraction.cli_utils import get_geometry_from_header, get_radial_units_from_header
 
-    with Catcher(echo_func=cli.print, traceback_func=cli.print_traceback) as catcher:
+    with Catcher(echo_func=console.print, traceback_func=console.print_traceback) as catcher:
         geometry = get_geometry_from_header(acc.header)
         if verbose > 2:
-            cli.print('Geometry read from CCF file:', style='cyan')
-            cli.pprint(dict(geometry.get_config()))
+            from rich.pretty import Pretty
+
+            console.print('Geometry read from CCF file:', style='cyan')
+            console.print(Pretty(dict(geometry.get_config()), indent_guides=True))
     if catcher.raised:
-        cli.print(f'Error: Failed to parse geometry information from {ccf_file}', style='red')
+        console.print(f'Error: Failed to parse geometry information from {ccf_file}', style='red')
         raise typer.Abort()
 
     # Get the radial units of the CCF
     r = get_radial_units_from_header(acc.header)
     if r is None:
-        cli.print('Error: Failed to get radial units from CCF file header', style='red')
+        console.print('Error: Failed to get radial units from CCF file header', style='red')
         raise typer.Abort()
-    cli.print(f'Radial units in CCF file: {r.quantity.pretty} ({r.physical_units.pretty})')
+    console.print(f'Radial units in CCF file: {r.quantity.pretty} ({r.physical_units.pretty})')
 
     # Convert selection units to the units of CCF if necessary
     wavelength = geometry.wavelength / 1e-10
     if r != selection.kind:
-        with Catcher(echo_func=cli.print, traceback_func=cli.print_traceback) as catcher:
+        with Catcher(echo_func=console.print, traceback_func=console.print_traceback) as catcher:
             n0, v0, u0 = selection.kind.quantity.pretty, selection.value, selection.kind.physical_units.pretty
             selection = selection.convert_to(r, wavelength=wavelength)
             n1, v1, u1 = selection.kind.quantity.pretty, selection.value, selection.kind.physical_units.pretty
 
             u0 = u0 if u0 == '\u00b0' else f' {u0}'
             u1 = u1 if u1 == '\u00b0' else f' {u1}'
-            cli.print(
+            console.print(
                 f'Converted selection from {n0}={v0:.4f}{u0} to {n1}={v1:.4f}{u1} using \u03bb={wavelength:.4f} \u212b'
             )
 
     # Check if selection is within the radial range of the CCF
     radial_min, radial_max = acc.data['radial'].min(), acc.data['radial'].max()
     if selection.value < radial_min or selection.value > radial_max:
-        cli.print(f'Error: Selection is outside the radial range of the CCF: {[radial_min, radial_max]}', style='red')
+        console.print(
+            f'Error: Selection is outside the radial range of the CCF: {[radial_min, radial_max]}', style='red'
+        )
         raise typer.Abort()
 
     # Get the radial index of the selection
@@ -145,16 +148,16 @@ def cli_diffraction_correlate_fft(
 
     # Calculate the FFT of the CCF
     if verbose:
-        cli.print('Calculating FFT... ')
-    with Timer(silent=verbose < 1, echo_func=cli.print):
+        console.print('Calculating FFT... ')
+    with Timer(silent=verbose < 1, echo_func=console.print):
         ccf = acc.data['ccf']
         ccf_delta = ccf[:, ccf_i]
         if np.any(np.isnan(ccf_delta)):
             if fill_value is not None:
-                cli.print(f'Replacing missing values in CCF with {fill_value}', style='yellow')
+                console.print(f'Replacing missing values in CCF with {fill_value}', style='yellow')
                 ccf_delta = np.nan_to_num(ccf_delta, nan=fill_value)
             else:
-                cli.print(
+                console.print(
                     'Warning: NaN values found in CCF data. FFT will be empty. Use --fill to replace the NaNs.',
                     style='yellow',
                 )
@@ -203,15 +206,17 @@ def cli_diffraction_correlate_fft(
         mean = np.nanmean(ccf)
         std = np.nanstd(ccf)
         if zmin is not None and verbose:
-            cli.print('Skipping zmin normalization: already set', style='yellow')
+            console.print('Skipping zmin normalization: already set', style='yellow')
         else:
             vmin = np.max([mean - nstd * std, vmin])
         if zmax is not None and verbose:
-            cli.print('Skipping zmax normalization: already set', style='yellow')
+            console.print('Skipping zmax normalization: already set', style='yellow')
         else:
             vmax = np.min([mean + nstd * std, vmax])
         if verbose:
-            cli.print(f'Normalization: mean={mean:.4e}, std={std:.4e}, zmin={vmin:.4e}, zmax={vmax:.4e}', style='cyan')
+            console.print(
+                f'Normalization: mean={mean:.4e}, std={std:.4e}, zmin={vmin:.4e}, zmax={vmax:.4e}', style='cyan'
+            )
     else:
         if zmin is not None:
             vmin = zmin
@@ -254,15 +259,15 @@ def cli_diffraction_correlate_fft(
             mean = np.nanmean(intensities)
             std = np.nanstd(intensities)
             if zmin is not None and verbose:
-                cli.print('Skipping zmin normalization: already set', style='yellow')
+                console.print('Skipping zmin normalization: already set', style='yellow')
             else:
                 vmin = np.max([mean - nstd * std, vmin])
             if zmax is not None and verbose:
-                cli.print('Skipping zmax normalization: already set', style='yellow')
+                console.print('Skipping zmax normalization: already set', style='yellow')
             else:
                 vmax = np.min([mean + nstd * std, vmax])
             if verbose:
-                cli.print(
+                console.print(
                     f'Normalization: mean={mean:.4e}, std={std:.4e}, zmin={vmin:.4e}, zmax={vmax:.4e}', style='cyan'
                 )
         else:

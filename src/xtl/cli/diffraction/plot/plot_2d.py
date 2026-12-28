@@ -3,15 +3,17 @@ from pathlib import Path
 
 import typer
 
-from xtl.cli.cliio import Console
 from xtl.cli.diffraction.cli_utils import ZScale
+from xtl.cli.utilities.console import attach_console
 from xtl.shared.cli import CLIGroup
+from xtl.tui.console import ConsoleIO
 
 
 app = typer.Typer()
 
 
 @app.command('2d', help='Plot diffraction images')
+@attach_console(highlight=False)
 def cli_diffraction_plot_2d(
     images: list[str] = typer.Argument(..., help='Images to integrate'),
     # Plotting parameters
@@ -53,15 +55,10 @@ def cli_diffraction_plot_2d(
     overwrite: bool = typer.Option(
         False, '-f', '--force', help='Overwrite existing files', rich_help_panel=CLIGroup.OUTPUT, is_flag=True
     ),
-    # Debugging
-    verbose: int = typer.Option(
-        0, '-v', '--verbose', count=True, help='Print additional information', rich_help_panel=CLIGroup.DEBUGGING
-    ),
-    debug: bool = typer.Option(
-        False, '--debug', hidden=True, help='Print debug information', rich_help_panel=CLIGroup.DEBUGGING
-    ),
+    *,
+    console: ConsoleIO,
 ):
-    cli = Console(verbose=verbose, debug=debug)
+    verbose = console.verbose
     input_images = images
 
     try:
@@ -69,8 +66,8 @@ def cli_diffraction_plot_2d(
 
         images = get_image_frames(input_images)
     except ValueError as e:
-        cli.print_traceback(e)
-        cli.print('Error: Failed to read all images', style='red')
+        console.print_traceback(e)
+        console.print('Error: Failed to read all images', style='red')
         raise typer.Abort()
 
     # Imports
@@ -102,20 +99,20 @@ def cli_diffraction_plot_2d(
         if hot_pixels:
             image.mask.mask_intensity_greater_than(hot_pixels)
             if verbose:
-                cli.print(f'Masked hot pixels with intensity >= {hot_pixels}', style='cyan')
+                console.print(f'Masked hot pixels with intensity >= {hot_pixels}', style='cyan')
         if normalize:
             mean = np.nanmean(image.data_masked)
             std = np.nanstd(image.data_masked)
             if zmin is not None and verbose:
-                cli.print('Skipping zmin normalization: already set', style='yellow')
+                console.print('Skipping zmin normalization: already set', style='yellow')
             else:
                 vmin = mean - nstd * std
             if zmax is not None and verbose:
-                cli.print('Skipping zmax normalization: already set', style='yellow')
+                console.print('Skipping zmax normalization: already set', style='yellow')
             else:
                 vmax = mean + nstd * std
             if verbose:
-                cli.print(
+                console.print(
                     f'Normalization: mean={mean:.4e}, std={std:.4e}, zmin={vmin:.4e}, zmax={vmax:.4e}', style='cyan'
                 )
         else:
@@ -142,18 +139,18 @@ def cli_diffraction_plot_2d(
             if i == nimages - 1:
                 ax.cax.colorbar(m)
                 if verbose:
-                    cli.print(f'Colorbar: zmin={vmin:.4e}, zmax={vmax:.4e}', style='cyan')
+                    console.print(f'Colorbar: zmin={vmin:.4e}, zmax={vmax:.4e}', style='cyan')
         else:
             ax.set_title(f'{image.file.name}:{image.frame}')
             ax.cax.colorbar(m)
             if verbose:
-                cli.print(f'Colorbar: zmin={vmin:.4e}, zmax={vmax:.4e}', style='cyan')
+                console.print(f'Colorbar: zmin={vmin:.4e}, zmax={vmax:.4e}', style='cyan')
 
         # Save image
         if save or save_only:
             output_image = output_dir.expanduser().resolve() / f'{image.file.stem}.png'
             if output_image.exists() and not overwrite:
-                cli.print(f'Error: File {output_image} already exists, use --force to overwrite', style='red')
+                console.print(f'Error: File {output_image} already exists, use --force to overwrite', style='red')
                 raise typer.Abort()
 
             output_image.parent.mkdir(parents=True, exist_ok=True)
