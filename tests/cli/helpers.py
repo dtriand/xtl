@@ -1,7 +1,12 @@
+from collections.abc import Sequence
+from pathlib import Path
+import shlex
 from typing import NamedTuple
 
 from click import unstyle
 import typer
+from typer.main import get_command
+from typer.models import TyperPath
 from typer.testing import CliRunner
 
 
@@ -20,3 +25,51 @@ def invoke(app: typer.Typer, *args: object) -> Run:
     """
     result = CliRunner().invoke(app, [str(arg) for arg in args], env={'COLUMNS': '300', 'TERMINAL_WIDTH': '300'})
     return Run(result.exit_code, unstyle(result.output))
+
+
+def find_mistake(app: typer.Typer, words: Sequence[str], args: str) -> str | None:
+    """
+    Parse a command line as typer does, with its checks of the values, but don't run the command. The paths in it are
+    created in the current directory, so call it in a temporary one.
+
+    :param words: What calls the command, from ``walk_commands()``.
+    :param args: The rest of the command line, as typed in a shell.
+    :return: What typer would say is wrong with it. None if the command accepts it.
+    """
+    try:
+        parse(app, words, args)
+    except Exception as e:
+        # Those that typer prints; their class is in its private copy of click
+        if not hasattr(e, 'format_message'):
+            raise
+        return e.format_message()
+    return None
+
+
+def parse(app: typer.Typer, words: Sequence[str], args: str) -> None:
+    command, parent = get_command(app), None
+    for word in words[1:]:
+        parent = typer.Context(command, info_name=words[0] if parent is None else command.name, parent=parent)
+        command = command.commands[word]
+
+    # First only which value belongs to which argument, to find the paths
+    parser = command.make_parser(typer.Context(command, info_name=words[-1], parent=parent))
+    values, _, _ = parser.parse_args(shlex.split(args))
+    for param in command.params:
+        if isinstance(param.type, TyperPath):
+            value = values.get(param.name)
+            for path in value if isinstance(value, (list, tuple)) else [value]:
+                if isinstance(path, str):
+                    create_path(path, is_file=param.type.file_okay)
+
+    command.make_context(words[-1], shlex.split(args), parent=parent)
+
+
+def create_path(path: str, is_file: bool) -> None:
+    created = Path(path.replace('*', '1'))
+    assert not created.is_absolute() and '..' not in created.parts, f'Not in the current directory: {path}'
+    created.parent.mkdir(parents=True, exist_ok=True)
+    if is_file and not created.is_dir():
+        created.touch()
+    else:
+        created.mkdir(exist_ok=True)

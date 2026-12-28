@@ -7,6 +7,7 @@ import any of the optional packages itself.
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from importlib.metadata import requires
+import inspect
 import re
 import sys
 from typing import Any, Literal, TYPE_CHECKING
@@ -16,6 +17,7 @@ if TYPE_CHECKING:
     from typer.models import CommandInfo, TyperInfo
 
 from xtl.cli.utilities import epilog
+from xtl.cli.utilities.examples import get_examples
 from xtl.shared.dependencies import MissingDependencyError, missing_dependency_message
 from xtl_core.utils.imports import import_object
 
@@ -82,6 +84,22 @@ def _add_epilog(app: 'Typer') -> None:
         _add_epilog(group.typer_instance)
 
 
+def _add_examples(app: 'Typer', program: str) -> None:
+    """
+    Write the examples of all commands of a program into their help, below the description.
+    """
+    for words, command in walk_commands(app, program):
+        examples = get_examples(command.callback)
+        if examples is None:
+            continue
+        # NB: Typer doesn't show what is after a form feed. It joins the lines of the first paragraph, unless that starts
+        #  with a backspace
+        desc = (command.help or inspect.getdoc(command.callback) or '\b').partition('\f')[0].rstrip()
+        text = examples.to_markup(' '.join(words))
+        if not desc.endswith(text):  # not twice, if the program is loaded again
+            command.help = f'{desc}\n\n{text}'
+
+
 @dataclass(frozen=True)
 class Script:
     """
@@ -107,6 +125,7 @@ class Script:
         # `pdbapi` is made with click alone
         if isinstance(app, Typer):
             _add_epilog(app)
+            _add_examples(app, self.name)
         return app
 
     def __call__(self) -> Any:

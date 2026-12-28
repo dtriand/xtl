@@ -3,6 +3,7 @@ from pathlib import Path
 import typer
 
 from xtl.cli.utilities.console import attach_console
+from xtl.cli.utilities.examples import Example, examples
 from xtl.tui.console import ConsoleIO
 
 
@@ -10,6 +11,11 @@ app = typer.Typer()
 
 
 @app.command('compare', short_help='Compare two or more datasets')
+@examples(
+    Example('sample1.dat sample2.dat'),
+    Example('sample*.dat -a 0.05', desc='Relax similarity level'),
+    Example('sample*.dat --csv', desc='Print output as CSV'),
+)
 @attach_console(jobs=True, requires=['atsas'])
 async def cli_saxs_compare(
     datafiles: list[Path] = typer.Argument(..., metavar='FILE(S)', show_default=False, help='Data files to compare'),
@@ -21,16 +27,6 @@ async def cli_saxs_compare(
     """
     Compare two or more SAXS datasets using
     [magenta]ATSAS [link=https://biosaxs-com.github.io/atsas/latest/manuals/datcmp.html]datcmp[/].
-
-    \b
-    USAGE
-    [green]>[/] xtl.saxs compare sample1.dat sample2.dat ...
-
-    [i]Relax similarity level[/i]
-    [green]>[/] xtl.saxs compare sample*.dat -a 0.05
-
-    [i]Print output as CSV[/i]
-    [green]>[/] xtl.saxs compare sample*.dat --csv
     """
     from xtl.scattering.jobs.compare import SAXSCompareJob, SAXSCompareJobConfig
 

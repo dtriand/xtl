@@ -4,6 +4,7 @@ from pathlib import Path
 import typer
 
 from xtl.cli.utilities.console import attach_console
+from xtl.cli.utilities.examples import Example, examples
 from xtl.shared.cli import CLIGroup
 from xtl.tui.console import ConsoleIO
 
@@ -11,6 +12,11 @@ app = typer.Typer()
 
 
 @app.command('simulate', short_help='Run a nanoBragg simulation')
+@examples(
+    Example('options.json'),
+    Example('options.json -r reflections.mtz', desc='Override reflections file'),
+    Example('options.json --gpu', desc='Toggle GPU acceleration'),
+)
 @attach_console(jobs=True, requires=['easybragg'])
 async def cli_nanobragg_simulate(
     options_file: Path = typer.Argument(
@@ -45,15 +51,6 @@ async def cli_nanobragg_simulate(
 ):
     """
     Run a nanoBragg simulation based on the provided [magenta]options.json[/] file.
-
-    USAGE
-        xtl.nanobragg simulate options.json
-
-        [i]Override reflections file[/i]
-        xtl.nanobragg simulate options.json -r reflections.mtz
-
-        [i]Toggle GPU acceleration[/i]
-        xtl.nanobragg simulate options.json --gpu
     """
     from xtl.nanobragg.jobs.nanobragg import NanoBraggJob, NanoBraggJobConfig
     from xtl.nanobragg.config import NanoBraggOptions

@@ -6,9 +6,10 @@ import pytest
 import tomlkit
 import typer
 
-from tests.cli.helpers import invoke
+from tests.cli.helpers import find_mistake, invoke
 from xtl.cli import scripts
 from xtl.cli.scripts import Script, walk_commands
+from xtl.cli.utilities.examples import get_examples
 from xtl.shared.dependencies import requires_extra
 
 
@@ -183,6 +184,20 @@ def test_help_pages(name):
         if callers != [(script.name,)]:
             assert f'Usage: {" ".join(words)} ' in run.output
         assert run.output.rstrip().endswith('</> with <3 by dtriand'), words
+
+
+@pytest.mark.parametrize('name', sorted(SCRIPTS.keys() - {'pdbapi'}))
+def test_examples(name, tmp_path, monkeypatch):
+    """The commands accept the arguments and flags of their examples."""
+    monkeypatch.chdir(tmp_path)
+    app = load(SCRIPTS[name])
+    mistakes = []
+    for words, command in walk_commands(app, SCRIPTS[name].name):
+        examples = get_examples(command.callback)
+        for args, _ in [line for example in examples.items for line in example.lines] if examples else []:
+            if mistake := find_mistake(app, words, args):
+                mistakes.append(f'{" ".join(words)} {args}: {mistake}')
+    assert mistakes == []
 
 
 def test_own_epilog_is_kept(monkeypatch):

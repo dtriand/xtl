@@ -3,6 +3,7 @@ from pathlib import Path
 import typer
 
 from xtl.cli.utilities.console import attach_console
+from xtl.cli.utilities.examples import Example, examples
 from xtl.cli.utilities.io import resolve_paths_or_glob
 from xtl.tui.console import ConsoleIO
 from xtl_core.utils.strings import count_noun
@@ -12,6 +13,16 @@ app = typer.Typer()
 
 
 @app.command('subtract', short_help='Perform background subtractions')
+@examples(
+    Example('sample.dat -b background.dat'),
+    Example('sample1.dat sample2.dat -b background.dat', desc='Subtract the same background from multiple datasets'),
+    Example(
+        'sample1.dat -b background1.dat sample2.dat -b background2.dat',
+        'sample1.dat sample2.dat --background="background*.dat"  # keep the quotes',
+        desc='Subtract a different background from each dataset',
+    ),
+    notes='Supply either a single background or one for each dataset.',
+)
 @attach_console(jobs=True, requires=['atsas'])
 async def cli_saxs_subtract(
     datafiles: list[Path] = typer.Argument(
@@ -34,17 +45,6 @@ async def cli_saxs_subtract(
     """
     Subtract a background from one or more SAXS datasets using
     [magenta]ATSAS [link=https://biosaxs-com.github.io/atsas/latest/manuals/datop.html]datop[/].
-
-    \b
-    USAGE
-    [green]>[/] xtl.saxs subtract sample.dat -b background.dat
-
-    [i]Subtract the same background from multiple datasets[/i]
-    [green]>[/] xtl.saxs subtract sample1.dat sample2.dat -b background.dat
-
-    [i]Subtract a different background from each dataset[/i]
-    [green]>[/] xtl.saxs subtract sample1.dat -b background1.dat sample2.dat -b background2.dat
-    [green]>[/] xtl.saxs subtract sample1.dat sample2.dat --background="background*.dat"
     """
     from xtl import settings
     from xtl.scattering.jobs.operations import SAXSSubtractJob, SAXSSubtractJobConfig
