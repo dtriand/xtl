@@ -215,7 +215,7 @@ the flags that the tool asks for, and says what the tool needs:
         async with console.get_pool('async', max_jobs=4) as pool:
             ...
 
-It also runs an ``async`` tool in an event loop. ``--verbose`` and ``--debug`` are there unless turned off.
+It also runs an ``async`` tool in an event loop. ``--debug`` is always there, and ``--verbose`` unless turned off.
 ``jobs=True`` adds the flags for jobs, such as ``--compute-site`` and ``--modules``, which are in the settings when the
 tool starts, and ``yes=True`` adds ``--yes``, for tools that ask with ``console.confirm_or_exit()``. In the help, these
 come after the tool's own flags.

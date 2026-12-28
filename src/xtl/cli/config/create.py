@@ -36,7 +36,7 @@ def _target_path(name: str) -> Path:
 
 
 @app.command(name='create', short_help='Create a config file')
-@attach_console(verbose=False, debug=False, highlight=False)
+@attach_console(verbose=False, highlight=False)
 def cli_config_create(
     location: Optional[Location] = typer.Option(
         None, '--location', '-l', case_sensitive=False, help='Location of the new config file'

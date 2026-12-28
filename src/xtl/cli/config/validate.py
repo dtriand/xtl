@@ -12,7 +12,7 @@ app = typer.Typer()
 
 
 @app.command(name='validate', short_help='Check a config file for errors and warnings')
-@attach_console(verbose=False, debug=False, highlight=False)
+@attach_console(verbose=False, highlight=False)
 def cli_config_validate(
     file: Optional[Path] = typer.Argument(
         None,

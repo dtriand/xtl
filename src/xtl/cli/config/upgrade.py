@@ -11,7 +11,7 @@ app = typer.Typer()
 
 
 @app.command(name='upgrade', short_help='Upgrade a config file to the current version of XTL')
-@attach_console(verbose=False, debug=False, highlight=False)
+@attach_console(verbose=False, highlight=False)
 def cli_config_upgrade(
     file: Optional[Path] = typer.Argument(
         None,

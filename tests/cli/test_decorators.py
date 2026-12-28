@@ -1,16 +1,20 @@
 import asyncio
+from datetime import datetime
 import subprocess
 import sys
 
 import pytest
 from rich.color import ColorSystem
 import typer
+from typer.testing import CliRunner
 
 from tests.cli.helpers import invoke
 from xtl import settings
 from xtl.cli.utilities.console import attach_console
 from xtl.cli.utilities.decorators import BadHookError, attach_hook, typer_async
 from xtl.config.settings import XTLSettings
+from xtl.shared.cli import Caller
+from xtl.shared.cli.logging import CommandLog
 from xtl.tui import console as console_module
 from xtl.tui.console import ConsoleIO
 
@@ -101,15 +105,41 @@ class TestAttachConsole:
     def test_flags(self):
         app = self.app()
         assert invoke(app) == (0, 'ConsoleIO 0 False False False\n')
-        assert invoke(app, '-vv', '--debug') == (0, 'ConsoleIO 2 True False False\n')
+        assert invoke(app, '-vv', '--debug') == (0, 'Log: (none)\nConsoleIO 2 True False False\n')
         # Only for commands that ask for it
         assert '--yes' not in invoke(app, '--help').output
         assert invoke(app, '--yes').exit_code == 2
 
-    def test_without_flags(self):
-        app = self.app(verbose=False, debug=False)
+    def test_without_verbose(self):
+        app = self.app(verbose=False)
         assert invoke(app) == (0, 'ConsoleIO 0 False False False\n')
-        assert [invoke(app, flag).exit_code for flag in ('--verbose', '--debug')] == [2, 2]
+        assert invoke(app, '--verbose').exit_code == 2
+        # On every command
+        assert invoke(app, '--debug') == (0, 'Log: (none)\nConsoleIO 0 True False False\n')
+
+    def test_debug_says_where_the_log_is(self, monkeypatch, tmp_path):
+        monkeypatch.setattr('platformdirs.user_state_dir', lambda *args, **kwargs: str(tmp_path / 'state'))
+        config = tmp_path / 'xtl.toml'
+        config.write_text('')
+        monkeypatch.setenv('XTL_CONFIG', str(config))
+        app = typer.Typer()
+
+        @app.command()
+        @attach_console()
+        def show(*, console: ConsoleIO):
+            console.print('done')
+
+        with CommandLog(Caller('xtl.test'), ['--debug'], datetime.now().astimezone()) as log:
+            # Not with what other programs may read
+            run = CliRunner().invoke(app, ['--debug'])
+            assert (run.stdout, run.stderr) == ('done\n', f'Log: {log.path}\n')
+            assert CliRunner().invoke(app, []).stderr == ''
+        content = log.path.read_text(encoding='utf-8')
+        assert 'done\n' in content and 'Log:' not in content
+
+        config.write_text('[cli]\nlog_files = false')
+        run = CliRunner().invoke(app, ['--debug'])
+        assert (run.stdout, run.stderr) == ('done\n', 'Log: (disabled in xtl.toml)\n')
 
     def test_yes_flag(self):
         app = self.app(yes=True)

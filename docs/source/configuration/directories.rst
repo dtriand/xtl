@@ -60,6 +60,8 @@ directory has the path of the newest log:
 
    $ less "$(cat ~/.local/state/xtl/last)"
 
+With ``--debug``, a command prints the path of its log when it starts, to stderr.
+
 The latest 100 logs of each command are kept. On Linux and macOS, only you can read them. Of the environment variables,
 they only have XTL's own and a few known ones (:data:`xtl.shared.environment.LOGGED_VARIABLES`), but arguments are
 written as they were typed. To switch the logs off:

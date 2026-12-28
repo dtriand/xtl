@@ -128,7 +128,7 @@ def _json_default(value: Any) -> Any:
 
 
 @app.command(name='show', short_help='Show the effective settings')
-@attach_console(verbose=False, debug=False, highlight=False)
+@attach_console(verbose=False, highlight=False)
 def cli_config_show(
     key: Optional[str] = typer.Argument(
         None, metavar='[KEY]', help='Section or key to show, in dotted notation (e.g. jobs.resources)'

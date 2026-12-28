@@ -14,6 +14,7 @@ import typer
 from xtl.cli.utilities.decorators import BadHookError, attach_hook, typer_async
 from xtl.config.files import get_flag, read_active_values
 from xtl.shared.cli import Caller, CLIGroup
+from xtl.shared.cli.logging import current_log
 from xtl.tui.console import SYSTEMS, ConsoleIO
 
 
@@ -41,7 +42,13 @@ _VERBOSE = {
 }
 _DEBUG = {
     'debug': _Flag(
-        bool, typer.Option(False, '--debug', rich_help_panel=CLIGroup.DEBUGGING, help='Print debug information')
+        bool,
+        typer.Option(
+            False,
+            '--debug',
+            rich_help_panel=CLIGroup.DEBUGGING,
+            help='Print debug information',
+        ),
     )
 }
 
@@ -98,6 +105,22 @@ def _get_format() -> dict[str, Any]:
     return arguments
 
 
+def _print_log_file(console: ConsoleIO) -> None:
+    """
+    Print where the log of the command is, or that it has none. This goes to stderr, since another program may read the
+    output, and not to the log itself.
+    """
+    log = current_log()
+    if log is not None:
+        text = f'Log: {log.path}'
+    elif not get_flag(read_active_values(), 'cli.log_files', default=True):
+        text = 'Log: (disabled in xtl.toml)'
+    else:
+        text = 'Log: (none)'
+    with console.dont_log():
+        console.print_plain(text, style='dim', stderr=True)
+
+
 def _has_context(func: Callable[..., Any]) -> bool:
     """
     Whether a command has an argument for typer's context.
@@ -109,7 +132,6 @@ def _has_context(func: Callable[..., Any]) -> bool:
 def attach_console(
     *,
     verbose: bool = True,
-    debug: bool = True,
     yes: bool = False,
     jobs: bool = False,
     requires: str | Iterable[str] = (),
@@ -119,7 +141,8 @@ def attach_console(
 ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """
     Give a command its :class:`~xtl.tui.console.ConsoleIO`, in the argument ``console``, together with the flags and
-    checks that it asks for. The arguments here say which flags the command has; their values come from its user.
+    checks that it asks for. The arguments here say which flags the command has; their values come from its user. Every
+    command has ``--debug``.
 
     .. code-block:: python
 
@@ -133,7 +156,8 @@ def attach_console(
 
     1. the console is made from the flags. It knows what called the command (``console.caller``), and so where its files
        go (:meth:`ConsoleIO.get_state_file() <xtl.tui.console.ConsoleIO.get_state_file>`). Whether it prints colors and
-       striped tables is set under ``[cli.format]`` in ``xtl.toml``;
+       striped tables is set under ``[cli.format]`` in ``xtl.toml``. With ``--debug``, it prints where the log of the
+       command is, to stderr;
     2. with ``jobs``, the flags for jobs go into the settings;
     3. the operating system is checked, then the programs, where the flags for jobs say. If something is missing, the
        command says what, and exits with code 1.
@@ -159,7 +183,6 @@ def attach_console(
     before the command's own groups, since typer always prints it first.
 
     :param verbose: Whether the command has the flag ``-v/--verbose``, which can be repeated.
-    :param debug: Whether the command has the flag ``--debug``.
     :param yes: Whether the command has the flag ``-y/--yes``, for
         :meth:`ConsoleIO.confirm_or_exit() <xtl.tui.console.ConsoleIO.confirm_or_exit>`.
     :param jobs: Whether the command has the flags for jobs, such as ``--compute-site`` (see
@@ -197,7 +220,7 @@ def attach_console(
         **(_YES if yes else {}),
         **job_flags,
         **(_VERBOSE if verbose else {}),
-        **(_DEBUG if debug else {}),
+        **_DEBUG,
     }
 
     def hook(**values: Any) -> ConsoleIO:
@@ -206,6 +229,8 @@ def attach_console(
         # What isn't for jobs is for the console. A flag that the command has itself doesn't get here
         job_values = {name: values.pop(name) for name in job_flags if name in values}
         console = get_console(ctx, **values, requires=requires, systems=systems, **kwargs)
+        if console.debug:
+            _print_log_file(console)
         if jobs:
             from xtl.cli.utilities.common import get_job_options
 

@@ -72,7 +72,7 @@ def get_geometry_info(geometry: 'Geometry') -> dict:
 
 
 @app.command('geometry', help='Create a .poni file for describing detector geometry (interactive)')
-@attach_console(verbose=False, debug=False, highlight=False)
+@attach_console(verbose=False, highlight=False)
 def cli_diffraction_geometry(*, console: ConsoleIO):
     # Determine detector
     detector = None

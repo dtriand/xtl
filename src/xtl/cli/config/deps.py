@@ -12,7 +12,7 @@ app = typer.Typer()
 
 
 @app.command(name='deps', short_help='Check the shells and dependencies that jobs run with')
-@attach_console(debug=False, highlight=False)
+@attach_console(highlight=False)
 def cli_config_deps(
     names: Optional[list[str]] = typer.Argument(
         None, metavar='[NAME]...', help='Dependencies to check (default: all of them)', show_default=False
