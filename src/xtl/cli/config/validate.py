@@ -3,6 +3,8 @@ from typing import Optional
 
 import typer
 
+from xtl.cli.utilities.console import attach_console
+from xtl.tui.console import ConsoleIO
 from xtl_core.utils.strings import count_noun
 
 
@@ -10,6 +12,7 @@ app = typer.Typer()
 
 
 @app.command(name='validate', short_help='Check a config file for errors and warnings')
+@attach_console(verbose=False, debug=False, highlight=False)
 def cli_config_validate(
     file: Optional[Path] = typer.Argument(
         None,
@@ -19,6 +22,8 @@ def cli_config_validate(
         resolve_path=True,
         help='Config file to check (default: the active config file)',
     ),
+    *,
+    console: ConsoleIO,
 ):
     """
     Check a config file for errors (the file cannot be read, invalid TOML or invalid
@@ -27,9 +32,6 @@ def cli_config_validate(
     from rich.markup import escape
 
     from xtl.config.settings import XTLSettings
-    from xtl.tui.console import ConsoleIO
-
-    console = ConsoleIO(highlight=False)
 
     # Default to the active config file
     if file is None:

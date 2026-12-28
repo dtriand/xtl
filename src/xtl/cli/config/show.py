@@ -5,6 +5,9 @@ from pathlib import Path, PurePath
 from typing import Any, Optional
 
 import typer
+
+from xtl.cli.utilities.console import attach_console
+from xtl.tui.console import ConsoleIO
 from xtl_core.system.compatibility.py314 import sentinel
 
 
@@ -125,6 +128,7 @@ def _json_default(value: Any) -> Any:
 
 
 @app.command(name='show', short_help='Show the effective settings')
+@attach_console(verbose=False, debug=False, highlight=False)
 def cli_config_show(
     key: Optional[str] = typer.Argument(
         None, metavar='[KEY]', help='Section or key to show, in dotted notation (e.g. jobs.resources)'
@@ -142,6 +146,8 @@ def cli_config_show(
         True, '--comments/--no-comments', help='Show the field descriptions (or the defaults, with --diff) as comments'
     ),
     as_json: bool = typer.Option(False, '--json', help='Output as JSON'),
+    *,
+    console: ConsoleIO,
 ):
     """
     Show the settings that XTL runs with, as TOML. These are read from the active
@@ -151,19 +157,15 @@ def cli_config_show(
     import tomlkit
 
     from xtl.config.settings import XTLSettings
-    from xtl.tui.console import ConsoleIO
     from xtl_core.options.toml import toml_item
-
-    console = ConsoleIO()
-    stderr = ConsoleIO(stderr=True, highlight=False)
 
     # Load the settings
     warnings: list[str] = []
     if file is not None:
         settings, errors, warnings = XTLSettings._read(file)
         if settings is None:
-            stderr.print(f'[red]Error:[/] invalid config file: {escape("; ".join(errors))}')
-            stderr.print('See [b]xtl.config validate[/b] for details.')
+            console.print(f'[red]Error:[/] invalid config file: {escape("; ".join(errors))}', stderr=True)
+            console.print('See [b]xtl.config validate[/b] for details.', stderr=True)
             raise typer.Exit(1)
         source = str(file)
     else:
@@ -174,10 +176,11 @@ def cli_config_show(
         else:
             settings, errors, warnings = XTLSettings._read(active.path)
             if settings is None:
-                stderr.print(
+                console.print(
                     f'[yellow]Warning:[/] the active [b]{active.name}[/b] '
                     f'config is invalid, showing the in-memory defaults '
-                    f'instead. See [b]xtl.config validate[/b] for details.'
+                    f'instead. See [b]xtl.config validate[/b] for details.',
+                    stderr=True,
                 )
                 source = f'in-memory defaults ({active.name} config is invalid)'
             else:
@@ -187,7 +190,7 @@ def cli_config_show(
 
     # As when XTL loads the file (e.g. an older version, which is shown upgraded)
     for warning in warnings:
-        stderr.print(f'[yellow]Warning:[/] {escape(warning)}')
+        console.print(f'[yellow]Warning:[/] {escape(warning)}', stderr=True)
 
     defaults = XTLSettings()
     data = XTLSettings._value_to_toml(settings, keep_comments=comments and not diff)

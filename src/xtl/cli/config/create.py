@@ -4,6 +4,9 @@ from typing import Optional
 
 import typer
 
+from xtl.cli.utilities.console import attach_console
+from xtl.tui.console import ConsoleIO
+
 
 app = typer.Typer()
 
@@ -33,6 +36,7 @@ def _target_path(name: str) -> Path:
 
 
 @app.command(name='create', short_help='Create a config file')
+@attach_console(verbose=False, debug=False, highlight=False)
 def cli_config_create(
     location: Optional[Location] = typer.Option(
         None, '--location', '-l', case_sensitive=False, help='Location of the new config file'
@@ -46,6 +50,8 @@ def cli_config_create(
     local: bool = typer.Option(False, '--local', rich_help_panel='Aliases', help='Alias for --location local'),
     user: bool = typer.Option(False, '--user', rich_help_panel='Aliases', help='Alias for --location user'),
     global_: bool = typer.Option(False, '--global', rich_help_panel='Aliases', help='Alias for --location global'),
+    *,
+    console: ConsoleIO,
 ):
     """
     Create a config file in the current directory (default) or a different location.
@@ -55,9 +61,6 @@ def cli_config_create(
     from rich.markup import escape
 
     from xtl.config.settings import XTLSettings
-    from xtl.tui.console import ConsoleIO
-
-    console = ConsoleIO(highlight=False)
 
     # Resolve the target location (--location and its shortcuts are mutually exclusive)
     chosen = {name for name, flag in (('env', env), ('local', local), ('user', user), ('global', global_)) if flag}

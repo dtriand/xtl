@@ -3,6 +3,8 @@ from pathlib import Path
 
 import typer
 
+from xtl.cli.utilities.console import attach_console
+from xtl.tui.console import ConsoleIO
 from xtl_core.utils.strings import count_noun
 
 
@@ -49,12 +51,11 @@ def _valid_status(valid: bool | None, errors: list, warnings: list) -> str | Non
 
 
 @app.command(name='where', short_help='Lookup locations of XTL config files')
-def cli_config_where(as_json: bool = typer.Option(False, '--json', help='Output as JSON')):
+@attach_console(verbose=False, debug=False, highlight=False)
+def cli_config_where(as_json: bool = typer.Option(False, '--json', help='Output as JSON'), *, console: ConsoleIO):
     from xtl.config.settings import XTLSettings
     from xtl.shared.environment import XTL_CONFIG
-    from xtl.tui.console import ConsoleIO
 
-    console = ConsoleIO()
     locations = XTLSettings.locations()
 
     output = {

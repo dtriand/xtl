@@ -2,14 +2,17 @@ from typing import Optional
 
 import typer
 
+from xtl.cli.utilities.console import attach_console
 from xtl.jobs.shells import Shell
 from xtl.jobs.sites import ComputeSite
+from xtl.tui.console import ConsoleIO
 
 
 app = typer.Typer()
 
 
 @app.command(name='deps', short_help='Check the shells and dependencies that jobs run with')
+@attach_console(debug=False, highlight=False)
 def cli_config_deps(
     names: Optional[list[str]] = typer.Argument(
         None, metavar='[NAME]...', help='Dependencies to check (default: all of them)', show_default=False
@@ -20,11 +23,13 @@ def cli_config_deps(
     shell: Optional[Shell] = typer.Option(
         None, '--shell', help='Shell to check in (default: as a job would choose)', show_default=False
     ),
-    verbose: bool = typer.Option(False, '-v', '--verbose', help='Show what each check printed'),
+    *,
+    console: ConsoleIO,
 ):
     """
     Check which shells are installed, and whether each dependency can be found with the compute site and shell that a
-    job needing it would use, after setting it up (its path or modules in xtl.toml).
+    job needing it would use, after setting it up (its path or modules in xtl.toml). With [b]-v[/b], also show what each
+    check printed.
     """
     from pathlib import Path
 
@@ -35,9 +40,6 @@ def cli_config_deps(
     from xtl.jobs.dependencies import describe_setup, select_site_and_shell, unknown_dependencies
     from xtl.jobs.exceptions import DependencyError
     from xtl.jobs.shells import DefaultShell
-    from xtl.tui.console import ConsoleIO
-
-    console = ConsoleIO(highlight=False)
 
     # Shells: whether their executable exists
     system = DefaultShell().name
@@ -110,7 +112,7 @@ def cli_config_deps(
     console.print('Missing dependencies:', style='bold red')
     for problem in problems:
         console.print(f'- {escape(problem)}', style='red')
-    if verbose:
+    if console.verbose:
         for label, text in details:
             console.print(f'What the check of {escape(label)} printed:', style='bold')
             console.print(escape(text), style='dim')
