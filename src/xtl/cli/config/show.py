@@ -147,14 +147,15 @@ def cli_config_show(
     Show the settings that XTL runs with, as TOML. These are read from the active
     config file, or are the default settings if there is none (or if it is invalid).
     """
-    from rich.console import Console
     from rich.markup import escape
     import tomlkit
 
     from xtl.config.settings import XTLSettings
+    from xtl.tui.console import ConsoleIO
     from xtl_core.options.toml import toml_item
 
-    stderr = Console(stderr=True, highlight=False)
+    console = ConsoleIO()
+    stderr = ConsoleIO(stderr=True, highlight=False)
 
     # Load the settings
     warnings: list[str] = []
@@ -236,15 +237,14 @@ def cli_config_show(
         result = _get(_plain(output), parts) if parts else _plain(output)
         if result is _MISSING:
             result = None if not diff else {}
-        console = Console()
         if console.is_terminal:
             # Fancy colors for interactive terminals
             console.print_json(data=result, default=_json_default)
         else:
-            print(json.dumps(result, default=_json_default))
+            console.print_plain(json.dumps(result, default=_json_default))
         return
 
-    # TOML output (printed without rich, so that [tables] are not read as markup)
+    # TOML output
     lines = [f'# Source: {source}']
     lines += [f'# {note}' for note in notes]
     if diff and not output and not notes:
@@ -257,4 +257,4 @@ def cli_config_show(
             lines.append(tomlkit.dumps(leaf).rstrip())
         else:
             lines.append(tomlkit.dumps(output).rstrip())
-    typer.echo('\n'.join(lines))
+    console.print_plain('\n'.join(lines))

@@ -17,6 +17,7 @@ from typer import BadParameter
 from xtl.jobs.logging import JobFileHandlerConfig, LoggerConfig
 from xtl.jobs.pools import PoolProtocol, JobPool, BasePool, PoolType
 from xtl.jobs.results import JobStatus
+from xtl.shared.cli.logging import current_log
 from xtl_core.system.compatibility.py310 import Self
 from xtl.tui.highlighters import JobHighlighter, PoolHighlighter
 from xtl.tui.logging.handlers import BufferingHandler
@@ -170,9 +171,11 @@ class LogPanel:
                 f'[dim italic]Displaying the latest {limit:,} records[/]', justify='center', highlight=False
             )
 
-        for record in records:
-            log = self._renderer.render(record, time_format='%Y-%m-%d %H:%M:%S,%f')
-            self._console.print(log)
+        # The command's log has them since they were made
+        with self._console.dont_log():
+            for record in records:
+                log = self._renderer.render(record, time_format='%Y-%m-%d %H:%M:%S,%f')
+                self._console.print(log)
 
 
 class LivePool(PoolProtocol):
@@ -220,6 +223,7 @@ class LivePool(PoolProtocol):
         self._live: rich.live.Live | None = None
 
         # Loggers
+        self._handlers: list[logging.Handler] = []  # The same, for the pool and the root logger
         self._root_handlers: list[logging.Handler] | None = None  # Managed by _install_buffer and _remove_buffer
 
     def _create_pool(self, pool_type: PoolType | None = None, max_jobs: int = 1) -> BasePool:
@@ -336,24 +340,31 @@ class LivePool(PoolProtocol):
         """
         Collect the records of the pool, its jobs and their steps in the buffer, and, for as long as the live
         display runs, also the records that reach the root logger (e.g. warnings from libraries), in place of the
-        root's own handlers, which would print over the display.
+        root's own handlers, which would print over the display. The command's log, if it has one, gets the same.
         """
-        self._pool.add_handler(self._buffer)
+        self._handlers = [self._buffer]
+        if (log := current_log()) is not None:
+            handler = logging.StreamHandler(log)
+            handler.setFormatter(logging.Formatter(self._LOG_FILE_FORMAT))
+            self._handlers.append(handler)
 
         root = logging.getLogger()
         self._root_handlers = list(root.handlers)
         for handler in self._root_handlers:
             root.removeHandler(handler)
-        root.addHandler(self._buffer)
+        for handler in self._handlers:
+            self._pool.add_handler(handler)
+            root.addHandler(handler)
 
     def _remove_buffer(self) -> None:
         """
         Undo :meth:`_install_buffer`: detach the buffer, and give the root logger back its handlers, in their order.
         """
-        self._pool.remove_handler(self._buffer)
-
         root = logging.getLogger()
-        root.removeHandler(self._buffer)
+        for handler in self._handlers:
+            self._pool.remove_handler(handler)
+            root.removeHandler(handler)
+        self._handlers = []
         if self._root_handlers is not None:
             for handler in self._root_handlers:
                 root.addHandler(handler)
@@ -370,7 +381,10 @@ class LivePool(PoolProtocol):
             self._console.print('The full log of a job is in xtl.log, in its directory', style='dim')
 
     _LOG_FILE_FORMAT = '%(asctime)s %(levelname)-8s [%(name)s] %(message)s'
-    """How :meth:`_write_logs` writes each record: plain text, one line per record (and its traceback, if any)."""
+    """
+    How :meth:`_write_logs` and the command's log write each record: plain text, one line per record (and its
+    traceback, if any).
+    """
 
     def _write_logs(self) -> Path | None:
         """

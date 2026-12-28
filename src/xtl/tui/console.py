@@ -2,13 +2,17 @@
 The console that commands print to, ask with, and run their jobs from.
 """
 
+import contextlib
 from datetime import datetime
 from pathlib import Path
 import re
 import sys
-from typing import Any, Iterable, NamedTuple, Optional, TYPE_CHECKING
+from typing import Any, cast, Generator, IO, Iterable, NamedTuple, Optional, TYPE_CHECKING
 
 import rich.console
+import rich.control
+import rich.style
+import rich.text
 
 from xtl.shared.cli.logging import current_log, get_run_name
 from xtl.shared.directories import XTL_STATE_DIR
@@ -18,6 +22,7 @@ if TYPE_CHECKING:
     from xtl.jobs.pools import PoolType
     from xtl.cli.utilities.common import JobOptions
     from xtl.shared.cli import Caller
+    from xtl.shared.cli.logging import CommandLog
     from xtl.tui.live_pool import LivePool
 
 
@@ -41,7 +46,86 @@ SYSTEMS: dict[str, System] = {
 """The operating systems that a command can ask for, by the names that it uses"""
 
 
-class ConsoleIO(rich.console.Console):
+class _LogWriter(rich.console.Console):
+    """
+    Writes to the log of a command, as plain text.
+    """
+
+    def __init__(self, log: 'CommandLog'):
+        # Wide enough for tables, whatever the size of the terminal
+        super().__init__(
+            file=cast(IO[str], log),
+            width=200,
+            height=100,
+            color_system=None,
+            force_terminal=False,
+            legacy_windows=False,
+        )
+        self.log_file = log
+
+    def get_style(self, *args: Any, **kwargs: Any) -> rich.style.Style:
+        # Styles may be of a theme that only the printing console has
+        return rich.style.Style.null()
+
+
+class LoggedConsole(rich.console.Console):
+    """
+    A console that adds all it prints to the log of the command (see :mod:`xtl.shared.cli.logging`), if there is one:
+    as plain text, with the answers to questions, but without live displays such as progress bars. Lines of text aren't
+    folded there. The log gets it first, so that it is there even if it can't be printed.
+    """
+
+    _log_writer: _LogWriter | None = None
+    _is_logged: bool = True
+
+    def print(self, *objects: Any, **kwargs: Any) -> None:
+        self._log(objects, kwargs)
+        super().print(*objects, **kwargs)
+
+    def input(self, prompt: rich.text.TextType = '', *, password: bool = False, **kwargs: Any) -> str:
+        answer = super().input(prompt, password=password, **kwargs)
+        if (log := current_log()) is not None and self._is_logged:
+            log.write('(hidden)\n' if password else f'{answer.rstrip()}\n')
+        return answer
+
+    @contextlib.contextmanager
+    def dont_log(self) -> Generator[None, None, None]:
+        """
+        Only print, for what the log has already in another form.
+        """
+        previous, self._is_logged = self._is_logged, False
+        try:
+            yield
+        finally:
+            self._is_logged = previous
+
+    def _log(self, objects: tuple[Any, ...], kwargs: dict[str, Any]) -> None:
+        log = current_log()
+        if log is None or not self._is_logged:
+            return
+        if objects and all(isinstance(obj, (rich.control.Control, rich.console.NewLine)) for obj in objects):
+            # A live display that is drawn or removed
+            return
+        if self._log_writer is None or self._log_writer.log_file is not log:
+            self._log_writer = _LogWriter(log)
+
+        kwargs = {
+            'markup': self._markup,
+            'emoji': self._emoji,
+            'soft_wrap': self.soft_wrap,
+            **{name: value for name, value in kwargs.items() if value is not None},
+        }
+        if all(isinstance(obj, (str, rich.text.Text)) for obj in objects):
+            kwargs['soft_wrap'] = True
+            kwargs.pop('justify', None)
+        try:
+            self._log_writer.print(*objects, **kwargs)
+        except Exception as e:
+            # Printing it will most likely fail too, and say why
+            log.write(f'# Could not log what is printed here: {e}\n')
+
+
+class ConsoleIO(LoggedConsole):
     def __init__(
         self,
         *args: Any,
@@ -168,13 +252,14 @@ class ConsoleIO(rich.console.Console):
 
     def print_plain(self, text: str, style: str | None = None) -> None:
         """
-        Print text as it is, e.g. with paths or messages of errors: brackets aren't markup, nothing is highlighted,
-        and long lines aren't folded, so that a path can be copied.
+        Print text as it is, e.g. with paths or messages of errors, or for another program to read: brackets aren't
+        markup, ``:x:`` isn't an emoji, nothing is highlighted, and long lines aren't folded, so that a path can be
+        copied. Only tabs become spaces, and control characters are left out.
 
         :param text: The text.
         :param style: The style of all of the text.
         """
-        self.print(text, style=style, markup=False, highlight=False, soft_wrap=True)
+        self.print(text, style=style, markup=False, emoji=False, highlight=False, soft_wrap=True)
 
     @property
     def is_live(self) -> bool:

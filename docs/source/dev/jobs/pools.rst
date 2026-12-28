@@ -195,6 +195,9 @@ It has the same ``submit()``, ``launch()`` and shared-state methods. In addition
 job directory (unless ``cli.job_log_files = false`` in ``xtl.toml``), and if a job fails, it prints the errors once
 the pool has exited. A tool that reports failed jobs itself turns that off with ``print_job_errors=False``.
 
+The messages of the jobs, and what the tool prints with its console, are also in the log of the command (see
+:ref:`command-logs`). For output that other programs read, use ``console.print_plain()``: it prints text as it is.
+
 A command line tool gets its console from the decorator :func:`~xtl.cli.utilities.console.attach_console`, which adds
 the flags that the tool asks for, and says what the tool needs:
 

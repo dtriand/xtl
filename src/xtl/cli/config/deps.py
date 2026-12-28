@@ -28,7 +28,6 @@ def cli_config_deps(
     """
     from pathlib import Path
 
-    from rich.console import Console
     from rich.markup import escape
     from rich.table import Table
 
@@ -36,8 +35,9 @@ def cli_config_deps(
     from xtl.jobs.dependencies import describe_setup, select_site_and_shell, unknown_dependencies
     from xtl.jobs.exceptions import DependencyError
     from xtl.jobs.shells import DefaultShell
+    from xtl.tui.console import ConsoleIO
 
-    console = Console(highlight=False)
+    console = ConsoleIO(highlight=False)
 
     # Shells: whether their executable exists
     system = DefaultShell().name

@@ -1,5 +1,7 @@
 import json
 
+import tomlkit
+
 from tests.cli.config.conftest import INVALID, VALID, WARNINGS, defaults, loads
 from xtl.config.settings import XTLSettings
 
@@ -118,6 +120,13 @@ class TestShow:
         assert json.loads(self._show(cli, '--json', 'units').stdout) == {'temperature': 'K'}
         assert json.loads(self._show(cli, '--json', 'units.temperature').stdout) == 'K'
         assert json.loads(self._show(cli, '--json', '--diff').stdout) == {'units': {'temperature': 'K'}}
+
+    def test_json_has_the_exact_values(self, cli, locs):
+        # Printed as it is: no markup or emoji, and not folded
+        modules = [':x:', '[red]a[/]', 'long/' * 200, 'a\tb']
+        locs.write(locs.local, tomlkit.dumps({'dependencies': {'modules': modules}}))
+        assert json.loads(self._show(cli, '--json', 'dependencies.modules').stdout) == modules
+        assert loads(self._show(cli, 'dependencies.modules').stdout) == {'modules': modules}
 
     def test_no_comments(self, cli):
         lines = self._show(cli, '--no-comments').stdout.splitlines()

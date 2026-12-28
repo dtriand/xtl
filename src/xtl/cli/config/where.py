@@ -50,12 +50,11 @@ def _valid_status(valid: bool | None, errors: list, warnings: list) -> str | Non
 
 @app.command(name='where', short_help='Lookup locations of XTL config files')
 def cli_config_where(as_json: bool = typer.Option(False, '--json', help='Output as JSON')):
-    from rich.console import Console
-
     from xtl.config.settings import XTLSettings
     from xtl.shared.environment import XTL_CONFIG
+    from xtl.tui.console import ConsoleIO
 
-    console = Console()
+    console = ConsoleIO()
     locations = XTLSettings.locations()
 
     output = {
@@ -133,7 +132,7 @@ def cli_config_where(as_json: bool = typer.Option(False, '--json', help='Output 
         else:
             import json
 
-            print(json.dumps(output))
+            console.print_plain(json.dumps(output))
         return
 
     # Format results for table output

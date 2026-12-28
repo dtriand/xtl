@@ -4,17 +4,130 @@ import re
 import sys
 
 import pytest
+from rich.errors import MarkupError
+from rich.table import Table
+from rich.theme import Theme
 import typer
 
+from xtl.cli.cliio import CliIO, Console
 from xtl.shared.cli import Caller
+from xtl.shared.cli.logging import CommandLog
 from xtl.tui.console import ConsoleIO
 
 
-def test_print_plain():
+@pytest.mark.parametrize(
+    'text', ['[red]a[/] ' + 'long/' * 10, 'words ' * 20, ':x: and :red_heart:', '{"a": "[b]"}', 'a  \n\n  b\n', '']
+)
+def test_print_plain(text):
     console = ConsoleIO(file=io.StringIO(), width=20)
-    text = '[red]a[/] ' + 'long/' * 10
     console.print_plain(text, style='bold')
     assert console.file.getvalue() == f'{text}\n'
+
+
+class TestLoggedConsole:
+    """What the log of the command gets."""
+
+    @pytest.fixture
+    def logged(self, monkeypatch, tmp_path):
+        """What is in the log between its header and its footer, after printing."""
+        monkeypatch.setattr('platformdirs.user_state_dir', lambda *args, **kwargs: str(tmp_path))
+        started = datetime.now().astimezone()
+
+        def _logged(action, **kwargs) -> str:
+            console = ConsoleIO(file=io.StringIO(), width=40, **kwargs)
+            with CommandLog(Caller('xtl.test'), [], started) as log:
+                action(console)
+            text = log.path.read_text(encoding='utf-8')
+            return text.split('\n\n', maxsplit=1)[1].rsplit('\n# Finished', maxsplit=1)[0]
+
+        return _logged
+
+    def test_text(self, logged):
+        assert logged(lambda c: c.print('[red]a[/] [b]b[/b] :red_heart:', style='bold')) == 'a b \u2764\n'
+        # Not folded, wherever the lines end in the terminal
+        text = 'words ' * 60
+        assert logged(lambda c: c.print(text, justify='center')) == f'{text}\n'
+        assert logged(lambda c: c.print_plain('[red]a[/] :red_heart:')) == '[red]a[/] :red_heart:\n'
+        assert logged(lambda c: c.print('a', end='')) == 'a\n'
+        assert logged(lambda c: (c.print('a'), c.print(), c.print('b'))) == 'a\n\nb\n'
+
+    def test_terminal_makes_no_difference(self, logged):
+        def print_all(console):
+            table = Table('name', 'path')
+            table.add_row('a', 'long/' * 20)
+            console.print(table)
+            console.print_json(data={'a': [1]})
+            console.rule('title', style='unknown.style' if console.is_terminal else 'none')
+
+        text = logged(print_all, force_terminal=True)
+        assert '\x1b' not in text
+        assert 'long/' * 20 in text
+        assert text == logged(print_all)
+
+    def test_live_displays_are_left_out(self, logged):
+        def show(console):
+            with console.status('Waiting'):
+                console.print('done')
+
+        assert logged(show, force_terminal=True) == 'done\n'
+        assert logged(show) == 'done\n'
+
+    def test_theme_of_the_console(self, logged):
+        def show(console):
+            console.push_theme(Theme({'mine': 'red'}))
+            console.print('a', style='mine')
+
+        assert logged(show) == 'a\n'
+
+    def test_answers(self, logged, monkeypatch):
+        monkeypatch.setattr('builtins.input', lambda: 'y')
+        assert logged(lambda c: c.confirm('Start?')) == 'Start? [y/n]: y\n'
+        monkeypatch.setattr('getpass.getpass', lambda *args, **kwargs: 'secret')
+        assert logged(lambda c: c.input('Password: ', password=True)) == 'Password: (hidden)\n'
+
+    def test_dont_log(self, logged):
+        def show(console):
+            with console.dont_log():
+                console.print('a')
+            console.print('b')
+            assert console.file.getvalue() == 'a\nb\n'
+
+        assert logged(show) == 'b\n'
+
+    def test_logged_before_it_is_printed(self, logged):
+        class Closed(io.StringIO):
+            def write(self, text):
+                raise OSError('closed')
+
+        def show(console):
+            console.file = Closed()
+            with pytest.raises(OSError):
+                console.print('a')
+
+        assert logged(show) == 'a\n'
+
+    def test_what_cannot_be_logged(self, logged):
+        def show(console):
+            with pytest.raises(MarkupError):
+                console.print('a [/b]')
+            console.print('c')
+
+        text = logged(show)
+        assert text.startswith('# Could not log what is printed here: ')
+        assert text.endswith('\nc\n')
+
+    def test_old_console(self, logged):
+        def show(console):
+            old = Console(file=io.StringIO(), width=40)
+            old.print('[red]a[/]')
+            old.print_table([['b']], headers=['c'])
+            old.pprint({'d': 1})
+            CliIO().echo('[e]')
+
+        text = logged(show)
+        assert text.startswith('a\n')
+        assert text.endswith("{'d': 1}\n[e]\n")
+        assert '\u2502 b \u2502' in text
 
 
 class TestStateFiles:

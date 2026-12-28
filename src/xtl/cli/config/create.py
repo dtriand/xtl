@@ -52,12 +52,12 @@ def cli_config_create(
     The new file is a copy of the active config file or the default settings if none
     exists.
     """
-    from rich.console import Console
     from rich.markup import escape
 
     from xtl.config.settings import XTLSettings
+    from xtl.tui.console import ConsoleIO
 
-    console = Console(highlight=False)
+    console = ConsoleIO(highlight=False)
 
     # Resolve the target location (--location and its shortcuts are mutually exclusive)
     chosen = {name for name, flag in (('env', env), ('local', local), ('user', user), ('global', global_)) if flag}

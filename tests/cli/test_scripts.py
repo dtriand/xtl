@@ -13,6 +13,7 @@ from xtl.cli.scripts import Script, find_command, walk_commands
 from xtl.cli.utilities.examples import Example, examples, get_examples
 from xtl.shared.dependencies import requires_extra
 from xtl.shared.links import LINKS
+from xtl.tui.console import ConsoleIO
 
 
 SCRIPTS = {name: script for name, script in vars(scripts).items() if isinstance(script, Script)}
@@ -158,6 +159,49 @@ class TestLogs:
         assert script() == 1
         assert 'tool needs pandas, ' in logs()[0]
         assert logs()[0].endswith('exit code 1\n')
+
+    def test_output(self, make_script, logs):
+        def command():
+            ConsoleIO().print('[b]done[/b]')
+
+        with pytest.raises(SystemExit):
+            make_script(command)()
+        assert '\n\ndone\n\n# Finished' in logs()[0]
+
+    @pytest.mark.parametrize('args', [['where'], ['where', '--json'], ['show'], ['where', '--help']])
+    def test_closed_pipe(self, tmp_path, args):
+        # As with `| head`, but nothing is read at all
+        code = (
+            'import sys, platformdirs; state = sys.argv.pop(1); platformdirs.user_state_dir = lambda *a, **k: state; '
+            'from xtl.cli.scripts import config; sys.exit(config())'
+        )
+        process = subprocess.Popen(
+            [sys.executable, '-c', code, str(tmp_path), *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE
+        )
+        process.stdout.close()
+        errors = process.stderr.read().decode()
+        process.stderr.close()
+        assert process.wait(timeout=120) == 1
+        assert errors == ''
+        logs = list(tmp_path.glob('xtl.config/*.log'))
+        if '--help' in args:
+            assert logs == []
+            return
+        text = logs[0].read_text(encoding='utf-8')
+        assert '\n# Stopped:     the program that read the output has closed the pipe\n# Finished: ' in text
+        assert text.endswith('exit code 1\n')
+        assert 'Traceback' not in text
+        # What couldn't be printed
+        assert {'where': 'global', 'show': '[units]'}[args[0]] in text
+
+    @pytest.mark.parametrize('error', [OSError(22, 'Invalid argument'), OSError(2, 'No such file', 'a.dat')])
+    def test_other_errors_are_not_a_closed_pipe(self, make_script, logs, error):
+        def command():
+            raise error
+
+        with pytest.raises(OSError):
+            make_script(command)()
+        assert '# Stopped:' not in logs()[0]
 
     def test_not_for_the_help(self, make_script, monkeypatch, logs):
         script = make_script(lambda: None)

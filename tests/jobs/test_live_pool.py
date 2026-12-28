@@ -3,8 +3,10 @@ Tests for the pool with a live display: its progress bar, its log panel, and how
 `logging` is in ``test_logging.py``.
 """
 
+from datetime import datetime
 import io
 import logging
+import re
 
 import pytest
 import rich.progress
@@ -14,6 +16,8 @@ from tests.jobs.helpers import Failing, Naps, Talker
 from xtl import settings
 from xtl.jobs.pools import AsyncPool, MultiprocessPool, SimplePool
 from xtl.jobs.results import JobStatus
+from xtl.shared.cli import Caller
+from xtl.shared.cli.logging import CommandLog
 from xtl.tui.console import ConsoleIO
 from xtl.tui.live_pool import JobOverviewColumn, LivePool, LogPanel, PoolProgress
 from xtl.tui.logging.handlers import BufferingHandler
@@ -29,6 +33,34 @@ def live(pool_type: str = 'async', **kwargs) -> LivePool:
 
 def output(c: ConsoleIO) -> str:
     return c.file.getvalue()
+
+
+class TestCommandLog:
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('pool_type', ['async', 'threads', 'processes'])
+    @pytest.mark.parametrize('is_terminal', [True, False])
+    async def test_messages_of_the_jobs(self, monkeypatch, tmp_path, pool_type, is_terminal):
+        monkeypatch.setattr('platformdirs.user_state_dir', lambda *args, **kwargs: str(tmp_path))
+        root_handlers = list(logging.root.handlers)
+        c = console(force_terminal=is_terminal)
+        with CommandLog(Caller('xtl.test'), [], datetime.now().astimezone()) as log:
+            async with live(pool_type, console=c) as pool:
+                pool.submit(Talker, job_ids=['a'])
+                pool.submit(Failing, job_ids=['b'])
+                await pool.launch()
+                logging.getLogger('library').warning('from a library')
+        assert logging.root.handlers == root_handlers
+
+        text = log.path.read_text(encoding='utf-8')
+        # Each message once, also the errors that are printed again at the end
+        for message in ('info from a', 'warning from a', 'boom', 'from a library'):
+            (line,) = [line for line in text.splitlines() if message in line]
+            assert re.match(r'\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3} (INFO|WARNING|ERROR) +\[', line)
+        assert 'boom' in output(c)
+        assert 'debug from a' not in text
+        assert 'An error occurred while executing jobs' in text
+        # No display
+        assert 'Waiting for' not in text and 'Job logs' not in text
 
 
 class TestJobOverviewColumn:

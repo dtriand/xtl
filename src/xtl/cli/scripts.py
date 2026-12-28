@@ -5,8 +5,10 @@ import any of the optional packages itself.
 """
 
 from collections.abc import Callable, Iterator, Sequence
+import contextlib
 from dataclasses import dataclass
 from datetime import datetime
+import errno
 from importlib.metadata import requires
 import inspect
 import os
@@ -24,6 +26,7 @@ from xtl.shared.cli import Caller
 from xtl.shared.cli.logging import CommandLog
 from xtl.shared.dependencies import MissingDependencyError, missing_dependency_message
 from xtl.shared.links import LINKS
+from xtl_core.system.compatibility import OS_WINDOWS
 from xtl_core.utils.imports import import_object
 
 # Import names of the optional packages that differ from their names on PyPI
@@ -229,8 +232,51 @@ class Script:
             message = missing_dependency_message(self.name, e.name, extra)
             print(message, file=sys.stderr)
             if log is not None:
-                log.write(message)
+                log.write(f'{message}\n')
             return 1
+        except (OSError, SystemExit) as e:
+            if not _is_pipe_closed(e):
+                raise
+            _drop_output()
+            if log is not None:
+                log.stopped = 'the program that read the output has closed the pipe'
+            return 1
+
+
+def _is_pipe_closed(error: BaseException) -> bool:
+    """
+    Whether a command ended because the program that its output is piped to has stopped reading, *e.g.* ``head``.
+
+    :param error: What the command raised.
+    """
+    if isinstance(error, SystemExit):
+        # On Linux and macOS, rich and typer have dealt with it already
+        error = error.__context__
+    if isinstance(error, BrokenPipeError):
+        return True
+    # On Windows it can be `Invalid argument`, which has many other causes: then what is left can't be written either
+    if not OS_WINDOWS or not isinstance(error, OSError) or error.errno != errno.EINVAL or error.filename is not None:
+        return False
+    return any(not _can_flush(stream) for stream in (sys.stdout, sys.stderr))
+
+
+def _can_flush(stream: Any) -> bool:
+    try:
+        stream.flush()
+    except OSError:
+        return False
+    return True
+
+
+def _drop_output() -> None:
+    """
+    Send what is still to be printed nowhere, if its pipe is closed. Otherwise Python tries again when it exits, and
+    complains.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        if not _can_flush(stream):
+            with contextlib.suppress(OSError, ValueError):  # not a real file, e.g. in tests
+                os.dup2(os.open(os.devnull, os.O_WRONLY), stream.fileno())
 
 
 autoproc = Script('xtl.autoproc', 'xtl.cli.autoproc.app', extra='extra')

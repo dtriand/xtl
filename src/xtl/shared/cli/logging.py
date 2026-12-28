@@ -1,17 +1,21 @@
 """
-The logs of commands: what was typed, where, how it ended. A program's :class:`~xtl.cli.scripts.Script` opens one for
-each command, unless ``cli.log_files`` is off in ``xtl.toml``, and the rest of the CLI finds it with
-:func:`current_log`. Whatever goes wrong with a log, the command goes on.
+The logs of commands: what was typed, where, what it printed, how it ended. A program's
+:class:`~xtl.cli.scripts.Script` opens one for each command, unless ``cli.log_files`` is off in ``xtl.toml``, and the
+rest of the CLI finds it with :func:`current_log`: the consoles add what they print (see
+:class:`~xtl.tui.console.LoggedConsole`), and the pools the messages of their jobs. Whatever goes wrong with a log, the
+command goes on.
 
 Every command imports this module, so it must not import anything that takes long to load, such as ``xtl.settings``.
 """
 
 from collections.abc import Sequence
+import contextlib
 from datetime import datetime
 import os
 from pathlib import Path
 import re
 import sys
+import threading
 from types import TracebackType
 from typing import Any, TextIO
 
@@ -57,6 +61,9 @@ class CommandLog:
     The log of one run of a command, written as the command goes, so that it survives a crash. Lines of the log itself
     start with ``#``. Without a last line that says how the command ended, it was killed.
 
+    It can be written to like a file, *e.g.* by rich or a :class:`logging.StreamHandler`, from any thread. Only the
+    process that opened it writes to it, not the ones it started.
+
     .. code-block:: python
 
         with CommandLog(Caller('xtl.saxs', ('subtract',)), sys.argv[1:], started) as log:
@@ -81,8 +88,14 @@ class CommandLog:
         self.exit_code: int = 0
         """How the command ended, unless it raises something"""
 
+        self.stopped: str | None = None
+        """Why the command ended early, if that isn't an error of it"""
+
         self._file: TextIO | None = None
         self._config: ConfigFileInfo | None = None
+        self._lock = threading.Lock()
+        self._pid = os.getpid()
+        self._ending = ''  # what the log ends with now, to have one empty line before the footer
 
     @property
     def run_name(self) -> str:
@@ -93,17 +106,23 @@ class CommandLog:
         """
         Add text to the log. Without a log, nothing happens.
 
-        :param text: One or more lines. A line break is added at the end if it has none.
+        :param text: The text, with its line breaks.
         """
-        if self._file is None:
+        # A forked process has a copy of the log
+        if self._file is None or not text or os.getpid() != self._pid:
             return
         try:
-            self._file.write(text if text.endswith('\n') else f'{text}\n')
-            self._file.flush()
+            with self._lock:
+                self._file.write(text)
+                self._file.flush()
+                self._ending = (self._ending + text)[-2:]
         except OSError as e:
             # e.g. the disk is full
             self._file = None
             self._warn(e)
+
+    def flush(self) -> None:
+        """Nothing to do, since :meth:`write` does it; files are expected to have it."""
 
     def __enter__(self) -> 'CommandLog':
         global _current
@@ -139,11 +158,12 @@ class CommandLog:
 
     @staticmethod
     def _warn(error: Exception) -> None:
-        print(
-            f'Could not write the log of this command: {error}\n'
-            'To switch these logs off, set `log_files = false` under `[cli]` in xtl.toml.',
-            file=sys.stderr,
-        )
+        with contextlib.suppress(OSError):  # nobody reads stderr anymore
+            print(
+                f'Could not write the log of this command: {error}\n'
+                'To switch these logs off, set `log_files = false` under `[cli]` in xtl.toml.',
+                file=sys.stderr,
+            )
 
     def _open(self) -> None:
         directory = XTL_STATE_DIR.subdir(self.caller.program)
@@ -227,7 +247,8 @@ class CommandLog:
 
         :param error: What it raised, if anything.
         """
-        text = '\n'
+        # An empty line before it, unless there is one
+        text = '\n' * (2 - len(self._ending) + len(self._ending.rstrip('\n')))
         if isinstance(error, SystemExit):
             # As Python does: a message is printed, and the code is 1
             self.exit_code = error.code if isinstance(error.code, int) else int(error.code is not None)
@@ -239,7 +260,12 @@ class CommandLog:
 
         duration = format_duration((datetime.now().astimezone() - self.started).total_seconds())
         finished = f'{datetime.now():%Y-%m-%d %H:%M:%S} ({duration}), exit code {self.exit_code}'
-        return text + '\n'.join([*_field('Settings', self._settings_problems()), *_field('Finished', [finished])])
+        lines = [
+            *_field('Settings', self._settings_problems()),
+            *_field('Stopped', [self.stopped] if self.stopped else []),
+            *_field('Finished', [finished]),
+        ]
+        return text + '\n'.join(lines) + '\n'
 
     def _settings_problems(self) -> list[str]:
         """

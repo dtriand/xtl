@@ -24,12 +24,12 @@ def cli_config_validate(
     Check a config file for errors (the file cannot be read, invalid TOML or invalid
     values) and warnings (version mismatch, unknown keys).
     """
-    from rich.console import Console
     from rich.markup import escape
 
     from xtl.config.settings import XTLSettings
+    from xtl.tui.console import ConsoleIO
 
-    console = Console(highlight=False)
+    console = ConsoleIO(highlight=False)
 
     # Default to the active config file
     if file is None:

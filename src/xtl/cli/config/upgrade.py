@@ -42,14 +42,14 @@ def cli_config_upgrade(
     import shutil
 
     import tomlkit
-    from rich.console import Console
     from rich.markup import escape
 
     from xtl.config.settings import XTLSettings
     from xtl.config.version import version
+    from xtl.tui.console import ConsoleIO
     from xtl_core.options.exceptions import OptionsValidationError
 
-    console = Console(highlight=False)
+    console = ConsoleIO(highlight=False)
 
     # Default to the active config file
     if file is None:
