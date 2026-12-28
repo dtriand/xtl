@@ -53,6 +53,12 @@ _T = TypeVar('_T')
 _Unset: Any = sentinel('_Unset')
 """Default of the arguments of :func:`Option` that weren't given (typed as ``Any``, so that it fits every one)."""
 
+VALIDATORS_TAG = '__xtl_validators__'
+"""Key of the custom validators of an option in its ``json_schema_extra``."""
+
+SERIALIZER_TAG = '__xtl_serializer__'
+"""Key of the formatter of an option in its ``json_schema_extra``."""
+
 
 # Overload signatures for different initialization scenarios
 # Option(...)
@@ -357,11 +363,11 @@ def Option(
         stored: dict[str, Any] = extra
         if validators:
             # Ensure we don't overwrite existing validators
-            if not isinstance(stored.get('validators'), list):
-                stored['validators'] = []
-            stored['validators'].extend(validators)
+            if not isinstance(stored.get(VALIDATORS_TAG), list):
+                stored[VALIDATORS_TAG] = []
+            stored[VALIDATORS_TAG].extend(validators)
         if formatter is not _Unset:
-            stored['serializer'] = formatter
+            stored[SERIALIZER_TAG] = formatter
 
     field_kwargs: dict[str, Any] = {
         'serialization_alias': alias,
@@ -492,7 +498,7 @@ class Options(BaseModel):
         """
         custom_validators = {}
         for name, finfo in cls.__pydantic_fields__.items():
-            for validator in _schema_extra(finfo).get('validators', []):
+            for validator in _schema_extra(finfo).get(VALIDATORS_TAG, []):
                 if name not in custom_validators:
                     custom_validators[name] = {'before': [], 'after': []}
                 if isinstance(validator, BeforeValidator):
@@ -513,7 +519,7 @@ class Options(BaseModel):
         """
         custom_serializers = {}
         for name, finfo in cls.__pydantic_fields__.items():
-            serializer = _schema_extra(finfo).get('serializer')
+            serializer = _schema_extra(finfo).get(SERIALIZER_TAG)
             if serializer:
                 custom_serializers[name] = serializer
         return custom_serializers
@@ -1019,7 +1025,7 @@ class Options(BaseModel):
             return _TOML_SKIP
 
         # Apply serialization function
-        serializer = _schema_extra(field).get('serializer') if field is not None else None
+        serializer = _schema_extra(field).get(SERIALIZER_TAG) if field is not None else None
         if serializer is not None:
             value = serializer(value)
 

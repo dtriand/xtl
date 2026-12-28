@@ -5,7 +5,14 @@ from pydantic import AfterValidator
 import pytest
 
 from xtl.diffraction.jobs.gphl.autoproc.options import AutoPROCOptions, ResolutionCutoff, XDSOptions
-from xtl.diffraction.jobs.gphl.options import GPhLArgument, GPhLOption, GPhLOptions, read_macro
+from xtl.diffraction.jobs.gphl.options import (
+    ALIAS_TAG,
+    GROUP_TAG,
+    GPhLArgument,
+    GPhLOption,
+    GPhLOptions,
+    read_macro,
+)
 from xtl_core.options import Option, Options
 from xtl_core.options.exceptions import OptionsValidationError
 
@@ -28,7 +35,7 @@ class TestGPhLOption:
             names: list[str] = GPhLOption(default_factory=list, alias='names', group='main')
 
         extra = Program.model_fields['size'].json_schema_extra
-        assert (extra['gphl_alias'], extra['group'], extra['other']) == (['sz'], 'main', 1)
+        assert (extra[ALIAS_TAG], extra[GROUP_TAG], extra['other']) == (['sz'], 'main', 1)
         options = Program(size=3, flag=True, names=['x', 'y'])
         assert options.to_macro() == '### Main parameters\nsz=3\na=yes\nb=yes\nnames="x y"\n'
         # The keywords have no part in the other formats

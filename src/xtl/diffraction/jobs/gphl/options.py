@@ -20,11 +20,12 @@ from xtl_core.system.compatibility.py310 import Self
 MacroValue = str | int | float | bool
 """What a keyword can be set to."""
 
+# Keys in the `extra` of an option, for what `GPhLOption()` and `GPhLArgument()` are given
+ALIAS_TAG = '__xtl_gphl_alias__'
+GROUP_TAG = '__xtl_gphl_group__'
 ARGUMENT_TAG = '__xtl_gphl_argument__'
-"""Key of the flag of a :func:`GPhLArgument` in its ``extra``."""
-
+FORMATTER_TAG = '__xtl_gphl_formatter__'
 PARSER_TAG = '__xtl_gphl_parser__'
-"""Key of the parser of a :func:`GPhLOption` in its ``extra``."""
 
 
 def GPhLOption(
@@ -58,7 +59,7 @@ def GPhLOption(
             quote((formatter or format_value)(value))
         return value
 
-    tags: dict[str, Any] = {'gphl_alias': [alias] if isinstance(alias, str) else list(alias), 'group': group}
+    tags: dict[str, Any] = {ALIAS_TAG: [alias] if isinstance(alias, str) else list(alias), GROUP_TAG: group}
     if parser is not None:
         tags[PARSER_TAG] = parser
     return _option(default, tags, formatter, check_can_be_written, kwargs)
@@ -107,7 +108,7 @@ def _option(
 
     extra = {**(kwargs.pop('extra', None) or {}), **tags}
     if formatter is not None:
-        extra['gphl_formatter'] = formatter
+        extra[FORMATTER_TAG] = formatter
     if 'default_factory' not in kwargs:
         kwargs['default'] = default
     return Option(extra=extra, **kwargs)
@@ -261,8 +262,8 @@ class GPhLOptions(Options):
         keywords: dict[tuple[str, ...], dict[str, FieldInfo]] = {}
         for name, field in cls._fields().items():
             extra = field.json_schema_extra
-            if isinstance(extra, dict) and 'gphl_alias' in extra:
-                keywords.setdefault(tuple(extra['gphl_alias']), {})[name] = field
+            if isinstance(extra, dict) and ALIAS_TAG in extra:
+                keywords.setdefault(tuple(extra[ALIAS_TAG]), {})[name] = field
         return keywords
 
     @classmethod
@@ -340,11 +341,11 @@ class GPhLOptions(Options):
             if any(value is None or value == [] for value in values):
                 continue
             extras: list[Any] = [field.json_schema_extra for field in fields.values()]
-            text = ' '.join(extra.get('gphl_formatter', format_value)(value) for extra, value in zip(extras, values))
+            text = ' '.join(extra.get(FORMATTER_TAG, format_value)(value) for extra, value in zip(extras, values))
             for keyword in keywords:
                 if keyword in self.extra_params:  # added to the dictionary, or the option was set later
                     raise ValueError(_has_option(keyword, fields))
-                groups[extras[0]['group']][keyword] = quote(text, always=isinstance(values[0], Path))
+                groups[extras[0][GROUP_TAG]][keyword] = quote(text, always=isinstance(values[0], Path))
         groups['extra_params'] = {keyword: quote(format_value(value)) for keyword, value in self.extra_params.items()}
         return {group: values for group, values in groups.items() if values}
 
@@ -354,7 +355,7 @@ class GPhLOptions(Options):
         for name, field in self._fields().items():
             extra: Any = field.json_schema_extra
             if isinstance(extra, dict) and ARGUMENT_TAG in extra:
-                for text in _argument_values(attrgetter(name)(self), extra.get('gphl_formatter')):
+                for text in _argument_values(attrgetter(name)(self), extra.get(FORMATTER_TAG)):
                     args += [extra[ARGUMENT_TAG], text]
         return args
 

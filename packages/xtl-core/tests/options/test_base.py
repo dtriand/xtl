@@ -8,6 +8,7 @@ import pytest
 from tomlkit.exceptions import ParseError
 
 from xtl_core.options import Option, Options
+from xtl_core.options.base import SERIALIZER_TAG, VALIDATORS_TAG
 from xtl_core.options.exceptions import OptionsValidationError
 from xtl_core.options.typed_vars import TypedList
 from xtl_core.options.validators import cast_as, validate_length
@@ -129,12 +130,12 @@ class TestOption:
 
         o = Option(default=1, cast_as=str, length=3)
         assert o.json_schema_extra
-        assert o.json_schema_extra['validators']
+        assert o.json_schema_extra[VALIDATORS_TAG]
         # Check the signature of the validator functions
         #  validator.func -> partial function
         #  partial.func -> original function
-        assert o.json_schema_extra['validators'][0].func.func == cast_as
-        assert o.json_schema_extra['validators'][1].func.func == validate_length
+        assert o.json_schema_extra[VALIDATORS_TAG][0].func.func == cast_as
+        assert o.json_schema_extra[VALIDATORS_TAG][1].func.func == validate_length
 
     def test_formatters(self):
         o = Option(default=1)
@@ -142,13 +143,26 @@ class TestOption:
 
         o = Option(default=1, formatter=str)
         assert o.json_schema_extra
-        assert o.json_schema_extra['serializer']
-        assert o.json_schema_extra['serializer'] is str
+        assert o.json_schema_extra[SERIALIZER_TAG]
+        assert o.json_schema_extra[SERIALIZER_TAG] is str
 
     def test_extra_kept(self):
         o = Option(default=1, extra={'unit': 'nm'}, length=1)
         assert o.json_schema_extra['unit'] == 'nm'
-        assert o.json_schema_extra['validators']
+        assert o.json_schema_extra[VALIDATORS_TAG]
+
+    def test_extra_with_plain_names(self):
+        # Those of the caller, which have nothing to do with the validators and the formatter
+        extra = {'validators': 'mine', 'serializer': 'mine too'}
+
+        class Model(Options):
+            x: str = Option(default='a', extra=dict(extra), choices=('a', 'b'), formatter=str.upper)
+            y: str = Option(default='a', extra=dict(extra))
+
+        assert Model().to_dict() == {'x': 'A', 'y': 'a'}
+        with pytest.raises(OptionsValidationError):
+            Model(x='c')
+        assert Model.model_fields['x'].json_schema_extra.items() >= extra.items()
 
     @pytest.mark.parametrize('validator', [str, [str]], ids=['one', 'list'])
     def test_validator_not_a_validator(self, validator):
@@ -172,7 +186,7 @@ class TestOption:
         assert not o.json_schema_extra
 
     def test_extra_none(self):
-        assert Option(default=1, extra=None, length=1).json_schema_extra['validators']
+        assert Option(default=1, extra=None, length=1).json_schema_extra[VALIDATORS_TAG]
 
     def test_extra_callable(self):
         # Pydantic calls it with the schema; an option without validators keeps it
