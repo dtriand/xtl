@@ -29,12 +29,13 @@ async def until(condition: Callable[[], bool], timeout: float = 20) -> None:
 
 def claim(run_directory: RunDirectory) -> Path:
     """Claim a run directory in a worker process."""
-    return run_directory.claim()
+    return run_directory.claim('xtl_test')
 
 
 class KeepsDirectory(Job[JobConfig]):
     """Writes a file in its directory, which it keeps, and returns the path that its configuration has by then."""
 
+    _job_prefix = 'xtl_test'
     _keep_files = True
 
     async def _execute(self):

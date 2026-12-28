@@ -57,7 +57,7 @@ class TestRunDirectoryInConfigs:
     """Every configuration takes a run directory as its ``job_directory``, also those that redefine the field."""
 
     def test_accepted(self, tmp_path, config_cls, options):
-        run_directory = RunDirectory(parent=tmp_path, job='test', label='p21')
+        run_directory = RunDirectory(parent=tmp_path, label='p21')
         config = config_cls(job_directory=run_directory, **options)
         assert config.job_directory == run_directory
         repr(config), config.to_toml()
@@ -65,7 +65,7 @@ class TestRunDirectoryInConfigs:
 
     def test_assigned(self, tmp_path, config_cls, options):
         # As when a job claims its directory: from a run directory to a path
-        run_directory = RunDirectory(parent=tmp_path, job='test')
+        run_directory = RunDirectory(parent=tmp_path)
         config = config_cls(**options)
         config.job_directory = run_directory
         assert config.job_directory == run_directory
@@ -73,7 +73,7 @@ class TestRunDirectoryInConfigs:
         assert config.job_directory == tmp_path / 'claimed'
 
     def test_round_trip(self, tmp_path, config_cls, options):
-        run_directory = RunDirectory(parent=tmp_path, job='test', label='p21')
+        run_directory = RunDirectory(parent=tmp_path, label='p21')
         config = config_cls(job_directory=run_directory, **options)
         restored = [
             config_cls.from_dict(config.to_dict()),
@@ -92,7 +92,7 @@ class TestRunDirectoryInConfigs:
 
     def test_bad_run_directory(self, tmp_path, config_cls, options):
         with pytest.raises(ValueError, match='job_directory'):
-            config_cls(job_directory={'parent': str(tmp_path), 'job': 'a b'}, **options)
+            config_cls(job_directory={'parent': str(tmp_path), 'label': 'a b'}, **options)
 
 
 class TestSiteResources:
@@ -136,7 +136,7 @@ class TestBatchJobConfig:
         assert config.stderr == tmp_path / 'run.stderr.log'
 
     def test_no_paths_before_the_claim(self, tmp_path):
-        config = BatchJobConfig(job_directory=RunDirectory(parent=tmp_path, job='test'), filename='run')
+        config = BatchJobConfig(job_directory=RunDirectory(parent=tmp_path), filename='run')
         assert (config.stdout, config.stderr) == (None, None)
         for needs_a_path in (lambda: config.get_file(BashShell()), config.get_batch, config.to_slurm):
             with pytest.raises(ValueError, match='has no path until the job claims it'):

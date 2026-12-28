@@ -52,7 +52,7 @@ from xtl.jobs.exceptions import SubprocessError
 from xtl.jobs.batchfiles import BatchFileStatus
 from xtl.jobs.config import JobConfig, BatchJobConfig, SteppedJobConfig
 from xtl.jobs.dependencies import ensure_dependencies, select_site_and_shell
-from xtl.jobs.directories import RunDirectory
+from xtl.jobs.directories import RunDirectory, check_job_prefix, default_job_prefix
 from xtl.jobs.logging import (
     HandlerConfig,
     JobNameFilter,
@@ -135,6 +135,15 @@ class Job(abc.ABC, Generic[JobConfigType]):
 
     _logging_level: ClassVar[int] = logging.INFO
     """Default logging level for the loggers of this job type."""
+
+    _job_prefix: ClassVar[str] = 'xtl_job'
+    """Start of the names of the run directories of this job type: ``<prefix>_run<NN>[_<label>]`` (see
+    :class:`~xtl.jobs.directories.RunDirectory`). By default, each class gets one from its package and name (see
+    :func:`~xtl.jobs.directories.default_job_prefix`); one that a class sets also holds for the classes that inherit
+    from it."""
+
+    _job_prefix_from_name: ClassVar[bool] = True
+    """Whether ``_job_prefix`` follows from the class's name: neither the class nor one it inherits from has set it."""
 
     _keep_files: ClassVar[bool] = False
     """Whether to keep any files created by this job. The job's steps (see :meth:`_create_child`) keep theirs too."""
@@ -222,6 +231,13 @@ class Job(abc.ABC, Generic[JobConfigType]):
             names = cls.__dict__.get(attribute)
             if names is not None:
                 setattr(cls, attribute, frozenset({names} if isinstance(names, str) else names))
+
+        # A mistake in the prefix fails here, not when the job claims its directory
+        if '_job_prefix' in cls.__dict__:
+            check_job_prefix(cls._job_prefix)
+            cls._job_prefix_from_name = False
+        elif cls._job_prefix_from_name:
+            cls._job_prefix = default_job_prefix(cls)
 
         # Check if the class was defined with a generic parameter
         config_class = None
@@ -337,7 +353,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
             return self.directory
         async with self.lock(HOUSEKEEPING_LOCK):
             # NB: Not in a thread, which would go on after a cancellation and leave a directory behind
-            directory = cfg.job_directory.claim()
+            directory = cfg.job_directory.claim(self._job_prefix)
         # NB: Without validation, which would check all the other options again
         self._config = cfg.model_copy(update={'job_directory': directory})
         # Without the parents, which are for other runs too

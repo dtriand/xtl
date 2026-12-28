@@ -13,47 +13,84 @@ from xtl_core.options import Option, Options
 from xtl_core.options.validators import cast_as_temp_dir_if_none
 from xtl_core.system.compatibility import OS_POSIX
 from xtl_core.system.compatibility.py313 import path_exists
+from xtl_core.utils.strings import change_case
 
 
-__all__ = ['RunDirectory', 'JobDirectoryType', 'cast_as_job_directory']
+__all__ = ['RunDirectory', 'JobDirectoryType', 'cast_as_job_directory', 'check_job_prefix', 'default_job_prefix']
 
 
 logger = logging.getLogger(__name__)
 
 
-_NAME = r'^[A-Za-z0-9._-]*[A-Za-z0-9_-]$'
-"""What a job name or a label may look like: safe in a path on any system (Windows drops a dot at the end)."""
+_NAME = r'[A-Za-z0-9._-]*[A-Za-z0-9_-]'
+"""What a job prefix or a label may look like: safe in a path on any system (Windows drops a dot at the end)."""
 
 _MAX_ATTEMPTS = 100
 """How often :meth:`RunDirectory.claim` tries, so that a directory that can't be claimed doesn't hang the job."""
 
 
+def check_job_prefix(prefix: str) -> str:
+    """
+    Check that a prefix can start the name of a job directory.
+
+    :param prefix: The prefix.
+    :raises ValueError: If it has anything but letters, digits, ``.``, ``_`` and ``-``, or a dot at the end.
+    :return: The prefix.
+    """
+    if not re.fullmatch(_NAME, prefix):
+        raise ValueError(
+            f'Job prefixes may have letters, digits, `.`, `_` and `-`, and no dot at the end, got {prefix!r}'
+        )
+    return prefix
+
+
+def default_job_prefix(job_cls: type) -> str:
+    """
+    The prefix of a job class that sets none: ``<package>_<name>``, with the package that the class is defined in, and
+    the name of the class in snake case, without ``Job`` at the end. E.g. ``xtl_saxs_compare`` for ``SAXSCompareJob`` in
+    ``xtl.scattering.jobs.compare``. A class of a script has no package, and gets its name only.
+
+    :param job_cls: The job class.
+    """
+    package = job_cls.__module__.split('.')[0]
+    # NB: A script's module has another name in the worker processes of a pool
+    if package in ('__main__', '__mp_main__'):
+        package = ''
+    name = change_case(job_cls.__name__.removesuffix('Job') or 'Job', 'snake')
+    # Python allows more in names than a directory should have, e.g. accents
+    parts = (re.sub(r'[^A-Za-z0-9_]', '', part).strip('_') for part in (package, name))
+    return '_'.join(part for part in parts if part) or 'job'
+
+
 class RunDirectory(Options):
     """
-    A numbered directory for one run of a job, next to those of other runs: ``<parent>/xtl_<job>_run<NN>[_<label>]``,
-    e.g. ``xtl_autoproc_run02_p21``. It has no path until :meth:`claim` creates it, so it isn't a path itself.
+    A numbered directory for one run of a job, next to those of other runs: ``<parent>/<prefix>_run<NN>[_<label>]``,
+    e.g. ``xtl_autoproc_run02_p21``. The prefix is that of the job that claims it (``_job_prefix``). It has no path
+    until :meth:`claim` creates it, so it isn't a path itself.
     """
 
     parent: Path = Option(desc='Directory that holds the directories of the runs')
-    job: str = Option(regex=_NAME, desc='Name of the job in the name of the directory')
     label: Optional[str] = Option(
         default=None,
-        regex=_NAME,
+        regex=f'^{_NAME}$',
         desc='Label at the end of the name of the directory: letters, digits, `.`, `_` and `-`',
     )
 
-    def claim(self) -> Path:
+    def claim(self, prefix: str) -> Path:
         """
-        Create the directory of a new run, with its parents. Its number is one above the highest that this job has in
+        Create the directory of a new run, with its parents. Its number is one above the highest that this prefix has in
         the parent directory, whatever the labels. Each call makes a directory of its own, also when several threads,
         processes or computers claim at once.
 
         On POSIX systems, the directories that this creates get ``settings.jobs.permissions.directories`` (unless
         ``settings.jobs.permissions.update = False``); parents that existed keep their own.
 
+        :param prefix: Start of the name of the directory, the ``_job_prefix`` of the job.
         :return: The path of the directory.
         :raises OSError: If the directory can't be created.
+        :raises ValueError: If the prefix can't be used in the name of a directory.
         """
+        check_job_prefix(prefix)
         # Deepest first
         new_parents = [p for p in (self.parent, *self.parent.parents) if not path_exists(p)]
         self.parent.mkdir(parents=True, exist_ok=True)
@@ -62,8 +99,8 @@ class RunDirectory(Options):
         mode = settings.jobs.permissions.directories.decimal if update else 0o777
         taken = 0
         for attempt in range(_MAX_ATTEMPTS):
-            number = max([taken, *self._runs().values()]) + 1
-            directory = self.parent / self._name(number)
+            number = max([taken, *self._runs(prefix).values()]) + 1
+            directory = self.parent / self._name(prefix, number)
             try:
                 # NB: Creating a directory is atomic, also on network disks, so only one run gets this name
                 directory.mkdir(mode=mode)
@@ -74,14 +111,14 @@ class RunDirectory(Options):
 
             # A run with another label may have got the same number at the same time. Whoever sees the other gives way,
             #  so that at most one of them keeps the number
-            if not any(n == number for name, n in self._runs().items() if name != directory.name):
+            if not any(n == number for name, n in self._runs(prefix).items() if name != directory.name):
                 if update:
                     self._set_permissions([directory, *new_parents], mode)
                 return directory
             directory.rmdir()
             # Random sleep, so that the two don't meet again; longer with every attempt, for many runs at once
             time.sleep(random.uniform(0, min(0.01 * 2**attempt, 0.5)))
-        raise FileExistsError(f'Could not claim a run directory for {self.job!r} in {self.parent}')
+        raise FileExistsError(f'Could not claim a run directory for {prefix!r} in {self.parent}')
 
     def __truediv__(self, other: Any) -> NoReturn:
         """
@@ -106,14 +143,14 @@ class RunDirectory(Options):
             except OSError as e:
                 logger.warning('Failed to set the permissions of %s: %s', directory, e)
 
-    def _name(self, number: int) -> str:
+    def _name(self, prefix: str, number: int) -> str:
         """The name of the directory with a run number."""
-        name = f'xtl_{self.job}_run{number:02d}'
+        name = f'{prefix}_run{number:02d}'
         return f'{name}_{self.label}' if self.label else name
 
-    def _runs(self) -> dict[str, int]:
-        """The names in the parent directory that belong to runs of this job, with any label, and their numbers."""
-        pattern = re.compile(rf'xtl_{re.escape(self.job)}_run([0-9]+)(?:_.*)?')
+    def _runs(self, prefix: str) -> dict[str, int]:
+        """The names in the parent directory that belong to runs with this prefix, with any label, and their numbers."""
+        pattern = re.compile(rf'{re.escape(prefix)}_run([0-9]+)(?:_.*)?')
         matches = (pattern.fullmatch(name) for name in os.listdir(self.parent))
         return {match.group(): int(match.group(1)) for match in matches if match}
 

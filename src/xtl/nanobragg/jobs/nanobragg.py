@@ -67,6 +67,7 @@ class NanoBraggBatchJobConfig(BatchJobConfig):
 
 
 class NanoBraggBatchJob(BatchJob[NanoBraggBatchJobConfig]):
+    _job_prefix = 'xtl_nanobragg'
     _keep_files = True
     _dependencies = {'easybragg'}
 
@@ -75,6 +76,7 @@ class NanoBraggJobConfig(SteppedJobConfig): ...
 
 
 class NanoBraggJob(SteppedJob[NanoBraggJobConfig]):
+    _job_prefix = 'xtl_nanobragg'
     _keep_files = True
 
     _steps = (
