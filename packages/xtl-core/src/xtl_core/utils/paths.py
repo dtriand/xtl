@@ -11,6 +11,7 @@ from xtl_core.system.compatibility.py313 import path_exists, path_is_dir, path_i
 __all__ = [
     'absolute_path',
     'directory_size',
+    'expand_path',
     'has_extension',
     'path_exists',
     'path_is_dir',
@@ -31,6 +32,15 @@ def absolute_path(path: str | os.PathLike, *, keep_posix: bool = False) -> Path:
     if keep_posix and not path.is_absolute() and PurePosixPath(path.as_posix()).is_absolute():
         return path
     return Path(os.path.abspath(path))
+
+
+def expand_path(path: str | os.PathLike) -> Path:
+    """
+    A path with its environment variables and ``~`` expanded. Variables that aren't set stay as they are.
+
+    :param path: The path, e.g. ``'$HOME/data'`` or ``'~/data'``.
+    """
+    return Path(os.path.expandvars(path)).expanduser()
 
 
 def shorten_path(path: str | os.PathLike, directory: str | os.PathLike | None = None) -> Path:

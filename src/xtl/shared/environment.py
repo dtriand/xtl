@@ -4,7 +4,8 @@ xtl's environment variables (see :class:`~xtl_core.system.environment.EnvVar`).
 
 from pathlib import Path
 
-from xtl_core.system.environment import EnvVar, expand_path
+from xtl_core.system.environment import EnvVar
+from xtl_core.utils.paths import expand_path
 
 #########################
 # Environment variables #

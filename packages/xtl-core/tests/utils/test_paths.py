@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from xtl_core.system.compatibility import OS_WINDOWS
-from xtl_core.utils.paths import absolute_path, directory_size, has_extension, shorten_path
+from xtl_core.utils.paths import absolute_path, directory_size, expand_path, has_extension, shorten_path
 
 
 @pytest.mark.parametrize(
@@ -25,6 +25,15 @@ from xtl_core.utils.paths import absolute_path, directory_size, has_extension, s
 )
 def test_has_extension(path, extensions, expected):
     assert has_extension(path, *extensions) is expected
+
+
+def test_expand_path(tmp_path, monkeypatch):
+    monkeypatch.setenv('XTL_TEST_DIR', str(tmp_path))
+    monkeypatch.delenv('XTL_TEST_UNSET', raising=False)
+    assert expand_path('$XTL_TEST_DIR/xtl.toml') == tmp_path / 'xtl.toml'
+    assert expand_path(Path('$XTL_TEST_DIR/xtl.toml')) == tmp_path / 'xtl.toml'
+    assert expand_path('~/xtl.toml') == Path.home() / 'xtl.toml'
+    assert expand_path('$XTL_TEST_UNSET/a') == Path('$XTL_TEST_UNSET/a')
 
 
 def test_shorten_path(tmp_path, monkeypatch):

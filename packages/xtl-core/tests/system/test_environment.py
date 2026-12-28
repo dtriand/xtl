@@ -1,8 +1,6 @@
-from pathlib import Path
-
 import pytest
 
-from xtl_core.system.environment import EnvVar, expand_path
+from xtl_core.system.environment import EnvVar
 
 
 NAME = 'XTL_TEST_ENVVAR'
@@ -54,11 +52,3 @@ class TestEnvVar:
         assert var.value == 'foo'
         env.delenv(NAME)
         assert var.value is None
-
-    def test_path_parser(self, env, tmp_path):
-        env.setenv('XTL_TEST_DIR', str(tmp_path))
-        var = EnvVar(NAME, parser=expand_path)
-        env.setenv(NAME, '$XTL_TEST_DIR/xtl.toml')
-        assert var.value == tmp_path / 'xtl.toml'
-        env.setenv(NAME, '~/xtl.toml')
-        assert var.value == Path.home() / 'xtl.toml'
