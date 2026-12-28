@@ -4,6 +4,7 @@ from typing import Optional
 import typer
 
 from xtl.cli.utilities import epilog
+from xtl_core.utils.strings import count_noun
 
 
 app = typer.Typer()
@@ -53,7 +54,6 @@ def cli_config_validate(
         console.print('[red]File is invalid: XTL will fall back to in-memory defaults when loading this file. [/]')
         raise typer.Exit(1)
     elif warnings:
-        s = 's' if len(warnings) > 1 else ''
-        console.print(f'[yellow]File is valid with {len(warnings)} warning{s}.[/]')
+        console.print(f'[yellow]File is valid with {count_noun(len(warnings), "warning")}.[/]')
     else:
         console.print('[green]File is valid.[/]')

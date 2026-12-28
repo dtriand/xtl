@@ -6,6 +6,7 @@ from xtl.cli.utilities.console import attach_console
 from xtl.cli.utilities import epilog
 from xtl.cli.utilities.io import resolve_paths_or_glob
 from xtl.tui.console import ConsoleIO
+from xtl_core.utils.strings import count_noun
 
 
 app = typer.Typer()
@@ -78,7 +79,7 @@ async def cli_saxs_subtract(
             console.print(f'Subtraction failed for dataset: {dataset}', style='red', highlight=False)
     else:
         console.print(
-            f'Subtracted {len(datafiles)} dataset{"s" if len(datafiles) > 1 else ""} in: {output_directory.absolute()}',
+            f'Subtracted {count_noun(len(datafiles), "dataset")} in: {output_directory.absolute()}',
             highlight=False,
         )
     return

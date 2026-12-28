@@ -4,6 +4,7 @@ from pathlib import Path
 import typer
 
 from xtl.cli.utilities import epilog
+from xtl_core.utils.strings import count_noun
 
 
 app = typer.Typer()
@@ -43,7 +44,7 @@ def _valid_status(valid: bool | None, errors: list, warnings: list) -> str | Non
     elif errors:
         return '[red]No[/]'
     elif warnings:
-        return f'[yellow]{len(warnings)} warning{"s" if len(warnings) > 1 else ""}[/]'
+        return f'[yellow]{count_noun(len(warnings), "warning")}[/]'
     else:
         return '[green]Yes[/]'
 
