@@ -48,7 +48,6 @@ async def cli_saxs_subtract(
     [green]>[/] xtl.saxs subtract sample1.dat sample2.dat --background="background*.dat"
     """
     from xtl import settings
-    from xtl_core.options.validators import cast_as_temp_dir_if_none
     from xtl.scattering.jobs.operations import SAXSSubtractJob, SAXSSubtractJobConfig
 
     if len(backgrounds) == 1:
@@ -59,8 +58,6 @@ async def cli_saxs_subtract(
 
     configs = [
         SAXSSubtractJobConfig(
-            # Created by the job, which removes it on success
-            job_directory=cast_as_temp_dir_if_none(None, prefix='xtl_saxs_subtract_'),
             input=datafile.absolute(),
             modifier=background.absolute(),
             output=output_directory / f'subtracted_{datafile.stem}_minus_{background.stem}{datafile.suffix}',

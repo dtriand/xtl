@@ -33,13 +33,9 @@ async def cli_saxs_compare(
     [i]Print output as CSV[/i]
     [green]>[/] xtl.saxs compare sample*.dat --csv
     """
-    from xtl_core.options.validators import cast_as_temp_dir_if_none
     from xtl.scattering.jobs.compare import SAXSCompareJob, SAXSCompareJobConfig
 
-    # Created by the job, which removes it on success
-    job_directory = cast_as_temp_dir_if_none(None, prefix='xtl_saxs_compare_')
     config = SAXSCompareJobConfig(
-        job_directory=job_directory,
         files=datafiles,
         steps={
             'datcmp_batch': {
@@ -55,7 +51,11 @@ async def cli_saxs_compare(
 
     results = results[0]
     if not results or not results.success:
-        console.print(f'The job completed unsuccessfully. Inspect job output: {job_directory}', style='bold red')
+        message = 'The job completed unsuccessfully.'
+        # None if the job failed before it made one
+        if results and results.job_directory:
+            message += f' Inspect job output: {results.job_directory}'
+        console.print(message, style='bold red')
         raise typer.Exit(code=1)
 
     cliques = results.data['cliques']
