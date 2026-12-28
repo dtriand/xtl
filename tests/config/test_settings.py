@@ -15,7 +15,7 @@ NAMES = ['env', 'local', 'user', 'global']
 
 
 def _records(caplog, level: int) -> list[str]:
-    return [r.getMessage() for r in caplog.records if r.levelno == level and r.name == 'xtl.config.settings']
+    return [r.getMessage() for r in caplog.records if r.levelno == level and r.name.startswith('xtl.config.')]
 
 
 def _path(locs, name: str) -> Path:

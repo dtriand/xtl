@@ -242,13 +242,11 @@ def locs(tmp_path, monkeypatch) -> Locations:
     user = root / 'user'
     cwd.mkdir()
 
-    from xtl.config.settings import XTLSettings
-
     monkeypatch.delenv('XTL_CONFIG', raising=False)
     monkeypatch.chdir(cwd)
     # Looked up on every access (see xtl.shared.directories), so patch it at the source
     monkeypatch.setattr('platformdirs.user_config_dir', lambda *args, **kwargs: str(user))
-    monkeypatch.setattr(XTLSettings, 'global_config', root / 'global' / 'xtl.toml')
+    monkeypatch.setattr('xtl.config.files.GLOBAL_CONFIG', root / 'global' / 'xtl.toml')
 
     return Locations(
         root=root,

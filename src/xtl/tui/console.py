@@ -10,6 +10,7 @@ from typing import Any, Iterable, NamedTuple, Optional, TYPE_CHECKING
 
 import rich.console
 
+from xtl.shared.cli.logging import current_log, get_run_name
 from xtl.shared.directories import XTL_STATE_DIR
 from xtl_core.system.compatibility import OS_LINUX, OS_MACOS, OS_WINDOWS
 
@@ -99,12 +100,18 @@ class ConsoleIO(rich.console.Console):
     @property
     def _run_name(self) -> str:
         """What the names of all files of this run start with, so that they are next to each other."""
-        return f'{self._get_caller().slug}_{self._started:%Y%m%d-%H%M%S}'
+        caller, log = self._get_caller(), current_log()
+        if log is not None and log.caller == caller:
+            # Its time and number, which other runs that started in the same second don't have
+            return log.run_name
+        return get_run_name(caller, self._started)
 
     def get_log_file(self) -> Path:
         """
         The path of the log of this run in :attr:`state_dir`: ``<program>_<command>_<time>.log``, *e.g.*
-        ``xtl.saxs_subtract_20260131-154500.log``. The time is when the command started. Nothing is created.
+        ``xtl.saxs_subtract_20260131-154500.log``. The time is when the command started, followed by ``_2`` and so on if
+        others started in the same second. Nothing is created: the command's :class:`~xtl.cli.scripts.Script` writes
+        the log (see :mod:`xtl.shared.cli.logging`), unless ``cli.log_files`` is off.
 
         :raises RuntimeError: If the console has no caller.
         """

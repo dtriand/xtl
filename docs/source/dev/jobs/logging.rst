@@ -138,4 +138,5 @@ Settings
 --------
 
 - ``jobs.tracebacks``: log the traceback of a failing job.
-- ``cli.job_log_files``: whether the CLIs give each job an ``xtl.log``.
+- ``cli.job_log_files``: whether the CLIs give each job an ``xtl.log``. The logs of the commands themselves are
+  separate (see :ref:`command-logs`).

@@ -28,6 +28,21 @@ def count_noun(number: int, noun: str, plural: str | None = None) -> str:
     return f'{number} {noun}'
 
 
+def format_duration(seconds: float) -> str:
+    """
+    A duration in its two largest units, e.g. ``1.5 s``, ``22 min 28 s`` or ``27 h 5 min``.
+
+    :param seconds: The duration in seconds.
+    """
+    if seconds < 59.95:
+        return f'{seconds:.1f} s'
+    minutes, rest = divmod(round(seconds), 60)
+    if minutes < 60:
+        return f'{minutes} min {rest} s'
+    hours, minutes = divmod(minutes, 60)
+    return f'{hours} h {minutes} min'
+
+
 def split_words(text: str) -> list[str]:
     """
     The words of a name in any style (``PascalCase``, ``camelCase``, ``snake_case``, ``kebab-case``) or of plain text,

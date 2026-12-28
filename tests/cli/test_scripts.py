@@ -9,7 +9,7 @@ import typer
 
 from tests.cli.helpers import find_mistake, invoke
 from xtl.cli import scripts
-from xtl.cli.scripts import Script, walk_commands
+from xtl.cli.scripts import Script, find_command, walk_commands
 from xtl.cli.utilities.examples import Example, examples, get_examples
 from xtl.shared.dependencies import requires_extra
 from xtl.shared.links import LINKS
@@ -113,6 +113,97 @@ class TestScript:
         with pytest.raises(SystemExit):
             script()
         assert capsys.readouterr().out == 'tool\n'
+
+
+class TestLogs:
+    @pytest.fixture
+    def logs(self, tmp_path, monkeypatch):
+        """The texts of the logs that were written."""
+        monkeypatch.setattr('platformdirs.user_state_dir', lambda *args, **kwargs: str(tmp_path / 'state'))
+        return lambda: [path.read_text(encoding='utf-8') for path in sorted(tmp_path.glob('state/tool/*.log'))]
+
+    def test_command(self, make_script, logs):
+        def command(name: str = 'a'):
+            raise typer.Exit(3)
+
+        script = make_script(command)
+        sys.argv += ['--name', 'b c']
+        with pytest.raises(SystemExit):
+            script()
+        (text,) = logs()
+        assert re.match(r'# tool --name ["\']b c["\']\n', text)
+        assert text.endswith('exit code 3\n')
+
+    def test_mistyped_flag(self, make_script, logs):
+        script = make_script(lambda: None)
+        sys.argv += ['--nmae']
+        with pytest.raises(SystemExit):
+            script()
+        assert logs()[0].endswith('exit code 2\n')
+
+    def test_error(self, make_script, logs):
+        def command():
+            raise ValueError('broken')
+
+        with pytest.raises(ValueError, match='broken'):
+            make_script(command)()
+        assert 'ValueError: broken\n\n# Finished' in logs()[0]
+
+    def test_failed_import(self, make_script, monkeypatch, logs):
+        def fail(path):
+            raise ModuleNotFoundError("No module named 'pandas'", name='pandas')
+
+        script = make_script(lambda: None)
+        monkeypatch.setattr(scripts, 'import_object', fail)
+        assert script() == 1
+        assert 'tool needs pandas, ' in logs()[0]
+        assert logs()[0].endswith('exit code 1\n')
+
+    def test_not_for_the_help(self, make_script, monkeypatch, logs):
+        script = make_script(lambda: None)
+        sys.argv += ['--help']
+        with pytest.raises(SystemExit):
+            script()
+        assert logs() == []
+
+    @pytest.mark.parametrize(
+        'args, expected',
+        [
+            ('top a b', ('top',)),
+            ('top plot 2d', ('top',)),
+            ('plot 2d a.dat', ('plot', '2d')),
+            ('plot 2d', ('plot', '2d')),
+            ('plot 3d a.dat', ('plot',)),
+            ('polt 2d', ()),
+            ('--falg top', ()),
+            ('top -- --help', ('top',)),
+            ('', None),
+            ('plot', None),
+            ('top --help', None),
+        ],
+    )
+    def test_find_command(self, args, expected):
+        app, plot = typer.Typer(), typer.Typer(name='plot')
+        app.command('top')(lambda: None)
+        plot.command('2d')(lambda: None)
+        app.add_typer(plot)
+        assert find_command(app, 'tool', args.split()) == expected
+
+    def test_find_command_of_other_apps(self, monkeypatch):
+        app = typer.Typer()
+        app.command('only')(lambda: None)
+        assert find_command(app, 'tool', ['a']) == find_command(app, 'tool', []) == ()
+        # Not typer's, or it couldn't be imported
+        assert find_command(print, 'tool', ['a']) == find_command(None, 'tool', ['a']) == ()
+        # The shell asks for completions
+        monkeypatch.setenv('_TOOL_COMPLETE', 'complete_bash')
+        assert find_command(app, 'tool', ['a']) is None
+
+    @pytest.mark.parametrize('name', ['saxs', 'diffraction'])
+    def test_same_command_as_the_console(self, name):
+        script = SCRIPTS[name]
+        for words, _ in walk_commands(load(script), script.name):
+            assert find_command(load(script), script.name, [*words[1:], 'a.dat']) == words[1:]
 
 
 class TestWalkCommands:

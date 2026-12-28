@@ -3,6 +3,7 @@ Helpers for paths. The checks (:func:`path_exists`, :func:`path_is_file`, :func:
 path that can't be checked, on every version of Python; use them for paths from users.
 """
 
+from collections.abc import Iterable
 import os
 from pathlib import Path, PurePosixPath
 
@@ -13,6 +14,7 @@ __all__ = [
     'directory_size',
     'expand_path',
     'has_extension',
+    'keep_latest',
     'path_exists',
     'path_is_dir',
     'path_is_file',
@@ -68,6 +70,27 @@ def has_extension(path: str | os.PathLike, *extensions: str) -> bool:
     name = Path(path).name.lower()
     endings = (f'.{extension.lower().removeprefix(".")}' for extension in extensions)
     return any(name.endswith(ending) and name != ending for ending in endings)
+
+
+def keep_latest(paths: Iterable[str | os.PathLike], number: int) -> None:
+    """
+    Delete all files but those that were changed last. Files that are gone already, or that can't be deleted, are
+    skipped.
+
+    :param paths: The files.
+    :param number: How many to keep.
+    """
+    times = []
+    for path in paths:
+        try:
+            times.append((os.stat(path).st_mtime_ns, os.fspath(path)))
+        except OSError:
+            continue  # e.g. removed in the meantime
+    for _, path in sorted(times, reverse=True)[number:]:
+        try:
+            os.unlink(path)
+        except OSError:
+            continue
 
 
 def directory_size(directory: str | os.PathLike) -> int:

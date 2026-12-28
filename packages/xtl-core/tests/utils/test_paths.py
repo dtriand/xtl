@@ -1,9 +1,10 @@
+import os
 from pathlib import Path
 
 import pytest
 
 from xtl_core.system.compatibility import OS_WINDOWS
-from xtl_core.utils.paths import absolute_path, directory_size, expand_path, has_extension, shorten_path
+from xtl_core.utils.paths import absolute_path, directory_size, expand_path, has_extension, keep_latest, shorten_path
 
 
 @pytest.mark.parametrize(
@@ -25,6 +26,21 @@ from xtl_core.utils.paths import absolute_path, directory_size, expand_path, has
 )
 def test_has_extension(path, extensions, expected):
     assert has_extension(path, *extensions) is expected
+
+
+def test_keep_latest(tmp_path):
+    paths = [tmp_path / name for name in 'cab']
+    for i, path in enumerate(paths):
+        path.touch()
+        os.utime(path, (i, i))
+    keep_latest([*paths, tmp_path / 'gone'], 3)
+    assert all(path.exists() for path in paths)
+    keep_latest([*paths, tmp_path / 'gone'], 2)
+    assert [path.exists() for path in paths] == [False, True, True]
+    # What can't be deleted is skipped
+    (tmp_path / 'directory').mkdir()
+    keep_latest([tmp_path / 'directory', paths[1]], 0)
+    assert [path.name for path in sorted(tmp_path.iterdir())] == ['b', 'directory']
 
 
 def test_expand_path(tmp_path, monkeypatch):

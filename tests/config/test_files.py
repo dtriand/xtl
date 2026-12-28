@@ -1,0 +1,60 @@
+import subprocess
+import sys
+
+import pytest
+
+from xtl.config.files import get_active, get_flag, get_locations, read_values
+from xtl.config.settings import XTLSettings
+
+
+def test_same_lookup_as_the_settings(locs):
+    locs.set_env()
+    locs.write(locs.user)
+    assert get_locations() == XTLSettings.locations()
+    assert get_active() == XTLSettings.active()
+    assert get_active([]) is None
+
+
+@pytest.mark.parametrize(
+    'text, expected',
+    [
+        ('', True),
+        ('[cli]\nlog_files = true', True),
+        ('[cli]\nlog_files = false  # off', False),
+        ('[cli]\njob_log_files = false', True),
+        ('cli.log_files = false', False),
+        ('cli = {log_files = false}', False),
+        ('[units]\nlog_files = false', True),
+    ],
+)
+def test_same_value_as_the_settings(locs, text, expected):
+    locs.write(locs.user, text)
+    assert get_flag(read_values(locs.user), 'cli.log_files', default=True) is expected
+    assert XTLSettings.initialize().cli.log_files is expected
+
+
+@pytest.mark.parametrize('values', [{'cli': 1}, {'cli': {'log_files': 'no'}}, {'cli': {'log_files': 0}}])
+def test_other_values(values):
+    assert get_flag(values, 'cli.log_files', default=True) is True
+    assert get_flag(values, 'cli.log_files', default=False) is False
+
+
+def test_unreadable_files(tmp_path):
+    file = tmp_path / 'xtl.toml'
+    with pytest.raises(OSError):
+        read_values(file)
+    file.write_text('[cli')
+    with pytest.raises(ValueError):
+        read_values(file)
+    file.write_bytes(b'a = "\xff"')
+    with pytest.raises(ValueError):
+        read_values(file)
+
+
+def test_does_not_load_the_settings():
+    code = (
+        'import sys; from xtl.config.files import get_active, read_values; read_values(get_active().path)\n'
+        'print([m for m in ("xtl.config.settings", "pydantic") if m in sys.modules])'
+    )
+    run = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True)
+    assert run.stdout.strip() == '[]', run.stderr

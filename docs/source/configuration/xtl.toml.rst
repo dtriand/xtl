@@ -82,7 +82,8 @@ The main tables are:
   loads first on a ``modules`` compute site (these two can be set together), and ``check``
   whether jobs check that their dependencies can be found before they run (see
   :doc:`dependencies`)
-- ``[cli]``: options for the command line utilities
+- ``[cli]``: options for the command line utilities, *e.g.* ``log_files`` for the logs of the commands (see
+  :ref:`command-logs`) and ``job_log_files`` for those of their jobs
 
 All settings, with their descriptions and default values, are listed in
 :class:`~xtl.config.settings.XTLSettings`, or can be printed with:

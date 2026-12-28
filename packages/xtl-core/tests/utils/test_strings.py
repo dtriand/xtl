@@ -1,12 +1,27 @@
 from hypothesis import given, strategies as st
 import pytest
 
-from xtl_core.utils.strings import change_case, count_noun, shorten, split_words
+from xtl_core.utils.strings import change_case, count_noun, format_duration, shorten, split_words
 
 
 def test_count_noun():
     assert [count_noun(i, 'run') for i in range(3)] == ['0 runs', '1 run', '2 runs']
     assert [count_noun(i, 'dependency', 'dependencies') for i in (1, 2)] == ['1 dependency', '2 dependencies']
+
+
+@pytest.mark.parametrize(
+    'seconds, expected',
+    [
+        (0, '0.0 s'),
+        (1.46, '1.5 s'),
+        (59.97, '1 min 0 s'),
+        (1348.2, '22 min 28 s'),
+        (3599.9, '1 h 0 min'),
+        (97500, '27 h 5 min'),
+    ],
+)
+def test_format_duration(seconds, expected):
+    assert format_duration(seconds) == expected
 
 
 @pytest.mark.parametrize(

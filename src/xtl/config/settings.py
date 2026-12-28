@@ -6,10 +6,9 @@ settings is :class:`XTLSettings`.
 
 from __future__ import annotations
 import logging
-from dataclasses import dataclass
 from pathlib import Path
 import threading
-from typing import Any, ClassVar, Iterable, Optional, Literal, get_origin, TYPE_CHECKING
+from typing import Any, ClassVar, Iterable, Optional, get_origin, TYPE_CHECKING
 
 from pydantic import PrivateAttr, model_validator
 
@@ -20,8 +19,7 @@ from xtl.jobs.sites import ComputeSite as ComputeSite2
 from xtl.jobs.shells import Shell
 from xtl.jobs.policies import CommandPolicy
 from xtl_core.version_info import VersionInfo
-from xtl.shared.directories import XTL_CONFIG_DIR
-from xtl.shared.environment import XTL_CONFIG
+from xtl.config.files import CONFIG_NAME, ConfigFileInfo, get_active, get_locations
 from xtl_core.system.os import CPU_CORES
 from xtl_core.system.os.permissions import FilePermissions
 from xtl_core.options import Option, Options, VersionedOptions
@@ -486,22 +484,11 @@ class CLISettings(Settings):
 
     max_fps: int = Option(default=10, gt=1, lt=60, desc='Maximum refreshes (per s) for live console elements')
 
+    # NB: `xtl.shared.cli.logging` reads this one from the file itself, before the settings are loaded
+    log_files: bool = Option(
+        default=True, desc="Write a log file for each command, in the user's state directory (the latest 100 are kept)"
+    )
     job_log_files: bool = Option(default=True, desc='Write a log file (xtl.log) in the directory of each job')
-
-
-@dataclass(frozen=True)
-class ConfigFileInfo:
-    """
-    A candidate location for the ``xtl.toml`` configuration file.
-    """
-
-    name: Literal['env', 'local', 'user', 'global']
-    path: Path
-    creatable: bool
-
-    @property
-    def exists(self) -> bool:
-        return self.path.is_file()
 
 
 class XTLSettings(Settings, VersionedOptions):
@@ -515,16 +502,6 @@ class XTLSettings(Settings, VersionedOptions):
     #  releases that change it
     _version_path: ClassVar[str] = 'version'
     _current_version: ClassVar[VersionInfo] = current_version
-
-    # Class variables are ignored by Pydantic validation/serialization
-    _toml: ClassVar[str] = 'xtl.toml'
-    global_config: ClassVar[Path] = (Path(__file__).parent.parent / _toml).absolute()
-    """
-    Path to the global configuration file, typically located in the XTL installation
-    directory.
-
-    :meta hide-value:
-    """
 
     # Private attributes are also ignored by Pydantic
     _parse_env: bool = PrivateAttr(default=False)
@@ -713,7 +690,7 @@ class XTLSettings(Settings, VersionedOptions):
         # If no config file exists, initialize with defaults
         _settings = cls()
         if not create:
-            logger.info('No %(toml)s found, initializing with default settings', {'toml': cls._toml})
+            logger.info('No %(toml)s found, initializing with default settings', {'toml': CONFIG_NAME})
             return _settings
 
         # Save config to the first creatable location
@@ -751,9 +728,7 @@ class XTLSettings(Settings, VersionedOptions):
             by :meth:`locations` (default: computed now)
         :return: A :class:`ConfigFileInfo`, or ``None`` if no config file exists
         """
-        if locations is None:
-            locations = cls.locations()
-        return next((loc for loc in locations if loc.exists), None)
+        return get_active(cls.locations() if locations is None else locations)
 
     @classmethod
     def locations(cls) -> list[ConfigFileInfo]:
@@ -764,23 +739,4 @@ class XTLSettings(Settings, VersionedOptions):
 
         :return: A list of :class:`ConfigFileInfo`, whether the files exist or not
         """
-        locations = []
-
-        # Environment variable (if set)
-        env_path = XTL_CONFIG.value
-        if env_path is not None:
-            if env_path.is_dir():
-                logger.warning('Ignoring XTL_CONFIG, it points to a directory: %(path)s', {'path': env_path})
-            else:
-                locations.append(ConfigFileInfo(name='env', path=env_path, creatable=True))
-
-        # Local config (never create automatically)
-        locations.append(ConfigFileInfo(name='local', path=Path.cwd() / cls._toml, creatable=False))
-
-        # User config (platform-dependent)
-        locations.append(ConfigFileInfo(name='user', path=XTL_CONFIG_DIR.path / cls._toml, creatable=True))
-
-        # Global config (installation directory)
-        locations.append(ConfigFileInfo(name='global', path=cls.global_config, creatable=True))
-
-        return locations
+        return get_locations()
