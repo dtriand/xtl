@@ -3,7 +3,6 @@ from pathlib import Path
 
 import typer
 
-from xtl.cli.utilities import epilog
 from xtl_core.utils.strings import count_noun
 
 
@@ -49,7 +48,7 @@ def _valid_status(valid: bool | None, errors: list, warnings: list) -> str | Non
         return '[green]Yes[/]'
 
 
-@app.command(name='where', short_help='Lookup locations of XTL config files', epilog=epilog)
+@app.command(name='where', short_help='Lookup locations of XTL config files')
 def cli_config_where(as_json: bool = typer.Option(False, '--json', help='Output as JSON')):
     from rich.console import Console
 

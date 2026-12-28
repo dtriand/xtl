@@ -16,9 +16,6 @@ from xtl_core.system.os.permissions import get_permissions_in_decimal
 from xtl import settings
 
 
-epilog = '</> with [red]<3[/] by [i magenta]_dtriand[/]'
-
-
 class CliIO:
     def __init__(self, debug: bool = False, verbose: int = 0, silent: bool = False):
         self.indent = '\t'

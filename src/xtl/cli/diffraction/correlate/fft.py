@@ -2,7 +2,7 @@ from pathlib import Path
 
 import typer
 
-from xtl.cli.cliio import Console, epilog
+from xtl.cli.cliio import Console
 from xtl.cli.diffraction.cli_utils import ZScale
 from xtl.shared.cli import CLIGroup
 
@@ -10,7 +10,7 @@ from xtl.shared.cli import CLIGroup
 app = typer.Typer()
 
 
-@app.command('fft', help='Calculate the distribution of Fourier components', epilog=epilog)
+@app.command('fft', help='Calculate the distribution of Fourier components')
 def cli_diffraction_correlate_fft(
     ccf_file: Path = typer.Argument(..., metavar='ccf.npx', help='CCF file to analyze'),
     ai2_file: Path = typer.Argument(None, metavar='ai2.npx', help='Azimuthal integration file'),

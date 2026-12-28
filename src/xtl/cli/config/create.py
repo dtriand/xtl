@@ -4,8 +4,6 @@ from typing import Optional
 
 import typer
 
-from xtl.cli.utilities import epilog
-
 
 app = typer.Typer()
 
@@ -34,7 +32,7 @@ def _target_path(name: str) -> Path:
     return next(loc.path for loc in XTLSettings.locations() if loc.name == name)
 
 
-@app.command(name='create', short_help='Create a config file', epilog=epilog)
+@app.command(name='create', short_help='Create a config file')
 def cli_config_create(
     location: Optional[Location] = typer.Option(
         None, '--location', '-l', case_sensitive=False, help='Location of the new config file'

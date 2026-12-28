@@ -77,11 +77,11 @@ diffplot = "xtl.cli.scripts:diffplot"
 difftegrate = "xtl.cli.scripts:difftegrate"
 h5peek = "xtl.cli.scripts:h5peek"
 "xtl.autoproc" = "xtl.cli.scripts:autoproc"
-"xtl.config" = "xtl.cli.config:app"
+"xtl.config" = "xtl.cli.scripts:config"
 "xtl.diffraction" = "xtl.cli.scripts:diffraction"
-"xtl.math" = "xtl.cli.math:app"
-"xtl.nanobragg" = "xtl.cli.nanobragg:app"
-"xtl.saxs" = "xtl.cli.saxs:app"
+"xtl.math" = "xtl.cli.scripts:math"
+"xtl.nanobragg" = "xtl.cli.scripts:nanobragg"
+"xtl.saxs" = "xtl.cli.scripts:saxs"
 
 [dependency-groups]
 test = [

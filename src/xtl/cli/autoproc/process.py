@@ -15,7 +15,7 @@ import typer
 from xtl import settings
 from xtl.automate import ComputeSite
 from xtl.cli.autoproc.cli_utils import stringify
-from xtl.cli.cliio import Console, epilog
+from xtl.cli.cliio import Console
 from xtl.cli.utils import Catcher, typer_async, parser_permissions
 import xtl.cli.autoproc.cli_utils as apu
 from xtl_core.system.os import get_username
@@ -29,7 +29,7 @@ from xtl.math import si_units
 app = typer.Typer()
 
 
-@app.command('process', short_help='Run multiple autoPROC jobs', epilog=epilog)
+@app.command('process', short_help='Run multiple autoPROC jobs')
 @typer_async
 async def cli_autoproc_process(
     input_files: list[Path] = typer.Argument(

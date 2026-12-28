@@ -38,18 +38,9 @@ def _commands_by_dependency() -> dict[str, list[str]]:
 
     import typer
 
-    from xtl.cli.scripts import Script
+    from xtl.cli.scripts import Script, walk_commands
 
     used_by: dict[str, list[str]] = defaultdict(list)
-
-    def walk(app: typer.Typer, prefix: str) -> None:
-        for command in app.registered_commands:
-            name = command.name or command.callback.__name__.replace('_', '-')
-            for dependency in getattr(command.callback, 'dependencies', ()):
-                used_by[dependency].append(f'{prefix} {name}')
-        for group in app.registered_groups:
-            # Groups without a name add their commands to the parent
-            walk(group.typer_instance, f'{prefix} {group.name}' if group.name else prefix)
 
     for entry_point in entry_points(group='console_scripts'):
         if entry_point.dist is None or entry_point.dist.name != 'xtl':
@@ -62,7 +53,9 @@ def _commands_by_dependency() -> dict[str, list[str]]:
             logger.warning('Cannot load the command %s: %s', entry_point.name, e)
             continue
         if isinstance(app, typer.Typer):
-            walk(app, entry_point.name)
+            for words, command in walk_commands(app, entry_point.name):
+                for dependency in getattr(command.callback, 'dependencies', ()):
+                    used_by[dependency].append(' '.join(words))
     return {dependency: sorted(commands) for dependency, commands in used_by.items()}
 
 

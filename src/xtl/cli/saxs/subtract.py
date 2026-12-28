@@ -3,7 +3,6 @@ from pathlib import Path
 import typer
 
 from xtl.cli.utilities.console import attach_console
-from xtl.cli.utilities import epilog
 from xtl.cli.utilities.io import resolve_paths_or_glob
 from xtl.tui.console import ConsoleIO
 from xtl_core.utils.strings import count_noun
@@ -12,7 +11,7 @@ from xtl_core.utils.strings import count_noun
 app = typer.Typer()
 
 
-@app.command('subtract', short_help='Perform background subtractions', epilog=epilog)
+@app.command('subtract', short_help='Perform background subtractions')
 @attach_console(jobs=True, requires=['atsas'])
 async def cli_saxs_subtract(
     datafiles: list[Path] = typer.Argument(

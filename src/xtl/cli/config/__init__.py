@@ -1,6 +1,5 @@
 import typer
 
-from xtl.cli.utilities import epilog
 from xtl.cli.config.create import app as create_app
 from xtl.cli.config.deps import app as deps_app
 from xtl.cli.config.show import app as show_app
@@ -14,7 +13,6 @@ app = typer.Typer(
     add_completion=False,
     rich_markup_mode='rich',
     no_args_is_help=True,
-    epilog=epilog,
 )
 app.add_typer(create_app)
 app.add_typer(validate_app)

@@ -3,7 +3,7 @@ from pathlib import Path
 from rich.progress import Progress
 import typer
 
-from xtl.cli.cliio import Console, epilog
+from xtl.cli.cliio import Console
 from xtl.cli.diffraction.cli_utils import IntegrationErrorModel, IntegrationRadialUnits
 from xtl.shared.cli import CLIGroup
 
@@ -11,7 +11,7 @@ from xtl.shared.cli import CLIGroup
 app = typer.Typer()
 
 
-@app.command('1d', help='Perform 1D integration', epilog=epilog)
+@app.command('1d', help='Perform 1D integration')
 def cli_diffraction_integrate_1d(
     images: list[str] = typer.Argument(..., help='Images to integrate'),
     geometry: Path = typer.Option(..., '-g', '--geometry', help='Geometry .PONI file', exists=True),

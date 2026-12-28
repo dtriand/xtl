@@ -13,7 +13,7 @@ from xlsxwriter.utility import xl_rowcol_to_cell as rc2a1
 
 from xtl import __version__
 import xtl.cli.autoproc.cli_utils as apu
-from xtl.cli.cliio import Console, epilog
+from xtl.cli.cliio import Console
 from xtl.cli.utils import Catcher
 
 
@@ -1033,7 +1033,7 @@ def write_sheet_s2(s0: Worksheet, s1: Worksheet, s2: Worksheet, formats: dict, t
     s2.ws.write(14, 7, '\u00b0')
 
 
-@app.command('summarize', short_help='Create a summary file from multiple JSON files', epilog=epilog)
+@app.command('summarize', short_help='Create a summary file from multiple JSON files')
 def cli_autoproc_summarize(
     datasets_file: Path = typer.Argument(
         metavar='<DATASETS.CSV>', help='Path to a CSV file containing dataset names', rich_help_panel='Input'

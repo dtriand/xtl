@@ -1,14 +1,14 @@
 import rich.box
 import typer
 
-from xtl.cli.cliio import Console, epilog
+from xtl.cli.cliio import Console
 import xtl.cli.autoproc.cli_utils as apu
 
 
 app = typer.Typer()
 
 
-@app.command('options', help='Show available autoPROC configuration options', epilog=epilog)
+@app.command('options', help='Show available autoPROC configuration options')
 def cli_autoproc_options():
     cli = Console()
 

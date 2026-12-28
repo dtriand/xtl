@@ -3,7 +3,7 @@ from pathlib import Path
 
 import typer
 
-from xtl.cli.cliio import Console, epilog
+from xtl.cli.cliio import Console
 from xtl.cli.diffraction.cli_utils import ZScale
 from xtl.shared.cli import CLIGroup
 
@@ -11,7 +11,7 @@ from xtl.shared.cli import CLIGroup
 app = typer.Typer()
 
 
-@app.command('2d', help='Plot diffraction images', epilog=epilog)
+@app.command('2d', help='Plot diffraction images')
 def cli_diffraction_plot_2d(
     images: list[str] = typer.Argument(..., help='Images to integrate'),
     # Plotting parameters

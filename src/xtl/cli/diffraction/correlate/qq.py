@@ -2,7 +2,7 @@ from pathlib import Path
 
 import typer
 
-from xtl.cli.cliio import Console, epilog
+from xtl.cli.cliio import Console
 from xtl.cli.diffraction.cli_utils import IntegrationErrorModel, IntegrationRadialUnits
 from xtl.shared.cli import CLIGroup
 
@@ -12,7 +12,7 @@ import warnings
 app = typer.Typer()
 
 
-@app.command('qq', help='Calculate CCF within the same Q vector', epilog=epilog)
+@app.command('qq', help='Calculate CCF within the same Q vector')
 def cli_diffraction_correlate_qq(
     images: list[str] = typer.Argument(..., help='Images to process'),
     geometry: Path = typer.Option(..., '-g', '--geometry', help='Geometry .PONI file', exists=True),

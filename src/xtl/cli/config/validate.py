@@ -3,14 +3,13 @@ from typing import Optional
 
 import typer
 
-from xtl.cli.utilities import epilog
 from xtl_core.utils.strings import count_noun
 
 
 app = typer.Typer()
 
 
-@app.command(name='validate', short_help='Check a config file for errors and warnings', epilog=epilog)
+@app.command(name='validate', short_help='Check a config file for errors and warnings')
 def cli_config_validate(
     file: Optional[Path] = typer.Argument(
         None,

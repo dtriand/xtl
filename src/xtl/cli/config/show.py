@@ -7,8 +7,6 @@ from typing import Any, Optional
 import typer
 from xtl_core.system.compatibility.py314 import sentinel
 
-from xtl.cli.utilities import epilog
-
 
 app = typer.Typer()
 
@@ -126,7 +124,7 @@ def _json_default(value: Any) -> Any:
     return str(value)
 
 
-@app.command(name='show', short_help='Show the effective settings', epilog=epilog)
+@app.command(name='show', short_help='Show the effective settings')
 def cli_config_show(
     key: Optional[str] = typer.Argument(
         None, metavar='[KEY]', help='Section or key to show, in dotted notation (e.g. jobs.resources)'

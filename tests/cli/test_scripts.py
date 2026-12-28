@@ -1,11 +1,14 @@
+from pathlib import Path
 import subprocess
 import sys
 
 import pytest
+import tomlkit
 import typer
 
+from tests.cli.helpers import invoke
 from xtl.cli import scripts
-from xtl.cli.scripts import Script
+from xtl.cli.scripts import Script, walk_commands
 from xtl.shared.dependencies import requires_extra
 
 
@@ -83,14 +86,108 @@ class TestScript:
         with pytest.raises(ModuleNotFoundError, match='xtl_test_no_such_package'):
             make_script(command)()
 
+    def test_program_without_an_extra(self, make_script, monkeypatch, capsys):
+        # A missing package is a bug then, unless the code that needs it says which extra has it
+        def needs_pandas():
+            import pandas  # noqa: F401
 
-@pytest.mark.parametrize('name', SCRIPTS)
-def test_target_exists(name):
-    script = SCRIPTS[name]
+        def says_so():
+            with requires_extra('extra'):
+                import pandas  # noqa: F401
+
+        monkeypatch.setitem(sys.modules, 'pandas', None)
+        with pytest.raises(ModuleNotFoundError, match='pandas'):
+            make_script(needs_pandas, extra=None)()
+        assert make_script(says_so, extra=None)() == 1
+        assert 'pip install "xtl[extra]"' in capsys.readouterr().err
+
+    def test_name_does_not_follow_the_file(self, make_script, monkeypatch, capsys):
+        def command(ctx: typer.Context):
+            print(ctx.info_name)
+
+        script = make_script(command)
+        monkeypatch.setattr(sys, 'argv', ['/somewhere/renamed'])
+        with pytest.raises(SystemExit):
+            script()
+        assert capsys.readouterr().out == 'tool\n'
+
+
+class TestWalkCommands:
+    @staticmethod
+    def add_command(app, name=None):
+        @app.command(name)
+        def some_command(): ...
+
+    def words(self, app):
+        return [' '.join(words) for words, _ in walk_commands(app, 'tool')]
+
+    def test_groups(self):
+        unnamed, named, renamed, app = typer.Typer(), typer.Typer(name='plot'), typer.Typer(name='old'), typer.Typer()
+        self.add_command(app, 'top')
+        self.add_command(unnamed)
+        self.add_command(named, '2d')
+        self.add_command(named, '3d')
+        self.add_command(renamed, 'x')
+        named.add_typer(renamed, name='new')
+        app.add_typer(unnamed)
+        app.add_typer(named)
+        assert self.words(app) == ['tool top', 'tool some-command', 'tool plot 2d', 'tool plot 3d', 'tool plot new x']
+
+    def test_single_command(self):
+        # Typer makes it the program itself, unless there is a group
+        app = typer.Typer()
+        self.add_command(app, 'only')
+        assert self.words(app) == ['tool']
+        app = typer.Typer()
+        sub = typer.Typer()
+        self.add_command(sub, 'only')
+        app.add_typer(sub)
+        assert self.words(app) == ['tool only']
+
+
+def load(script: Script):
+    """The app of a script, or skip the test if this installation doesn't have what it needs."""
     try:
-        app = script.load()
+        return script.load()
     except ModuleNotFoundError as e:
         if e.name not in scripts._optional_packages():
             raise
         pytest.skip(f'{e.name} is not installed')
-    assert callable(app)
+
+
+@pytest.mark.parametrize('name', SCRIPTS)
+def test_target_exists(name):
+    assert callable(load(SCRIPTS[name]))
+
+
+def test_entry_points_are_scripts():
+    # From the file, since the installed ones may be older
+    pyproject = tomlkit.parse((Path(__file__).parents[2] / 'pyproject.toml').read_text(encoding='utf-8'))
+    entry_points = dict(pyproject['project']['scripts'])
+    # The old command, which only forwards to `pdbapi`
+    assert entry_points.pop('xtl') == 'xtl.cli.cli:cli_main'
+    assert entry_points == {script.name: f'xtl.cli.scripts:{name}' for name, script in SCRIPTS.items()}
+
+
+@pytest.mark.parametrize('name', sorted(SCRIPTS.keys() - {'pdbapi'}))
+def test_help_pages(name):
+    """Every help page of a program names its caller, and ends with the epilog."""
+    script = SCRIPTS[name]
+    app = load(script)
+    callers = [words for words, _ in walk_commands(app, script.name)]
+    # Also those of the program and its groups
+    pages = sorted({words[:i] for words in callers for i in range(1, len(words) + 1)})
+    for words in pages:
+        run = invoke(app, *words[1:], '--help')
+        assert run.exit_code == 0, run.output
+        if callers != [(script.name,)]:
+            assert f'Usage: {" ".join(words)} ' in run.output
+        assert run.output.rstrip().endswith('</> with <3 by dtriand'), words
+
+
+def test_own_epilog_is_kept(monkeypatch):
+    app = typer.Typer(epilog='mine')
+    app.command(epilog='also mine')(lambda: None)
+    monkeypatch.setattr(scripts, 'import_object', lambda path: app)
+    Script('tool', 'package.app').load()
+    assert (app.info.epilog, app.registered_commands[0].epilog) == ('mine', 'also mine')

@@ -3,7 +3,6 @@ from pathlib import Path
 
 import typer
 
-from xtl.cli.utilities import epilog
 from xtl.cli.utilities.console import attach_console
 from xtl.shared.cli import CLIGroup
 from xtl.tui.console import ConsoleIO
@@ -11,7 +10,7 @@ from xtl.tui.console import ConsoleIO
 app = typer.Typer()
 
 
-@app.command('simulate', short_help='Run a nanoBragg simulation', epilog=epilog)
+@app.command('simulate', short_help='Run a nanoBragg simulation')
 @attach_console(jobs=True, requires=['easybragg'])
 async def cli_nanobragg_simulate(
     options_file: Path = typer.Argument(

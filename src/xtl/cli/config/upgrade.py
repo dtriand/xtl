@@ -3,13 +3,11 @@ from typing import Optional
 
 import typer
 
-from xtl.cli.utilities import epilog
-
 
 app = typer.Typer()
 
 
-@app.command(name='upgrade', short_help='Upgrade a config file to the current version of XTL', epilog=epilog)
+@app.command(name='upgrade', short_help='Upgrade a config file to the current version of XTL')
 def cli_config_upgrade(
     file: Optional[Path] = typer.Argument(
         None,

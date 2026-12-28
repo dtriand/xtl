@@ -3,14 +3,13 @@ from pathlib import Path
 import typer
 
 from xtl.cli.utilities.console import attach_console
-from xtl.cli.utilities import epilog
 from xtl.tui.console import ConsoleIO
 
 
 app = typer.Typer()
 
 
-@app.command('compare', short_help='Compare two or more datasets', epilog=epilog)
+@app.command('compare', short_help='Compare two or more datasets')
 @attach_console(jobs=True, requires=['atsas'])
 async def cli_saxs_compare(
     datafiles: list[Path] = typer.Argument(..., metavar='FILE(S)', show_default=False, help='Data files to compare'),

@@ -2,7 +2,6 @@ from typing import Optional
 
 import typer
 
-from xtl.cli.utilities import epilog
 from xtl.jobs.shells import Shell
 from xtl.jobs.sites import ComputeSite
 
@@ -10,7 +9,7 @@ from xtl.jobs.sites import ComputeSite
 app = typer.Typer()
 
 
-@app.command(name='deps', short_help='Check the shells and dependencies that jobs run with', epilog=epilog)
+@app.command(name='deps', short_help='Check the shells and dependencies that jobs run with')
 def cli_config_deps(
     names: Optional[list[str]] = typer.Argument(
         None, metavar='[NAME]...', help='Dependencies to check (default: all of them)', show_default=False
