@@ -1,6 +1,6 @@
 """
-Stand-ins for what Python 3.13 lacks, imported from here on every version. Delete this module when dropping support
-for Python 3.13, and use the :class:`~pathlib.Path` methods instead.
+Stand-ins for what Python 3.13 lacks, on every version. Import them from :mod:`xtl_core.utils.paths`. Delete this module
+when dropping support for Python 3.13, and use the :class:`~pathlib.Path` methods instead.
 
 Before Python 3.14, ``Path.exists()``, ``is_file()`` and ``is_dir()`` raise :class:`OSError` for some paths instead of
 returning ``False``, *e.g.* names that are too long on Linux and macOS (`Querying file type and status

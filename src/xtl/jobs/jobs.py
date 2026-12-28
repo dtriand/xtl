@@ -43,9 +43,9 @@ if TYPE_CHECKING:
 from xtl import settings
 from xtl.math.uuid import UUIDFactory
 from xtl_core.system.compatibility import OS_POSIX
-from xtl_core.system.compatibility.py313 import path_exists
 from xtl_core.utils.imports import import_object, import_path
 from xtl_core.utils.mappings import deepmerge
+from xtl_core.utils.paths import path_exists
 from xtl_core.options import Option, Options
 from xtl_core.system.os.permissions import chmod_recursively
 from xtl.jobs.exceptions import SubprocessError

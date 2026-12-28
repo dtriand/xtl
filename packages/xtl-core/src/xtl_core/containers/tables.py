@@ -9,8 +9,8 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Any, Callable, Iterable, Iterator, Literal, Optional, Union
 
-from xtl_core.system.compatibility.py313 import path_is_file
 from xtl_core.system.compatibility.py314 import sentinel
+from xtl_core.utils.paths import path_is_file
 
 if TYPE_CHECKING:
     import numpy as np
