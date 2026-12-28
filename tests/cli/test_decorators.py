@@ -1,0 +1,244 @@
+import asyncio
+import subprocess
+import sys
+
+import pytest
+import typer
+
+from tests.cli.helpers import invoke
+from xtl import settings
+from xtl.cli.utilities.console import attach_console
+from xtl.cli.utilities.decorators import BadHookError, attach_hook, typer_async
+from xtl.config.settings import XTLSettings
+from xtl.tui import console as console_module
+from xtl.tui.console import ConsoleIO
+
+
+@pytest.fixture
+def restore_settings():
+    """Put back the settings that a command changes."""
+    before = settings.to_dict()
+    yield
+    settings.update_from(XTLSettings.from_dict(before))
+
+
+@pytest.fixture
+def on_windows(monkeypatch):
+    systems = {name: system._replace(is_current=name == 'windows') for name, system in console_module.SYSTEMS.items()}
+    monkeypatch.setattr(console_module, 'SYSTEMS', systems)
+
+
+@pytest.fixture
+def checked(monkeypatch) -> list[tuple[str, ...]]:
+    """The programs that were checked; none is really looked for."""
+    names = []
+    monkeypatch.setattr(ConsoleIO, 'check_dependencies', lambda console: names.append(console.requires))
+    return names
+
+
+def order_in(text: str, *parts: str) -> list[str]:
+    """The parts in the order that they appear in the text."""
+    assert all(part in text for part in parts), text
+    return sorted(parts, key=text.index)
+
+
+def get_sizes(width: int = typer.Option(1, '--width'), height: int = typer.Option(2, '--height')) -> tuple[int, int]:
+    return width, height
+
+
+class TestAttachHook:
+    def test_flags_of_the_hook(self):
+        app = typer.Typer()
+
+        @app.command()
+        @attach_hook(get_sizes, hook_output='sizes')
+        def show(name: str = typer.Option('a', '--name'), sizes: tuple = typer.Option()):
+            print(name, sizes)
+
+        assert invoke(app, '--name', 'b', '--width', 5) == (0, 'b (5, 2)\n')
+
+    def test_required_argument_that_the_command_has_too(self):
+        def hook(name: str) -> str:
+            return name
+
+        with pytest.raises(BadHookError, match='collide'):
+
+            @attach_hook(hook, hook_output='output')
+            def show(name: str, output: str): ...
+
+    def test_annotations(self):
+        """The command keeps its own, also of what it returns."""
+
+        @attach_hook(get_sizes, hook_output='sizes')
+        def show(width: str = '', sizes: tuple = ()) -> None: ...
+
+        assert show.__annotations__ == {'width': str, 'height': int, 'return': type(None)}
+
+    def test_flags_that_stay_last(self):
+        def get_depth(depth: int = 3) -> int:
+            return depth
+
+        @attach_hook(get_sizes, hook_output='sizes')
+        @attach_hook(get_depth, hook_output='deep', last=True)
+        def show(name: str = 'a', *, sizes: tuple, deep: int): ...
+
+        assert list(show.__signature__.parameters) == ['name', 'width', 'height', 'depth']
+
+
+class TestAttachConsole:
+    @staticmethod
+    def app(**kwargs) -> typer.Typer:
+        app = typer.Typer()
+
+        @app.command()
+        @attach_console(**kwargs)
+        def show(*, console: ConsoleIO):
+            print(type(console).__name__, console.verbose, console.debug, console.assume_yes, console.stderr)
+
+        return app
+
+    def test_flags(self):
+        app = self.app()
+        assert invoke(app) == (0, 'ConsoleIO 0 False False False\n')
+        assert invoke(app, '-vv', '--debug') == (0, 'ConsoleIO 2 True False False\n')
+        # Only for commands that ask for it
+        assert '--yes' not in invoke(app, '--help').output
+        assert invoke(app, '--yes').exit_code == 2
+
+    def test_without_flags(self):
+        app = self.app(verbose=False, debug=False)
+        assert invoke(app) == (0, 'ConsoleIO 0 False False False\n')
+        assert [invoke(app, flag).exit_code for flag in ('--verbose', '--debug')] == [2, 2]
+
+    def test_yes_flag(self):
+        app = self.app(yes=True)
+        assert invoke(app, '-v') == (0, 'ConsoleIO 1 False False False\n')
+        assert invoke(app, '-v', '--yes') == invoke(app, '-v', '-y') == (0, 'ConsoleIO 1 False True False\n')
+        assert 'Confirm all prompts automatically' in invoke(app, '--help').output
+
+    def test_other_arguments_of_the_console(self):
+        assert invoke(self.app(stderr=True)) == (0, 'ConsoleIO 0 False False True\n')
+        assert invoke(self.app(stderr=True, yes=True), '-y') == (0, 'ConsoleIO 0 False True True\n')
+
+    def test_job_flags_are_in_the_settings(self, restore_settings):
+        app = typer.Typer()
+
+        @app.command()
+        @attach_console(jobs=True)
+        def show(*, console: ConsoleIO):
+            print(settings.jobs.keep_temp)
+
+        assert invoke(app, '--keep-temp') == (0, 'True\n')
+        assert invoke(app, '--delete-temp') == (0, 'False\n')
+        assert invoke(self.app(), '--keep-temp').exit_code == 2
+
+    @pytest.mark.parametrize(
+        'decorators',
+        [
+            [attach_console()],
+            [attach_console(), typer_async],
+            # With another hook in between, or around it
+            [attach_console(), attach_hook(get_sizes, hook_output='sizes')],
+            [attach_hook(get_sizes, hook_output='sizes'), attach_console()],
+        ],
+        ids=['alone', 'typer_async', 'hook inside', 'hook outside'],
+    )
+    def test_async_command(self, decorators):
+        async def show(name: str = typer.Option('a', '--name'), *, sizes: tuple = (), console: ConsoleIO):
+            await asyncio.sleep(0)
+            print(name, console.verbose)
+
+        if len(decorators) == 1 or typer_async in decorators:
+            show = attach_hook(get_sizes, hook_output='sizes')(show)
+        for decorator in reversed(decorators):
+            show = decorator(show)
+        app = typer.Typer()
+        app.command()(show)
+        assert invoke(app, '--name', 'b', '-v', '--width', 3) == (0, 'b 1\n')
+
+    def test_a_light_command_does_not_load_the_settings(self):
+        """They take most of the time that a command needs to start."""
+        code = (
+            'import sys, typer\n'
+            'from xtl.cli.utilities.console import attach_console\n'
+            'app = typer.Typer()\n'
+            '@app.command()\n'
+            '@attach_console(yes=True, systems=["linux", "macos", "windows"])\n'
+            'def show(*, console): print([m for m in ("xtl.config.settings", "pydantic", "asyncio") if m in sys.modules])\n'
+            'app()'
+        )
+        run = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True)
+        assert run.stdout == '[]\n', run.stderr
+
+    def test_order_of_the_help(self):
+        """Its flags come after all others, wherever the decorator is."""
+        width = typer.Option(1, '--width', rich_help_panel='Sizes')
+
+        def get_width(width: int = width) -> int:
+            return width
+
+        console = attach_console(yes=True, jobs=True)
+        other = attach_hook(get_width, hook_output='size')
+        for decorators in ((console, other), (other, console)):
+
+            def show(name: str = typer.Option('a', '--name'), *, size: int, console: ConsoleIO): ...
+
+            for decorator in decorators:
+                show = decorator(show)
+            app = typer.Typer()
+            app.command()(show)
+            output = invoke(app, '--help').output
+            groups = ['Options', 'Sizes', 'Job execution', 'Debugging']
+            assert order_in(output, *(f' {group} ─' for group in groups)) == [f' {group} ─' for group in groups]
+            flags = ['--name', '--yes', '--width', '--compute-site', '--verbose', '--debug']
+            assert order_in(output, *flags) == flags
+
+    def test_programs(self, checked, restore_settings):
+        app = self.app(requires=['atsas', 'easybragg', 'atsas'])
+        assert invoke(app).exit_code == 0
+        assert invoke(self.app(requires='atsas')).exit_code == 0
+        some = self.app(jobs=True, requires=['autoproc:process', 'autoproc:aP_wf_process', 'atsas'])
+        assert invoke(some, '-v').exit_code == 0
+        assert checked == [
+            ('atsas', 'easybragg'),
+            ('atsas',),
+            ('autoproc:process', 'autoproc:aP_wf_process', 'atsas'),
+        ]
+        # For the table of the docs, without the programs
+        assert app.registered_commands[0].callback.dependencies == ('atsas', 'easybragg')
+        assert some.registered_commands[0].callback.dependencies == ('autoproc', 'atsas')
+
+    def test_system(self, on_windows, checked):
+        assert invoke(self.app(systems=['linux', 'windows'])).exit_code == 0
+        checked.clear()
+        run = invoke(self.app(systems=['linux', 'macos'], requires=['atsas']))
+        assert run == (1, 'This only runs on Linux and macOS, not on Windows\n')
+        # The programs aren't looked for on a wrong system
+        assert checked == []
+
+    def test_checks_left_to_the_command(self, on_windows, checked):
+        app = typer.Typer()
+
+        @app.command()
+        @attach_console(requires=['atsas'], systems=['linux'], check=False)
+        def show(dry: bool = typer.Option(False, '--dry'), *, console: ConsoleIO):
+            if not dry:
+                console.check_requirements()
+            print('done')
+
+        assert invoke(app, '--dry') == (0, 'done\n')
+        assert invoke(app) == (1, 'This only runs on Linux, not on Windows\n')
+
+    def test_unknown_names(self):
+        with pytest.raises(ValueError, match='Unknown dependencies: nope'):
+            attach_console(requires=['atsas', 'nope'])
+        with pytest.raises(ValueError, match='Unknown programs: atsas:nope'):
+            attach_console(requires=['atsas:datcmp', 'atsas:nope'])
+        with pytest.raises(ValueError, match='Unknown systems: beos'):
+            attach_console(systems=['linux', 'beos'])
+
+    def test_command_without_the_argument(self):
+        with pytest.raises(BadHookError, match='needs an argument `console`'):
+
+            @attach_console()
+            def show(): ...

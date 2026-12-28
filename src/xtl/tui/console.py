@@ -3,14 +3,36 @@ The console that commands print to, ask with, and run their jobs from.
 """
 
 import sys
-from typing import Any, Iterable, Optional, TYPE_CHECKING
+from typing import Any, Iterable, NamedTuple, Optional, TYPE_CHECKING
 
 import rich.console
+
+from xtl_core.system.compatibility import OS_LINUX, OS_MACOS, OS_WINDOWS
 
 if TYPE_CHECKING:
     from xtl.jobs.pools import PoolType
     from xtl.cli.utilities.common import JobOptions
     from xtl.tui.live_pool import LivePool
+
+
+class System(NamedTuple):
+    """
+    An operating system that a command can ask for.
+    """
+
+    title: str
+    """How it is written in messages"""
+
+    is_current: bool
+    """Whether xtl runs on it now"""
+
+
+SYSTEMS: dict[str, System] = {
+    'linux': System('Linux', OS_LINUX),
+    'macos': System('macOS', OS_MACOS),
+    'windows': System('Windows', OS_WINDOWS),
+}
+"""The operating systems that a command can ask for, by the names that it uses"""
 
 
 class ConsoleIO(rich.console.Console):
@@ -20,21 +42,33 @@ class ConsoleIO(rich.console.Console):
         verbose: int = 0,
         debug: bool = False,
         assume_yes: bool = False,
+        requires: Iterable[str] = (),
+        systems: Iterable[str] = (),
         **kwargs: Any,
     ):
         """
-        A console for the commands, with the options that they share.
+        A console for the commands, with the options that they share. Commands get theirs with
+        :func:`~xtl.cli.utilities.console.attach_console`, which also calls :meth:`apply_job_options` and
+        :meth:`check_requirements`; a console made by hand does neither by itself.
 
         :param args: Arguments of :class:`rich.console.Console`.
         :param verbose: How much to print, the number of ``-v`` flags.
         :param debug: Whether to print debug information, the ``--debug`` flag.
         :param assume_yes: Whether to go on without asking, the ``--yes`` flag (see :meth:`confirm_or_exit`).
+        :param requires: The external programs that the command needs: names of dependencies, or ``'autoproc:process'``
+            for one program of a dependency (see :func:`~xtl.jobs.dependencies.parse_requirements`).
+        :param systems: The operating systems that the command runs on, by their names in :data:`SYSTEMS` (default:
+            all).
         :param kwargs: Keyword arguments of :class:`rich.console.Console`, *e.g.* ``stderr=True``.
         """
         super().__init__(*args, **kwargs)
         self.verbose = verbose
         self.debug = debug
         self.assume_yes = assume_yes
+        self.requires = tuple(requires)
+        self.systems = tuple(systems)
+        # Whether the command has the flags for jobs, so that messages can suggest them
+        self._has_job_options = False
 
     def confirm(self, question: str, **kwargs: Any) -> bool:
         """
@@ -85,12 +119,14 @@ class ConsoleIO(rich.console.Console):
 
     def apply_job_options(self, options: 'JobOptions') -> None:
         """
-        Update job related options globally and report the settings used, with ``-v``.
+        Put the values of the flags for jobs into ``xtl.settings``, for all jobs of this process, and with ``-v`` print
+        those that are used. Call it before :meth:`check_dependencies`, which looks for the programs there.
 
-        :param options: Job options overrides.
+        :param options: The values, from :func:`~xtl.cli.utilities.common.get_job_options`.
         """
         from xtl import settings
-        from xtl.cli.utilities.decorators import CLI_DEPENDENCIES
+
+        self._has_job_options = True
 
         # Modify runtime settings
         settings.jobs.compute_site = options.compute_site
@@ -115,6 +151,7 @@ class ConsoleIO(rich.console.Console):
 
         # Report job settings
         if self.verbose >= 1:
+            from xtl.jobs.dependencies import parse_requirements
             from xtl_core.system.compatibility import OS_POSIX
 
             self.print(f'Using compute site: [dim]{options.compute_site}[/]', highlight=False)
@@ -125,8 +162,9 @@ class ConsoleIO(rich.console.Console):
                     f'{options.permissions.directories.octal[2:]} (directories)',
                     highlight=False,
                 )
-            # The modules of the command's dependencies (see `requires`)
-            dependencies = {name: settings.dependencies.get(name).modules for name in sorted(CLI_DEPENDENCIES.get())}
+            # The modules of the command's dependencies
+            names = sorted(parse_requirements(self.requires))
+            dependencies = {name: settings.dependencies.get(name).modules for name in names}
             if options.compute_site == 'modules' and (settings.dependencies.modules or any(dependencies.values())):
                 self.print('Using modules: ', highlight=False)
                 if settings.dependencies.modules:
@@ -134,6 +172,32 @@ class ConsoleIO(rich.console.Console):
                 for dep, modules in dependencies.items():
                     if modules:
                         self.print(f'- {dep}: [dim]{", ".join(modules)}[/dim]', highlight=False)
+
+    def check_requirements(self) -> None:
+        """
+        Check that the command can run here: the operating system, then the external programs.
+        :func:`~xtl.cli.utilities.console.attach_console` does this before a command starts, unless told not to.
+
+        :raises typer.Exit: If it can't.
+        """
+        self.check_system()
+        self.check_dependencies()
+
+    def check_system(self) -> None:
+        """
+        Check that this is one of the operating systems that the command runs on.
+
+        :raises typer.Exit: If it isn't.
+        """
+        if not self.systems or any(SYSTEMS[name].is_current for name in self.systems):
+            return
+        import typer
+
+        # Nothing about the current one if it has no name here, e.g. FreeBSD
+        current = next((f', not on {system.title}' for system in SYSTEMS.values() if system.is_current), '')
+        supported = ' and '.join(SYSTEMS[name].title for name in self.systems)
+        self.print_plain(f'This only runs on {supported}{current}', style='red')
+        raise typer.Exit(code=1)
 
     def check_dependencies(self, dependencies: Optional[Iterable[str]] = None) -> None:
         """
@@ -143,37 +207,54 @@ class ConsoleIO(rich.console.Console):
         :meth:`apply_job_options`, which may change the compute site and modules. Nothing is checked if
         ``settings.dependencies.check`` is off.
 
-        While a dependency is checked, a transient line says where and how (site, shell, modules or path). If a
-        dependency is missing, these lines stay, followed by what is missing (and what the check printed, with
+        While a dependency is checked, a transient line says where and how (site, shell, modules or path). If one is
+        missing or can't be checked, these lines stay, followed by all problems (and what the checks printed, with
         ``-v``), and it exits with code 1.
 
-        :param dependencies: Names of dependencies (default: those the command declares with
-            :func:`~xtl.cli.utilities.decorators.requires`).
-        :raises typer.Exit: If a dependency is missing.
+        A dependency is always checked as a whole, since the outcome is for all jobs that need it, but if only some of
+        its programs are asked for, only those have to be there (and its modules).
+
+        :param dependencies: Dependencies or programs, as in ``requires`` (default: the console's ``requires``).
+        :raises typer.Exit: If a dependency is missing, or couldn't be checked.
         """
+        requirements = tuple(dependencies) if dependencies is not None else self.requires
+        if not requirements:
+            return
+
         from rich.markup import escape
 
         from xtl import settings
-        from xtl.cli.utilities.decorators import CLI_DEPENDENCIES
-        from xtl.jobs.dependencies import describe_setup, select_site_and_shell, unknown_dependencies
+        from xtl.jobs.dependencies import (
+            describe_setup,
+            parse_requirements,
+            select_site_and_shell,
+            unknown_dependencies,
+            unknown_programs,
+        )
         from xtl.jobs.exceptions import DependencyError
 
-        names = tuple(dependencies) if dependencies is not None else CLI_DEPENDENCIES.get()
-        if not names or not settings.dependencies.check:
+        if not settings.dependencies.check:
             return
 
+        required = parse_requirements(requirements)
         # One line per problem, e.g. `module atsas/9.9 not found (required for atsas)`, and what each check printed
         problems = [
-            f'unknown dependency {name} (not in the [dependencies] of xtl.toml)' for name in unknown_dependencies(names)
+            *(
+                f'unknown dependency {name} (not in the [dependencies] of xtl.toml)'
+                for name in unknown_dependencies(required)
+            ),
+            *(f'unknown program {name} (not provided by the dependency)' for name in unknown_programs(requirements)),
         ]
+        only_missing = not problems  # else some couldn't be checked, and may well be there
         details: list[tuple[str, str]] = []
         # Where and how each dependency is checked, shown while it runs and kept only if a dependency is missing
         checked: list[str] = []
-        for name in (name for name in names if name in settings.dependencies):
+        for name, programs in ((name, some) for name, some in required.items() if name in settings.dependencies):
             try:
                 site, shell = select_site_and_shell([name])
             except (DependencyError, ValueError) as error:
                 problems.append(f'{name} could not be checked: {error}')
+                only_missing = False
                 continue
             setup = describe_setup(settings.dependencies.get(name), site)
             checked.append(
@@ -181,7 +262,10 @@ class ConsoleIO(rich.console.Console):
             )
             with self.status(checked[-1]):
                 for check in site.check_dependencies([name], shell=shell):
+                    if programs is not None:
+                        check = check.for_programs(programs)
                     problems.extend(check.problems())
+                    only_missing = only_missing and not check.error
                     if not check.found and check.details:
                         details.append((f'{name} ({type(site).__name__}, {shell.name})', check.details))
 
@@ -195,7 +279,7 @@ class ConsoleIO(rich.console.Console):
         ]
         if checked and common:
             self.print(f'Set up for every job: [dim]{escape("; ".join(common))}[/]', highlight=False)
-        self.print('Missing dependencies:', style='bold red')
+        self.print('Missing dependencies:' if only_missing else 'Problems with dependencies:', style='bold red')
         for problem in problems:
             self.print(f'- {escape(problem)}', style='red', highlight=False)
         if self.verbose >= 1:
@@ -204,9 +288,9 @@ class ConsoleIO(rich.console.Console):
                 self.print(escape(text), style='dim', highlight=False)
         elif details:
             self.print('Run with -v to see what the checks printed.', highlight=False)
-        self.print(
-            'Check [b]dependencies[/] in xtl.toml (xtl.config where, xtl.config deps), or use --compute-site/--modules.'
-        )
+        # Only a command with the flags for jobs has these two
+        flags = ', or use --compute-site/--modules' if self._has_job_options else ''
+        self.print(f'Check [b]dependencies[/] in xtl.toml (xtl.config where, xtl.config deps){flags}.')
 
         import typer
 

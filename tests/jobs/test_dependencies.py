@@ -13,14 +13,8 @@ from typer.testing import CliRunner
 from tests.jobs.helpers import POOLS
 import xtl
 from xtl import settings
-from xtl.cli.utilities.common import (
-    ConsoleOptions,
-    JobOptions,
-    PermissionsOptions,
-    get_console_options,
-    get_job_options,
-)
-from xtl.cli.utilities.decorators import CLI_DEPENDENCIES, attach_hook, requires, typer_async
+from xtl.cli.utilities.common import JobOptions, PermissionsOptions, get_job_options
+from xtl.cli.utilities.console import attach_console
 from xtl.config.settings import AtsasSettings, XTLSettings
 from xtl.jobs.config import BatchJobConfig, JobConfig, SteppedJobConfig
 from xtl.jobs.dependencies import (
@@ -28,7 +22,9 @@ from xtl.jobs.dependencies import (
     dependency_name,
     describe_setup,
     site_key,
+    parse_requirements,
     unknown_dependencies,
+    unknown_programs,
 )
 from xtl.jobs.exceptions import DependencyError
 from xtl.jobs.jobs import BatchJob, Job, SteppedJob
@@ -117,6 +113,19 @@ class TestNames:
         assert unknown_dependencies(['zeta', 'atsas', 'alpha', 'zeta']) == ['alpha', 'zeta']
         # Settings that aren't dependencies
         assert unknown_dependencies(['modules', 'check', 'resolution']) == ['check', 'modules', 'resolution']
+
+    def test_parse_requirements(self):
+        assert parse_requirements(['b', 'a:x', 'a:y.z', 'a:x']) == {'b': None, 'a': frozenset({'x', 'y.z'})}
+        # The whole dependency wins, wherever it is
+        assert parse_requirements(['a', 'a:x']) == parse_requirements(['a:x', 'a']) == {'a': None}
+        assert parse_requirements([]) == {}
+        for text in ('', 'a:', ':x'):
+            with pytest.raises(ValueError, match='Expected <dependency> or <dependency>:<program>'):
+                parse_requirements([text])
+
+    def test_unknown_programs(self):
+        assert unknown_programs(['atsas', 'atsas:datcmp', 'nope:x']) == []
+        assert unknown_programs(['atsas:zeta', 'atsas:alpha', 'autoproc:process']) == ['atsas:alpha', 'atsas:zeta']
 
     def test_site_key(self):
         assert site_key(LocalSite()) == site_key(LocalSite())
@@ -528,24 +537,14 @@ class TestPools:
         assert len(scripts.scripts) == 2
 
 
-# Command line tools: a command written like xtl's, which declares its dependencies and checks them once
+# Command line tools: a command written like xtl's, which declares its dependencies; they are checked once
 
 cli = typer.Typer()
 
 
 @cli.command()
-@requires('atsas')
-@attach_hook(func=get_console_options, hook_output='console_options')
-@attach_hook(func=get_job_options, hook_output='job_options')
-@typer_async
-async def echo(
-    root: Path = typer.Option(..., '--root', help='Where the job works'),
-    job_options: JobOptions = typer.Option(),
-    console_options: ConsoleOptions = typer.Option(),
-):
-    console = ConsoleIO(verbose=console_options.verbose, debug=console_options.debug)
-    console.apply_job_options(job_options)
-    console.check_dependencies()
+@attach_console(jobs=True, requires=['atsas'])
+async def echo(root: Path = typer.Option(..., '--root', help='Where the job works'), *, console: ConsoleIO):
     async with AsyncPool() as pool:
         pool.submit(Echo, echo_config(root), job_ids=['a'])
         (result,) = await pool.launch()
@@ -563,25 +562,6 @@ def restore_settings():
 def run(*args: str):
     # NB: The default of `--compute-site` is read when the command is defined, so it is always given
     return CliRunner().invoke(cli, ['--compute-site', 'local', *args], env={'COLUMNS': '200'})
-
-
-class TestRequires:
-    def test_names(self):
-        assert echo.dependencies == ('atsas',)
-        assert requires('atsas', 'easybragg', 'atsas')(lambda: None).dependencies == ('atsas', 'easybragg')
-
-    @pytest.mark.parametrize('names, match', [((), 'at least one'), (('atsas', 'nope'), 'Unknown dependencies: nope')])
-    def test_invalid(self, names, match):
-        with pytest.raises(ValueError, match=match):
-            requires(*names)
-
-    def test_only_while_the_command_runs(self):
-        @requires('easybragg')
-        def command():
-            return CLI_DEPENDENCIES.get()
-
-        assert command() == ('easybragg',)
-        assert CLI_DEPENDENCIES.get() == ()
 
 
 class TestCommandLine:
@@ -620,6 +600,7 @@ class TestCommandLine:
         assert '- executables datcmp, datop not found (required for atsas)' in result.output
         assert 'not here' not in result.output
         assert 'Run with -v to see what the checks printed' in result.output
+        assert 'or use --compute-site/--modules.' in result.output
         # No job ran
         assert 'success' not in result.output and not (tmp_path / 'job').exists()
 
@@ -638,18 +619,46 @@ class TestCommandLine:
         assert result.exit_code == 0, result.output
         assert scripts.scripts == []
 
-    def test_dependencies_given(self, monkeypatch):
+    def test_dependencies_given(self, monkeypatch, capsys):
         checks(monkeypatch, found=False)
         with pytest.raises(typer.Exit):
-            ConsoleIO().check_dependencies(['atsas'])
+            ConsoleIO(width=200).check_dependencies(['atsas'])
+        # Without the flags for jobs, they aren't suggested
+        assert 'in xtl.toml (xtl.config where, xtl.config deps).\n' in capsys.readouterr().out
         # None declared, none given: nothing to check
         ConsoleIO().check_dependencies()
+
+    def test_some_programs(self, monkeypatch, capsys):
+        scripts = []
+
+        def only_datcmp(site, script, shell):
+            scripts.append(script)
+            stdout = 'xtl-check executable datcmp 0\nxtl-check executable datop 1\n'
+            return subprocess.CompletedProcess(['script'], 0, stdout=stdout, stderr='')
+
+        monkeypatch.setattr(LocalSite, '_run_script', only_datcmp)
+        ConsoleIO(requires=['atsas:datcmp']).check_dependencies()
+        assert capsys.readouterr().out == ''
+        for requires in (['atsas:datop'], ['atsas:datcmp', 'atsas:datop'], ['atsas'], ['atsas:datcmp', 'atsas']):
+            with pytest.raises(typer.Exit):
+                ConsoleIO(width=200, requires=requires).check_dependencies()
+            assert '- executable datop not found (required for atsas)' in capsys.readouterr().out
+        # One check of the whole dependency, which the jobs find too
+        assert len(scripts) == 1
+
+    def test_unknown_program(self, monkeypatch, capsys):
+        checks(monkeypatch, found=True)
+        with pytest.raises(typer.Exit):
+            ConsoleIO(width=200).check_dependencies(['atsas:nope'])
+        out = capsys.readouterr().out
+        assert 'Problems with dependencies:\n- unknown program atsas:nope (not provided by the dependency)' in out
 
     def test_unknown_name(self, monkeypatch, capsys):
         scripts = checks(monkeypatch, found=True)
         with pytest.raises(typer.Exit):
             ConsoleIO(width=200).check_dependencies(['nope'])
-        assert '- unknown dependency nope (not in the [dependencies] of xtl.toml)' in capsys.readouterr().out
+        out = capsys.readouterr().out
+        assert 'Problems with dependencies:\n- unknown dependency nope (not in the [dependencies] of xtl.toml)' in out
         assert scripts.scripts == []
 
     def test_a_check_that_could_not_run(self, monkeypatch, capsys):
@@ -657,8 +666,9 @@ class TestCommandLine:
         with pytest.raises(typer.Exit):
             ConsoleIO(width=200).check_dependencies(['atsas'])
         out = capsys.readouterr().out
-        assert '- atsas could not be checked: the check in' in out
-        assert 'not found' not in out
+        # It may well be there
+        assert 'Problems with dependencies:\n- atsas could not be checked: the check in' in out
+        assert 'not found' not in out and 'Missing' not in out
 
 
 class TestModulesOption:

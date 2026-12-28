@@ -4,18 +4,15 @@ from pathlib import Path
 import typer
 
 from xtl.cli.utilities import epilog
-from xtl.cli.utilities.decorators import typer_async, attach_hook, requires
-from xtl.cli.utilities.common import get_console_options, ConsoleOptions, get_job_options, JobOptions
+from xtl.cli.utilities.console import attach_console
 from xtl.shared.cli import CLIGroup
+from xtl.tui.console import ConsoleIO
 
 app = typer.Typer()
 
 
 @app.command('simulate', short_help='Run a nanoBragg simulation', epilog=epilog)
-@requires('easybragg')
-@attach_hook(func=get_console_options, hook_output='console_options')
-@attach_hook(func=get_job_options, hook_output='job_options')
-@typer_async
+@attach_console(jobs=True, requires=['easybragg'])
 async def cli_nanobragg_simulate(
     options_file: Path = typer.Argument(
         ...,
@@ -44,8 +41,8 @@ async def cli_nanobragg_simulate(
         rich_help_panel=CLIGroup.OUTPUT,
         help='Force overwrite of output directory if it already exists',
     ),
-    job_options: JobOptions = typer.Option(),
-    console_options: ConsoleOptions = typer.Option(),
+    *,
+    console: ConsoleIO,
 ):
     """
     Run a nanoBragg simulation based on the provided [magenta]options.json[/] file.
@@ -59,13 +56,8 @@ async def cli_nanobragg_simulate(
         [i]Toggle GPU acceleration[/i]
         xtl.nanobragg simulate options.json --gpu
     """
-    from xtl.tui.console import ConsoleIO
     from xtl.nanobragg.jobs.nanobragg import NanoBraggJob, NanoBraggJobConfig
     from xtl.nanobragg.config import NanoBraggOptions
-
-    console = ConsoleIO(verbose=console_options.verbose, debug=console_options.debug)
-    console.apply_job_options(job_options)
-    console.check_dependencies()
 
     if options_file.suffix not in ['.json', '.toml']:
         console.print('Options file must be JSON or TOML', style='red')

@@ -75,8 +75,10 @@ Command line tools
 
 .. rst-class:: checklist
 
-- The command declares its dependencies with ``@requires(...)``, the same names as its jobs' ``_dependencies``.
-- It calls ``console.check_dependencies()`` after ``console.apply_job_options()``, before it starts any jobs.
+- The command gets its console from ``@attach_console(jobs=True, requires=[...])``, with the same names as its jobs'
+  ``_dependencies`` (``'atsas:datcmp'`` for jobs with ``_programs``), and ``systems=[...]`` if the programs
+  don't run everywhere.
+- With ``check=False``, it calls ``console.check_requirements()`` itself, before it starts any jobs.
 
 Tests
 -----

@@ -13,7 +13,7 @@ The keys of a dependency's table in ``xtl.toml``, with their descriptions::
     .. dependency-keys::
 
 The known dependencies, the programs XTL looks for, and the commands that need them (those that declare them with
-``@requires``)::
+``@attach_console(requires=...)``)::
 
     .. dependency-programs::
 """

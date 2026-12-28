@@ -195,26 +195,34 @@ It has the same ``submit()``, ``launch()`` and shared-state methods. In addition
 job directory (unless ``cli.job_log_files = false`` in ``xtl.toml``), and if a job fails, it prints the errors once
 the pool has exited. A tool that reports failed jobs itself turns that off with ``print_job_errors=False``.
 
-A command line tool declares the external programs its jobs need with ``@requires``, and checks them once, before it
-starts any jobs, with ``console.check_dependencies()``; its pools and jobs then find the outcome and don't check again.
-If one is missing, the tool prints what's missing (and what the check printed, with ``-v``) and exits with code 1:
+A command line tool gets its console from the decorator :func:`~xtl.cli.utilities.console.attach_console`, which adds
+the flags that the tool asks for, and says what the tool needs:
 
 .. code-block:: python
 
-    from xtl.cli.utilities.decorators import attach_hook, requires, typer_async
+    from xtl.cli.utilities.console import attach_console
+    from xtl.tui.console import ConsoleIO
 
 
     @app.command('compare')
-    @requires('atsas')
-    @attach_hook(func=get_console_options, hook_output='console_options')
-    @attach_hook(func=get_job_options, hook_output='job_options')
-    @typer_async
-    async def cli_saxs_compare(..., job_options: JobOptions = typer.Option(), console_options: ...):
-        console = ConsoleIO(verbose=console_options.verbose, debug=console_options.debug)
-        console.apply_job_options(job_options)  # --compute-site and --modules, into the settings
-        console.check_dependencies()            # after the options, which may change where they're found
+    @attach_console(jobs=True, requires=['atsas'])
+    async def cli_saxs_compare(..., *, console: ConsoleIO):
         async with console.get_pool('async', max_jobs=4) as pool:
             ...
+
+It also runs an ``async`` tool in an event loop. ``--verbose`` and ``--debug`` are there unless turned off.
+``jobs=True`` adds the flags for jobs, such as ``--compute-site`` and ``--modules``, which are in the settings when the
+tool starts, and ``yes=True`` adds ``--yes``, for tools that ask with ``console.confirm_or_exit()``. In the help, these
+come after the tool's own flags.
+
+``requires`` names the external programs that the jobs need: ``'atsas'`` for all programs of a dependency, or
+``'atsas:datcmp'`` for only one of them, as for jobs with ``_programs`` (see :doc:`batch-jobs`). ``systems`` names the
+operating systems that the tool runs on (``linux``, ``macos``, ``windows``; all by default). Both are checked once,
+before the tool starts; its pools and jobs then find the outcome and don't check again. A tool that can also do
+something without them, *e.g.* only show what it would run, turns that off with ``check=False`` and calls
+``console.check_requirements()`` when it needs them.
+
+If a program is missing, the tool prints what's missing (and what the check printed, with ``-v``) and exits with code 1.
 
 Each problem gets a line of its own, which says what is missing and what needs it, *e.g.*:
 
@@ -227,5 +235,6 @@ Each problem gets a line of its own, which says what is missing and what needs i
 
 Other lines read ``module command `envmodule` not found (required for atsas, to load atsas/4.1.3)``, ``module gcc/12
 not found (loaded for every job)``, ``atsas could not be checked: <reason>`` (*e.g.* the check didn't finish, or an
-unsafe module name) or ``unknown dependency <name>``. A job's :class:`~xtl.jobs.exceptions.DependencyError` uses the
+unsafe module name) or ``unknown dependency <name>``. With one of the last two, the title is ``Problems with
+dependencies:``, since the program may well be there. A job's :class:`~xtl.jobs.exceptions.DependencyError` uses the
 same lines.

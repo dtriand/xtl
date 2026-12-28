@@ -2,20 +2,17 @@ from pathlib import Path
 
 import typer
 
-from xtl.cli.utilities.decorators import typer_async, attach_hook, requires
-from xtl.cli.utilities.common import get_console_options, ConsoleOptions, get_job_options, JobOptions
+from xtl.cli.utilities.console import attach_console
 from xtl.cli.utilities import epilog
 from xtl.cli.utilities.io import resolve_paths_or_glob
+from xtl.tui.console import ConsoleIO
 
 
 app = typer.Typer()
 
 
 @app.command('subtract', short_help='Perform background subtractions', epilog=epilog)
-@requires('atsas')
-@attach_hook(func=get_console_options, hook_output='console_options')
-@attach_hook(func=get_job_options, hook_output='job_options')
-@typer_async
+@attach_console(jobs=True, requires=['atsas'])
 async def cli_saxs_subtract(
     datafiles: list[Path] = typer.Argument(
         ..., metavar='FILE(S)', show_default=False, help='Data files to subtract from'
@@ -31,8 +28,8 @@ async def cli_saxs_subtract(
     output_directory: Path = typer.Option(
         Path.cwd(), '--output', '-o', show_default='cwd', help='Directory for subtracted datasets'
     ),
-    job_options: JobOptions = typer.Option(),
-    console_options: ConsoleOptions = typer.Option(),
+    *,
+    console: ConsoleIO,
 ):
     """
     Subtract a background from one or more SAXS datasets using
@@ -50,13 +47,8 @@ async def cli_saxs_subtract(
     [green]>[/] xtl.saxs subtract sample1.dat sample2.dat --background="background*.dat"
     """
     from xtl import settings
-    from xtl.tui.console import ConsoleIO
     from xtl_core.options.validators import cast_as_temp_dir_if_none
     from xtl.scattering.jobs.operations import SAXSSubtractJob, SAXSSubtractJobConfig
-
-    console = ConsoleIO(verbose=console_options.verbose, debug=console_options.debug)
-    console.apply_job_options(job_options)
-    console.check_dependencies()
 
     if len(backgrounds) == 1:
         backgrounds = [backgrounds[0]] * len(datafiles)

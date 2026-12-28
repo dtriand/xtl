@@ -24,6 +24,8 @@ __all__ = [
     'DependencyCheck',
     'dependency_name',
     'unknown_dependencies',
+    'parse_requirements',
+    'unknown_programs',
     'site_key',
     'describe_setup',
     'select_site_and_shell',
@@ -163,6 +165,42 @@ def unknown_dependencies(names: Iterable[str]) -> list[str]:
     from xtl import settings
 
     return sorted({name for name in names if name not in settings.dependencies})
+
+
+def parse_requirements(requirements: Iterable[str]) -> dict[str, Optional[frozenset[str]]]:
+    """
+    What a command needs, from text: ``'atsas'`` for all programs of a dependency, ``'autoproc:process'`` for only one
+    of them. Several of one dependency add up, and all of them if it's named without a program too.
+
+    :param requirements: The dependencies and programs.
+    :return: The programs by the name of their dependency, in the given order; None stands for all that it provides.
+    :raises ValueError: If a dependency or a program has no name, *e.g.* ``'autoproc:'``.
+    """
+    parsed: dict[str, Optional[frozenset[str]]] = {}
+    for requirement in requirements:
+        name, colon, program = requirement.partition(':')
+        if not name or (colon and not program):
+            raise ValueError(f'Expected <dependency> or <dependency>:<program>, not {requirement!r}')
+        programs = parsed.get(name, frozenset())
+        parsed[name] = programs | {program} if colon and programs is not None else None
+    return parsed
+
+
+def unknown_programs(requirements: Iterable[str]) -> list[str]:
+    """
+    The requirements, as in :func:`parse_requirements`, whose program isn't one that the dependency provides, sorted.
+    Those of unknown dependencies are left out (see :func:`unknown_dependencies`).
+
+    :param requirements: The dependencies and programs.
+    """
+    from xtl import settings
+
+    return sorted(
+        f'{name}:{program}'
+        for name, programs in parse_requirements(requirements).items()
+        if programs and (dependency := settings.dependencies.get(name)) is not None
+        for program in programs - dependency.provides
+    )
 
 
 def site_key(site: Any) -> str:
