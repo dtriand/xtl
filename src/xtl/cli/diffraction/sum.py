@@ -7,6 +7,7 @@ import typer
 
 from xtl.cli.cliio import Console, epilog
 from xtl.cli.diffraction.cli_utils import get_image_frames
+from xtl.shared.cli import CLIGroup
 
 
 app = typer.Typer()
@@ -26,23 +27,21 @@ def cli_diffraction_sum(
     ),
     # Plotting parameters
     plot: bool = typer.Option(
-        False, '-P', '--plot', help='Plot the summed image', rich_help_panel='Plotting parameters', is_flag=True
+        False, '-P', '--plot', help='Plot the summed image', rich_help_panel=CLIGroup.PLOTTING, is_flag=True
     ),
     # Output parameters
-    output_dir: Path = typer.Option(
-        '.', '-o', '--output', help='Output directory', rich_help_panel='Output parameters'
-    ),
+    output_dir: Path = typer.Option('.', '-o', '--output', help='Output directory', rich_help_panel=CLIGroup.OUTPUT),
     # include_headers: bool = typer.Option(False, '-H', '--headers', help='Include headers in the output files',
-    #                                      rich_help_panel='Output parameters', is_flag=True),
+    #                                      rich_help_panel=CLIGroup.OUTPUT, is_flag=True),
     overwrite: bool = typer.Option(
-        False, '-f', '--force', help='Overwrite existing files', rich_help_panel='Output parameters', is_flag=True
+        False, '-f', '--force', help='Overwrite existing files', rich_help_panel=CLIGroup.OUTPUT, is_flag=True
     ),
     # Debugging
     verbose: int = typer.Option(
-        0, '-v', '--verbose', count=True, help='Print additional information', rich_help_panel='Debugging'
+        0, '-v', '--verbose', count=True, help='Print additional information', rich_help_panel=CLIGroup.DEBUGGING
     ),
     debug: bool = typer.Option(
-        False, '--debug', hidden=True, help='Print debug information', rich_help_panel='Debugging'
+        False, '--debug', hidden=True, help='Print debug information', rich_help_panel=CLIGroup.DEBUGGING
     ),
 ):
     cli = Console(verbose=verbose, debug=debug)

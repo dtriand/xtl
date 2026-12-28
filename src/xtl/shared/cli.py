@@ -1,14 +1,46 @@
 """
-Flags on the command line for the fields of |Options|. They are only noted here, as text, so that the options don't
-depend on the CLI; :func:`xtl.cli.utilities.flags.flags_from_options` makes the flags of a command from them.
+What the CLI shares with the rest of xtl: the titles of the groups of flags, and the flags for the fields of |Options|.
+Flags are only noted here, as text, so that the options don't depend on the CLI;
+:func:`xtl.cli.utilities.flags.flags_from_options` makes the flags of a command from them.
+
+Every command imports this module, so it must not import anything that takes long to load, such as pydantic.
 
 .. |Options| replace:: :class:`Options <xtl_core.options.base.Options>`
 """
 
 from dataclasses import dataclass
-from typing import Any, get_args
+from typing import TYPE_CHECKING, Any, get_args
 
-from pydantic.fields import FieldInfo
+if TYPE_CHECKING:
+    from pydantic.fields import FieldInfo
+
+
+class CLIGroup:
+    """
+    Titles of the groups of flags in the help, for those that several commands have. A title that only one command
+    has stays with that command.
+    """
+
+    MAIN = 'Main parameters'
+    """What most users of a command need"""
+
+    OUTPUT = 'Output parameters'
+    """What a command writes, and where"""
+
+    PLOTTING = 'Plotting parameters'
+    """How a plot looks"""
+
+    EXPERT = 'Expert parameters'
+    """What few users need, and can get wrong"""
+
+    PARALLELIZATION = 'Parallelization'
+    """How many things run at the same time"""
+
+    JOBS = 'Job execution'
+    """Where and how jobs run"""
+
+    DEBUGGING = 'Debugging'
+    """What a command prints about itself"""
 
 
 @dataclass(frozen=True, init=False)
@@ -34,7 +66,7 @@ class CLIFlags:
     def __init__(self, *flags: str, group: str | None = None, metavar: str | None = None):
         """
         :param flags: The flags. A boolean that can be turned off too has a pair of them: ``--color/--no-color``.
-        :param group: The heading of the flags in the help.
+        :param group: The heading of the flags in the help, *e.g.* one of :class:`CLIGroup`.
         :param metavar: What stands for the value in the help, *e.g.* ``LOW-HIGH`` (default: its type or choices).
         """
         if not flags:
@@ -47,7 +79,7 @@ class CLIFlags:
         object.__setattr__(self, 'metavar', metavar)
 
 
-def get_cli_flags(field: FieldInfo) -> CLIFlags | None:
+def get_cli_flags(field: 'FieldInfo') -> CLIFlags | None:
     """
     The flags of an option, if it has any.
 

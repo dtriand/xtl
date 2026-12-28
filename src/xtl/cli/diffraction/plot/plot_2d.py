@@ -5,6 +5,7 @@ import typer
 
 from xtl.cli.cliio import Console, epilog
 from xtl.cli.diffraction.cli_utils import ZScale
+from xtl.shared.cli import CLIGroup
 
 
 app = typer.Typer()
@@ -15,55 +16,49 @@ def cli_diffraction_plot_2d(
     images: list[str] = typer.Argument(..., help='Images to integrate'),
     # Plotting parameters
     zscale: ZScale = typer.Option(
-        ZScale.LINEAR.value, '-z', '--zscale', help='Intensity scale', rich_help_panel='Plotting parameters'
+        ZScale.LINEAR.value, '-z', '--zscale', help='Intensity scale', rich_help_panel=CLIGroup.PLOTTING
     ),
-    zmin: float = typer.Option(
-        None, '--zmin', help='Minimum value for intensities', rich_help_panel='Plotting parameters'
-    ),
-    zmax: float = typer.Option(
-        None, '--zmax', help='Maximum value for intensities', rich_help_panel='Plotting parameters'
-    ),
+    zmin: float = typer.Option(None, '--zmin', help='Minimum value for intensities', rich_help_panel=CLIGroup.PLOTTING),
+    zmax: float = typer.Option(None, '--zmax', help='Maximum value for intensities', rich_help_panel=CLIGroup.PLOTTING),
     normalize: bool = typer.Option(
-        False, '-n', '--normalize', help='Normalize the intensities', rich_help_panel='Plotting parameters'
+        False, '-n', '--normalize', help='Normalize the intensities', rich_help_panel=CLIGroup.PLOTTING
     ),
     nstd: float = typer.Option(
         4.0,
         '-N',
         '--nstd',
         help='Number of standard deviations for normalization',
-        rich_help_panel='Plotting parameters',
+        rich_help_panel=CLIGroup.PLOTTING,
     ),
     hot_pixels: float = typer.Option(
         None,
         '-hp',
         '--hot-pixels',
         help='Mask pixels with value greater than this',
-        rich_help_panel='Plotting parameters',
+        rich_help_panel=CLIGroup.PLOTTING,
     ),
     # Output parameters
     save: bool = typer.Option(
-        False, '-s', '--save', help='Export images to files', rich_help_panel='Output parameters', is_flag=True
+        False, '-s', '--save', help='Export images to files', rich_help_panel=CLIGroup.OUTPUT, is_flag=True
     ),
     save_only: bool = typer.Option(
         False,
         '-S',
         '--save-only',
         help='Only save the resulting images',
-        rich_help_panel='Output parameters',
+        rich_help_panel=CLIGroup.OUTPUT,
         is_flag=True,
     ),
-    output_dir: Path = typer.Option(
-        '.', '-o', '--output', help='Output directory', rich_help_panel='Output parameters'
-    ),
+    output_dir: Path = typer.Option('.', '-o', '--output', help='Output directory', rich_help_panel=CLIGroup.OUTPUT),
     overwrite: bool = typer.Option(
-        False, '-f', '--force', help='Overwrite existing files', rich_help_panel='Output parameters', is_flag=True
+        False, '-f', '--force', help='Overwrite existing files', rich_help_panel=CLIGroup.OUTPUT, is_flag=True
     ),
     # Debugging
     verbose: int = typer.Option(
-        0, '-v', '--verbose', count=True, help='Print additional information', rich_help_panel='Debugging'
+        0, '-v', '--verbose', count=True, help='Print additional information', rich_help_panel=CLIGroup.DEBUGGING
     ),
     debug: bool = typer.Option(
-        False, '--debug', hidden=True, help='Print debug information', rich_help_panel='Debugging'
+        False, '--debug', hidden=True, help='Print debug information', rich_help_panel=CLIGroup.DEBUGGING
     ),
 ):
     cli = Console(verbose=verbose, debug=debug)

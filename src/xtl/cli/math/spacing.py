@@ -2,6 +2,7 @@ import numpy as np
 import typer
 
 from xtl.cli.cliio import Console
+from xtl.shared.cli import CLIGroup
 from xtl.units.scattering.radial import RadialUnits, RadialValue
 from xtl.math.constants import KEV_PER_A
 
@@ -42,10 +43,10 @@ def cli_math_spacing(
     ),
     # Debugging
     verbose: int = typer.Option(
-        0, '-v', '--verbose', count=True, help='Print additional information', rich_help_panel='Debugging'
+        0, '-v', '--verbose', count=True, help='Print additional information', rich_help_panel=CLIGroup.DEBUGGING
     ),
     debug: bool = typer.Option(
-        False, '--debug', hidden=True, help='Print debug information', rich_help_panel='Debugging'
+        False, '--debug', hidden=True, help='Print debug information', rich_help_panel=CLIGroup.DEBUGGING
     ),
 ):
     cli = Console(verbose=verbose, debug=debug, striped_table_rows=False)

@@ -4,6 +4,7 @@ import typer
 
 from xtl.cli.cliio import Console, epilog
 from xtl.cli.diffraction.cli_utils import ZScale
+from xtl.shared.cli import CLIGroup
 
 
 app = typer.Typer()
@@ -29,32 +30,28 @@ def cli_diffraction_correlate_fft(
     ),
     # Plotting parameters
     zscale: ZScale = typer.Option(
-        ZScale.LINEAR.value, '-z', '--zscale', help='Intensity scale', rich_help_panel='Plotting parameters'
+        ZScale.LINEAR.value, '-z', '--zscale', help='Intensity scale', rich_help_panel=CLIGroup.PLOTTING
     ),
-    zmin: float = typer.Option(
-        None, '--zmin', help='Minimum value for intensities', rich_help_panel='Plotting parameters'
-    ),
-    zmax: float = typer.Option(
-        None, '--zmax', help='Maximum value for intensities', rich_help_panel='Plotting parameters'
-    ),
+    zmin: float = typer.Option(None, '--zmin', help='Minimum value for intensities', rich_help_panel=CLIGroup.PLOTTING),
+    zmax: float = typer.Option(None, '--zmax', help='Maximum value for intensities', rich_help_panel=CLIGroup.PLOTTING),
     normalize: bool = typer.Option(
-        False, '-n', '--normalize', help='Normalize the intensities', rich_help_panel='Plotting parameters'
+        False, '-n', '--normalize', help='Normalize the intensities', rich_help_panel=CLIGroup.PLOTTING
     ),
     nstd: float = typer.Option(
         4.0,
         '-N',
         '--nstd',
         help='Number of standard deviations for normalization',
-        rich_help_panel='Plotting parameters',
+        rich_help_panel=CLIGroup.PLOTTING,
     ),
     # polar_plots: bool = typer.Option(False, '--polar', help='Plot CCF and azimuthal integration in polar coordinates',
-    #                                  rich_help_panel='Plotting parameters'),
+    #                                  rich_help_panel=CLIGroup.PLOTTING),
     # Debugging
     verbose: int = typer.Option(
-        0, '-v', '--verbose', count=True, help='Print additional information', rich_help_panel='Debugging'
+        0, '-v', '--verbose', count=True, help='Print additional information', rich_help_panel=CLIGroup.DEBUGGING
     ),
     debug: bool = typer.Option(
-        False, '--debug', hidden=True, help='Print debug information', rich_help_panel='Debugging'
+        False, '--debug', hidden=True, help='Print debug information', rich_help_panel=CLIGroup.DEBUGGING
     ),
 ):
     cli = Console(verbose=verbose, debug=debug)

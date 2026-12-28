@@ -5,6 +5,7 @@ import typer
 from xtl import settings
 from xtl_core.system.os.permissions import FilePermissions
 from xtl.jobs.sites import ComputeSite
+from xtl.shared.cli import CLIGroup
 
 
 @dataclass(frozen=True)
@@ -13,15 +14,12 @@ class ConsoleOptions:
     debug: bool
 
 
-console_options_panel = 'Debugging'
-
-
 def get_console_options(
     verbose: int = typer.Option(
-        0, '--verbose', '-v', count=True, rich_help_panel=console_options_panel, help='Print additional information'
+        0, '--verbose', '-v', count=True, rich_help_panel=CLIGroup.DEBUGGING, help='Print additional information'
     ),
     debug: bool = typer.Option(
-        False, '--debug', show_default=True, rich_help_panel=console_options_panel, help='Print debug information'
+        False, '--debug', show_default=True, rich_help_panel=CLIGroup.DEBUGGING, help='Print debug information'
     ),
 ):
     return ConsoleOptions(verbose=verbose, debug=debug)
@@ -87,14 +85,11 @@ class JobOptions:
         return any(self.modules.values())
 
 
-job_options_panel = 'Job execution'
-
-
 def get_job_options(
     compute_site: ComputeSite = typer.Option(
         settings.jobs.compute_site,
         '--compute-site',
-        rich_help_panel=job_options_panel,
+        rich_help_panel=CLIGroup.JOBS,
         help='Compute site for configuring job execution',
     ),
     modules: str = typer.Option(
@@ -102,27 +97,27 @@ def get_job_options(
         '--modules',
         show_default='from xtl.toml',
         metavar='MODULES',
-        rich_help_panel=job_options_panel,
+        rich_help_panel=CLIGroup.JOBS,
         help='Modules to load before job execution, on the `modules` site: <module> for every job, '
         '<dependency>=<module> for a dependency, separated by commas',
     ),
     update_permissions: bool = typer.Option(
         settings.jobs.permissions.update,
         '--chmod/--dont-chmod',
-        rich_help_panel=job_options_panel,
+        rich_help_panel=CLIGroup.JOBS,
         help='Update permissions of output files',
     ),
     permissions: str = typer.Option(
         f'{settings.jobs.permissions.files}, {settings.jobs.permissions.directories}',
         '--permissions',
-        rich_help_panel=job_options_panel,
+        rich_help_panel=CLIGroup.JOBS,
         metavar='FILES,DIRS',
         help='Permissions for output files and directories',
     ),
     keep_temp: bool = typer.Option(
         settings.jobs.keep_temp,
         '--keep-temp/--delete-temp',
-        rich_help_panel=job_options_panel,
+        rich_help_panel=CLIGroup.JOBS,
         help='Keep temporary files after job execution',
     ),
 ):

@@ -6,6 +6,7 @@ import typer
 from xtl.cli.utilities import epilog
 from xtl.cli.utilities.decorators import typer_async, attach_hook, requires
 from xtl.cli.utilities.common import get_console_options, ConsoleOptions, get_job_options, JobOptions
+from xtl.shared.cli import CLIGroup
 
 app = typer.Typer()
 
@@ -33,14 +34,14 @@ async def cli_nanobragg_simulate(
         False, '--gpu', is_flag=True, rich_help_panel='Simulation', help='Use GPU for simulation (if available)'
     ),
     output_dir: Path = typer.Option(
-        '.', '-o', '--output', exists=False, rich_help_panel='Output', help='Path to the output directory'
+        '.', '-o', '--output', exists=False, rich_help_panel=CLIGroup.OUTPUT, help='Path to the output directory'
     ),
     force: bool = typer.Option(
         False,
         '-f',
         '--force',
         is_flag=True,
-        rich_help_panel='Output',
+        rich_help_panel=CLIGroup.OUTPUT,
         help='Force overwrite of output directory if it already exists',
     ),
     job_options: JobOptions = typer.Option(),
