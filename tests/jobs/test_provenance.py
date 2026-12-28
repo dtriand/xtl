@@ -10,6 +10,7 @@ import pytest
 
 from xtl.jobs import provenance
 from xtl.jobs.config import BatchJobConfig, JobConfig, SteppedJobConfig
+from xtl.jobs.directories import DirectoryMode
 from xtl.jobs.jobs import BatchJob, Job, SteppedJob
 from xtl.jobs.provenance import RECORD_NAME, ArtifactRef, artifact, read_record
 from xtl.jobs.shells import DefaultShell, Shell
@@ -27,7 +28,7 @@ class Copies(Job[CopyConfig]):
     """Copies a file; records it as its input and the copy as its output."""
 
     _provenance = True
-    _keep_files = True
+    _directory_mode = DirectoryMode.PERMANENT
 
     async def _execute(self):
         if self.config.should_fail:
@@ -50,9 +51,9 @@ class Unrecorded(Copies):
 
 
 class Temporary(Copies):
-    """Records its run, but doesn't keep its files."""
+    """Records its run if it's given a directory, but doesn't keep it."""
 
-    _keep_files = False
+    _directory_mode = DirectoryMode.NONE
 
 
 class Plain(Job[CopyConfig]):
@@ -73,7 +74,7 @@ class TwoCopies(SteppedJob[TwoCopiesConfig]):
     """Copies a file, then the copy."""
 
     _provenance = True
-    _keep_files = True
+    _directory_mode = DirectoryMode.PERMANENT
 
     _steps = (
         StepSpec(
@@ -108,7 +109,7 @@ class RunsInAPool(Job[CopyConfig]):
     """Runs a Copies job in a pool of its own."""
 
     _provenance = True
-    _keep_files = True
+    _directory_mode = DirectoryMode.PERMANENT
 
     async def _execute(self):
         config = CopyConfig(
@@ -122,7 +123,7 @@ class RunsInAPool(Job[CopyConfig]):
 
 class RecordedBatch(BatchJob[BatchJobConfig]):
     _provenance = True
-    _keep_files = True
+    _directory_mode = DirectoryMode.PERMANENT
 
 
 class Local:
@@ -240,7 +241,7 @@ class TestRecords:
     @pytest.mark.asyncio
     async def test_without_job_directory(self, tmp_path, source):
         config = CopyConfig(source=source, target=tmp_path / 'copy.txt')
-        assert (await Copies(config).run()).success
+        assert (await Temporary(config).run()).success
         assert not list(tmp_path.rglob(RECORD_NAME))
 
     @pytest.mark.asyncio

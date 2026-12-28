@@ -1,7 +1,6 @@
 import logging
 import pickle
 import tempfile
-from pathlib import Path
 
 import pytest
 
@@ -54,7 +53,7 @@ CONFIGS = [
 
 @pytest.mark.parametrize('config_cls, options', CONFIGS)
 class TestRunDirectoryInConfigs:
-    """Every configuration takes a run directory as its ``job_directory``, also those that redefine the field."""
+    """Every configuration takes a run directory as its ``job_directory``."""
 
     def test_accepted(self, tmp_path, config_cls, options):
         run_directory = RunDirectory(parent=tmp_path, label='p21')
@@ -110,20 +109,13 @@ class TestSiteResources:
 
 
 class TestBatchJobConfig:
-    def test_job_directory_default(self):
-        first, second = BatchJobConfig(), BatchJobConfig()
-        for config in (first, second):
-            assert config.job_directory.parent == Path(tempfile.gettempdir())
-            assert config.job_directory.name.startswith('xtl_batch_')
-        assert first.job_directory != second.job_directory
-
-    def test_job_directory_default_not_created(self, tmp_path, monkeypatch):
-        # Building, copying, dumping or pickling a config leaves nothing on disk: the job creates its directory
+    def test_job_directory_default(self, tmp_path, monkeypatch):
+        # The job makes a temporary directory when it runs: a config without one leaves nothing on disk
         monkeypatch.setattr(tempfile, 'tempdir', str(tmp_path))
         config = BatchJobConfig()
-        copy = config.model_copy()
+        assert config.job_directory is None
         config.to_dict(), config.to_toml(), repr(config), pickle.loads(pickle.dumps(config))
-        assert copy.job_directory == config.job_directory
+        assert BatchJobConfig.from_json(config.to_json()).job_directory is None
         assert list(tmp_path.iterdir()) == []
 
     def test_paths(self, tmp_path):
@@ -135,11 +127,13 @@ class TestBatchJobConfig:
         assert config.stdout == tmp_path / 'run.stdout.log'
         assert config.stderr == tmp_path / 'run.stderr.log'
 
-    def test_no_paths_before_the_claim(self, tmp_path):
-        config = BatchJobConfig(job_directory=RunDirectory(parent=tmp_path), filename='run')
+    @pytest.mark.parametrize('run_directory', [True, False], ids=['run-directory', 'temporary'])
+    def test_no_paths_before_the_job_starts(self, tmp_path, run_directory):
+        job_directory = RunDirectory(parent=tmp_path) if run_directory else None
+        config = BatchJobConfig(job_directory=job_directory, filename='run')
         assert (config.stdout, config.stderr) == (None, None)
         for needs_a_path in (lambda: config.get_file(BashShell()), config.get_batch, config.to_slurm):
-            with pytest.raises(ValueError, match='has no path until the job claims it'):
+            with pytest.raises(ValueError, match='has no path until the job starts'):
                 needs_a_path()
         config.job_directory = tmp_path
         assert config.stdout == tmp_path / 'run.stdout.log'

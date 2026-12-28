@@ -1,17 +1,19 @@
 import asyncio
 import logging
 import os
+import shutil
+import tempfile
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 
 from tests.conftest import skipif_not_linux
-from tests.jobs.helpers import POOLS, FailsAfterClaim, KeepsDirectory, Talker, claim
+from tests.jobs.helpers import POOLS, Failing, FailsAfterClaim, KeepsDirectory, Talker, claim
 from xtl import settings
 from xtl.jobs import directories, jobs
 from xtl.jobs.config import BatchJobConfig, JobConfig, SteppedJobConfig
-from xtl.jobs.directories import RunDirectory, check_job_prefix
+from xtl.jobs.directories import DirectoryMode, RunDirectory, check_job_prefix, temporary_directory
 from xtl.jobs.exceptions import DependencyError
 from xtl.jobs.jobs import HOUSEKEEPING_LOCK, BatchJob, Job, SteppedJob
 from xtl.jobs.logging import JobFileHandlerConfig
@@ -27,12 +29,19 @@ from xtl_core.system.os.permissions import FilePermissions
 
 
 class RemovesDirectory(KeepsDirectory):
-    _keep_files = False
+    _directory_mode = DirectoryMode.TEMPORARY
+
+
+class WithoutDirectory(Job[JobConfig]):
+    """Returns the path of its directory, and whether it was there while the job ran."""
+
+    async def _execute(self):
+        return self.directory, self.directory is not None and self.directory.is_dir()
 
 
 class Steps(SteppedJob[SteppedJobConfig]):
     _job_prefix = 'xtl_test'
-    _keep_files = True
+    _directory_mode = DirectoryMode.PERMANENT
     _provenance = True
     _steps = (
         StepSpec(name='one', job_cls=KeepsDirectory, config_cls=JobConfig),
@@ -369,7 +378,7 @@ class TestClaimByJobs:
     async def test_results_of_steps(self, run_directory, first, keep):
         # The first step keeps its directory either way, unless it goes with the directory of the whole job
         job = Steps(SteppedJobConfig(job_directory=run_directory), job_id='d17')
-        job._keep_files = keep
+        job._directory_mode = DirectoryMode.PERMANENT if keep else DirectoryMode.TEMPORARY
         results = await job.run()
         assert results.success
         directories = [results.job_directory, *(step.job_directory for step in results.steps.values())]
@@ -407,9 +416,24 @@ class TestClaimByJobs:
         assert (first.exists(), updated) == ((True, [first]) if child_cls is KeepsDirectory else (False, []))
 
 
-class TestJobPrefix:
+class TestDirectoryModes:
+    """What a job does with its directory, given one or not, by its ``_directory_mode``."""
+
+    @pytest.fixture
+    def temp(self, tmp_path, monkeypatch):
+        """The temporary directory, empty."""
+        path = tmp_path / 'temp'
+        path.mkdir()
+        monkeypatch.setattr(tempfile, 'tempdir', str(path))
+        return path
+
     def test_defaults(self):
-        assert [j._job_prefix for j in (Job, BatchJob, SteppedJob)] == ['xtl_job', 'xtl_batch', 'xtl_stepped']
+        jobs_ = (Job, BatchJob, SteppedJob)
+        assert [(j._job_prefix, j._directory_mode) for j in jobs_] == [
+            ('xtl_job', 'none'),
+            ('xtl_batch', 'temporary'),
+            ('xtl_stepped', 'none'),
+        ]
 
     @pytest.mark.parametrize(
         'module, name, prefix',
@@ -448,7 +472,156 @@ class TestJobPrefix:
 
         assert (UnnamedJob._job_prefix, OtherJob._job_prefix) == ('tests_unnamed', 'tests_other')
 
+    @staticmethod
+    def stepped(*job_classes, base=SteppedJob, **attributes):
+        """A stepped job class with these jobs as its steps."""
+        steps = tuple(
+            StepSpec(name=f's{i}', job_cls=job_cls, config_cls=job_cls._config_class)
+            for i, job_cls in enumerate(job_classes)
+        )
+        return type('Stepped', (base,), {'_steps': steps, **attributes})
+
+    def test_mode_of_a_stepped_job_follows_from_its_steps(self):
+        assert self.stepped(Talker, Talker)._directory_mode is DirectoryMode.NONE
+        assert self.stepped(BatchJob, Talker)._directory_mode is DirectoryMode.TEMPORARY
+        assert self.stepped(BatchJob, KeepsDirectory, Talker)._directory_mode is DirectoryMode.PERMANENT
+        # Also through steps that are stepped jobs themselves
+        assert self.stepped(self.stepped(BatchJob))._directory_mode is DirectoryMode.TEMPORARY
+
+    def test_mode_of_a_stepped_job_that_sets_its_own(self):
+        kept = self.stepped(Talker, _directory_mode=DirectoryMode.PERMANENT)
+        assert kept._directory_mode is DirectoryMode.PERMANENT
+        assert self.stepped(KeepsDirectory, _directory_mode='temporary')._directory_mode is DirectoryMode.TEMPORARY
+        # Classes that inherit from it keep the mode, with other steps too; otherwise it follows from the new steps
+        assert self.stepped(BatchJob, base=kept)._directory_mode is DirectoryMode.PERMANENT
+        assert self.stepped(BatchJob, base=self.stepped(Talker))._directory_mode is DirectoryMode.TEMPORARY
+        assert self.stepped(Talker, base=self.stepped(BatchJob))._directory_mode is DirectoryMode.NONE
+
     def test_jobs_in_xtl(self):
         jobs_ = (SAXSCompareJob, SAXSSubtractJob, DatcmpBatchJob, NanoBraggJob)
-        prefixes = ['xtl_saxs_compare', 'xtl_saxs_subtract', 'xtl_atsas', 'xtl_nanobragg']
-        assert [j._job_prefix for j in jobs_] == prefixes
+        assert [(j._job_prefix, j._directory_mode) for j in jobs_] == [
+            ('xtl_saxs_compare', 'temporary'),
+            ('xtl_saxs_subtract', 'temporary'),
+            ('xtl_atsas', 'temporary'),
+            ('xtl_nanobragg', 'permanent'),
+        ]
+
+    @pytest.mark.asyncio
+    async def test_steps_that_need_no_directory(self, temp):
+        results = await self.stepped(WithoutDirectory, Failing)(SteppedJobConfig(), job_id='m13').run()
+        assert results.steps['s0'].data == (None, False)
+        assert not results.success
+        assert results.job_directory is None and list(temp.iterdir()) == []
+
+    def test_unknown_mode(self):
+        with pytest.raises(ValueError, match='sometimes'):
+            type('BadMode', (Talker,), {'_directory_mode': 'sometimes'})
+        assert type('AsText', (Talker,), {'_directory_mode': 'temporary'})._directory_mode is DirectoryMode.TEMPORARY
+
+    def test_temporary_directory(self, temp):
+        first, second = temporary_directory('xtl_test'), temporary_directory('xtl_test')
+        assert first.parent == temp and first.name.startswith('xtl_test_')
+        assert first != second
+        assert list(temp.iterdir()) == []
+
+    @pytest.mark.asyncio
+    async def test_none(self, tmp_path, temp):
+        assert (await WithoutDirectory(JobConfig(), job_id='m1').run()).data == (None, False)
+        # One that is given isn't created for the job
+        config = JobConfig(job_directory=tmp_path / 'a')
+        assert (await WithoutDirectory(config, job_id='m2').run()).data == (tmp_path / 'a', False)
+        assert list(temp.iterdir()) == []
+
+    @pytest.mark.asyncio
+    async def test_temporary(self, temp):
+        config = JobConfig()
+        job = RemovesDirectory(config, job_id='m3')
+        results = await job.run()
+        assert results.success
+        assert results.data == job.directory
+        assert results.data.parent == temp and results.data.name.startswith('xtl_test_')
+        # Deleted after the run, and the configuration can be used for another
+        assert results.job_directory is None and list(temp.iterdir()) == []
+        assert config.job_directory is None
+        assert (await RemovesDirectory(config, job_id='m4').run()).data != results.data
+
+    @pytest.mark.parametrize('pool_cls', POOLS, ids=lambda c: c.__name__)
+    @pytest.mark.asyncio
+    async def test_temporary_after_a_failure(self, temp, pool_cls):
+        async with pool_cls(max_jobs=2) as pool:
+            pool.submit(FailsAfterClaim, configs=[JobConfig()] * 2)
+            results = await pool.launch()
+        directories = [r.job_directory for r in results]
+        assert all((d / 'output.txt').is_file() for d in directories)
+        assert len(set(directories)) == 2
+        for directory in directories:
+            shutil.rmtree(directory)
+
+    @pytest.mark.asyncio
+    async def test_temporary_with_a_log_file(self, temp):
+        config = JobConfig(log_handlers={'file': JobFileHandlerConfig()})
+        results = await FailsAfterClaim(config, job_id='m5').run()
+        assert 'boom' in (results.job_directory / 'xtl.log').read_text()
+
+    @pytest.mark.asyncio
+    async def test_temporary_claimed_before_the_run(self, temp):
+        job = RemovesDirectory(JobConfig(), job_id='m6')
+        directory = await job.claim_directory()
+        assert not directory.exists()
+        assert await job.claim_directory() == directory
+        assert (await job.run()).data == directory
+        assert list(temp.iterdir()) == []
+
+    @pytest.mark.asyncio
+    async def test_temporary_missing_dependency_creates_nothing(self, temp, monkeypatch):
+        async def missing(self):
+            raise DependencyError('not found')
+
+        monkeypatch.setattr(Job, '_check_dependencies', missing)
+        results = await RemovesDirectory(JobConfig(), job_id='m7').run()
+        assert isinstance(results.error, DependencyError)
+        assert results.job_directory is None and list(temp.iterdir()) == []
+
+    @pytest.mark.asyncio
+    async def test_temporary_shared_by_steps(self, temp):
+        job = Steps(SteppedJobConfig(job_directory=temp / 'unused'), job_id='m8')
+        job._directory_mode = DirectoryMode.TEMPORARY
+        job.configure(SteppedJobConfig())
+        results = await job.run()
+        assert results.success
+        directory = results.steps['one'].data.parent
+        assert directory.parent == temp and directory.name.startswith('xtl_test_')
+        assert job.directory == directory
+        assert list(temp.iterdir()) == []
+
+    @pytest.mark.asyncio
+    async def test_permanent_needs_a_directory(self, tmp_path, temp):
+        for create in (
+            lambda: KeepsDirectory(JobConfig(), job_id='m9'),
+            lambda: KeepsDirectory(job_id='m10').configure(JobConfig()),
+        ):
+            with pytest.raises(ValueError, match='KeepsDirectory keeps its output.*must set `job_directory`'):
+                create()
+        # A job that was never configured fails when it runs
+        results = await KeepsDirectory(job_id='m11').run()
+        assert isinstance(results.error, ValueError) and 'must set `job_directory`' in str(results.error)
+        assert list(temp.iterdir()) == []
+
+    @pytest.mark.parametrize('pool_cls', POOLS, ids=lambda c: c.__name__)
+    @pytest.mark.asyncio
+    async def test_permanent_needs_a_directory_in_pools(self, temp, pool_cls):
+        async with pool_cls(max_jobs=1) as pool:
+            with pytest.raises(ValueError, match='must set `job_directory`'):
+                pool.submit(KeepsDirectory, configs=JobConfig())
+
+    @pytest.mark.parametrize('mode', [DirectoryMode.PERMANENT, DirectoryMode.TEMPORARY])
+    @pytest.mark.asyncio
+    async def test_steps_without_a_directory_get_none(self, tmp_path, mode):
+        # Also in a job that keeps its directory: only what its steps create stays
+        class OneStep(SteppedJob[SteppedJobConfig]):
+            _directory_mode = mode
+            _steps = (StepSpec(name='only', job_cls=WithoutDirectory, config_cls=JobConfig),)
+
+        results = await OneStep(SteppedJobConfig(job_directory=tmp_path / 'job'), job_id='m12').run()
+        assert results.steps['only'].data == (tmp_path / 'job' / '1_only', False)
+        assert (tmp_path / 'job').exists() is (mode is DirectoryMode.PERMANENT)

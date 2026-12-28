@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import Optional
 
 from xtl_core.options import Option
-from xtl.jobs.directories import JobDirectoryType, cast_as_job_directory
+from xtl.jobs.directories import DirectoryMode
 from xtl.jobs.jobs import BatchJob, SteppedJob
 from xtl.jobs.steps import StepSpec
 from xtl.jobs.config import BatchJobConfig, SteppedJobConfig
@@ -14,11 +14,6 @@ class NanoBraggBatchJobConfig(BatchJobConfig):
     Configuration for a nanoBragg batch job.
     """
 
-    job_directory: JobDirectoryType = Option(
-        default_factory=lambda: cast_as_job_directory(None, prefix='xtl_nanobragg_'),
-        desc='Directory for job execution and results',
-        cast_as=lambda x: cast_as_job_directory(x, prefix='xtl_nanobragg_'),
-    )
     filename: str = 'nanobragg'
     name: Optional[str] = 'xtl.NanoBraggBatchJob'
     description: Optional[str] = 'nanoBragg batch job'
@@ -68,7 +63,7 @@ class NanoBraggBatchJobConfig(BatchJobConfig):
 
 class NanoBraggBatchJob(BatchJob[NanoBraggBatchJobConfig]):
     _job_prefix = 'xtl_nanobragg'
-    _keep_files = True
+    _directory_mode = DirectoryMode.PERMANENT
     _dependencies = {'easybragg'}
 
 
@@ -77,8 +72,6 @@ class NanoBraggJobConfig(SteppedJobConfig): ...
 
 class NanoBraggJob(SteppedJob[NanoBraggJobConfig]):
     _job_prefix = 'xtl_nanobragg'
-    _keep_files = True
-
     _steps = (
         StepSpec(
             name='nanobragg_batch',

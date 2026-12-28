@@ -28,6 +28,7 @@ import xtl_core
 from xtl.jobs import logging as xtl_logging
 from xtl.jobs.batchfiles import BatchFile
 from xtl.jobs.config import BatchJobConfig, JobConfig, SteppedJobConfig
+from xtl.jobs.directories import DirectoryMode
 from xtl.jobs.jobs import BatchJob, Job, SteppedJob
 from xtl.jobs.pools import BasePool, MultiprocessPool, SimplePool
 from tests.jobs.helpers import POOLS, WORKER_POOLS, Failing, Talker
@@ -117,11 +118,11 @@ class Nesting(Job[JobConfig]):
 
 
 class KeptTalker(Talker):
-    _keep_files = True
+    _directory_mode = DirectoryMode.PERMANENT
 
 
 class KeptStepped(Stepped):
-    _keep_files = True
+    _directory_mode = DirectoryMode.PERMANENT
 
 
 class SteppedRaising(SteppedJob[SteppedJobConfig]):

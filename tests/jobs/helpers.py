@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Callable
 
 from xtl.jobs.config import JobConfig
-from xtl.jobs.directories import RunDirectory
+from xtl.jobs.directories import DirectoryMode, RunDirectory
 from xtl.jobs.jobs import Job
 from xtl.jobs.pools import AsyncPool, MultiprocessPool, SimplePool, ThreadedPool
 
@@ -36,7 +36,7 @@ class KeepsDirectory(Job[JobConfig]):
     """Writes a file in its directory, which it keeps, and returns the path that its configuration has by then."""
 
     _job_prefix = 'xtl_test'
-    _keep_files = True
+    _directory_mode = DirectoryMode.PERMANENT
 
     async def _execute(self):
         (self.directory / 'output.txt').write_text(self.job_id)
@@ -46,7 +46,7 @@ class KeepsDirectory(Job[JobConfig]):
 class FailsAfterClaim(KeepsDirectory):
     """Writes its file, then fails; it wouldn't keep its directory if it succeeded."""
 
-    _keep_files = False
+    _directory_mode = DirectoryMode.TEMPORARY
 
     async def _execute(self):
         await super()._execute()

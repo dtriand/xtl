@@ -12,11 +12,19 @@ from xtl import settings
 from xtl_core.options import Option, Options
 from xtl_core.options.validators import cast_as_temp_dir_if_none
 from xtl_core.system.compatibility import OS_POSIX
+from xtl_core.system.compatibility.py310 import StrEnum
 from xtl_core.system.compatibility.py313 import path_exists
 from xtl_core.utils.strings import change_case
 
 
-__all__ = ['RunDirectory', 'JobDirectoryType', 'cast_as_job_directory', 'check_job_prefix', 'default_job_prefix']
+__all__ = [
+    'DirectoryMode',
+    'RunDirectory',
+    'JobDirectoryType',
+    'check_job_prefix',
+    'default_job_prefix',
+    'temporary_directory',
+]
 
 
 logger = logging.getLogger(__name__)
@@ -27,6 +35,21 @@ _NAME = r'[A-Za-z0-9._-]*[A-Za-z0-9_-]'
 
 _MAX_ATTEMPTS = 100
 """How often :meth:`RunDirectory.claim` tries, so that a directory that can't be claimed doesn't hang the job."""
+
+
+class DirectoryMode(StrEnum):
+    """What a type of job needs its job directory for (``Job._directory_mode``), from the least to the most demanding."""
+
+    NONE = 'none'
+    """The job works without a directory. One that its configuration gives isn't created up front, and is deleted after
+    a successful run if the run created it."""
+
+    TEMPORARY = 'temporary'
+    """The job works in a directory, a temporary one unless its configuration gives another. It's deleted after a
+    successful run if the run created it."""
+
+    PERMANENT = 'permanent'
+    """The job's output is worth keeping: its configuration must give a directory, which is never deleted."""
 
 
 def check_job_prefix(prefix: str) -> str:
@@ -60,6 +83,15 @@ def default_job_prefix(job_cls: type) -> str:
     # Python allows more in names than a directory should have, e.g. accents
     parts = (re.sub(r'[^A-Za-z0-9_]', '', part).strip('_') for part in (package, name))
     return '_'.join(part for part in parts if part) or 'job'
+
+
+def temporary_directory(prefix: str) -> Path:
+    """
+    A new path in the temporary directory, ``<prefix>_<random>``. It isn't created: the job does that when it runs.
+
+    :param prefix: Start of the name, the ``_job_prefix`` of the job.
+    """
+    return cast_as_temp_dir_if_none(None, prefix=f'{prefix}_')
 
 
 class RunDirectory(Options):
@@ -157,19 +189,3 @@ class RunDirectory(Options):
 
 JobDirectoryType: TypeAlias = Path | RunDirectory | None
 """The ``job_directory`` of a configuration: a path, a run directory that the job claims, or None."""
-
-
-def cast_as_job_directory(value: Any, prefix: str = 'xtl_') -> Path | RunDirectory:
-    """
-    Cast the ``job_directory`` of a configuration that always needs one: None to a new path in the temporary directory
-    (see :func:`~xtl_core.options.validators.cast_as_temp_dir_if_none`), a dict (a serialized :class:`RunDirectory`)
-    to a run directory, and anything else to a path. A run directory is left as it is.
-
-    :param value: The value of the option.
-    :param prefix: Prefix of the name of the temporary directory.
-    """
-    if isinstance(value, RunDirectory):
-        return value
-    if isinstance(value, dict):
-        return RunDirectory.from_dict(value)
-    return cast_as_temp_dir_if_none(value, prefix=prefix)

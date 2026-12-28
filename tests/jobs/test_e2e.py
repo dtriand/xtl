@@ -19,6 +19,7 @@ from xtl import settings
 from xtl.cli.utilities.console import attach_console
 from xtl.config.settings import XTLSettings
 from xtl.jobs.config import BatchJobConfig, JobConfig, SteppedJobConfig
+from xtl.jobs.directories import DirectoryMode
 from xtl.jobs.exceptions import SubprocessError
 from xtl.jobs.jobs import BatchJob, Job, SteppedJob
 from xtl.jobs.logging import FileHandlerConfig, JobFileHandlerConfig, LoggerConfig, LoggingFormat
@@ -121,7 +122,7 @@ class Pipeline(SteppedJob[SteppedJobConfig]):
 
 
 class KeptPipeline(Pipeline):
-    _keep_files = True
+    _directory_mode = DirectoryMode.PERMANENT
 
 
 def logging_to(log: Path, level: int = logging.INFO) -> LoggerConfig:

@@ -4,7 +4,6 @@ from typing import Optional
 
 
 from xtl_core.options import Option
-from xtl.jobs.directories import JobDirectoryType, cast_as_job_directory
 from xtl.jobs.jobs import BatchJob
 from xtl.jobs.config import BatchJobConfig
 from xtl.jobs.shells import Shell
@@ -16,11 +15,6 @@ class ATSASBatchJobConfig(BatchJobConfig, abc.ABC):
     Base configuration for ATSAS batch jobs.
     """
 
-    job_directory: JobDirectoryType = Option(
-        default_factory=lambda: cast_as_job_directory(None, prefix='xtl_atsas_'),
-        desc='Directory for job execution and results',
-        cast_as=lambda x: cast_as_job_directory(x, prefix='xtl_atsas_'),
-    )
     filename: str = 'atsas'
     name: Optional[str] = 'xtl.ATSASBatchJob'
     description: Optional[str] = 'ATSAS batch job'

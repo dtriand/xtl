@@ -15,6 +15,7 @@ from xtl import settings
 from xtl.jobs import jobs as jobs_module
 from xtl.jobs.batchfiles import BatchFile, BatchFileStatus
 from xtl.jobs.config import BatchJobConfig, JobConfig, SteppedJobConfig
+from xtl.jobs.directories import DirectoryMode
 from xtl.jobs.exceptions import SubprocessError
 from xtl.jobs.jobs import BatchJob, Job, JobData, SteppedJob
 from xtl.jobs.logging import JobFileHandlerConfig, LoggerConfig
@@ -24,7 +25,6 @@ from xtl.jobs.results import BatchResults, JobResults, SteppedJobResults
 from xtl.jobs.shells import DefaultShell, Shell
 from xtl.jobs.steps import StepSpec
 from xtl_core.options import Option, OptionsValidationError
-from xtl_core.options.validators import cast_as_temp_dir_if_none
 from xtl_core.system.os.permissions import FilePermissions
 from xtl_core.system.compatibility import OS_WINDOWS
 
@@ -96,14 +96,14 @@ class Raises(Job[JobConfig]):
 
 
 class KeptTalker(Talker):
-    _keep_files = True
+    _directory_mode = DirectoryMode.PERMANENT
 
 
 class SeesDirectory(Job[JobConfig]):
     """Works in its directory, as batch jobs do: returns whether it existed while the job ran, writes a file in it
     and, if asked, one next to it."""
 
-    _creates_directory = True
+    _directory_mode = DirectoryMode.TEMPORARY
     beside: str | None = None
 
     async def _execute(self):
@@ -116,7 +116,7 @@ class SeesDirectory(Job[JobConfig]):
 
 
 class KeptSees(SeesDirectory):
-    _keep_files = True
+    _directory_mode = DirectoryMode.PERMANENT
 
 
 class LooksForDirectory(Job[JobConfig]):
@@ -170,7 +170,7 @@ class TwoSteps(SteppedJob[SteppedJobConfig]):
 class BatchSteps(SteppedJob[SteppedJobConfig]):
     """Two batch files, of which the second fails."""
 
-    _keep_files = True
+    _directory_mode = DirectoryMode.PERMANENT
     _steps = (
         StepSpec(
             name='one', job_cls=BatchJob, config_cls=BatchJobConfig, defaults={'templates': {SYSTEM_SHELL: 'echo one'}}
@@ -1016,18 +1016,14 @@ class TestSteppedJob:
         assert list(tmp_path.iterdir()) == []
 
     @pytest.mark.asyncio
-    async def test_run_step_with_a_temporary_default_leaves_nothing(self, tmp_path, monkeypatch):
-        # Regression: a step config class with a temporary directory as its default made one, which the step's
-        #  directory under the job's then replaced, leaving it empty
+    async def test_run_step_makes_no_temporary_directory(self, tmp_path, monkeypatch):
+        # The step would make one on its own, but works in the job's directory
         temp = tmp_path / 'temp'
         temp.mkdir()
         monkeypatch.setattr(tempfile, 'tempdir', str(temp))
 
-        class TempConfig(JobConfig):
-            job_directory: Path | None = Option(default_factory=lambda: cast_as_temp_dir_if_none(None))
-
         class Sees(SteppedJob[SteppedJobConfig]):
-            _steps = (StepSpec(name='only', job_cls=SeesDirectory, config_cls=TempConfig),)
+            _steps = (StepSpec(name='only', job_cls=SeesDirectory, config_cls=JobConfig),)
 
         job = Sees(job_id='t')
         job.configure(SteppedJobConfig(job_directory=tmp_path / 'job'))

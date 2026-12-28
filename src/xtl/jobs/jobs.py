@@ -52,7 +52,13 @@ from xtl.jobs.exceptions import SubprocessError
 from xtl.jobs.batchfiles import BatchFileStatus
 from xtl.jobs.config import JobConfig, BatchJobConfig, SteppedJobConfig
 from xtl.jobs.dependencies import ensure_dependencies, select_site_and_shell
-from xtl.jobs.directories import RunDirectory, check_job_prefix, default_job_prefix
+from xtl.jobs.directories import (
+    DirectoryMode,
+    RunDirectory,
+    check_job_prefix,
+    default_job_prefix,
+    temporary_directory,
+)
 from xtl.jobs.logging import (
     HandlerConfig,
     JobNameFilter,
@@ -137,26 +143,23 @@ class Job(abc.ABC, Generic[JobConfigType]):
     """Default logging level for the loggers of this job type."""
 
     _job_prefix: ClassVar[str] = 'xtl_job'
-    """Start of the names of the run directories of this job type: ``<prefix>_run<NN>[_<label>]`` (see
-    :class:`~xtl.jobs.directories.RunDirectory`). By default, each class gets one from its package and name (see
-    :func:`~xtl.jobs.directories.default_job_prefix`); one that a class sets also holds for the classes that inherit
-    from it."""
+    """Start of the names of the directories that are made for this job type: ``<prefix>_run<NN>[_<label>]`` for a run
+    directory (see :class:`~xtl.jobs.directories.RunDirectory`), ``<prefix>_<random>`` for a temporary one. By default,
+    each class gets one from its package and name (see :func:`~xtl.jobs.directories.default_job_prefix`); one that a
+    class sets also holds for the classes that inherit from it."""
 
     _job_prefix_from_name: ClassVar[bool] = True
     """Whether ``_job_prefix`` follows from the class's name: neither the class nor one it inherits from has set it."""
 
-    _keep_files: ClassVar[bool] = False
-    """Whether to keep any files created by this job. The job's steps (see :meth:`_create_child`) keep theirs too."""
+    _directory_mode: ClassVar[DirectoryMode] = DirectoryMode.NONE
+    """Whether the job works without a directory, in a temporary one unless its configuration gives another, or only in
+    one that its configuration gives and that is kept (see :class:`~xtl.jobs.directories.DirectoryMode`). The steps of
+    a job with a permanent directory (see :meth:`_create_child`) keep theirs too."""
 
     _provenance: ClassVar[bool] = False
     """Whether the job writes a record of each run (``xtl-run.json``) in its job directory, if it has one (see
     :mod:`xtl.jobs.provenance`). Its steps (see :meth:`_create_child`) write theirs too. The record goes with the
-    directory, unless the job keeps its files."""
-
-    _creates_directory: ClassVar[bool] = False
-    """Whether the job creates its ``job_directory`` before it runs, for jobs that work in it (batch jobs, stepped
-    jobs for their steps). Other jobs create nothing up front; whatever their run creates there (e.g. a log file) is
-    removed on success all the same."""
+    directory, unless that is permanent (``_directory_mode``)."""
 
     _resources: ClassVar[Resources | None] = None
     """Maximum resources that the job can use, unless explicitly overriden in `JobConfig`"""
@@ -189,7 +192,8 @@ class Job(abc.ABC, Generic[JobConfigType]):
         :param logger_config: Optional, the logging configuration of the job, also
             passed on to its child jobs. If not provided, the default of this job type
             is used.
-        :raises ValueError: If `job_id` isn't usable in file names and commands (see :meth:`check_job_id`).
+        :raises ValueError: If `job_id` isn't usable in file names and commands (see :meth:`check_job_id`), or if the
+            job needs a permanent directory and `config` gives none.
         """
         self._job_id = self.check_job_id(str(job_id)) if job_id is not None else uuid.random(settings.jobs.job_digits)
 
@@ -210,6 +214,8 @@ class Job(abc.ABC, Generic[JobConfigType]):
         # The record of the run, if the job records its provenance, and whether the job is a step of another
         self._record: Optional['RunRecord'] = None
         self._is_step = False
+        # Whether the job is a step of one that keeps its directory
+        self._parent_keeps_directory = False
 
         # Pool integration
         self._pool: Optional['BasePool'] = None
@@ -232,12 +238,13 @@ class Job(abc.ABC, Generic[JobConfigType]):
             if names is not None:
                 setattr(cls, attribute, frozenset({names} if isinstance(names, str) else names))
 
-        # A mistake in the prefix fails here, not when the job claims its directory
+        # A mistake in these fails here, not when the job makes its directory
         if '_job_prefix' in cls.__dict__:
             check_job_prefix(cls._job_prefix)
             cls._job_prefix_from_name = False
         elif cls._job_prefix_from_name:
             cls._job_prefix = default_job_prefix(cls)
+        cls._directory_mode = DirectoryMode(cls._directory_mode)
 
         # Check if the class was defined with a generic parameter
         config_class = None
@@ -311,11 +318,25 @@ class Job(abc.ABC, Generic[JobConfigType]):
 
         :param config: Configuration of the job.
         :raises TypeError: If `config` is not an instance of the expected configuration class for this job type.
+        :raises ValueError: If the job needs a permanent directory (``_directory_mode``) and `config` gives none.
         """
         config_class = self.__class__._config_class
         if not isinstance(config, config_class):
             raise TypeError(f'Expected config of type {config_class.__name__}, got {type(config).__name__}')
+        self._check_permanent_directory(config)
         self._config = config
+
+    def _check_permanent_directory(self, config: JobConfigType | None) -> None:
+        """
+        Check that a job that needs a permanent directory gets one.
+
+        :raises ValueError: If `config` gives none.
+        """
+        if self._directory_mode is DirectoryMode.PERMANENT and (config is None or config.job_directory is None):
+            raise ValueError(
+                f'{self.__class__.__name__} keeps its output, so its configuration must set `job_directory`: '
+                f'a path or a {RunDirectory.__name__}'
+            )
 
     @property
     def config(self) -> JobConfigType | None:
@@ -327,8 +348,8 @@ class Job(abc.ABC, Generic[JobConfigType]):
     @property
     def directory(self) -> Path | None:
         """
-        The path of the job directory. None if the job has none, or if it's a run directory that the job hasn't claimed
-        yet (see :meth:`claim_directory`).
+        The path of the job directory. None if the job has none, or if it's a run directory or a temporary one, which
+        get their path when the job starts (see :meth:`claim_directory`).
         """
         cfg = self.config
         if cfg is None or isinstance(cfg.job_directory, RunDirectory):
@@ -337,35 +358,54 @@ class Job(abc.ABC, Generic[JobConfigType]):
 
     async def claim_directory(self) -> Path | None:
         """
-        Claim the run directory of the job, if its configuration has one: create it (see
-        :meth:`RunDirectory.claim() <xtl.jobs.directories.RunDirectory.claim>`), and put its path in a copy of the
-        configuration, which replaces the job's; the one that the job was given stays as it is. The jobs of a pool claim
-        one at a time.
+        Give the job directory its path, if it has none yet:
 
-        :meth:`run` does this when the job starts, so there's no need to call it. A job whose directory was claimed
-        before its run has a path like any other, and keeps the directory after the run.
+        - a run directory is claimed, which creates it (see :meth:`RunDirectory.claim()
+          <xtl.jobs.directories.RunDirectory.claim>`); the jobs of a pool claim one at a time;
+        - a job that needs a directory and wasn't given one gets a temporary path, which its run creates.
+
+        The path goes in a copy of the configuration, which replaces the job's; the one that the job was given stays as
+        it is, for other runs. The name of the directory starts with the job's ``_job_prefix``.
+
+        :meth:`run` does this when the job starts, so there's no need to call it. A run directory that was claimed
+        before the run is a path like any other by then, and is kept after it.
 
         :return: The path of the job directory (see :attr:`directory`).
         :raises OSError: If the directory can't be created.
         """
-        cfg = self.config
+        self._use_temporary_directory()
         if not self._has_unclaimed_directory:
             return self.directory
         async with self.lock(HOUSEKEEPING_LOCK):
             # NB: Not in a thread, which would go on after a cancellation and leave a directory behind
-            directory = cfg.job_directory.claim(self._job_prefix)
-        # NB: Without validation, which would check all the other options again
-        self._config = cfg.model_copy(update={'job_directory': directory})
+            directory = self.config.job_directory.claim(self._job_prefix)
+        self._set_directory(directory)
         # Without the parents, which are for other runs too
         self._created_directories = [directory]
         self.logger.info('Run directory: %s', directory)
         return directory
+
+    def _use_temporary_directory(self) -> None:
+        """Give a job that needs a directory, and whose configuration has none, a temporary path. Creates nothing."""
+        cfg = self.config
+        if self._directory_mode is DirectoryMode.TEMPORARY and cfg is not None and cfg.job_directory is None:
+            self._set_directory(temporary_directory(self._job_prefix))
+
+    def _set_directory(self, directory: Path) -> None:
+        """Put the path of the job directory in a copy of the configuration, which replaces the job's."""
+        # NB: Without validation, which would check all the other options again
+        self._config = self.config.model_copy(update={'job_directory': directory})
 
     @property
     def _has_unclaimed_directory(self) -> bool:
         """Whether the job directory is a run directory that the job has yet to claim."""
         cfg = self.config
         return cfg is not None and isinstance(cfg.job_directory, RunDirectory)
+
+    @property
+    def _keeps_directory(self) -> bool:
+        """Whether the job directory stays after a successful run: it's permanent, or that of the parent job is."""
+        return self._directory_mode is DirectoryMode.PERMANENT or self._parent_keeps_directory
 
     @property
     def job_id(self) -> str:
@@ -590,19 +630,22 @@ class Job(abc.ABC, Generic[JobConfigType]):
         launched = False
         claims = self._has_unclaimed_directory
         if not claims:
+            self._use_temporary_directory()
             # Before anything creates them (a file handler makes its file's directory), so that the job knows which
             #  directories it made, and removes only those on success
             self._created_directories = self._missing_directories()
             handlers = self._open_log_handlers()
         try:
             self._is_running = True
+            # For a job without a configuration, which `configure()` didn't get to check
+            self._check_permanent_directory(self.config)
             # A job that can't run leaves no directory behind
             await self._check_dependencies()
             if claims:
                 await self.claim_directory()
                 # Only now, since a log file may go in the directory
                 handlers = self._open_log_handlers()
-            elif self._creates_directory or self._records_provenance:
+            elif self._directory_mode is not DirectoryMode.NONE or self._records_provenance:
                 self._make_job_directory()
             launched = True
             # The runs that this one starts in this process take it as their parent
@@ -890,8 +933,8 @@ class Job(abc.ABC, Generic[JobConfigType]):
         """
         Performs a series of housekeeping tasks after job execution:
         1. Deletes the job directory, if the job created it, and the parents that creating it made, if they are
-           empty (unless ``Job._keep_files = True`` or ``settings.jobs.keep_temp = True``). A directory that existed
-           before the job stays, as do its files.
+           empty (unless the directory is permanent, that of its parent job is, or ``settings.jobs.keep_temp =
+           True``). A directory that existed before the job stays, as do its files.
         2. Updates the permissions of the files and directories that stay (see :meth:`_update_permissions`).
         """
         # Skip when no job_directory was created
@@ -900,7 +943,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
             return
 
         created = job_dir in self._created_directories
-        if created and not (self._keep_files or settings.jobs.keep_temp):
+        if created and not (self._keeps_directory or settings.jobs.keep_temp):
             self.logger.debug('Cleaning up job directory: %s', job_dir)
             async with self.lock(HOUSEKEEPING_LOCK):
                 shutil.rmtree(job_dir, ignore_errors=True)
@@ -1101,8 +1144,8 @@ class Job(abc.ABC, Generic[JobConfigType]):
 
         The child's logger is a child of this job's logger (``<parent logger>.<suffix>``). It has no handlers of its
         own and propagates its records to this job's logger, so they reach the same handlers, wherever the job runs.
-        A child of a job that keeps its files (``_keep_files``) or records its provenance (``_provenance``) does the
-        same, and its record says it's a step.
+        A child of a job that keeps its directory (``_directory_mode``) or records its provenance (``_provenance``) does
+        the same, and its record says it's a step.
 
         :param job_cls: Job class to spawn.
         :param config: Configuration to use for the child job.
@@ -1126,8 +1169,9 @@ class Job(abc.ABC, Generic[JobConfigType]):
         child = job_cls(
             config, job_id=child_id, logger=child_logger, logger_config=logger_config or self._logger_config
         )
-        # NB: Instance attributes, over the child class's own
-        child._keep_files = child._keep_files or self._keep_files
+        # NB: Not the parent's mode, with which a child that needs no directory would create one
+        child._parent_keeps_directory = self._keeps_directory
+        # NB: An instance attribute, over the child class's own
         child._provenance = child._provenance or self._provenance
         child._is_step = True
         child._batch_files = self._batch_files
@@ -1148,10 +1192,11 @@ class BatchJob(Job[BatchJobConfig], Generic[BatchJobConfigType]):
     """
     This is a concrete implementation of Job for executing batch files. Batch files can be customized based on the
     underlying operating system and get dynamically rendered using the provided BatchJobConfig and context.
+
+    The batch file and its logs go in the job directory, a temporary one unless the configuration gives another.
     """
 
-    # The batch file and its logs go in the job directory
-    _creates_directory = True
+    _directory_mode = DirectoryMode.TEMPORARY
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -1271,17 +1316,29 @@ class BatchJob(Job[BatchJobConfig], Generic[BatchJobConfigType]):
 class SteppedJob(Job[SteppedJobConfig], Generic[JobConfigType]):
     """
     This is a concrete implementation of a Job with multiple sequential steps. Any subclasses need to define their own
-    ``_steps`` class variable with a set of ``StepSpec``s that specify the list of steps. Any other Job can be used as
+    ``_steps`` class variable with a tuple of ``StepSpec`` that specify the list of steps. Any other Job can be used as
     a step, including BatchJob and SteppedJob.
+
+    The steps' directories go in the job's own. Its ``_directory_mode`` is the most demanding of its steps', unless the
+    class sets another: none if no step needs a directory, a temporary one for batch jobs, and a permanent one, which
+    the configuration must give, if a step needs that.
     """
 
     _steps: ClassVar[tuple['StepSpec', ...]] = ()
 
-    # The steps' directories go in the job directory, which lasts from the first step to the last
-    _creates_directory = True
+    _directory_mode_from_steps: ClassVar[bool] = True
+    """Whether ``_directory_mode`` follows from the steps: neither the class nor one it inherits from has set it."""
 
     def __init_subclass__(cls, **kwargs):
+        # NB: Before `Job` puts the mode in every class
+        sets_mode = '_directory_mode' in cls.__dict__
         super().__init_subclass__(**kwargs)
+        if sets_mode:
+            cls._directory_mode_from_steps = False
+        elif cls._directory_mode_from_steps:
+            # The steps' directories go in the job directory, so it's needed as much as the most demanding of theirs
+            modes = [spec.job_cls._directory_mode for spec in cls._steps]
+            cls._directory_mode = max(modes, key=list(DirectoryMode).index, default=DirectoryMode.NONE)
         # Steps are looked up, overridden and reported by name
         names = [spec.name for spec in cls._steps]
         if duplicates := sorted({name for name in names if names.count(name) > 1}):
@@ -1406,7 +1463,7 @@ class SteppedJob(Job[SteppedJobConfig], Generic[JobConfigType]):
             #  overrides from the JobConfig
             step_config = self._get_step_config(spec.name, ctx=ctx)
 
-            # Propagate parent's job directory, if specified for the main job
+            # Propagate parent's job directory, if it has one
             if self.directory is not None:
                 step_config.job_directory = self.directory / f'{i}_{spec.name}'
 
