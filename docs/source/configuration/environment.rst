@@ -26,5 +26,20 @@ starting Python, since it is read when the compute sites are first imported.
 
 .. set-env:: XTL_COMPUTE_SITE BIOTIX_HPC
 
+.. _env-xtl-temp-dir:
+
+``XTL_TEMP_DIR``
+----------------
+Directory for XTL's temporary files, *e.g.* those of jobs that keep nothing, instead of the
+system's temporary directory (see :doc:`directories`). It is created when needed.
+Environment variables and ``~`` in the path are expanded.
+
+Useful when the system's temporary directory is small, or can't be reached from other
+computers of a cluster. It only moves XTL's own files: the programs that XTL runs still
+decide for themselves where theirs go, usually by ``TMPDIR`` (``TEMP`` on Windows).
+
+.. set-env:: XTL_TEMP_DIR /path/to/scratch
+   :windows: C:\path\to\scratch
+
 .. seealso::
    :mod:`xtl.shared.environment` for the variables, :mod:`xtl_core.system.environment` for :class:`~xtl_core.system.environment.EnvVar`.

@@ -24,6 +24,12 @@ Read when :mod:`xtl.jobs.sites` is imported. Currently supported values are:
 - ``BIOTIX_HPC`` enables ``biotix``
 """
 
+XTL_TEMP_DIR: EnvVar[Path] = EnvVar('XTL_TEMP_DIR', parser=expand_path)
+"""
+Directory for xtl's temporary files, instead of the system's (see :data:`xtl.shared.directories.XTL_TEMP_DIR`). It's
+created when needed.
+"""
+
 XTL_FONTS_DIR: EnvVar[Path] = EnvVar('XTL_FONTS_DIR', parser=expand_path)
 """
 Directory with additional fonts for plots. Reserved for the plotting backends, which

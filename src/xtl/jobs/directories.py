@@ -5,12 +5,13 @@ import os
 import random
 import re
 import time
+import uuid
 from pathlib import Path
 from typing import Any, Iterable, NoReturn, Optional, TypeAlias
 
 from xtl import settings
 from xtl_core.options import Option, Options
-from xtl_core.options.validators import cast_as_temp_dir_if_none
+from xtl.shared.directories import XTL_TEMP_DIR
 from xtl_core.system.compatibility import OS_POSIX
 from xtl_core.system.compatibility.py310 import StrEnum
 from xtl_core.system.compatibility.py313 import path_exists
@@ -87,11 +88,12 @@ def default_job_prefix(job_cls: type) -> str:
 
 def temporary_directory(prefix: str) -> Path:
     """
-    A new path in the temporary directory, ``<prefix>_<random>``. It isn't created: the job does that when it runs.
+    A new path in the temporary directory (:data:`~xtl.shared.directories.XTL_TEMP_DIR`), ``<prefix>_<random>``. It
+    isn't created: the job does that when it runs.
 
     :param prefix: Start of the name, the ``_job_prefix`` of the job.
     """
-    return cast_as_temp_dir_if_none(None, prefix=f'{prefix}_')
+    return XTL_TEMP_DIR.path / f'{prefix}_{uuid.uuid4().hex}'
 
 
 class RunDirectory(Options):

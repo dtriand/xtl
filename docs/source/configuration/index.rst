@@ -10,3 +10,4 @@ XTL is configured with a config file, ``xtl.toml``, and a few environment variab
    xtl.toml.rst
    dependencies.rst
    environment.rst
+   directories.rst

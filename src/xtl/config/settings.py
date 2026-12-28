@@ -20,6 +20,7 @@ from xtl.jobs.sites import ComputeSite as ComputeSite2
 from xtl.jobs.shells import Shell
 from xtl.jobs.policies import CommandPolicy
 from xtl_core.version_info import VersionInfo
+from xtl.shared.directories import XTL_CONFIG_DIR
 from xtl.shared.environment import XTL_CONFIG
 from xtl_core.system.os import CPU_CORES
 from xtl_core.system.os.permissions import FilePermissions
@@ -763,8 +764,6 @@ class XTLSettings(Settings, VersionedOptions):
 
         :return: A list of :class:`ConfigFileInfo`, whether the files exist or not
         """
-        from platformdirs import user_config_dir
-
         locations = []
 
         # Environment variable (if set)
@@ -779,9 +778,7 @@ class XTLSettings(Settings, VersionedOptions):
         locations.append(ConfigFileInfo(name='local', path=Path.cwd() / cls._toml, creatable=False))
 
         # User config (platform-dependent)
-        locations.append(
-            ConfigFileInfo(name='user', path=Path(user_config_dir('xtl', appauthor=False)) / cls._toml, creatable=True)
-        )
+        locations.append(ConfigFileInfo(name='user', path=XTL_CONFIG_DIR.path / cls._toml, creatable=True))
 
         # Global config (installation directory)
         locations.append(ConfigFileInfo(name='global', path=cls.global_config, creatable=True))

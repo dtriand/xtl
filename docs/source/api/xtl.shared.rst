@@ -16,4 +16,5 @@ Submodules
    :maxdepth: 3
 
    xtl.shared.dependencies
+   xtl.shared.directories
    xtl.shared.environment

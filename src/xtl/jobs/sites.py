@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from xtl.config.settings import DependencySettings
 from xtl_core.system.compatibility import OS_POSIX, OS_WINDOWS, PY310_OR_LESS
 from xtl_core.system.compatibility.py310 import StrEnum
+from xtl.shared.directories import XTL_TEMP_DIR
 from xtl.shared.environment import XTL_COMPUTE_SITE
 from xtl.jobs.batchfiles import BatchFile, BatchFileStatus
 from xtl.jobs.dependencies import DependencyCheck, dependency_name
@@ -413,7 +414,9 @@ class LocalSite(BaseComputeSite):
         """
         Run a script in a shell, as a batch file would run, from a temporary file.
         """
-        fd, file = tempfile.mkstemp(prefix='xtl-check-', suffix=shell.batch_extension)
+        directory = XTL_TEMP_DIR.path
+        directory.mkdir(parents=True, exist_ok=True)
+        fd, file = tempfile.mkstemp(prefix='xtl-check-', suffix=shell.batch_extension, dir=directory)
         try:
             with os.fdopen(fd, 'w', encoding=shell.file_encoding, newline='') as f:
                 f.write(script)
