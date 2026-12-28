@@ -2,7 +2,7 @@ import io
 import math
 import sys
 
-from hypothesis import given, strategies as st
+from hypothesis import assume, given, strategies as st
 import pytest
 
 from xtl_core.containers.tables import MissingValue, MissingValueConfig, Table
@@ -775,6 +775,8 @@ class TestTable:
             new_line=st.sampled_from(['\n', '\r\n']),
         )
         def test_round_trip(self, headers, data, delimiter, header_char, new_line):
+            # Spaces after the header character are not part of the first header
+            assume(not (header_char and headers[0].startswith(' ')))
             # NUL is excluded: Python 3.10's csv reader rejects it
             cell = st.text(alphabet=st.characters(exclude_characters='\x00'))
             rows = data.draw(st.lists(st.lists(cell, min_size=len(headers), max_size=len(headers)), max_size=5))
@@ -898,9 +900,39 @@ class TestTable:
             table = Table.from_csv(self._CSV.replace(',', ';'), delimiter=';', header_line=0)
             assert table.headers == ['ID', 'Name', 'Value']
 
-        def test_header_char(self):
-            table = Table.from_csv('# ' + self._CSV, header_char='# ', header_line=0)
+        @pytest.mark.parametrize('header_char', ['#', '# '])
+        @pytest.mark.parametrize('start', ['', '#', '# ', '#  '])
+        def test_header_char(self, start, header_char):
+            table = Table.from_csv(start + self._CSV, header_char=header_char, header_line=0)
             assert table.headers == ['ID', 'Name', 'Value']
+
+        def test_comment_char(self):
+            text = '#a,b\n# comment, with, commas\n1,2\n#\n3,#4\n"5\n#5",6\n'
+            table = Table.from_csv(text, header_line=0, header_char='#', comment_char='#')
+            assert table.headers == ['a', 'b']
+            # Not at the start of a line, or within a quoted value
+            assert table.data == [['1', '2'], ['3', '#4'], ['5\n#5', '6']]
+            assert Table.from_csv('#a,b\n1,2\n', comment_char='#').data == [['1', '2']]
+
+        def test_line_column(self):
+            text = 'title\n#a,b\n# comment\n1,2\n\n"3\n3",4\n5,6\n'
+            table = Table.from_csv(text, header_line=1, header_char='#', comment_char='#', line_column='line')
+            assert table.headers == ['a', 'b', 'line']
+            assert table.data == [['1', '2', 4], ['3\n3', '4', 6], ['5', '6', 8]]
+            # Without rows
+            assert Table.from_csv('a,b\n', header_line=0, line_column='line').headers == ['a', 'b', 'line']
+
+        def test_line_column_errors(self):
+            with pytest.raises(ValueError, match='needs a `header_line`'):
+                Table.from_csv(self._CSV, line_column='line')
+            with pytest.raises(ValueError, match="a column 'Name' already"):
+                Table.from_csv(self._CSV, header_line=0, line_column='Name')
+
+        def test_wrong_number_of_columns(self):
+            with pytest.raises(ValueError, match='number of columns 2: line 3 has 1, line 5 has 3$'):
+                Table.from_csv('a,b\n1,2\n3\n4,5\n6,7,8\n', header_line=0)
+            with pytest.raises(ValueError, match='number of columns 1: line 2 has 2$'):
+                Table.from_csv('1\n2,3\n')
 
         @pytest.mark.parametrize('line_break', ['\r\n', '\r'], ids=['crlf', 'cr'])
         def test_line_breaks(self, line_break):

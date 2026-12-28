@@ -901,6 +901,8 @@ class Table:
         delimiter: str = ',',
         header_line: Optional[int] = None,
         header_char: str = '',
+        comment_char: str = '',
+        line_column: Optional[str] = None,
         formats: Optional[dict[Union[str, int], str]] = None,
         encoding: str = 'utf-8',
     ) -> 'Table':
@@ -914,11 +916,21 @@ class Table:
         :param delimiter: Delimiter used in the CSV, one character (default: ',')
         :param header_line: Line that contains headers (default: None); the lines before
             it are skipped
-        :param header_char: Character that might prefix the header line (e.g., '#')
+        :param header_char: Character that might prefix the header line (e.g., '#'); spaces
+            after it are removed too
+        :param comment_char: Skip the lines after the header that start with this character
+        :param line_column: Add a last column of this name, with the number of the line that
+            each row starts at, from 1. Needs a ``header_line``.
         :param formats: Column formats used when rendering the table
         :param encoding: Encoding of the file.
         :return: A new Table instance
+        :raises ValueError: If rows have the wrong number of columns (the message has the
+            numbers of all their lines), or if there is no header for ``line_column`` or it
+            has that name already
         """
+        if line_column is not None and header_line is None:
+            raise ValueError('`line_column` needs a `header_line`')
+
         # Check if the input is empty
         if not s:
             return cls(headers=[], formats=formats)
@@ -936,17 +948,48 @@ class Table:
         headers = None
         if header_line is not None:
             lines = lines[header_line:]
-            # Remove header character if present, before the quotes are parsed
-            if header_char and lines and lines[0].startswith(header_char):
-                lines[0] = lines[0][len(header_char) :]
+            # Remove header character if present, before the quotes are parsed. '#' and '# ' are the same
+            prefix = header_char.rstrip(' ') or header_char
+            if prefix and lines and lines[0].startswith(prefix):
+                lines[0] = lines[0][len(prefix) :].lstrip(' ')
 
-        reader = csv.reader(lines, delimiter=delimiter)
-        if header_line is not None:
+        # Where the current record starts; None if its first line is still to be read
+        start: Optional[int] = None
+        in_header = header_line is not None
+
+        def read_lines() -> Iterator[str]:
+            nonlocal start
+            for number, line in enumerate(lines, start=(header_line or 0) + 1):
+                if start is None:
+                    # NB: Only here, since a quoted value can have lines that look like comments
+                    if comment_char and not in_header and line.startswith(comment_char):
+                        continue
+                    start = number
+                yield line
+
+        reader = csv.reader(read_lines(), delimiter=delimiter)
+        if in_header:
             headers = next(reader, [])
-        # Skip empty lines
-        records = [record for record in reader if record]
+            start, in_header = None, False
+            if line_column in headers:
+                raise ValueError(f'There is a column {line_column!r} already, so `line_column` needs another name')
 
-        return cls(data=records, headers=headers, formats=formats)
+        records: list[tuple[Optional[int], list[Any]]] = []
+        for record in reader:
+            # Skip empty lines
+            if record:
+                records.append((start, record))
+            start = None
+
+        no_cols = len(headers or (records[0][1] if records else []))
+        if wrong := [f'line {number} has {len(record)}' for number, record in records if len(record) != no_cols]:
+            raise ValueError(f'Rows do not match the number of columns {no_cols}: {", ".join(wrong)}')
+        if line_column is not None:
+            headers = [*(headers or []), line_column]
+            for number, record in records:
+                record.append(number)
+
+        return cls(data=[record for _, record in records], headers=headers, formats=formats)
 
     #############
     # Operators #

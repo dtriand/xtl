@@ -482,11 +482,30 @@ Import from CSV:
    table = Table.from_csv('data.csv',
                          delimiter=';',         # Use semicolon as delimiter
                          header_line=1,         # Headers on the second line, the first is skipped
-                         header_char='#',       # Headers prefixed with # character
+                         header_char='#',       # Headers prefixed with # character, with or without a space
+                         comment_char='#',      # Skip the other lines that start with #
                          encoding='latin-1')    # Not UTF-8
 
 Quoted values are read as in Python's :mod:`csv` module, so they may contain the delimiter, quotes and line breaks. All
 values are read as strings.
+
+Rows with the wrong number of columns raise an error that names their lines. To name the line of a row in messages of
+your own, ``line_column`` adds a last column with the numbers of the lines, counted from 1 and including those that are
+skipped:
+
+.. code-block:: python
+
+   csv_content = """# ID,Name
+   1,Alpha
+   # 2,Beta
+   3,Gamma"""
+   table = Table.from_csv(csv_content, header_line=0, header_char='#', comment_char='#', line_column='line')
+
+   print(table)
+   # ID | Name  | line
+   # ---+-------+-----
+   # 1  | Alpha | 2
+   # 3  | Gamma | 4
 
 Data export
 ^^^^^^^^^^^
