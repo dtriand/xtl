@@ -11,6 +11,7 @@ from pydantic import model_validator
 from xtl.shared.dependencies import requires_extra
 from xtl_core.options import Option, Options
 from xtl_core.system.compatibility.py310 import Self
+from xtl_core.utils.paths import absolute_path
 
 _IMAGE = re.compile(r'(?P<prefix>|.*?\D)(?P<number>\d+)(?P<ext>(?:\.[A-Za-z]\w*)?(?:\.(?:gz|bz2|xz))?)')
 """
@@ -102,7 +103,7 @@ def find_sweep(image: str | Path, h5_path: str | None = None) -> ImageSweep:
     :raises ValueError: If the name of the image has no number, or there are no images at
         ``h5_path``.
     """
-    image = Path(os.path.abspath(image))  # NB: `resolve()` would replace symbolic links
+    image = absolute_path(image)
     if not image.exists():
         raise FileNotFoundError(f'Image not found: {image}')
 
@@ -131,7 +132,7 @@ def find_named_sweep(directory: str | Path, name: str, h5_path: str | None = Non
     :raises FileNotFoundError: If there are no such images.
     :raises ValueError: If several sweeps have this name.
     """
-    directory = Path(os.path.abspath(directory))
+    directory = absolute_path(directory)
     if (directory / name).is_file():
         return find_sweep(directory / name, h5_path)
 

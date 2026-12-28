@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Any
 
 from xtl_core.system.compatibility.py310 import StrEnum
-from xtl_core.system.compatibility.py313 import path_exists
+from xtl_core.utils.paths import path_exists
 
 
 __all__ = ['JobStatus', 'JobResults', 'SteppedJobResults', 'BatchResults']

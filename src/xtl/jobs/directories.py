@@ -14,7 +14,7 @@ from xtl_core.options import Option, Options
 from xtl.shared.directories import create_temp_dir
 from xtl_core.system.compatibility import OS_POSIX
 from xtl_core.system.compatibility.py310 import StrEnum
-from xtl_core.system.compatibility.py313 import path_exists
+from xtl_core.utils.paths import path_exists
 from xtl_core.utils.strings import change_case
 
 

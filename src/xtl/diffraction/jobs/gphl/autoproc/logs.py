@@ -4,7 +4,6 @@ The log files of autoPROC, each as a model of what it says.
 
 from collections.abc import Callable, Iterable
 from datetime import datetime
-import os
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Any
@@ -15,6 +14,7 @@ from xtl.files.logfiles import LogFileData, Problems, parse_date, parse_number, 
 from xtl.shared.dependencies import requires_extra
 from xtl_core.options import Option, Options
 from xtl_core.system.compatibility.py310 import Self
+from xtl_core.utils.paths import absolute_path
 
 with requires_extra('extra'):
     from defusedxml import ElementTree
@@ -282,7 +282,7 @@ class AutoPROCLogs(Options):
         :param sweep_ids: The IDs that the sweeps were given in autoPROC, in the same order.
         :raises ValueError: If there are no IDs, or two are the same.
         """
-        directory = Path(os.path.abspath(directory))
+        directory = absolute_path(directory)
         sweep_ids = list(sweep_ids)
         if not sweep_ids or len(set(sweep_ids)) < len(sweep_ids):
             raise ValueError(f'Every sweep must have an ID of its own, not {sweep_ids}')

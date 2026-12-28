@@ -7,13 +7,13 @@ from abc import abstractmethod
 from collections.abc import Callable
 from datetime import datetime
 import math
-import os
 from pathlib import Path
 import re
 from typing import Any, Literal, TypeVar
 
 from xtl_core.options import Option, Options
 from xtl_core.system.compatibility.py310 import Self
+from xtl_core.utils.paths import absolute_path
 
 _T = TypeVar('_T')
 
@@ -48,7 +48,7 @@ class LogFileData(Options):
         :raises ValueError: If it isn't such a file.
         :raises OSError: If it can't be opened.
         """
-        file = Path(os.path.abspath(file))
+        file = absolute_path(file)
         problems = Problems()
         try:
             data = cls._parse(file.read_text(encoding='utf-8-sig', errors='replace'), problems)
@@ -59,7 +59,7 @@ class LogFileData(Options):
     @classmethod
     def from_file_or_blank(cls, file: str | Path) -> Self:
         """Read a file; without any values if it's missing or unreadable, as ``status`` tells."""
-        file = Path(os.path.abspath(file))
+        file = absolute_path(file)
         try:
             return cls.from_file(file)
         except FileNotFoundError:

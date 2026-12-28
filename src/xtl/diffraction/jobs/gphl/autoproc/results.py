@@ -22,6 +22,7 @@ from xtl.diffraction.jobs.gphl.autoproc.logs import (
 from xtl.diffraction.reflections.merging import AnisotropicData, EllipsoidAxis, MergedData, MergingStatistics
 from xtl_core.options import Option, Options, VersionedOptions
 from xtl_core.system.compatibility.py310 import Self
+from xtl_core.utils.paths import absolute_path
 
 RESULTS_NAME = 'xtl_autoPROC_results.json'
 """File name of the results of a run."""
@@ -228,7 +229,7 @@ class AutoPROCResults(VersionedOptions):
         """
         results = super().from_json(s, **kwargs)
         if isinstance(s, Path) or not s.lstrip().startswith('{'):
-            results.directory = Path(os.path.abspath(Path(s).parent / results.directory))
+            results.directory = absolute_path(Path(s).parent / results.directory)
         return results
 
 
