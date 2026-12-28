@@ -3,7 +3,45 @@ from pathlib import Path
 import pytest
 
 from xtl_core.system.compatibility import OS_WINDOWS
-from xtl_core.utils.paths import absolute_path
+from xtl_core.utils.paths import absolute_path, directory_size, has_extension, shorten_path
+
+
+@pytest.mark.parametrize(
+    'path, extensions, expected',
+    [
+        ('a/b_00001.cbf.gz', ['.cbf.gz'], True),
+        (Path('a/b_00001.CBF.gz'), ['.cbf.GZ'], True),
+        ('b.cbf.gz', ['.gz'], True),
+        ('b.cbf.gz', ['cbf.gz'], True),
+        ('b.v2.cbf', ['.cbf.gz', '.cbf'], True),
+        ('csv', ['.csv'], False),
+        ('b.cbf.gz', ['.cbf'], False),
+        ('b.gz', ['.cbf.gz'], False),
+        ('bcbf.gz', ['cbf.gz'], False),
+        ('.cbf.gz', ['.cbf.gz'], False),
+        ('b.cbf.gz/c', ['.cbf.gz'], False),
+        ('b.cbf', [], False),
+    ],
+)
+def test_has_extension(path, extensions, expected):
+    assert has_extension(path, *extensions) is expected
+
+
+def test_shorten_path(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    assert shorten_path(tmp_path / 'a' / 'b') == Path('a/b')
+    assert shorten_path(tmp_path) == Path()
+    assert shorten_path(tmp_path.parent / 'c') == tmp_path.parent / 'c'
+    assert shorten_path('a/b') == Path('a/b')
+    assert shorten_path(tmp_path / 'a' / 'b', tmp_path / 'a') == Path('b')
+
+
+def test_directory_size(tmp_path):
+    (tmp_path / 'a' / 'b').mkdir(parents=True)
+    (tmp_path / 'x').write_bytes(b'123')
+    (tmp_path / 'a' / 'b' / 'y').write_bytes(b'12345')
+    assert directory_size(tmp_path) == 8
+    assert directory_size(tmp_path / 'missing') == 0
 
 
 class TestAbsolutePath:

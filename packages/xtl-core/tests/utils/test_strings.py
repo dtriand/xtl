@@ -1,7 +1,12 @@
 from hypothesis import given, strategies as st
 import pytest
 
-from xtl_core.utils.strings import shorten
+from xtl_core.utils.strings import count_noun, shorten
+
+
+def test_count_noun():
+    assert [count_noun(i, 'run') for i in range(3)] == ['0 runs', '1 run', '2 runs']
+    assert [count_noun(i, 'dependency', 'dependencies') for i in (1, 2)] == ['1 dependency', '2 dependencies']
 
 
 class TestShorten:

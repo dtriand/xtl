@@ -8,7 +8,15 @@ from pathlib import Path, PurePosixPath
 
 from xtl_core.system.compatibility.py313 import path_exists, path_is_dir, path_is_file
 
-__all__ = ['absolute_path', 'path_exists', 'path_is_dir', 'path_is_file']
+__all__ = [
+    'absolute_path',
+    'directory_size',
+    'has_extension',
+    'path_exists',
+    'path_is_dir',
+    'path_is_file',
+    'shorten_path',
+]
 
 
 def absolute_path(path: str | os.PathLike, *, keep_posix: bool = False) -> Path:
@@ -23,3 +31,47 @@ def absolute_path(path: str | os.PathLike, *, keep_posix: bool = False) -> Path:
     if keep_posix and not path.is_absolute() and PurePosixPath(path.as_posix()).is_absolute():
         return path
     return Path(os.path.abspath(path))
+
+
+def shorten_path(path: str | os.PathLike, directory: str | os.PathLike | None = None) -> Path:
+    """
+    A path for messages: relative to a directory if it is within it, otherwise as it is.
+
+    :param path: The path.
+    :param directory: The directory (default: the current one).
+    """
+    path = Path(path)
+    try:
+        return path.relative_to(Path.cwd() if directory is None else directory)
+    except ValueError:
+        return path
+
+
+def has_extension(path: str | os.PathLike, *extensions: str) -> bool:
+    """
+    Whether a file name ends in one of the extensions, in upper or lower case. An extension can have several parts:
+    ``a.cbf.gz`` ends in ``.cbf.gz``, and also in ``.gz``. A name that is only the extension, e.g. ``.gz``, has none.
+
+    :param path: The path.
+    :param extensions: The extensions, e.g. ``'.cbf.gz'``; the first dot can be left out.
+    """
+    name = Path(path).name.lower()
+    endings = (f'.{extension.lower().removeprefix(".")}' for extension in extensions)
+    return any(name.endswith(ending) and name != ending for ending in endings)
+
+
+def directory_size(directory: str | os.PathLike) -> int:
+    """
+    The size of all files in a directory and those below it, in bytes. Symbolic links aren't followed, and what can't be
+    read is left out.
+
+    :param directory: The directory.
+    """
+    size = 0
+    for root, _, files in os.walk(directory):
+        for file in files:
+            try:
+                size += os.lstat(os.path.join(root, file)).st_size
+            except OSError:
+                continue  # e.g. removed in the meantime
+    return size
