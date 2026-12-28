@@ -40,7 +40,7 @@ what the command printed, the messages of its jobs, and how it ended, with the w
    #
    # Started:     2026-12-28 14:30:12 +01:00
    # Directory:   /home/user/project
-   # Host:        user@node01 (Linux-6.8.0-x86_64), process 48211
+   # Host:        user@node01 (Ubuntu 24.04), process 48211
    # xtl:         0.2.0, Python 3.12.8 in /home/user/xtl/.venv
    # Config:      /home/user/.config/xtl/xtl.toml (user)
    # Environment: SLURM_JOB_ID=123456

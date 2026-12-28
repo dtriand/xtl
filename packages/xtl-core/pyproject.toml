@@ -73,6 +73,9 @@ asyncio_default_fixture_loop_scope = "session"  # same as the root config
 include = ["src"]
 pythonVersion = "3.10"  # the oldest supported
 typeCheckingMode = "basic"
+# The same on every computer: as in CI, without the code that is only for Windows
+pythonPlatform = "Linux"
+defineConstant = { OS_WINDOWS = false }
 
 [tool.ty.environment]
 python-version = "3.10"

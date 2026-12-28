@@ -24,6 +24,7 @@ from xtl.shared import environment
 from xtl.shared.cli import Caller
 from xtl.shared.directories import XTL_STATE_DIR
 from xtl_core.system.environment import EnvVar
+from xtl_core.system.os import get_os_info, get_username
 from xtl_core.utils.paths import keep_latest
 from xtl_core.utils.strings import format_duration
 
@@ -204,16 +205,13 @@ class CommandLog:
 
         :param config_problem: Why the config file can't be read, if so.
         """
-        import getpass
         import platform
         import socket
 
         from xtl import __version__
 
-        try:
-            user = f'{getpass.getuser()}@'
-        except Exception:
-            user = ''  # e.g. a container without users
+        username = get_username()
+        user = f'{username}@' if username else ''
         if self._config is None:
             config = ['none, default settings used']
         elif config_problem is None:
@@ -234,7 +232,7 @@ class CommandLog:
             *_field('Started', [f'{self.started:%Y-%m-%d %H:%M:%S} {_utc_offset(self.started)}']),
             *_field('Directory', [str(Path.cwd())]),
             # Not `platform.node()`, which takes ~50 ms on Windows
-            *_field('Host', [f'{user}{socket.gethostname()} ({_describe_system()}), process {os.getpid()}']),
+            *_field('Host', [f'{user}{socket.gethostname()} ({get_os_info()}), process {os.getpid()}']),
             *_field('xtl', [f'{__version__}, Python {platform.python_version()} in {sys.prefix}']),
             *_field('Config', config),
             *_field('Environment', variables),
@@ -306,13 +304,3 @@ def _field(name: str, values: Sequence[str]) -> list[str]:
 def _utc_offset(time: datetime) -> str:
     offset = f'{time:%z}'
     return f'{offset[:3]}:{offset[3:5]}'
-
-
-def _describe_system() -> str:
-    if sys.platform == 'win32':
-        # `platform.platform()` takes ~0.1 s here
-        version = sys.getwindowsversion()
-        return f'Windows-{version.major}.{version.minor}.{version.build}'
-    import platform
-
-    return platform.platform()
