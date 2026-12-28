@@ -35,9 +35,10 @@ Files
 .. rst-class:: checklist
 
 - Working files go in ``self.directory``, the path of the job directory.
-- A configuration that redefines ``job_directory`` has the type ``JobDirectoryType``, so that it takes a run directory
-  too.
-- Results the user keeps go outside it (e.g. an ``output`` field), or the job class sets ``_keep_files = True``.
+- The job class says what it needs the directory for with ``_directory_mode``; ``_job_prefix`` is only set if
+  the default, from the package and the name of the class, doesn't read well. Its
+  configuration doesn't redefine ``job_directory``.
+- Results the user keeps go outside it (e.g. an ``output`` field), or the mode is ``DirectoryMode.PERMANENT``.
 
 Batch jobs
 ----------
@@ -62,7 +63,8 @@ Stepped jobs
 
 - Each step's options come from ``defaults`` and ``dynamic_defaults`` (reading ``ctx.parent.config`` and
   ``ctx.data``); ``post_processor`` passes on only what later steps or the caller need.
-- Steps whose files may help debug a later step's failure set ``_keep_files = True``.
+- Steps whose files may help debug a later step's failure set ``_directory_mode = DirectoryMode.PERMANENT``, and
+  the stepped job sets ``DirectoryMode.TEMPORARY`` if it doesn't keep its own.
 
 Pools and shared state
 ----------------------

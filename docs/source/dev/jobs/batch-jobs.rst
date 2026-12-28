@@ -92,6 +92,8 @@ non-zero return code makes the job fail with a |SubprocessError|.
 Configuration
 -------------
 
+The batch file and its logs go in the job directory, a temporary one unless ``job_directory`` gives another; it's
+deleted after a successful run if the job created it, like any job directory (:doc:`jobs`).
 |BatchJobConfig| adds these fields to those of every job:
 
 .. list-table::
@@ -114,10 +116,6 @@ Configuration
      - ``None``
      - Where and how the batch file runs (see `Compute sites`_); if not set, the one the job's dependencies set in
        ``xtl.toml``, else ``jobs.compute_site``.
-   * - ``job_directory``
-     - a new path in the temporary directory, ``xtl_batch_*``, created when the job runs
-     - Where the batch file and its logs go: a path, or a :class:`~xtl.jobs.directories.RunDirectory`. Deleted after a
-       successful run if the job created it, like any job directory (:doc:`jobs`).
    * - ``filename``
      - ``'batch_job'``
      - Name of the batch file and its logs, without extension.
@@ -132,8 +130,8 @@ It also has these properties:
 The batch file itself is ``<job_directory>/<filename><extension>``, e.g. ``batch_job.sh``, with the extension of the
 shell chosen when the job runs (``config.get_file(shell)``).
 
-With a run directory, there are no paths until the job claims it: ``stdout`` and ``stderr`` are ``None``, and
-``get_file()`` raises an error. Inside the job, ``self.config`` has them.
+With a run directory or a temporary one, there are no paths until the job starts: ``stdout`` and ``stderr`` are
+``None``, and ``get_file()`` raises an error. Inside the job, ``self.config`` has them.
 
 Dependencies
 ------------
