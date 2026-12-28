@@ -1,4 +1,9 @@
-from typing import Iterable, Optional, TYPE_CHECKING
+"""
+The console that commands print to, ask with, and run their jobs from.
+"""
+
+import sys
+from typing import Any, Iterable, Optional, TYPE_CHECKING
 
 import rich.console
 
@@ -9,15 +14,68 @@ if TYPE_CHECKING:
 
 
 class ConsoleIO(rich.console.Console):
-    def __init__(self, *args, verbose: int = 0, debug: bool = False, **kwargs):
+    def __init__(
+        self,
+        *args: Any,
+        verbose: int = 0,
+        debug: bool = False,
+        assume_yes: bool = False,
+        **kwargs: Any,
+    ):
+        """
+        A console for the commands, with the options that they share.
+
+        :param args: Arguments of :class:`rich.console.Console`.
+        :param verbose: How much to print, the number of ``-v`` flags.
+        :param debug: Whether to print debug information, the ``--debug`` flag.
+        :param assume_yes: Whether to go on without asking, the ``--yes`` flag (see :meth:`confirm_or_exit`).
+        :param kwargs: Keyword arguments of :class:`rich.console.Console`, *e.g.* ``stderr=True``.
+        """
         super().__init__(*args, **kwargs)
         self.verbose = verbose
         self.debug = debug
+        self.assume_yes = assume_yes
 
-    def confirm(self, question: str, **kwargs) -> bool:
+    def confirm(self, question: str, **kwargs: Any) -> bool:
+        """
+        Ask a question with yes or no as the answer, whatever ``assume_yes`` is (see :meth:`confirm_or_exit`).
+
+        :param question: The question.
+        :param kwargs: Other arguments of ``rich.prompt.Confirm.ask()``, *e.g.* ``default=False``.
+        :return: Whether the answer was yes.
+        """
         import rich.prompt
 
         return rich.prompt.Confirm.ask(question, console=self, **kwargs)
+
+    def confirm_or_exit(self, question: str, *, assume_yes: bool | None = None) -> None:
+        """
+        Ask whether to go on, for commands with a ``--yes`` flag; the default answer is no.
+
+        :param question: The question.
+        :param assume_yes: Go on without asking (default: the console's ``assume_yes``).
+        :raises typer.Exit: If the terminal isn't interactive, e.g. in a batch job.
+        :raises typer.Abort: If the answer is no.
+        """
+        import typer
+
+        if self.assume_yes if assume_yes is None else assume_yes:
+            return
+        if not sys.stdin.isatty():
+            self.print_plain('Not an interactive terminal: use --yes to go on without being asked', style='red')
+            raise typer.Exit(code=1)
+        if not self.confirm(question, default=False):
+            raise typer.Abort()
+
+    def print_plain(self, text: str, style: str | None = None) -> None:
+        """
+        Print text as it is, e.g. with paths or messages of errors: brackets aren't markup, nothing is highlighted,
+        and long lines aren't folded, so that a path can be copied.
+
+        :param text: The text.
+        :param style: The style of all of the text.
+        """
+        self.print(text, style=style, markup=False, highlight=False, soft_wrap=True)
 
     @property
     def is_live(self) -> bool:
@@ -175,6 +233,13 @@ class ConsoleIO(rich.console.Console):
         )
 
     def print_traceback(self, exception: Exception, *, message: str | None = None) -> None:
+        """
+        Print an error: only its message, with ``-v`` its traceback, or with ``--debug`` that of rich, with the values
+        of the variables.
+
+        :param exception: The error.
+        :param message: A line to print after it.
+        """
         if self.debug:
             # Rich traceback
             try:
