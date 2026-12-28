@@ -3,7 +3,7 @@ from typing import Any, ClassVar, Literal
 
 from pydantic import ConfigDict, model_validator
 
-from xtl.diffraction.crystals import SpaceGroupField, UnitCellField, compact_sg
+from xtl.diffraction.crystals import SpaceGroupField, UnitCellField, compact_sg, expand_sg
 from xtl.diffraction.jobs.gphl.options import GPhLArgument, GPhLOption, GPhLOptions, format_value
 from xtl_core.options import Option, Options
 from xtl_core.system.compatibility.py310 import Self, StrEnum
@@ -138,6 +138,7 @@ class AutoPROCOptions(GPhLOptions):
         alias='symm',
         group='user_params',
         formatter=compact_sg,
+        parser=expand_sg,
         desc='Target space group for the dataset',
     )
     wavelength: float | None = GPhLOption(

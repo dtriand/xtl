@@ -83,6 +83,17 @@ def compact_sg(space_group: gemmi.SpaceGroup) -> str:
     return f'H{symbol[1:]}' if space_group.ext == 'H' else symbol
 
 
+def expand_sg(symbol: Any) -> Any:
+    """
+    A symbol from :func:`compact_sg`, or of a program with the same convention, as
+    :func:`to_space_group` takes it: ``R3`` is the rhombohedral setting there, so it becomes
+    ``R3:R``. All others are left as they are.
+    """
+    if isinstance(symbol, str) and re.fullmatch(r'\s*R[^:]*', symbol, flags=re.IGNORECASE):
+        return f'{symbol.strip()}:R'
+    return symbol
+
+
 def _parameters(cell: gemmi.UnitCell) -> list[float]:
     return list(cell.parameters)
 

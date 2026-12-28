@@ -23,6 +23,9 @@ MacroValue = str | int | float | bool
 ARGUMENT_TAG = '__xtl_gphl_argument__'
 """Key of the flag of a :func:`GPhLArgument` in its ``extra``."""
 
+PARSER_TAG = '__xtl_gphl_parser__'
+"""Key of the parser of a :func:`GPhLOption` in its ``extra``."""
+
 
 def GPhLOption(
     default: Any = PydanticUndefined,
@@ -30,6 +33,7 @@ def GPhLOption(
     alias: str | Iterable[str],
     group: str,
     formatter: Callable[[Any], str] | None = None,
+    parser: Callable[[Any], Any] | None = None,
     **kwargs: Any,
 ) -> Any:  # typed as the field's value, as `Option()`
     """
@@ -44,6 +48,8 @@ def GPhLOption(
     :param group: The group of the macro file that the option belongs to, a key of
         :attr:`GPhLOptions.groups`.
     :param formatter: Formats the value for the macro file (default: :func:`format_value`).
+    :param parser: Turns the value of the keyword into one that the option takes, where the
+        program means something else by it. Not for options that share an alias.
     :param kwargs: The other arguments of :func:`~xtl_core.options.Option`.
     """
 
@@ -53,6 +59,8 @@ def GPhLOption(
         return value
 
     tags: dict[str, Any] = {'gphl_alias': [alias] if isinstance(alias, str) else list(alias), 'group': group}
+    if parser is not None:
+        tags[PARSER_TAG] = parser
     return _option(default, tags, formatter, check_can_be_written, kwargs)
 
 
@@ -208,6 +216,9 @@ def _read_keyword(keyword: str, fields: dict[str, FieldInfo], value: MacroValue)
             raise ValueError(f'`{keyword}` takes {len(fields)} values, not {len(parts)}: {value!r}')
         return dict(zip(fields, parts))
     ((name, field),) = fields.items()
+    extra: Any = field.json_schema_extra
+    if PARSER_TAG in extra:
+        return {name: extra[PARSER_TAG](value)}
     return {name: value.split() if isinstance(value, str) and _is_list(field.annotation) else value}
 
 

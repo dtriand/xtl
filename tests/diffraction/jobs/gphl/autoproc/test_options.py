@@ -154,6 +154,19 @@ class TestCrystal:
         for name, symbol in (('H 3', 'H3'), ('R3', 'H3'), ('R 3:R', 'R3')):
             assert read_assignments(AutoPROCOptions(space_group=name).to_macro()) == {'symm': symbol}
 
+    def test_space_group_round_trip(self):
+        # Those of chiral molecules, in all settings
+        groups = [group for group in gemmi.spacegroup_table() if group.is_sohncke()]
+        assert any(group.ext == 'R' for group in groups)
+        for group in groups:
+            assert AutoPROCOptions.from_macro(AutoPROCOptions(space_group=group).to_macro()).space_group == group
+
+    @pytest.mark.parametrize('symbol, name', [('R3', 'R 3:R'), ('R 3 2', 'R 3 2:R'), ('R3:H', 'R 3:H'), (146, 'R 3:H')])
+    def test_space_group_as_a_keyword(self, symbol, name):
+        """`R3` is the rhombohedral setting in autoPROC, but not as the value of the option."""
+        assert AutoPROCOptions(extra_params={'symm': symbol}).space_group.xhm() == name
+        assert AutoPROCOptions(space_group='R3').space_group.xhm() == 'R 3:H'
+
 
 class TestMacros:
     def test_order(self):
