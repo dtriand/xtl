@@ -611,3 +611,11 @@ For more advanced terminal display, you can use the :func:`to_rich() <xtl_core.c
    console = Console()
    rich_table = table.to_rich()
    console.print(rich_table)
+
+Other arguments are those of ``rich.table.Table``, *e.g.* for a title. Text in the table is shown as it is, unless it's
+said to be rich's markup:
+
+.. code-block:: python
+
+   table = Table([['a', '[green]passed[/]'], ['b', '[red]failed[/]']], headers=['Sample', 'Status'])
+   console.print(table.to_rich(title='Results', box=None, markup=True))

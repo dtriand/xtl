@@ -1,3 +1,4 @@
+import io
 import math
 import sys
 
@@ -614,7 +615,7 @@ class TestTable:
             rich = pytest.importorskip('rich')
             rich_table = sample_table.to_rich()
             assert isinstance(rich_table, rich.table.Table)
-            assert [col.header for col in rich_table.columns] == ['ID', 'Name', 'Value', 'Active', 'Color']
+            assert [str(col.header) for col in rich_table.columns] == ['ID', 'Name', 'Value', 'Active', 'Color']
 
         def test_formats_and_alignment(self):
             pytest.importorskip('rich')
@@ -623,12 +624,45 @@ class TestTable:
             )
             rich_table = table.to_rich()
             assert [col.justify for col in rich_table.columns] == ['left', 'right', 'left', 'left']
-            assert [list(col.cells)[0] for col in rich_table.columns] == ['0', '0.00', 'False', '']
+            assert [str(list(col.cells)[0]) for col in rich_table.columns] == ['0', '0.00', 'False', '']
 
         def test_cast_as(self, small_table):
             pytest.importorskip('rich')
             rich_table = small_table.to_rich(cast_as=lambda v: f'<{v}>')
-            assert list(rich_table.columns[0].cells) == ['<1>', '<2>']
+            assert [str(cell) for cell in rich_table.columns[0].cells] == ['<1>', '<2>']
+
+        @staticmethod
+        def render(rich_table) -> list[str]:
+            """The table as it is printed, without its box and padding."""
+            from rich.console import Console
+
+            console = Console(file=io.StringIO(), width=80)
+            rich_table.box, rich_table.padding, rich_table.pad_edge = None, 0, False
+            console.print(rich_table)
+            return [line.rstrip() for line in console.file.getvalue().splitlines()]
+
+        def test_text_is_shown_as_it_is(self):
+            pytest.importorskip('rich')
+            table = Table(data=[['[units] :x:'], ['[/]']], headers=['[b]'])
+            assert self.render(table.to_rich()) == ['[b]', '[units] :x:', '[/]']
+
+        def test_markup(self):
+            pytest.importorskip('rich')
+            table = Table(data=[['[i]b[/]']], headers=['[red]a[/]'])
+            assert self.render(table.to_rich(markup=True)) == ['a', 'b']
+
+        def test_without_headers(self):
+            pytest.importorskip('rich')
+            table = Table(data=[['a', 1.5]], formats={1: '.2f'})
+            rich_table = table.to_rich()
+            assert [col.justify for col in rich_table.columns] == ['left', 'right']
+            assert self.render(rich_table) == ['a1.50']
+
+        def test_other_arguments(self, small_table):
+            pytest.importorskip('rich')
+            rich_table = small_table.to_rich(title='Results', show_header=False)
+            assert rich_table.title == 'Results'
+            assert rich_table.show_header is False
 
     class TestToCsv:
         _SAMPLE_CSV = (

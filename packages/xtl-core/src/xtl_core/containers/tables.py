@@ -691,30 +691,38 @@ class Table:
         # An `Index`, which pandas 2's annotations accept, unlike a list of names
         return pd.DataFrame(self.data, columns=pd.Index(self._headers) if self._headers else None)
 
-    def to_rich(self, cast_as: Optional[Callable] = None) -> 'rich.table.Table':
+    def to_rich(self, cast_as: Optional[Callable] = None, *, markup: bool = False, **kwargs: Any) -> 'rich.table.Table':
         """Convert the table to a rich.Table for pretty console output. Requires rich to
         be installed.
 
         :param cast_as: Optional function to cast values before adding to the rich table
+        :param markup: Whether text in the headers and cells is rich's markup, *e.g.*
+            ``'[red]a[/]'`` for a red ``a``. By default it is shown as it is.
+        :param kwargs: Other arguments of ``rich.table.Table``, *e.g.* ``title='Results'``
+            or ``box=None``
         :return: The table as a rich Table object
         """
         try:
             from rich.table import Table as RichTable
+            from rich.text import Text
         except ModuleNotFoundError:
             raise ImportError(f'rich is not installed; {_EXTRA_HINT}')
 
+        def render(value: Any) -> Any:
+            return Text(value) if isinstance(value, str) and not markup else value
+
         justify: dict[str, Literal['left', 'right', 'center']] = {'<': 'left', '>': 'right', '^': 'center'}
-        table = RichTable()
-        if self._headers:
-            for i, col in enumerate(self._headers):
-                table.add_column(col, justify=justify[self._col_align(i)])
+        table = RichTable(**{'show_header': bool(self._headers), **kwargs})
+        for i in range(self.no_cols):
+            header = self._headers[i] if self._headers else ''
+            table.add_column(render(header), justify=justify[self._col_align(i)])
 
         for row in self._data:
             if cast_as:
                 values = [cast_as(self._to_repr(v)) for v in row]
             else:
                 values = [None if self._to_repr(v) is None else self._format_cell(i, v) for i, v in enumerate(row)]
-            table.add_row(*values)
+            table.add_row(*(render(value) for value in values))
         return table
 
     def to_csv(
