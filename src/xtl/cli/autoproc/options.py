@@ -3,6 +3,7 @@ import typer
 
 from xtl.cli.cliio import Console
 import xtl.cli.autoproc.cli_utils as apu
+from xtl.shared.links import LINKS
 
 
 app = typer.Typer()
@@ -46,8 +47,7 @@ def cli_autoproc_options():
             'Additional parameters can be passed as a dictionary in '
             "the 'extra_params' argument. A full list of the "
             'available autoPROC parameters can be found '
-            '[link=https://www.globalphasing.com/autoproc/manual/appendix1.html]'
-            'here[/link].',
+            f'{LINKS["autoproc:parameters"].to_rich("here")}.',
         },
     )
 

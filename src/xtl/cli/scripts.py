@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 from xtl.cli.utilities import epilog
 from xtl.cli.utilities.examples import get_examples
 from xtl.shared.dependencies import MissingDependencyError, missing_dependency_message
+from xtl.shared.links import LINKS
 from xtl_core.utils.imports import import_object
 
 # Import names of the optional packages that differ from their names on PyPI
@@ -84,20 +85,32 @@ def _add_epilog(app: 'Typer') -> None:
         _add_epilog(group.typer_instance)
 
 
-def _add_examples(app: 'Typer', program: str) -> None:
+def _fill_links(text: str) -> str:
     """
-    Write the examples of all commands of a program into their help, below the description.
+    Replace the names of links in braces, *e.g.* ``{atsas:datcmp}``, with the links. Unknown names stay as they are.
+    """
+
+    def fill(match: re.Match) -> str:
+        link = LINKS.get(match[1])
+        return f'[magenta]{link.to_rich()}[/]' if link else match[0]
+
+    return re.sub(r'\{([\w:.-]+)\}', fill, text)
+
+
+def _finish_help(app: 'Typer', program: str) -> None:
+    """
+    Fill in the links in the help of all commands of a program, and write their examples below the description.
     """
     for words, command in walk_commands(app, program):
-        examples = get_examples(command.callback)
-        if examples is None:
-            continue
-        # NB: Typer doesn't show what is after a form feed. It joins the lines of the first paragraph, unless that starts
-        #  with a backspace
-        desc = (command.help or inspect.getdoc(command.callback) or '\b').partition('\f')[0].rstrip()
-        text = examples.to_markup(' '.join(words))
-        if not desc.endswith(text):  # not twice, if the program is loaded again
-            command.help = f'{desc}\n\n{text}'
+        text = command.help or inspect.getdoc(command.callback) or ''
+        # Typer doesn't show what is after a form feed
+        text = _fill_links(text.partition('\f')[0].rstrip())
+        if command_examples := get_examples(command.callback):
+            examples = _fill_links(command_examples.to_markup(' '.join(words)))
+            if not text.endswith(examples):  # not twice, if the program is loaded again
+                # NB: Typer joins the lines of the first paragraph, unless that starts with a backspace
+                text = f'{text or chr(8)}\n\n{examples}'
+        command.help = text or None
 
 
 @dataclass(frozen=True)
@@ -125,7 +138,7 @@ class Script:
         # `pdbapi` is made with click alone
         if isinstance(app, Typer):
             _add_epilog(app)
-            _add_examples(app, self.name)
+            _finish_help(app, self.name)
         return app
 
     def __call__(self) -> Any:

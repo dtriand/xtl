@@ -25,8 +25,7 @@ async def cli_saxs_compare(
     console: ConsoleIO,
 ):
     """
-    Compare two or more SAXS datasets using
-    [magenta]ATSAS [link=https://biosaxs-com.github.io/atsas/latest/manuals/datcmp.html]datcmp[/].
+    Compare two or more SAXS datasets using {atsas} {atsas:datcmp}.
     """
     from xtl.scattering.jobs.compare import SAXSCompareJob, SAXSCompareJobConfig
 

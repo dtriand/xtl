@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -9,8 +10,9 @@ import typer
 from tests.cli.helpers import find_mistake, invoke
 from xtl.cli import scripts
 from xtl.cli.scripts import Script, walk_commands
-from xtl.cli.utilities.examples import get_examples
+from xtl.cli.utilities.examples import Example, examples, get_examples
 from xtl.shared.dependencies import requires_extra
+from xtl.shared.links import LINKS
 
 
 SCRIPTS = {name: script for name, script in vars(scripts).items() if isinstance(script, Script)}
@@ -184,6 +186,26 @@ def test_help_pages(name):
         if callers != [(script.name,)]:
             assert f'Usage: {" ".join(words)} ' in run.output
         assert run.output.rstrip().endswith('</> with <3 by dtriand'), words
+    # Names of links that don't exist stay in their braces, with a colon or not
+    for words, command in walk_commands(app, script.name):
+        assert re.findall(r'\{[\w:.-]+\}', command.help or '') == [], words
+
+
+def test_links_in_the_help(monkeypatch):
+    app = typer.Typer()
+
+    @app.command()
+    @examples(Example('a.dat'), notes='See {slurm}.')
+    def command():
+        """Run {atsas:datcmp}, not {atsas:datcpm}."""
+
+    monkeypatch.setattr(scripts, 'import_object', lambda path: app)
+    script = Script('tool', 'package.app')
+    script.load()
+    text = script.load().registered_commands[0].help
+    assert text.startswith(f'Run [magenta]{LINKS["atsas:datcmp"].to_rich()}[/], not {{atsas:datcpm}}.')
+    assert text.endswith(f'See [magenta]{LINKS["slurm"].to_rich()}[/].')
+    assert text.count('EXAMPLES') == 1
 
 
 @pytest.mark.parametrize('name', sorted(SCRIPTS.keys() - {'pdbapi'}))
@@ -193,8 +215,8 @@ def test_examples(name, tmp_path, monkeypatch):
     app = load(SCRIPTS[name])
     mistakes = []
     for words, command in walk_commands(app, SCRIPTS[name].name):
-        examples = get_examples(command.callback)
-        for args, _ in [line for example in examples.items for line in example.lines] if examples else []:
+        found = get_examples(command.callback)
+        for args, _ in [line for example in found.items for line in example.lines] if found else []:
             if mistake := find_mistake(app, words, args):
                 mistakes.append(f'{" ".join(words)} {args}: {mistake}')
     assert mistakes == []

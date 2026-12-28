@@ -43,8 +43,7 @@ async def cli_saxs_subtract(
     console: ConsoleIO,
 ):
     """
-    Subtract a background from one or more SAXS datasets using
-    [magenta]ATSAS [link=https://biosaxs-com.github.io/atsas/latest/manuals/datop.html]datop[/].
+    Subtract a background from one or more SAXS datasets using {atsas} {atsas:datop}.
     """
     from xtl import settings
     from xtl.scattering.jobs.operations import SAXSSubtractJob, SAXSSubtractJobConfig
