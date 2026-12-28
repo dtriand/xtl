@@ -1,12 +1,56 @@
 from hypothesis import given, strategies as st
 import pytest
 
-from xtl_core.utils.strings import count_noun, shorten
+from xtl_core.utils.strings import change_case, count_noun, shorten, split_words
 
 
 def test_count_noun():
     assert [count_noun(i, 'run') for i in range(3)] == ['0 runs', '1 run', '2 runs']
     assert [count_noun(i, 'dependency', 'dependencies') for i in (1, 2)] == ['1 dependency', '2 dependencies']
+
+
+@pytest.mark.parametrize(
+    'text, words',
+    [
+        ('CreateDirectory', ['Create', 'Directory']),
+        ('createDirectory', ['create', 'Directory']),
+        ('create_directory', ['create', 'directory']),
+        ('--create-directory', ['create', 'directory']),
+        ('Create a directory.', ['Create', 'a', 'directory']),
+        ('SAXSCompare', ['SAXS', 'Compare']),
+        ('ProcessWF', ['Process', 'WF']),
+        ('Step1Merge', ['Step1', 'Merge']),
+        ('_Mixed__Case_', ['Mixed', 'Case']),
+        ('Bézier curve', ['Bézier', 'curve']),
+        ('A', ['A']),
+        ('', []),
+        ('_', []),
+    ],
+)
+def test_split_words(text, words):
+    assert split_words(text) == words
+
+
+class TestChangeCase:
+    STYLES = {
+        'snake': 'saxs_compare_wf',
+        'kebab': 'saxs-compare-wf',
+        'camel': 'saxsCompareWf',
+        'pascal': 'SaxsCompareWf',
+    }
+
+    @pytest.mark.parametrize('case', STYLES)
+    @pytest.mark.parametrize('text', ['SAXSCompareWF', 'saxs compare wf', *STYLES.values()])
+    def test_from_any_style(self, text, case):
+        assert change_case(text, case) == self.STYLES[case]
+
+    @pytest.mark.parametrize('case', STYLES)
+    def test_no_words(self, case):
+        assert change_case('', case) == change_case('_', case) == ''
+
+    def test_unknown_case(self):
+        with pytest.raises(ValueError, match="Unknown case: 'title'"):
+            change_case('two words', 'title')
 
 
 class TestShorten:

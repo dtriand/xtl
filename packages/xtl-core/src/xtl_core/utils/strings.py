@@ -2,6 +2,9 @@
 Helpers for strings.
 """
 
+import re
+from typing import Literal
+
 
 def shorten(text: str, limit: int = 200) -> str:
     """
@@ -23,3 +26,42 @@ def count_noun(number: int, noun: str, plural: str | None = None) -> str:
     if number != 1:
         noun = plural if plural is not None else f'{noun}s'
     return f'{number} {noun}'
+
+
+def split_words(text: str) -> list[str]:
+    """
+    The words of a name in any style (``PascalCase``, ``camelCase``, ``snake_case``, ``kebab-case``) or of plain text,
+    as they are written. Anything but letters and digits separates words, and so does a capital after a lowercase letter
+    or a digit. Capitals in a row are one word, up to the one that starts the next: ``HTTPServer`` gives ``HTTP`` and
+    ``Server``.
+
+    :param text: The name or text.
+    """
+    text = re.sub(r'([A-Z]+)([A-Z][a-z])', r'\1 \2', text)
+    text = re.sub(r'([a-z0-9])([A-Z])', r'\1 \2', text)
+    return [word for word in re.split(r'[\W_]+', text) if word]
+
+
+def change_case(text: str, case: Literal['snake', 'kebab', 'camel', 'pascal']) -> str:
+    """
+    A name or text in another style, e.g. ``TwoWords`` as ``two_words``. See :func:`split_words` for what counts as a
+    word. Acronyms become ordinary words, so they don't survive a round trip: ``HTTPServer`` gives ``http_server``,
+    which gives ``HttpServer``.
+
+    :param text: The name or text, in any style.
+    :param case: The style: ``snake`` (``two_words``), ``kebab`` (``two-words``), ``camel`` (``twoWords``) or ``pascal``
+        (``TwoWords``).
+    :raises ValueError: If the style is unknown.
+    """
+    words = [word.lower() for word in split_words(text)]
+    match case:
+        case 'snake':
+            return '_'.join(words)
+        case 'kebab':
+            return '-'.join(words)
+        case 'camel':
+            return ''.join(words[:1] + [word.capitalize() for word in words[1:]])
+        case 'pascal':
+            return ''.join(word.capitalize() for word in words)
+        case _:
+            raise ValueError(f'Unknown case: {case!r}')
