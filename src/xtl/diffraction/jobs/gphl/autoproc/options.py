@@ -1,12 +1,20 @@
 from pathlib import Path
-from typing import Any, ClassVar, Literal
+from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import ConfigDict, model_validator
 
 from xtl.diffraction.crystals import SpaceGroupField, UnitCellField, compact_sg, expand_sg
 from xtl.diffraction.jobs.gphl.options import GPhLArgument, GPhLOption, GPhLOptions, format_value
+from xtl.shared.cli import CLIFlags
 from xtl_core.options import Option, Options
 from xtl_core.system.compatibility.py310 import Self, StrEnum
+
+# Headings of the flags in the help of the commands
+CLI_MAIN_GROUP = 'Main parameters'
+CLI_REFERENCE_GROUP = 'Reference files'
+CLI_SCALING_GROUP = 'Scaling'
+CLI_EXPERT_GROUP = 'Expert parameters'
+CLI_PARALLELIZATION_GROUP = 'Parallelization'
 
 IntegrateParameter = Literal['POSITION', 'BEAM', 'AXIS', 'ORIENTATION', 'CELL']
 """What XDS can refine in INTEGRATE."""
@@ -56,14 +64,14 @@ class XDSOptions(Options):
 
     model_config = ConfigDict(extra='forbid')
 
-    njobs: int | None = GPhLOption(
+    njobs: Annotated[int | None, CLIFlags('-j', '--xds-jobs', group=CLI_PARALLELIZATION_GROUP)] = GPhLOption(
         default=None,
         alias='autoPROC_XdsKeyword_MAXIMUM_NUMBER_OF_JOBS',
         group='xds_params',
         ge=1,
         desc='Maximum number of jobs for XDS',
     )
-    nproc: int | None = GPhLOption(
+    nproc: Annotated[int | None, CLIFlags('-p', '--xds-proc', group=CLI_PARALLELIZATION_GROUP)] = GPhLOption(
         default=None,
         alias='autoPROC_XdsKeyword_MAXIMUM_NUMBER_OF_PROCESSORS',
         group='xds_params',
@@ -126,22 +134,24 @@ class AutoPROCOptions(GPhLOptions):
     }
 
     # User parameters
-    unit_cell: UnitCellField | None = GPhLOption(
+    unit_cell: Annotated[
+        UnitCellField | None, CLIFlags('-u', '--unit-cell', group=CLI_MAIN_GROUP, metavar='A,B,C,ALPHA,BETA,GAMMA')
+    ] = GPhLOption(
         default=None,
         alias='cell',
         group='user_params',
         formatter=lambda cell: format_value(cell.parameters),
         desc='Target unit cell for the dataset',
     )
-    space_group: SpaceGroupField | None = GPhLOption(
+    space_group: Annotated[SpaceGroupField | None, CLIFlags('-s', '--space-group', group=CLI_MAIN_GROUP)] = GPhLOption(
         default=None,
         alias='symm',
         group='user_params',
         formatter=compact_sg,
         parser=expand_sg,
-        desc='Target space group for the dataset',
+        desc='Target space group for the dataset, e.g. P212121',
     )
-    wavelength: float | None = GPhLOption(
+    wavelength: Annotated[float | None, CLIFlags('--wavelength', group=CLI_EXPERT_GROUP)] = GPhLOption(
         default=None, alias='wave', group='user_params', gt=0, desc='Wavelength of the X-ray beam in Angstroms'
     )
     resolution_low: float | None = GPhLOption(
@@ -160,17 +170,19 @@ class AutoPROCOptions(GPhLOptions):
         gt=0,
         desc='High resolution limit for the dataset',
     )
-    anomalous: bool | None = GPhLOption(default=None, alias='anom', group='user_params', desc='Keep anomalous signal')
-    no_residues: int | None = GPhLOption(
+    anomalous: Annotated[bool | None, CLIFlags('--anomalous/--no-anomalous', group=CLI_MAIN_GROUP)] = GPhLOption(
+        default=None, alias='anom', group='user_params', desc='Keep anomalous signal'
+    )
+    no_residues: Annotated[int | None, CLIFlags('-N', '--no-residues', group=CLI_SCALING_GROUP)] = GPhLOption(
         default=None, alias='nres', group='user_params', gt=0, desc='Number of residues in the asymmetric unit'
     )
     mosaicity: float | None = GPhLOption(
         default=None, alias='mosaic', group='user_params', gt=0, desc='Starting mosaicity value in degrees'
     )
-    rfree_mtz: Path | None = GPhLOption(
+    rfree_mtz: Annotated[Path | None, CLIFlags('-f', '--mtz-rfree', group=CLI_REFERENCE_GROUP)] = GPhLOption(
         default=None, alias='free_mtz', group='user_params', desc='Path to the MTZ file with R-free flags'
     )
-    reference_mtz: Path | None = GPhLOption(
+    reference_mtz: Annotated[Path | None, CLIFlags('-R', '--mtz-ref', group=CLI_REFERENCE_GROUP)] = GPhLOption(
         default=None,
         alias='ref_mtz',
         group='user_params',
@@ -182,7 +194,7 @@ class AutoPROCOptions(GPhLOptions):
     xds: XDSOptions = Option(default_factory=XDSOptions, desc='Options of XDS')
 
     # Ice rings
-    exclude_ice_rings: bool | None = GPhLOption(
+    exclude_ice_rings: Annotated[bool | None, CLIFlags('-e', '--exclude-ice', group=CLI_MAIN_GROUP)] = GPhLOption(
         default=None,
         alias=['XdsExcludeIceRingsAutomatically', 'RunIdxrefExcludeIceRingShells'],
         group='ice_rings_params',
@@ -190,10 +202,12 @@ class AutoPROCOptions(GPhLOptions):
     )
 
     # Macros. The one of the cutoff goes last
-    macros: list[str] = GPhLArgument(
+    macros: Annotated[list[str], CLIFlags('-M', '--macro', group=CLI_EXPERT_GROUP)] = GPhLArgument(
         default_factory=list, flag='-M', desc='Macros to apply: names of built-in ones, or paths to macro files'
     )
-    resolution_cutoff_criterion: ResolutionCutoff | None = GPhLArgument(
+    resolution_cutoff_criterion: Annotated[
+        ResolutionCutoff | None, CLIFlags('-c', '--cutoff', group=CLI_MAIN_GROUP)
+    ] = GPhLArgument(
         default=None,
         flag='-M',
         formatter=lambda cutoff: ResolutionCutoff(cutoff).macro,

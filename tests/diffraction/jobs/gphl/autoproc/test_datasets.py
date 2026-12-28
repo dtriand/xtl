@@ -60,6 +60,10 @@ def find(run: AutoPROCRun) -> list[ImageSweep]:
     ]
 
 
+def with_defaults(**options) -> AutoPROCOptions:
+    return AutoPROCOptions(**{'anomalous': True, 'resolution_cutoff_criterion': 'CC1/2', **options})
+
+
 def configs(runs: list[AutoPROCRun]) -> list:
     return [run.job_config(run.sweeps(find(run))) for run in runs]
 
@@ -141,22 +145,25 @@ def test_find_images_errors(paths, message):
 ############
 # CSV file #
 ############
-def test_csv_of_the_docs(csv):
+def test_csv_of_the_docs(csv, tmp_path):
     """The examples of the page of ``xtl.autoproc``."""
+    mtz, macro = tmp_path / 'reference.mtz', tmp_path / 'mine.dat'
+    mtz.touch()
+    macro.touch()
     datasets = read_csv(
         csv(
             '# first_image,unit_cell,space_group,reference_mtz,macros\n'
             '/path/to/dataset1/dataset1_00001.cbf.gz,78;78;37;90;90;90,P 43 21 2,,\n'
-            '/path/to/dataset2/dataset2_00002.cbf.gz,,,/path/to/reference.mtz,\n'
-            '/path/to/dataset3/dataset3_00003.cbf.gz,,,,SlsPXIII;/path/to/mine.dat\n'
+            f'/path/to/dataset2/dataset2_00002.cbf.gz,,,{mtz},\n'
+            f'/path/to/dataset3/dataset3_00003.cbf.gz,,,,SlsPXIII;{macro}\n'
         )
     )
     assert [row.source for row in datasets.rows] == ['line 2', 'line 3', 'line 4']
     assert datasets.unknown_columns == []
     first, second, third = [run.options for run in group_rows(datasets.rows, {'space_group': 'P 21'})]
-    assert first == AutoPROCOptions(unit_cell=[78, 78, 37, 90, 90, 90], space_group='P 43 21 2')
-    assert second == AutoPROCOptions(reference_mtz='/path/to/reference.mtz', space_group='P 21')
-    assert third == AutoPROCOptions(macros=['SlsPXIII', '/path/to/mine.dat'], space_group='P 21')
+    assert first == with_defaults(unit_cell=[78, 78, 37, 90, 90, 90], space_group='P 43 21 2')
+    assert second == with_defaults(reference_mtz=mtz, space_group='P 21')
+    assert third == with_defaults(macros=['SlsPXIII', macro.as_posix()], space_group='P 21')
 
 
 def test_csv_groups(csv):
@@ -269,7 +276,7 @@ def test_csv_reports_all_lines(csv):
     expected = {
         'line 4': '`label`: can only have letters',
         'line 5': '`xds_njobs`: Input should be a valid integer',
-        'line 6': 'takes `parameter=value` pairs',
+        'line 6': '`extra_params`: Expected `parameter=value`',
         'line 7': 'needs a `raw_data_dir`',
     }
     assert len(problems) == len(expected)
@@ -296,10 +303,68 @@ def test_resolution_limits(common, column, expected):
     assert (run.options.resolution_low, run.options.resolution_high) == expected
 
 
+@pytest.mark.parametrize(
+    'common, column, args',
+    [
+        ({}, {}, ['HighResCutOnCChalf']),
+        # Only a high limit turns the default off
+        ({'resolution_low': 80}, {}, ['HighResCutOnCChalf']),
+        ({'resolution_high': 1.2}, {}, ['NoHighResCut']),
+        ({}, {'resolution_high': '1.2'}, ['NoHighResCut']),
+        ({}, {'extra_params': {'init_reso': '80 1.2'}}, ['NoHighResCut']),
+        # As given
+        ({'resolution_cutoff_criterion': 'CC1/2', 'resolution_high': 1.2}, {}, ['HighResCutOnCChalf']),
+        ({'resolution_cutoff_criterion': 'CC1/2'}, {'resolution_cutoff_criterion': 'None'}, ['NoHighResCut']),
+        ({'macros': ['NoHighResCut']}, {}, ['NoHighResCut']),
+        ({'macros': ['SlsPXIII']}, {}, ['SlsPXIII', 'HighResCutOnCChalf']),
+    ],
+)
+def test_cutoff(common, column, args):
+    (row,) = from_images([IMAGE])
+    (run,) = group_rows([row.model_copy(update={'options': column})], common)
+    assert run.options.args()[1::2] == args
+
+
+def test_anomalous():
+    first, second = from_images([IMAGE, IMAGE])
+    second = second.model_copy(update={'options': {'anomalous': 'True'}})
+    assert [run.options.anomalous for run in group_rows([first, second])] == [True, True]
+    assert [run.options.anomalous for run in group_rows([first, second], {'anomalous': False})] == [False, True]
+
+
+def test_paths_of_files(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    for name in ('ref.mtz', 'free.mtz', 'mine.dat', 'sub'):
+        (tmp_path / name).touch()
+    macros = ['SlsPXIII', 'mine.dat', './sub', '$autoPROC_home/other.dat']
+    options = {'reference_mtz': 'ref.mtz', 'rfree_mtz': Path('free.mtz'), 'macros': macros}
+    (run,) = group_rows(from_images([IMAGE]), options)
+    assert run.options.reference_mtz == tmp_path / 'ref.mtz'
+    assert run.options.rfree_mtz == tmp_path / 'free.mtz'
+    assert run.options.macros == [
+        'SlsPXIII',
+        (tmp_path / 'mine.dat').as_posix(),
+        (tmp_path / 'sub').as_posix(),
+        '$autoPROC_home/other.dat',
+    ]
+
+
+def test_missing_files(csv):
+    rows = read_csv(csv(f'# first_image,reference_mtz\n{IMAGE},\n{IMAGE},no.mtz\n')).rows
+    with pytest.raises(ValueError, match='line 3: Reference MTZ file not found: .*no.mtz'):
+        group_rows(rows)
+    # Those for all runs are reported once
+    with pytest.raises(ValueError) as error:
+        group_rows(rows, {'rfree_mtz': 'free.mtz', 'macros': ['mine.dat']})
+    message = str(error.value)
+    assert message.startswith('The options are not valid: MTZ file with R-free flags not found: ')
+    assert 'Macro file not found: ' in message and '\n' not in message
+
+
 def test_group_fills_empty_cells(csv):
     file = csv('# group_id,first_image,space_group,extra_params,label\n1,/a/a_1.cbf,P21,x=1,\n1,/b/b_1.cbf,,y=2,mine\n')
     (run,) = group_rows(read_csv(file).rows)
-    assert run.options == AutoPROCOptions(space_group='P21', extra_params={'x': '1', 'y': '2'})
+    assert run.options == with_defaults(space_group='P21', extra_params={'x': '1', 'y': '2'})
     assert run.label == 'mine'
 
 
@@ -361,7 +426,7 @@ def test_run_of_each_image(raw, tmp_path):
     first, second = configs(group_rows(rows, {'space_group': 'P21'}))
     assert isinstance(first, AutoPROCProcessJobConfig)
     assert first.sweeps == [find_sweep(raw / 'a/xtal_1_00001.cbf.gz')]
-    assert first.options == AutoPROCOptions(space_group='P21')
+    assert first.options == with_defaults(space_group='P21')
     # The sweeps have the same name, but don't share a directory
     assert first.job_directory.to_dict() == {'parent': tmp_path / 'a/xtal_1', 'job': 'autoproc', 'label': None}
     assert second.job_directory.parent == tmp_path / 'b/xtal_1'
@@ -427,7 +492,7 @@ def test_workflow_csv(workflow, csv):
     datasets = read_csv(file, workflow=True)
     assert datasets.unknown_columns == ['first_image']
     (config,) = configs(group_rows(datasets.rows))
-    assert config.options == AutoPROCOptions(space_group='P21')
+    assert config.options == with_defaults(space_group='P21')
     assert config.job_directory.label == 'mine'
 
 

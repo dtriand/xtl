@@ -17,16 +17,19 @@ from pydantic import field_validator
 
 from xtl.diffraction.images.sweeps import ImageSweep
 from xtl.diffraction.jobs.gphl.autoproc.jobs import AutoPROCProcessJobConfig, AutoPROCProcessWFJobConfig
-from xtl.diffraction.jobs.gphl.autoproc.options import AutoPROCOptions
+from xtl.diffraction.jobs.gphl.autoproc.options import AutoPROCOptions, ResolutionCutoff
 from xtl.diffraction.jobs.sweeps import FindImageSweepJobConfig
 from xtl.jobs.directories import RunDirectory
 from xtl_core.containers import Table
 from xtl_core.options import Option, Options
 from xtl_core.options.exceptions import OptionsValidationError
-from xtl_core.utils.paths import absolute_path
+from xtl_core.utils.paths import absolute_path, path_is_file
 
 NO_LOW_RESOLUTION, NO_HIGH_RESOLUTION = 999.0, 0.1
 """What stands for a resolution limit that isn't given, since autoPROC takes only both."""
+
+DEFAULTS: dict[str, Any] = {'anomalous': True, 'resolution_cutoff_criterion': ResolutionCutoff.CC_HALF}
+"""Options of a run that are given neither for it nor for all runs, by their names without nesting."""
 
 LIST_COLUMNS = (
     'unit_cell',
@@ -378,18 +381,25 @@ def group_rows(
     Turn datasets into runs: one for each group, and one for each dataset without a group. The
     options of a dataset win over the common ones, and its ``extra_params`` are added to them. A
     resolution limit without the other gets :data:`NO_LOW_RESOLUTION` or
-    :data:`NO_HIGH_RESOLUTION` for it.
+    :data:`NO_HIGH_RESOLUTION` for it. Options that aren't given at all get their value in
+    :data:`DEFAULTS`; the cutoff is off if there is a high resolution limit. The paths of MTZ and
+    macro files become absolute.
 
     :param rows: The datasets.
     :param options: Options for all runs, by their names without nesting; ``None`` values are left out.
     :param merge: Process all datasets in a single run.
-    :raises ValueError: If the options aren't valid, or the datasets of a group have different ones.
-        The message has all problems.
+    :raises ValueError: If the options aren't valid, files are missing, or the datasets of a group
+        have different options. The message has all problems.
     """
     rows = list(rows)
     if merge and any(row.group_id is not None for row in rows):
         raise ValueError('The datasets have a `group_id` already, so they cannot all be merged')
     common = {name: value for name, value in (options or {}).items() if value is not None}
+    try:
+        _with_files(_read_options(common))
+    except ValueError as e:
+        # Once, not for each dataset
+        raise ValueError(f'The options are not valid: {_message(e)}') from e
 
     groups: dict[Any, list[DatasetRow]] = {}
     for i, row in enumerate(rows):
@@ -405,7 +415,7 @@ def group_rows(
         extra_params = {**common.get('extra_params', {}), **own.get('extra_params', {})}
         merged = {**common, **own, **({'extra_params': extra_params} if extra_params else {})}
         try:
-            runs.append(AutoPROCRun(rows=group, options=_read_options(merged)))
+            runs.append(AutoPROCRun(rows=group, options=_with_defaults(_with_files(_read_options(merged)))))
         except ValueError as e:
             problems.append(f'{_join_sources(group)}: {_message(e)}')
     if problems:
@@ -468,13 +478,69 @@ def _read_value(name: str, value: str) -> str | list[str] | dict[str, str]:
     items = [item.strip() for item in value.split(';') if item.strip()]
     if name != 'extra_params':
         return items
+    try:
+        return read_extra_params(items)
+    except ValueError as e:
+        raise ValueError(f'`extra_params`: {e}') from e
+
+
+def read_extra_params(items: Iterable[str]) -> dict[str, str]:
+    """
+    Other parameters of autoPROC and their values, from ``parameter=value`` pairs.
+
+    :raises ValueError: If one is not such a pair.
+    """
     extra_params = {}
     for item in items:
-        key, equals, item_value = item.partition('=')  # the value can have a `=` too
+        key, equals, value = item.partition('=')  # the value can have a `=` too
         if not equals or not key.strip():
-            raise ValueError(f'`extra_params` takes `parameter=value` pairs with `;` between them, not {item!r}')
-        extra_params[key.strip()] = item_value.strip()
+            raise ValueError(f'Expected `parameter=value`, not {item!r}')
+        extra_params[key.strip()] = value.strip()
     return extra_params
+
+
+def _with_defaults(options: AutoPROCOptions) -> AutoPROCOptions:
+    """The options with :data:`DEFAULTS` for those that aren't given."""
+    if options.anomalous is None:
+        options.anomalous = DEFAULTS['anomalous']
+    # A macro for the cutoff counts as well. The default one would come after it, and win
+    cutoffs = {cutoff.macro for cutoff in ResolutionCutoff}
+    if options.resolution_cutoff_criterion is None and not cutoffs.intersection(options.macros):
+        limited = options.resolution_high not in (None, NO_HIGH_RESOLUTION)
+        # NB: Without either macro, autoPROC would choose a cutoff itself
+        options.resolution_cutoff_criterion = (
+            ResolutionCutoff.NONE if limited else DEFAULTS['resolution_cutoff_criterion']
+        )
+    return options
+
+
+def _with_files(options: AutoPROCOptions) -> AutoPROCOptions:
+    """
+    The options with absolute paths, since autoPROC runs in another directory. A macro is a file if
+    it has a slash or ends in ``.dat``, otherwise the name of a built-in one.
+
+    :raises ValueError: If files don't exist.
+    """
+    missing = []
+
+    def find(path: str | Path, what: str) -> Path:
+        if '$' in str(path):  # a variable, which autoPROC replaces
+            return Path(path)
+        file = absolute_path(path)
+        if not path_is_file(file):
+            missing.append(f'{what} not found: {file}')
+        return file
+
+    if options.rfree_mtz is not None:
+        options.rfree_mtz = find(options.rfree_mtz, 'MTZ file with R-free flags')
+    if options.reference_mtz is not None:
+        options.reference_mtz = find(options.reference_mtz, 'Reference MTZ file')
+    options.macros = [
+        find(macro, 'Macro file').as_posix() if re.search(r'[/\\]|\.dat$', macro) else macro for macro in options.macros
+    ]
+    if missing:
+        raise ValueError('; '.join(missing))
+    return options
 
 
 def _is_absolute(path: Path) -> bool:
