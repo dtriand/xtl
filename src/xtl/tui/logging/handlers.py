@@ -8,6 +8,8 @@ class BufferingHandler(logging.Handler):
         super().__init__(level=logging.NOTSET)
         self._records: deque[logging.LogRecord] = deque(maxlen=10_000)  # NB: Limit the maximum number of stored records
         self._tail: deque[logging.LogRecord] = deque(maxlen=tail_size)
+        # Kept separately, since many later records would push them out of the others
+        self._errors: list[logging.LogRecord] = []
 
     @property
     def has_records(self) -> bool:
@@ -17,10 +19,13 @@ class BufferingHandler(logging.Handler):
         record.getMessage()
         self._records.append(record)
         self._tail.append(record)
+        if record.levelno >= logging.ERROR:
+            self._errors.append(record)
 
     def clear(self) -> None:
         self._records.clear()
         self._tail.clear()
+        self._errors.clear()
 
     def flush_to(self, handler: logging.Handler) -> None:
         for record in self._records:

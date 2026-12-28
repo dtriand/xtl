@@ -192,8 +192,8 @@ latest log lines on the console:
         results = await pool.launch()
 
 It has the same ``submit()``, ``launch()`` and shared-state methods. In addition, every job writes ``xtl.log`` in its
-job directory (unless ``cli.job_log_files = false`` in ``xtl.toml``), and if a job fails, it offers to print all the
-jobs' logs once the pool has exited.
+job directory (unless ``cli.job_log_files = false`` in ``xtl.toml``), and if a job fails, it prints the errors once
+the pool has exited. A tool that reports failed jobs itself turns that off with ``print_job_errors=False``.
 
 A command line tool declares the external programs its jobs need with ``@requires``, and checks them once, before it
 starts any jobs, with ``console.check_dependencies()``; its pools and jobs then find the outcome and don't check again.

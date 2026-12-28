@@ -156,11 +156,16 @@ class LogPanel:
             subtitle_align='right',
         )
 
-    def replay(self) -> None:
-        records = self._handler._records
+    def replay(self, *, errors_only: bool = False) -> None:
+        """
+        Print the logs that are still in memory.
+
+        :param errors_only: Print only the errors, of which all are kept.
+        """
+        records = self._handler._errors if errors_only else self._handler._records
         limit = self._handler._records.maxlen
 
-        if len(records) >= limit:
+        if len(records) >= limit and not errors_only:
             self._console.print(
                 f'[dim italic]Displaying the latest {limit:,} records[/]', justify='center', highlight=False
             )
@@ -178,6 +183,7 @@ class LivePool(PoolProtocol):
         max_jobs: int = 1,
         progress: bool = True,
         title: str = 'Job logs',
+        print_job_errors: bool = True,
     ) -> None:
         """
         Α job pool with interactive rich elements on the console.
@@ -187,9 +193,12 @@ class LivePool(PoolProtocol):
         :param max_jobs: The maximum number of jobs to run concurrently in the pool.
         :param progress: Whether or not to display a progress bar.
         :param title: The title of the panel with the jobs' logs.
+        :param print_job_errors: Whether to print the errors of failed jobs once the pool has exited. Turn it off if
+            the caller reports the failures itself; an exception within the pool context is still reported.
         """
         from xtl import settings
 
+        self._print_job_errors = print_job_errors
         self._console: 'ConsoleIO' = console
         self._theme = rich.theme.Theme(JOB_STYLES)
         # Buffer size between 10-20, depending on the console height
@@ -296,19 +305,16 @@ class LivePool(PoolProtocol):
                 if live := self._live:
                     live.stop()
 
-            # Replay logs if there were any errors on the jobs; asked once the jobs have stopped, so that nothing else
-            #  competes for the console. Within another live display (an outer pool's), they are written to a file
-            #  instead, without asking: the question would be hidden under it, waiting for the answer would block the
-            #  event loop that runs the outer pool's jobs, and the logs would scroll the outer pool's display away
-            job_errors = self._pool.counts()[JobStatus.FAILED] > 0
+            # Print the errors of the jobs, once these have stopped, so that nothing else competes for the console.
+            #  Within another live display (an outer pool's), all logs are written to a file instead, since they would
+            #  scroll that display away
+            job_errors = self._print_job_errors and self._pool.counts()[JobStatus.FAILED] > 0
             if exc_val or job_errors:
                 self._console.print('An error occurred while executing jobs', style='red')
                 if self._console.is_live:
                     self._write_logs()
-                elif not self._console.is_terminal or self._console.confirm(
-                    'Would you like to print the job logs?', default=True
-                ):
-                    self._replay_logs()
+                elif not interrupted:
+                    self._print_errors()
         finally:
             # Empty the handler's buffer
             self._buffer.clear()
@@ -353,16 +359,15 @@ class LivePool(PoolProtocol):
                 root.addHandler(handler)
             self._root_handlers = None
 
-    def _replay_logs(self) -> None:
+    def _print_errors(self) -> None:
         """
-        Replay all logs to the console.
+        Print the errors in the logs to the console, and where the rest of the logs is.
         """
-        if not self._buffer.has_records:
-            return
+        from xtl import settings
 
-        self._console.print('\n[dim]--- Job logs ---[/]', justify='center')
-        self._log_panel.replay()
-        self._console.print('[dim]--- End of job logs ---[/]', justify='center')
+        self._log_panel.replay(errors_only=True)
+        if settings.cli.job_log_files and self._pool.counts()[JobStatus.FAILED]:
+            self._console.print('The full log of a job is in xtl.log, in its directory', style='dim')
 
     _LOG_FILE_FORMAT = '%(asctime)s %(levelname)-8s [%(name)s] %(message)s'
     """How :meth:`_write_logs` writes each record: plain text, one line per record (and its traceback, if any)."""
@@ -387,8 +392,7 @@ class LivePool(PoolProtocol):
                 file.write(f'(The latest {records.maxlen:,} records)\n')
             for record in records:
                 file.write(formatter.format(record) + '\n')
-        # On one line, however long: a path folded over lines can't be copied
-        self._console.print(f'Job logs written to {path}', style='red', markup=False, highlight=False, soft_wrap=True)
+        self._console.print_plain(f'Job logs written to {path}', style='red')
         return path
 
     def submit(

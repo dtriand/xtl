@@ -108,6 +108,18 @@ class TestLogPanel:
         assert 'record 0' not in output(c)
         assert 'record 2' in output(c)
 
+    def test_replay_keeps_all_errors(self, monkeypatch):
+        c, handler = console(), BufferingHandler()
+        monkeypatch.setattr(handler, '_records', type(handler._records)(maxlen=2))
+        for i, level in enumerate((logging.ERROR, logging.INFO, logging.INFO, logging.INFO)):
+            handler.handle(logging.makeLogRecord({'msg': f'record {i}', 'job': 'Talker|1', 'levelno': level}))
+        panel = LogPanel(handler=handler, console=c, log_fmt='[%(job)s] %(message)s')
+        panel.replay(errors_only=True)
+        assert 'record 0' in output(c)
+        assert 'record 3' not in output(c) and 'Displaying the latest' not in output(c)
+        handler.clear()
+        assert handler._errors == []
+
 
 class TestLivePool:
     def test_pool(self, monkeypatch):
@@ -181,35 +193,41 @@ class TestLivePool:
             assert pool._log_panel._subtitle is None
 
     @pytest.mark.asyncio
-    async def test_failed_jobs_replay_the_logs(self):
-        c = console()
+    @pytest.mark.parametrize('terminal', [False, True])
+    async def test_failed_jobs_print_their_errors(self, monkeypatch, terminal):
+        c = console(force_terminal=terminal)
+        asked = []
+        monkeypatch.setattr(c, 'confirm', lambda question, **kwargs: asked.append(question) or True)
         async with live(console=c) as pool:
+            pool.submit(Talker, job_ids=['a'])
             pool.submit(Failing, job_ids=['b'])
             await pool.launch()
-        assert 'An error occurred while executing jobs' in output(c)
-        assert '--- Job logs ---' in output(c)
-        assert 'Job failed due to an exception: boom' in output(c)
+        assert asked == []
+        # Below the live display, which shows all logs while it is there
+        end = output(c).rpartition('An error occurred while executing jobs')[2]
+        assert 'Job failed due to an exception: boom' in end
+        assert 'INFO' not in end and 'WARNING' not in end
+        assert 'xtl.log' in end
 
     @pytest.mark.asyncio
-    async def test_replay_includes_the_pools_exit(self):
+    async def test_job_errors_left_to_the_caller(self):
+        c = console()
+        async with c.get_pool('async', print_job_errors=False) as pool:
+            pool.submit(Failing, job_ids=['b'])
+            (result,) = await pool.launch()
+        assert not result.success
+        assert 'An error occurred' not in output(c)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('print_job_errors', [True, False])
+    async def test_errors_include_the_pools_exit(self, print_job_errors):
         c = console()
         with pytest.raises(ValueError):
-            async with live(console=c):
+            async with live(console=c, print_job_errors=print_job_errors):
                 raise ValueError
-        # The logs are replayed once the pool has exited, with what it said while stopping
-        assert 'An error occurred while executing jobs' in output(c)
-        assert output(c).index('--- Job logs ---') < output(c).index('An exception occurred within the pool context')
-
-    @pytest.mark.asyncio
-    async def test_terminal_asks_before_the_replay(self, monkeypatch):
-        c = console(force_terminal=True)
-        asked = []
-        monkeypatch.setattr(c, 'confirm', lambda question, **kwargs: asked.append(question) or False)
-        async with live(console=c) as pool:
-            pool.submit(Failing, job_ids=['b'])
-            await pool.launch()
-        assert asked == ['Would you like to print the job logs?']
-        assert '--- Job logs ---' not in output(c)
+        # They are printed once the pool has exited, with what it said while stopping
+        start, _, end = output(c).partition('An error occurred while executing jobs')
+        assert 'An exception occurred within the pool context' in end
 
     @pytest.mark.asyncio
     async def test_nested_pool_writes_its_logs_without_asking(self, monkeypatch, tmp_path):
@@ -246,11 +264,6 @@ class TestLivePool:
                 await inner.launch()
         assert list(tmp_path.iterdir()) == []
 
-    def test_no_replay_without_records(self):
-        c = console()
-        live(console=c)._replay_logs()
-        assert output(c) == ''
-
     @pytest.mark.asyncio
     async def test_interrupt(self):
         c = console()
@@ -258,6 +271,7 @@ class TestLivePool:
             async with live(console=c):
                 raise KeyboardInterrupt
         assert 'User cancelled the job execution.' in output(c)
+        assert 'Traceback' not in output(c)
 
     @pytest.mark.asyncio
     async def test_interrupt_is_reported_before_the_jobs_stop(self, monkeypatch):
@@ -273,22 +287,13 @@ class TestLivePool:
             seen['live'] = pool._live.is_started
             return await pool_exit(*args)
 
-        replay = pool._replay_logs
-
-        def replaying():
-            seen['pool open at replay'] = pool._pool._ipc is not None
-            replay()
-
         monkeypatch.setattr(pool._pool, '__aexit__', exiting)
-        monkeypatch.setattr(pool, '_replay_logs', replaying)
         with pytest.raises(KeyboardInterrupt):
             async with pool:
                 raise KeyboardInterrupt
         assert 'Ctrl+C received: stopping the running jobs...' in seen['said']
         assert seen['progress'] == 'Cancelling jobs'
         assert seen['live']
-        # The logs are offered once the pool has exited
-        assert seen['pool open at replay'] is False
 
     @pytest.mark.asyncio
     async def test_pool_that_cannot_start(self):
