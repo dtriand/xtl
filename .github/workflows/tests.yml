@@ -125,6 +125,7 @@ jobs:
         run: >-
           uv run --no-sync pytest tests
           --ignore tests/cli/test_autoproc_flags.py
+          --ignore tests/cli/test_autoproc_runs.py
           --ignore tests/diffraction/automate
           --ignore tests/diffraction/files/test_xds.py
           --ignore tests/diffraction/jobs

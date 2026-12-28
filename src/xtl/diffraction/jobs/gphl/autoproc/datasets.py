@@ -208,10 +208,7 @@ class AutoPROCRun(Options):
         """
         if self.nml_file is None:
             return list({(sweep.directory, sweep.template): sweep for sweep in found}.values())
-        return [
-            sweep if (sweep.first_image, sweep.last_image) == (given.first_image, given.last_image) else given
-            for given, sweep in zip(self.nml_sweeps, found, strict=True)
-        ]
+        return [_with_missing_images(given, sweep) for given, sweep in zip(self.nml_sweeps, found, strict=True)]
 
     def missing_images(self, found: Iterable[ImageSweep]) -> list[str]:
         """
@@ -541,6 +538,17 @@ def _with_files(options: AutoPROCOptions) -> AutoPROCOptions:
     if missing:
         raise ValueError('; '.join(missing))
     return options
+
+
+def _with_missing_images(given: ImageSweep, found: ImageSweep) -> ImageSweep:
+    """The images of a sweep that a namelist file gives, with those that are missing according to what was found."""
+    first, last = given.first_image, given.last_image
+    if first is None or last is None or found.first_image is None or found.last_image is None:
+        return given  # HDF5 files whose images weren't counted
+    # All that isn't there, cut to the images that are given
+    gaps = [(first, found.first_image - 1), *(found.missing_images or []), (found.last_image + 1, last)]
+    gaps = [(max(a, first), min(b, last)) for a, b in gaps]
+    return given.model_copy(update={'missing_images': [(a, b) for a, b in gaps if a <= b]})
 
 
 def _is_absolute(path: Path) -> bool:
