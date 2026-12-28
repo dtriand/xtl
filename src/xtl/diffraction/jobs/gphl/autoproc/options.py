@@ -1,11 +1,10 @@
-from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, ClassVar, Literal
 
-from pydantic import ConfigDict, field_validator, model_validator
+from pydantic import ConfigDict, model_validator
 
 from xtl.diffraction.crystals import SpaceGroupField, UnitCellField, compact_sg
-from xtl.diffraction.jobs.gphl.options import GPhLOption, GPhLOptions, format_value, quote
+from xtl.diffraction.jobs.gphl.options import GPhLArgument, GPhLOption, GPhLOptions, format_value
 from xtl_core.options import Option, Options
 from xtl_core.system.compatibility.py310 import Self, StrEnum
 
@@ -189,52 +188,22 @@ class AutoPROCOptions(GPhLOptions):
         desc='Exclude ice rings from the data',
     )
 
-    # Macros, passed on as arguments
-    macros: list[str] = Option(
-        default_factory=list, desc='Macros to apply: names of built-in ones, or paths to macro files'
+    # Macros. The one of the cutoff goes last
+    macros: list[str] = GPhLArgument(
+        default_factory=list, flag='-M', desc='Macros to apply: names of built-in ones, or paths to macro files'
     )
-    resolution_cutoff_criterion: ResolutionCutoff | None = Option(default=None, desc='Resolution cutoff criterion')
-
-    @field_validator('macros')
-    @classmethod
-    def _check_macros(cls, macros: list[str]) -> list[str]:
-        for macro in macros:
-            # NB: They are written within the quotes of `__args='...'`
-            if not macro.strip() or macro.startswith('-') or any(char in macro for char in '\'"\n'):
-                raise ValueError(f'not the name of a macro or a path that autoPROC can be given: {macro!r}')
-        return macros
+    resolution_cutoff_criterion: ResolutionCutoff | None = GPhLArgument(
+        default=None,
+        flag='-M',
+        formatter=lambda cutoff: ResolutionCutoff(cutoff).macro,
+        desc='Resolution cutoff criterion',
+    )
 
     @model_validator(mode='after')
     def _check_resolution(self) -> Self:
         if (self.resolution_low is None) != (self.resolution_high is None):
             raise ValueError('`resolution_low` and `resolution_high` must be given together')
         return self
-
-    def args(self) -> list[str]:
-        """The arguments of the program that apply the macros."""
-        macros = list(self.macros)
-        if self.resolution_cutoff_criterion is not None:
-            macros.append(ResolutionCutoff(self.resolution_cutoff_criterion).macro)
-        return [arg for macro in macros for arg in ('-M', macro)]
-
-    def to_macro(self, args: Iterable[str] = ()) -> str:
-        """
-        The options as the contents of a macro file.
-
-        :param args: Other arguments for the program, such as its sweeps, that go before
-            those of :meth:`args`.
-        """
-        words = [*args, *self.args()]
-        if not words:
-            return super().to_macro()
-        if any("'" in word for word in words):
-            raise ValueError(f'an argument of autoPROC cannot contain single quotes: {words}')
-        line = ' '.join(quote(word) for word in words)
-        blocks = [
-            f"### CLI arguments (including dataset definitions and macros)\n__args='{line}'\n",
-            super().to_macro(),
-        ]
-        return '\n'.join(block for block in blocks if block)
 
     @classmethod
     def _read_args(cls, args: list[str]) -> dict[str, Any]:

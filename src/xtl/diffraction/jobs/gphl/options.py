@@ -20,6 +20,9 @@ from xtl_core.system.compatibility.py310 import Self
 MacroValue = str | int | float | bool
 """What a keyword can be set to."""
 
+ARGUMENT_TAG = '__xtl_gphl_argument__'
+"""Key of the flag of a :func:`GPhLArgument` in its ``extra``."""
+
 
 def GPhLOption(
     default: Any = PydanticUndefined,
@@ -49,19 +52,64 @@ def GPhLOption(
             quote((formatter or format_value)(value))
         return value
 
+    tags: dict[str, Any] = {'gphl_alias': [alias] if isinstance(alias, str) else list(alias), 'group': group}
+    return _option(default, tags, formatter, check_can_be_written, kwargs)
+
+
+def GPhLArgument(
+    default: Any = PydanticUndefined,
+    *,
+    flag: str,
+    formatter: Callable[[Any], str] | None = None,
+    **kwargs: Any,
+) -> Any:
+    """
+    An :func:`~xtl_core.options.Option` that is given to the program as an argument, in the
+    ``__args`` of the macro file: the flag and the value, for each item if it is a list.
+
+    :param default: Default value for the option.
+    :param flag: The flag of the program, *e.g.* ``-M``. Several options can have the same.
+    :param formatter: Formats the value, or each item of a list (default:
+        :func:`format_value`).
+    :param kwargs: The other arguments of :func:`~xtl_core.options.Option`.
+    """
+
+    def check_can_be_written(value: Any) -> Any:
+        for text in _argument_values(value, formatter):
+            # NB: They are written within the quotes of `__args='...'`
+            if not text.strip() or text.startswith('-') or any(char in text for char in '\'"\n'):
+                raise ValueError(f'Not a value that can be given to the program with `{flag}`: {text!r}')
+        return value
+
+    return _option(default, {ARGUMENT_TAG: flag}, formatter, check_can_be_written, kwargs)
+
+
+def _option(
+    default: Any,
+    tags: dict[str, Any],
+    formatter: Callable[[Any], str] | None,
+    check: Callable[[Any], Any],
+    kwargs: dict[str, Any],
+) -> Any:
+    """An option with the tags in its ``extra``, and the check after its own validators."""
     # Part of the option, so that it also applies to nested options that are set later
     validators = kwargs.pop('validator', None) or []
     validators = list(validators) if isinstance(validators, Iterable) else [validators]
-    kwargs['validator'] = [*validators, AfterValidator(check_can_be_written)]
+    kwargs['validator'] = [*validators, AfterValidator(check)]
 
-    extra = dict(kwargs.pop('extra', None) or {})
-    extra['gphl_alias'] = [alias] if isinstance(alias, str) else list(alias)
-    extra['group'] = group
+    extra = {**(kwargs.pop('extra', None) or {}), **tags}
     if formatter is not None:
         extra['gphl_formatter'] = formatter
     if 'default_factory' not in kwargs:
         kwargs['default'] = default
     return Option(extra=extra, **kwargs)
+
+
+def _argument_values(value: Any, formatter: Callable[[Any], str] | None) -> list[str]:
+    """The value of an argument as text, or those of a list. Empty if there is none."""
+    if value is None:
+        return []
+    return [(formatter or format_value)(item) for item in (value if isinstance(value, list) else [value])]
 
 
 def format_value(value: Any) -> str:
@@ -166,9 +214,10 @@ def _read_keyword(keyword: str, fields: dict[str, FieldInfo], value: MacroValue)
 class GPhLOptions(Options):
     """
     Base class for the options of a Global Phasing program. Options that are declared with
-    :func:`GPhLOption` are written to the macro file, and so are the keywords in
-    :attr:`extra_params`, for which there is no option. They can be nested, one level deep,
-    in fields that are :class:`~xtl_core.options.Options` themselves.
+    :func:`GPhLOption` are written to the macro file as keywords, and so is what is in
+    :attr:`extra_params`, for which there is no option. Those that are declared with
+    :func:`GPhLArgument` are arguments of the program, which the macro file has too. They can
+    be nested, one level deep, in fields that are :class:`~xtl_core.options.Options` themselves.
 
     A keyword in :attr:`extra_params` that does have an option sets that option when the
     options are created, so it is validated like any other value. Giving both is an error,
@@ -288,13 +337,34 @@ class GPhLOptions(Options):
         groups['extra_params'] = {keyword: quote(format_value(value)) for keyword, value in self.extra_params.items()}
         return {group: values for group, values in groups.items() if values}
 
-    def to_macro(self) -> str:
-        """The options as the contents of a macro file."""
+    def args(self) -> list[str]:
+        """The arguments of the program, in the order of the options."""
+        args = []
+        for name, field in self._fields().items():
+            extra: Any = field.json_schema_extra
+            if isinstance(extra, dict) and ARGUMENT_TAG in extra:
+                for text in _argument_values(attrgetter(name)(self), extra.get('gphl_formatter')):
+                    args += [extra[ARGUMENT_TAG], text]
+        return args
+
+    def to_macro(self, args: Iterable[str] = ()) -> str:
+        """
+        The options as the contents of a macro file.
+
+        :param args: Other arguments for the program, such as its sweeps, that go before
+            those of :meth:`args`.
+        """
+        blocks = []
+        words = [*args, *self.args()]
+        if any("'" in word for word in words):
+            raise ValueError(f'An argument of the program cannot contain single quotes: {words}')
+        if words:
+            line = ' '.join(quote(word) for word in words)
+            blocks.append(f"### CLI arguments (including dataset definitions and macros)\n__args='{line}'\n")
         headings = {**self.groups, 'extra_params': 'Extra parameters'}
-        blocks = [
-            '\n'.join([f'### {headings[group]}', *(f'{keyword}={value}' for keyword, value in values.items()), ''])
-            for group, values in self.assignments().items()
-        ]
+        for group, values in self.assignments().items():
+            lines = [f'### {headings[group]}', *(f'{keyword}={value}' for keyword, value in values.items()), '']
+            blocks.append('\n'.join(lines))
         return '\n'.join(blocks)
 
     @classmethod

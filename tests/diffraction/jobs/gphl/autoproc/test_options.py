@@ -5,7 +5,8 @@ from pydantic import AfterValidator
 import pytest
 
 from xtl.diffraction.jobs.gphl.autoproc.options import AutoPROCOptions, ResolutionCutoff, XDSOptions
-from xtl.diffraction.jobs.gphl.options import GPhLOption, GPhLOptions, read_macro
+from xtl.diffraction.jobs.gphl.options import GPhLArgument, GPhLOption, GPhLOptions, read_macro
+from xtl_core.options import Option, Options
 from xtl_core.options.exceptions import OptionsValidationError
 
 from ..test_autoproc_reference import CASES, read_args
@@ -47,6 +48,41 @@ class TestGPhLOption:
         assert Program(one='B').assignments() == {'main': {'one': 'b', 'two': 'a'}}
         with pytest.raises(OptionsValidationError, match=r'Program\.two\n.*cannot contain double quotes'):
             Program(two='"')
+
+
+class TestGPhLArgument:
+    class Program(GPhLOptions):
+        class Nested(Options):
+            level: int | None = GPhLArgument(default=None, flag='-l')
+
+        groups = {'main': 'Main parameters'}
+
+        names: list[str] = GPhLArgument(default_factory=list, flag='-n', formatter=str.upper, max_length=2)
+        size: int = GPhLOption(default=1, alias='sz', group='main')
+        file: Path | None = GPhLArgument(default=None, flag='-f', extra={'other': 1})
+        nested: Nested = Option(default_factory=Nested)
+
+    def test_only_in_the_arguments(self):
+        options = self.Program(names=['x', 'y'], file=Path('a b/c'), nested={'level': 2})
+        assert options.args() == ['-n', 'X', '-n', 'Y', '-f', 'a b/c', '-l', '2']
+        assert options.assignments() == {'main': {'sz': '1'}}
+        args, main = options.to_macro(['-B']).split('\n\n')
+        assert args.splitlines()[1] == '__args=\'-B -n X -n Y -f "a b/c" -l 2\''
+        assert main == '### Main parameters\nsz=1\n'
+        assert self.Program.model_fields['file'].json_schema_extra['other'] == 1
+
+    def test_no_arguments(self):
+        assert self.Program().args() == []
+        assert '__args' not in self.Program().to_macro()
+
+    def test_validation(self):
+        options = self.Program()
+        with pytest.raises(OptionsValidationError, match='with `-f`'):
+            options.file = Path("it's")
+        with pytest.raises(OptionsValidationError, match='with `-l`'):
+            options.nested.level = -1  # looks like a flag
+        with pytest.raises(OptionsValidationError, match='at most 2 items'):
+            self.Program(names=['a', 'b', 'c'])
 
 
 class TestMacro:
@@ -127,7 +163,7 @@ class TestMacros:
 
     @pytest.mark.parametrize('macro', ['', '-B', "it's.macro", 'a"b'])
     def test_bad_macro(self, macro):
-        with pytest.raises(OptionsValidationError, match='not the name of a macro'):
+        with pytest.raises(OptionsValidationError, match='Not a value that can be given to the program with `-M`'):
             AutoPROCOptions(macros=[macro])
 
     def test_cutoff(self):
