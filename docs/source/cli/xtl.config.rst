@@ -21,6 +21,14 @@ Commands
 
       $ xtl.config where
 
+``dirs``
+   Show the directories where XTL keeps its own files (settings, logs, cache and temporary files), and how much is in
+   them. See :doc:`/configuration/directories`.
+
+   .. code-block:: console
+
+      $ xtl.config dirs
+
 ``show``
    Print the settings that XTL runs with, as TOML. Optionally, only a section or a key,
    or only the values that differ from the defaults.

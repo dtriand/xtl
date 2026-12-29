@@ -23,6 +23,8 @@ Besides the files you ask for, XTL uses these directories:
        only you can open, and ``%TEMP%\xtl`` on Windows. Or the directory in ``XTL_TEMP_DIR`` (see
        :ref:`env-xtl-temp-dir`)
 
+``xtl.config dirs`` shows where they are on your computer, and how much XTL has in them.
+
 They also follow the usual environment variables of the system: ``XDG_CONFIG_HOME`` moves the settings on Linux,
 ``XDG_STATE_HOME`` the state, and ``TMPDIR`` the temporary files (``TEMP`` on Windows), together with those of other
 programs.
