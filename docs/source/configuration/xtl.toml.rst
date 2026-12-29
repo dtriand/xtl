@@ -95,6 +95,16 @@ All settings, with their descriptions and default values, are listed in
 
    $ xtl.config show
 
+Editing the file
+----------------
+You can change the file in any text editor. To have it checked before it is saved, and a backup kept, open it with:
+
+.. code-block:: console
+
+   $ xtl.config edit
+
+See :ref:`env-editor` for how to choose the editor.
+
 Invalid files
 -------------
 A config file that cannot be read (invalid TOML or invalid values) is reported, and XTL

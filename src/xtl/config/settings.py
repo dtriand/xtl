@@ -11,6 +11,7 @@ import threading
 from typing import Any, ClassVar, Iterable, Optional, get_origin, TYPE_CHECKING
 
 from pydantic import PrivateAttr, model_validator
+import tomlkit
 
 from xtl import version as current_version
 from xtl.automate import ComputeSite
@@ -602,16 +603,20 @@ class XTLSettings(Settings, VersionedOptions):
         return _settings
 
     @classmethod
-    def _read(cls, path: Path) -> tuple[Optional['XTLSettings'], list[str], list[str]]:
+    def _read(cls, source: Path | str) -> tuple[Optional['XTLSettings'], list[str], list[str]]:
         """
         Read a configuration file without logging.
 
-        :param path: Path to the configuration file to read.
+        :param source: Path to the configuration file to read, or its text.
         :return: A tuple of the loaded settings (``None`` if the file cannot be read),
                  a list of errors and a list of warnings.
         """
         try:
-            _settings = cls.from_toml(path)
+            if isinstance(source, str):
+                # Not `from_toml()`, which could take it for a path
+                _settings = cls.from_dict(tomlkit.parse(source).unwrap())
+            else:
+                _settings = cls.from_toml(source)
         except OptionsValidationError as e:
             # One error per invalid value, located without the model name
             #  (e.g. 'units.temperature' instead of 'XTLSettings.units.temperature')
@@ -668,6 +673,17 @@ class XTLSettings(Settings, VersionedOptions):
                  issues found in the configuration file.
         """
         _, errors, warnings = cls._read(path)
+        return errors, warnings
+
+    @classmethod
+    def check_text(cls, text: str) -> tuple[list[str], list[str]]:
+        """
+        Check the text of a configuration file, as :meth:`check_file` does for a file.
+
+        :param text: The text, as TOML.
+        :return: A list of errors and a list of warnings.
+        """
+        _, errors, warnings = cls._read(text)
         return errors, warnings
 
     @classmethod

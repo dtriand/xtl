@@ -41,6 +41,7 @@ dependencies = [
     "pydantic>=2.14.0",
     "rich>=15.0.0",
     "tabulate>=0.10.0",
+    "textual>=8.2.8",
     "tomlkit>=0.15.3",
     "typer>=0.26.7",
     "typing-extensions>=4.12.2",

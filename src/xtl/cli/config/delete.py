@@ -6,7 +6,6 @@ If no config file is left, XTL creates one with the default settings the next ti
 :ref:`config-locations`).
 """
 
-import itertools
 from pathlib import Path
 
 import typer
@@ -20,15 +19,6 @@ from xtl_core.utils.strings import count_noun
 
 
 app = typer.Typer()
-
-
-def _free_backup_path(file: Path) -> Path:
-    """
-    Where a backup of a file can go without replacing an older one.
-    """
-    names = itertools.chain([f'{file.name}.bak'], (f'{file.name}.bak.{i}' for i in itertools.count(1)))
-    # Also not a broken link
-    return next(path for path in map(file.with_name, names) if not path.exists() and not path.is_symlink())
 
 
 @app.command(name='delete', short_help='Delete config files')
@@ -63,7 +53,7 @@ def cli_config_delete(
     keeps a backup of each.
     """
     from xtl.cli.config.create import _target_path
-    from xtl.config.files import get_active, get_locations
+    from xtl.config.files import free_backup_path, get_active, get_locations
 
     flags = {'env': env, 'local': local, 'user': user, 'global': global_}
     paths = {name: _target_path(name) for name, is_given in flags.items() if is_given}
@@ -96,7 +86,7 @@ def cli_config_delete(
     for path, name in files.items():
         try:
             if backup:
-                copy = _free_backup_path(path)
+                copy = free_backup_path(path)
                 path.rename(copy)
                 console.print_plain(f'Deleted the {name} config, its backup is: {copy}')
             else:

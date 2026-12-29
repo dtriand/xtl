@@ -8,6 +8,7 @@ from collections.abc import Callable
 import copy
 from dataclasses import dataclass
 from functools import lru_cache
+import itertools
 import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
@@ -85,6 +86,17 @@ def get_active(locations: list[ConfigFileInfo] | None = None) -> ConfigFileInfo 
     if locations is None:
         locations = get_locations()
     return next((location for location in locations if location.exists), None)
+
+
+def free_backup_path(path: Path) -> Path:
+    """
+    Where a backup of a file can go without replacing an older one: ``xtl.toml.bak``, ``xtl.toml.bak.1`` and so on.
+
+    :param path: The file.
+    """
+    names = itertools.chain([f'{path.name}.bak'], (f'{path.name}.bak.{i}' for i in itertools.count(1)))
+    # Also not a broken link
+    return next(backup for backup in map(path.with_name, names) if not backup.exists() and not backup.is_symlink())
 
 
 def read_values(path: Path) -> dict[str, Any]:
