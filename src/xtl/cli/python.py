@@ -1,5 +1,5 @@
 """
-``xtl.python``: the Python that xtl is installed with, for scripts that import xtl.
+``xtl-python``: the Python that xtl is installed with, for scripts that import xtl.
 """
 
 import os

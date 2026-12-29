@@ -305,14 +305,24 @@ def test_target_exists(name):
     assert callable(load(SCRIPTS[name]))
 
 
-def test_entry_points_are_scripts():
-    # From the file, since the installed ones may be older
+@pytest.fixture
+def entry_points_in_file() -> dict[str, str]:
+    """Those in ``pyproject.toml``, since the installed ones may be older."""
     pyproject = tomlkit.parse((Path(__file__).parents[2] / 'pyproject.toml').read_text(encoding='utf-8'))
-    entry_points = dict(pyproject['project']['scripts'])
+    return dict(pyproject['project']['scripts'])
+
+
+def test_names_of_entry_points(entry_points_in_file):
+    # On Windows, pip takes the last part for a file extension if it starts with `py`, and leaves it out
+    assert [name for name in entry_points_in_file if Path(name).suffix.startswith('.py')] == []
+
+
+def test_entry_points_are_scripts(entry_points_in_file):
+    entry_points = entry_points_in_file
     # The old command, which only forwards to `pdbapi`
     assert entry_points.pop('xtl') == 'xtl.cli.cli:cli_main'
     # All its arguments are for Python
-    assert entry_points.pop('xtl.python') == 'xtl.cli.python:run_python'
+    assert entry_points.pop('xtl-python') == 'xtl.cli.python:run_python'
     assert entry_points == {script.name: f'xtl.cli.entry_points:{name}' for name, script in SCRIPTS.items()}
 
 

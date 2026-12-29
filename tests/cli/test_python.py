@@ -61,12 +61,12 @@ def test_same_process():
 
 @pytest.mark.skipif(OS_WINDOWS, reason='Windows has no such lines')
 def test_shebang(tmp_path):
-    program = tmp_path / 'xtl.python'
+    program = tmp_path / 'xtl-python'
     program.write_text(
         f'#!{sys.executable}\nimport sys\nfrom xtl.cli.python import run_python\nsys.exit(run_python())\n'
     )
     script = tmp_path / 'script'
-    script.write_text('#!/usr/bin/env xtl.python\nimport sys, xtl\nprint(sys.argv[1:])\n')
+    script.write_text('#!/usr/bin/env xtl-python\nimport sys, xtl\nprint(sys.argv[1:])\n')
     program.chmod(0o755)
     script.chmod(0o755)
     env = os.environ | {'PATH': f'{tmp_path}{os.pathsep}{os.environ["PATH"]}'}

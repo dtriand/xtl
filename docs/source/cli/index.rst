@@ -9,13 +9,13 @@ A few handy CLIs for frequent tasks.
 
    xtl.autoproc.rst
    xtl.config.rst
-   xtl.python.rst
+   xtl-python.rst
 
 .. _command-logs:
 
 CLI logging
 -----------
-Every command (except ``xtl.python``) writes a log in XTL's state directory (see :doc:`/configuration/directories`), named
+Every command (except ``xtl-python``) writes a log in XTL's state directory (see :doc:`/configuration/directories`), named
 after the command and the time it started, *e.g.* ``xtl.saxs/xtl.saxs_subtract_20261228-143012.log``. It has what was
 typed, where it ran, which ``xtl.toml`` was used, what the command printed, the messages of its jobs, and how it ended,
 with the whole error if it crashed:
