@@ -5,7 +5,7 @@ from typing import NoReturn
 
 import typer
 
-from xtl.cli.admin.logs.common import OUTCOME_STYLES, iter_logs
+from xtl.cli.admin.logs._helpers.common import OUTCOME_STYLES, iter_logs
 from xtl.cli.utilities.console import attach_console
 from xtl.cli.utilities.examples import Example, examples
 from xtl.shared.cli.log_files import JobLog, Level, LogFile, Outcome, Problem
