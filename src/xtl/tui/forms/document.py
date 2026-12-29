@@ -3,9 +3,9 @@ A TOML text and the :class:`~xtl_core.options.Options` model that validates it, 
 changed one at a time. The comments and the formatting of the text stay.
 """
 
-from collections.abc import Iterator, MutableMapping
+from collections.abc import Callable, Iterator
 import copy
-from dataclasses import dataclass, field as dataclass_field
+from dataclasses import KW_ONLY, dataclass, field as dataclass_field
 from enum import Enum
 import inspect
 import re
@@ -13,10 +13,11 @@ import types
 import typing
 from typing import Any, NamedTuple
 
+from pydantic.fields import FieldInfo
 import tomlkit
-from tomlkit.items import InlineTable
 
 from xtl.shared.links import LINKS
+from xtl.tui.forms.toml import align, is_same, to_inline, update_text
 from xtl_core.options import Options, VersionedOptions
 from xtl_core.options.base import _TOML_SKIP, _schema_extra
 from xtl_core.options.exceptions import OptionsValidationError
@@ -25,9 +26,8 @@ from xtl_core.options.validators import validate_choices
 from xtl_core.system.compatibility.py314 import sentinel
 from xtl_core.system.os.permissions import FilePermissions
 
-if typing.TYPE_CHECKING:
-    from pydantic.fields import FieldInfo
-
+NodePath = tuple[str | int, ...]
+"""Where something is: the keys, and the positions in lists"""
 
 NOT_SET: Any = sentinel('NOT_SET')
 """The value of a field that isn't in the text, or that has no default"""
@@ -70,10 +70,10 @@ class Node:
     A part of the text that the model knows.
     """
 
-    path: tuple[str, ...]
+    path: NodePath
     """Its keys in the text"""
 
-    location: tuple[str, ...]
+    location: NodePath
     """The names of its fields in the model, by which errors refer to it"""
 
     description: str
@@ -81,13 +81,13 @@ class Node:
 
     @property
     def key(self) -> str:
-        """Its own key"""
-        return self.path[-1] if self.path else ''
+        """Its own key, or its position in a list, *e.g.* ``[0]``"""
+        return _join_path(self.path[-1:])
 
     @property
     def name(self) -> str:
-        """All its keys, *e.g.* ``jobs.resources``"""
-        return '.'.join(self.path)
+        """All its keys, *e.g.* ``jobs.resources`` or ``items[0].name``"""
+        return _join_path(self.path)
 
     def contains(self, other: 'Node') -> bool:
         """
@@ -114,6 +114,35 @@ class Section(Node):
                 yield from child.walk()
             else:
                 yield child
+
+
+@dataclass(eq=False)
+class Collection(Section):
+    """
+    A list of tables, or a dictionary. Its children are its items, which can be added and removed: sections, fields, or
+    other collections.
+    """
+
+    _: KW_ONLY
+
+    is_list: bool
+    make_item: Callable[[NodePath, NodePath], Node]
+    """Makes the item with a path and a location"""
+
+    type_name: str
+    """As for a :class:`Field`, *e.g.* ``dict[str, int]``"""
+
+    type_note: str
+    default: Any
+    _items: dict[str | int, Node] = dataclass_field(default_factory=dict, repr=False)
+
+    def item(self, key: str | int) -> Node:
+        """
+        The item with a key or a position, whether there is one or not. It is always the same object.
+        """
+        if key not in self._items:
+            self._items[key] = self.make_item((*self.path, key), (*self.location, key))
+        return self._items[key]
 
 
 @dataclass(eq=False)
@@ -178,25 +207,24 @@ class Field(Node):
                 return text
         return text
 
-    def to_text(self, value: Any) -> str:
-        """
-        A value as it is typed in, which :meth:`parse` can read.
-        """
-        if value is NOT_SET or value is None:
-            return ''
-        if isinstance(value, list):
-            has_commas = any(not isinstance(item, (str, int, float)) or ',' in str(item) for item in value)
-            return toml_item(value).as_string() if has_commas else ', '.join(map(str, value))
-        if isinstance(value, bool):
-            return str(value).lower()
-        if isinstance(value, dict):
-            table = tomlkit.inline_table()
-            table.update(value)
-            return table.as_string()
-        return str(value)
+
+def to_text(value: Any) -> str:
+    """
+    A value as it is typed in, which :meth:`Field.parse` can read.
+    """
+    if value is NOT_SET or value is None:
+        return ''
+    if isinstance(value, list):
+        has_commas = any(not isinstance(item, (str, int, float)) or ',' in str(item) for item in value)
+        return to_inline(value) if has_commas else ', '.join(map(str, value))
+    if isinstance(value, bool):
+        return str(value).lower()
+    if isinstance(value, dict):
+        return to_inline(value) if value else ''
+    return str(value)
 
 
-def format_value(field: Field, value: Any) -> str:
+def format_value(value: Any) -> str:
     """
     A value as it is shown, on one line.
     """
@@ -204,7 +232,7 @@ def format_value(field: Field, value: Any) -> str:
         return '(not set)'
     if value is None:
         return 'None'
-    return ' '.join(field.to_text(value).split()) or '(empty)'
+    return ' '.join(to_text(value).split()) or '(empty)'
 
 
 class Problem(NamedTuple):
@@ -220,12 +248,11 @@ class Problem(NamedTuple):
 
 class _State(NamedTuple):
     """
-    What a document is at some point: a text that was opened or saved, and the changes made to it since.
+    What a document is at some point: a text, and the one that was opened or saved before.
     """
 
     base_text: str
     base_data: dict[str, Any]
-    changes: dict[Node, Any]
     text: str
     data: dict[str, Any]
     """The values of the text"""
@@ -257,12 +284,28 @@ class OptionsDocument:
         self._is_dos = '\r\n' in text and text.count('\r\n') == text.count('\n')
         text = text.replace('\r\n', '\n') if self._is_dos else text
         data = tomlkit.parse(text).unwrap()
-        self._state = self._saved = _State(text, data, {}, text, data)
+        self._state = self._saved = _State(text, data, text, data)
         self._steps: list[_Step] = []
         self._position = 0  # How many of the steps are done, and not undone
         hidden = {model._version_path} if issubclass(model, VersionedOptions) else set()
         self.root = _make_section(model, (), (), '', hidden)
         """The whole document"""
+
+        self._update_items(self.root)
+
+    def _update_items(self, section: Section) -> None:
+        """
+        Give the collections in a section the items that they have now.
+        """
+        if isinstance(section, Collection):
+            value = self.current(section)
+            keys: list[Any] = []
+            if isinstance(value, list if section.is_list else dict):
+                keys = list(range(len(value)) if section.is_list else value)
+            section.children = [section.item(key) for key in keys]
+        for child in section.children:
+            if isinstance(child, Section):
+                self._update_items(child)
 
     @property
     def model_name(self) -> str:
@@ -285,7 +328,7 @@ class OptionsDocument:
         Compare with the text as it is now from now on. The changes before can still be undone.
         """
         text, data = self._state.text, self._state.data
-        self._state = self._saved = _State(text, data, {}, text, data)
+        self._state = self._saved = _State(text, data, text, data)
 
     def find(self, name: str) -> Node:
         """
@@ -298,27 +341,84 @@ class OptionsDocument:
                 return node
         raise KeyError(name)
 
+    def nearest(self, node: Node) -> Node:
+        """
+        The node itself if it is still in the document, or else the innermost one that it was in.
+        """
+        return self._chain(node.path)[-1]
+
+    def collection_at(self, node: Node) -> Collection | None:
+        """
+        The collection that a node is, or that it is in, if any. The innermost one if there are several.
+        """
+        collections = [parent for parent in self._chain(node.path) if isinstance(parent, Collection)]
+        return collections[-1] if collections else None
+
+    def is_item(self, node: Node) -> bool:
+        """
+        Whether a node is directly in a collection, so that it can be removed for good.
+        """
+        chain = self._chain(node.path[:-1])
+        return bool(node.path) and len(chain) == len(node.path) and isinstance(chain[-1], Collection)
+
+    def _chain(self, path: NodePath) -> list[Node]:
+        """
+        The nodes on the way to a path, from the root, as far as they exist.
+        """
+        chain: list[Node] = [self.root]
+        for key in path:
+            node = chain[-1]
+            children = node.children if isinstance(node, Section) else []
+            child = next((child for child in children if child.path[-1] == key), None)
+            if child is None:
+                break
+            chain.append(child)
+        return chain
+
     def value(self, node: Node) -> Any:
         """
         The value in the text, or ``NOT_SET``.
         """
         return _get(self._state.data, node.path)
 
+    def current(self, node: Node) -> Any:
+        """
+        The value that is used: the one in the text, or else the default. ``NOT_SET`` if there is neither.
+        """
+        value: Any = self._state.data
+        for i, key in enumerate(node.path, 1):
+            value = _get(value, (key,))
+            if value is NOT_SET:
+                # An item of a collection may be in the default of that
+                parent = node if i == len(node.path) else self._chain(node.path[:i])[-1]
+                value = parent.default if isinstance(parent, (Field, Collection)) else NOT_SET
+        return value
+
     def is_changed(self, node: Node) -> bool:
         """
-        Whether a value, or any in a section, was changed since the text was opened or saved.
+        Whether a value, or any in a section, was changed since the text was opened or saved. An item of a list that
+        only moved wasn't.
         """
-        return not _is_same(_get(self._saved.data, node.path), self.value(node))
+        saved, current = self._saved.data, self._state.data
+        for key in node.path:
+            old_key: Any = key
+            if isinstance(key, int) and isinstance(saved, list) and isinstance(current, list):
+                old_key = next((old for old, new in align(saved, current) if new == key), None)
+            saved, current = _get(saved, (old_key,)), _get(current, (key,))
+        return not is_same(saved, current)
 
     def set(self, field: Field, value: Any) -> None:
         """
-        Change a value, whether it is valid or not. If it is new in the text, its description is added as a comment.
+        Change a value, whether it is valid or not. If it is new in the text, its description is added as a comment,
+        except in the items of a collection, which would all have the same.
 
         :param field: The field.
         :param value: The value, as it is written in the text. ``NOT_SET`` is the same as :meth:`unset`. So is ``None``,
             which TOML doesn't have.
         :raises EditError: If it can't be changed, or can't be ``None``. The text is then as it was.
         """
+        if value is NOT_SET and self.is_item(field):
+            raise EditError(f'{field.name} needs a value. To have no such item, remove it')
         if value is None and not self.can_be_none(field):
             if field.is_optional:
                 raise EditError(f"TOML has no None, and leaving {field.name} out doesn't mean None either")
@@ -336,24 +436,63 @@ class OptionsDocument:
         """
         Remove a value from the text, so that it is the default. Does nothing if it isn't there.
 
-        :param node: The field. A section is removed with everything in it.
+        :param node: The field. A section is removed with everything in it, and an item of a collection for good. In a
+            list, the items after it move up.
         :raises EditError: If it can't be removed. The text is then as it was.
         """
         self._change(node, {node: NOT_SET})
+
+    def add(self, collection: Collection, key: str | None = None) -> Node:
+        """
+        Add an item without any values to a collection.
+
+        :param collection: The collection.
+        :param key: The key of the item. Not for a list, where it becomes the last one.
+        :return: The item.
+        :raises EditError: If the key is missing or already there, or the item can't be added. The text is then as it
+            was.
+        """
+        current = self.current(collection)
+        if collection.is_list:
+            item = collection.item(len(current) if isinstance(current, list) else 0)
+        else:
+            key = (key or '').strip()
+            if not key:
+                raise EditError('The new item needs a name')
+            if isinstance(current, dict) and key in current:
+                raise EditError(f'{collection.name} already has {key}')
+            item = collection.item(key)
+        value: Any = {}
+        if isinstance(item, Collection) and item.is_list or isinstance(item, Field) and item.kind is FieldKind.LIST:
+            value = []
+        elif isinstance(item, Field):
+            value = item.choices[0] if item.choices else ''
+        self._change(item, {item: value})
+        return item
 
     def reset(self, node: Node) -> None:
         """
         Write the default of a field to the text, whether the field is there or not. A default of ``None`` removes it,
         since TOML doesn't have that.
 
-        :param node: The field. In a section, all that have a default are written.
+        :param node: The field. In a section, all that have a default are written. A collection gets the items that it
+            has by default, instead of those that it has now.
         :raises EditError: If the field has no default, or can't be changed. The text is then as it was.
         """
-        fields = [child for child in node.walk() if isinstance(child, Field)] if isinstance(node, Section) else [node]
-        defaults = {field: field.default for field in fields if field.default is not NOT_SET}
+        defaults: dict[Node, Any] = {}
+
+        def collect(node: Node) -> None:
+            if isinstance(node, (Field, Collection)):
+                if node.default is not NOT_SET:
+                    defaults[node] = NOT_SET if node.default is None else node.default
+            elif isinstance(node, Section):
+                for child in node.children:
+                    collect(child)
+
+        collect(node)
         if not defaults:
             raise EditError(f'{node.name} has no default')
-        self._change(node, {field: NOT_SET if value is None else value for field, value in defaults.items()})
+        self._change(node, defaults)
 
     @property
     def can_undo(self) -> bool:
@@ -376,19 +515,22 @@ class OptionsDocument:
         self._position -= 1
         step = self._steps[self._position]
         self._state = step.before
+        self._update_items(self.root)
         return step.node
 
     def redo(self) -> Node | None:
         """
         Make the last undone change again.
 
-        :return: What was changed, or ``None`` if there is nothing to redo.
+        :return: What was changed, or ``None`` if there is nothing to redo. As after :meth:`undo`, it may be an item
+            that isn't there anymore, see :meth:`nearest`.
         """
         if not self.can_redo:
             return None
         step = self._steps[self._position]
         self._position += 1
         self._state = step.after
+        self._update_items(self.root)
         return step.node
 
     def _change(self, node: Node, values: dict[Any, Any]) -> None:
@@ -398,43 +540,80 @@ class OptionsDocument:
         :param node: What the step is about.
         :param values: The new value of each node.
         """
-        values = {changed: value for changed, value in values.items() if not _is_same(value, self.value(changed))}
-        if not values:
-            return
         state = self._state
-        changes = state.changes
+        data = copy.deepcopy(state.data)
         for changed, value in values.items():
-            # Removing a section makes the changes in it obsolete
-            changes = {other: new for other, new in changes.items() if not changed.contains(other)}
-            # Made anew from the first text, so that a change that is taken back leaves no trace. Not in a section that
-            # was removed, where the first value is gone too.
-            is_in_changed = any(other.contains(changed) for other in changes)
-            if is_in_changed or not _is_same(value, _get(state.base_data, changed.path)):
-                changes[changed] = value
-
-        document: Any = tomlkit.parse(state.base_text)
-        data = copy.deepcopy(state.base_data)
+            self._put(data, changed, value)
+        if is_same(data, state.data):
+            return
         try:
-            for changed_node, new in changes.items():
-                _apply_change(document, data, changed_node, new)
-            text = tomlkit.dumps(document)
-            # Tables can be written in many ways, so make sure that this changed the values, and nothing else
-            is_correct = tomlkit.parse(text).unwrap() == data
-        except EditError:
-            raise
-        except Exception as e:
-            raise EditError(f'Could not change {node.name}: {e}') from e
-        if not is_correct:
-            raise EditError(f'Could not change {node.name} because of how the file is written')
-        self._state = _State(state.base_text, state.base_data, changes, text, data)
+            # Made anew from the first text, so that a change that is taken back leaves no trace
+            text = update_text(state.base_text, state.base_data, data, self._comment)
+        except ValueError as e:
+            raise EditError(f'Could not change {node.name} because of how the file is written') from e
+        # Read again, for the order of the keys
+        self._state = _State(state.base_text, state.base_data, text, tomlkit.parse(text).unwrap())
         self._steps[self._position :] = [_Step(node, state, self._state)]
         self._position += 1
+        self._update_items(self.root)
+
+    def _put(self, data: dict[str, Any], node: Node, value: Any) -> None:
+        """
+        Change a value in the data, or remove it if it is ``NOT_SET``. The sections that it is in are added, or removed
+        if nothing is left of them.
+        """
+        parents = self._chain(node.path[:-1])
+        containers: list[Any] = [data]
+        for parent in parents[1:]:
+            container, key = containers[-1], parent.path[-1]
+            is_list = isinstance(parent, Collection) and parent.is_list
+            if _get(container, (key,)) is NOT_SET:
+                default = parent.default if isinstance(parent, Collection) else None
+                if value is NOT_SET and _get(default, node.path[len(parent.path) :]) is NOT_SET:
+                    return
+                container[key] = copy.deepcopy(default) if default else [] if is_list else {}
+            container = container[key]
+            if not isinstance(container, list if is_list else dict):
+                raise EditError(f'{parent.name} should be a {"list" if is_list else "section"}, but has a value')
+            containers.append(container)
+
+        container, key = containers[-1], node.path[-1]
+        if value is not NOT_SET:
+            if isinstance(container, list) and key == len(container):
+                container.append(copy.deepcopy(value))
+            else:
+                container[key] = copy.deepcopy(value)
+            return
+        if _get(container, (key,)) is NOT_SET:
+            return
+        del container[key]
+        while len(containers) > 1 and not containers.pop():
+            parent = parents[len(containers)]
+            if isinstance(parent, Collection):
+                # Without it, there would be the default
+                is_needed = parent.default not in ([], {})
+            else:
+                is_needed = self.is_item(parent)
+            is_new = _get(self._state.base_data, parent.path) is NOT_SET
+            if is_needed or not is_new and not (isinstance(parent, Collection) and parent.is_list):
+                break
+            del containers[-1][parent.path[-1]]
+
+    def _comment(self, path: NodePath) -> str:
+        """
+        What is written next to a new value.
+        """
+        chain = self._chain(path)
+        is_field = len(chain) == len(path) + 1 and isinstance(chain[-1], Field)
+        in_collection = any(isinstance(node, Collection) for node in chain)
+        return chain[-1].description if is_field and not in_collection else ''
 
     def check(self) -> list[Problem]:
         """
         Everything that the model finds wrong with the text, in the order of its fields.
         """
         problems: list[Problem] = []
+        removed: list[NodePath] = []
         data = copy.deepcopy(self._state.data)
         while True:
             try:
@@ -444,107 +623,152 @@ class OptionsDocument:
             except OptionsValidationError as e:
                 found = []
                 for error in e.errors:
-                    node = self._node_at(error['loc'].split('.')[1:])
+                    # Without the name of the model
+                    node = self._node_at(error['loc'].partition('.')[2])
                     # Not what is only missing because it was removed below
-                    if not any(problem.node.contains(node) for problem in problems):
+                    is_known = any(problem.node.contains(node) for problem in problems)
+                    if not is_known and not any(node.path[: len(path)] == path for path in removed):
                         found.append(Problem(node, error['msg'].removeprefix('Value error, ')))
             except ValueError as e:
                 found = [Problem(self.root, str(e))]
             problems += found
             # Some checks only run once the others pass, so check again without the invalid values
-            removed = [_remove(data, problem.node.path) for problem in found]
-            if not any(removed):
+            paths = [path for problem in found if (path := _remove(data, problem.node.path))]
+            if not paths:
                 break
+            removed += paths
         order = {id(node): i for i, node in enumerate(self.root.walk())}
         return sorted(problems, key=lambda problem: order[id(problem.node)])
 
-    def _node_at(self, location: list[str]) -> Node:
+    def _node_at(self, location: str) -> Node:
         """
-        The innermost node that an error is in, *e.g.* the list for an error in one of its items.
+        The innermost node that an error is in, *e.g.* the list for an error in one of its values.
         """
-        names = tuple(re.sub(r'\[\d+\]$', '', name) for name in location)
-        nodes = [node for node in self.root.walk() if names[: len(node.location)] == node.location]
-        return max(nodes, key=lambda node: len(node.location))
+        found = self.root
+        for node in self.root.walk():
+            name = _join_path(node.location)
+            # Compared as text, since keys with dots aren't quoted in it
+            if location == name or location.startswith((f'{name}.', f'{name}[')):
+                found = max(found, node, key=lambda node: len(_join_path(node.location)))
+        return found
 
 
-def _is_same(a: Any, b: Any) -> bool:
-    # 1 and true are equal in Python
-    return type(a) is type(b) and a == b
+def _join_path(path: NodePath) -> str:
+    return ''.join(f'[{key}]' if isinstance(key, int) else f'.{key}' for key in path).removeprefix('.')
 
 
-def _apply_change(document: Any, data: dict[str, Any], node: Node, value: Any) -> None:
-    """
-    Change a value, or remove it if it is ``NOT_SET``, in the parsed text and in the same data as plain values.
-    """
-    container: Any = document
-    plain: Any = data
-    for i, key in enumerate(node.path[:-1], 1):
-        if key not in plain:
-            if value is NOT_SET:
-                return
-            container[key], plain[key] = tomlkit.table(), {}
-        container, plain = container[key], plain[key]
-        if not isinstance(container, MutableMapping) or not isinstance(plain, dict):
-            raise EditError(f'{".".join(node.path[:i])} should be a section, but has a value')
-    if value is NOT_SET:
-        if node.key in plain:
-            del container[node.key], plain[node.key]
-        return
-    is_new = node.key not in plain and not isinstance(container, InlineTable)
-    container[node.key] = toml_item(value, node.description if is_new else None)
-    plain[node.key] = value
-
-
-def _get(data: Any, path: tuple[str, ...]) -> Any:
+def _get(data: Any, path: tuple[Any, ...]) -> Any:
     for key in path:
-        if not isinstance(data, dict) or key not in data:
+        if isinstance(data, dict) and key in data or isinstance(data, list) and key in range(len(data)):
+            data = data[key]
+        else:
             return NOT_SET
-        data = data[key]
     return data
 
 
-def _remove(data: dict[str, Any], path: tuple[str, ...]) -> bool:
+def _remove(data: dict[str, Any], path: NodePath) -> NodePath:
     """
-    Remove a value from nested dictionaries.
+    Remove a value from nested dictionaries. For an item of a list, this is the whole list, since the others would
+    otherwise move up.
 
-    :return: Whether it was there.
+    :return: The path of what was removed. Empty if there was nothing.
     """
-    if not path:
-        return False
+    while path and isinstance(path[-1], int):
+        path = path[:-1]
     parent = _get(data, path[:-1])
-    if not isinstance(parent, dict) or path[-1] not in parent:
-        return False
+    if not path or not isinstance(parent, dict) or path[-1] not in parent:
+        return ()
     del parent[path[-1]]
-    return True
+    return path
 
 
 def _make_section(
-    model: type[Options], path: tuple[str, ...], location: tuple[str, ...], description: str, hidden: set[str]
+    model: type[Options], path: NodePath, location: NodePath, description: str, hidden: set[str]
 ) -> Section:
     # Of the model itself: not inherited, which would be that of `Options`
     description = description or inspect.cleandoc(model.__dict__.get('__doc__') or '').partition('\n\n')[0]
     section = Section(path, location, plain_text(description))
     for name, info in model.model_fields.items():
-        key = model._toml_key(name, info)
-        child_path, child_location = (*path, key), (*location, name)
-        if info.exclude or '.'.join(child_path) in hidden:
-            continue
-        type_ = _strip_optional(info.annotation)
-        if isinstance(type_, type) and issubclass(type_, Options):
-            child: Node = _make_section(type_, child_path, child_location, info.description or '', hidden)
-        else:
-            child = _make_field(model, info, child_path, child_location)
-        section.children.append(child)
+        child_path = (*path, model._toml_key(name, info))
+        if not info.exclude and _join_path(child_path) not in hidden:
+            section.children.append(_make_node(model, info, child_path, (*location, name), hidden))
     return section
 
 
-def _make_field(model: type[Options], info: 'FieldInfo', path: tuple[str, ...], location: tuple[str, ...]) -> Field:
-    default = NOT_SET
-    if not info.is_required():
-        default = info.get_default(call_default_factory=True, validated_data={})
-        if default is not None:
-            item = model._value_to_toml(default, field=info)
-            default = NOT_SET if item is _TOML_SKIP else _unwrap(item)
+def _make_node(model: type[Options], info: FieldInfo, path: NodePath, location: NodePath, hidden: set[str]) -> Node:
+    """
+    What a field of a model is in the text, or an item of a collection.
+    """
+    type_ = _strip_optional(info.annotation)
+    if _is_options(type_):
+        return _make_section(type_, path, location, info.description or '', hidden)
+    if (item_type := _item_type(type_)) is not None:
+
+        def make_item(path: NodePath, location: NodePath) -> Node:
+            return _make_node(model, FieldInfo.from_annotation(item_type), path, location, hidden)
+
+        return Collection(
+            path,
+            location,
+            plain_text(info.description or ''),
+            is_list=typing.get_origin(type_) is list,
+            make_item=make_item,
+            type_name=_format_type(info.annotation),
+            type_note=', '.join(_describe_constraints(info)),
+            default=_get_default(model, info),
+        )
+    return _make_field(model, info, path, location)
+
+
+def _is_class(type_: Any) -> bool:
+    # `dict[str, int]` is one for `isinstance` in Python 3.10, and `Any` since 3.11
+    return isinstance(type_, type) and typing.get_origin(type_) is None and type_ is not Any
+
+
+def _is_options(type_: Any) -> bool:
+    return _is_class(type_) and issubclass(type_, Options)
+
+
+def _item_type(type_: Any) -> Any | None:
+    """
+    The type of the items of a list or a dictionary, if they can be shown one by one. Lists of plain values can't: they
+    are typed in as a whole.
+    """
+    origin, args = typing.get_origin(type_), typing.get_args(type_)
+    if origin not in (list, dict) or origin is dict and args[0] is not str:
+        return None
+    info = FieldInfo.from_annotation(args[-1])
+    item_type = _strip_optional(info.annotation)
+    is_table = _is_options(item_type) or typing.get_origin(item_type) is dict and _item_type(item_type) is not None
+    if origin is list:
+        return args[-1] if is_table else None
+    is_editable = is_table or _item_type(item_type) is not None or _describe_type(info)[0] is not FieldKind.OTHER
+    return args[-1] if is_editable else None
+
+
+def _get_default(model: type[Options], info: FieldInfo) -> Any:
+    """
+    The default as it would be written in the text, or ``NOT_SET``.
+    """
+    if info.is_required():
+        return NOT_SET
+    default = info.get_default(call_default_factory=True, validated_data={})
+    if default is None:
+        return None
+    item = model._value_to_toml(default, field=info)
+    return NOT_SET if item is _TOML_SKIP else _unwrap(item)
+
+
+def _describe_constraints(info: FieldInfo) -> list[str]:
+    return [
+        text.format(value)
+        for constraint in info.metadata
+        for name, text in _CONSTRAINTS.items()
+        if (value := getattr(constraint, name, None)) is not None
+    ]
+
+
+def _make_field(model: type[Options], info: FieldInfo, path: NodePath, location: NodePath) -> Field:
     kind, type_, choices = _describe_type(info)
     notes = []
     if kind is FieldKind.LIST:
@@ -553,27 +777,21 @@ def _make_field(model: type[Options], info: 'FieldInfo', path: tuple[str, ...], 
         notes.append('can only be changed in a text editor')
     if type_ is FilePermissions:
         notes.append('octal, e.g. 750')
-    notes += [
-        text.format(value)
-        for constraint in info.metadata
-        for name, text in _CONSTRAINTS.items()
-        if (value := getattr(constraint, name, None)) is not None
-    ]
     return Field(
         path,
         location,
         plain_text(info.description or ''),
         kind=kind,
         type_name=_format_type(info.annotation),
-        type_note=', '.join(notes),
-        default=default,
+        type_note=', '.join([*notes, *_describe_constraints(info)]),
+        default=_get_default(model, info),
         choices=choices,
         value_type=type_,
         is_optional=type(None) in typing.get_args(info.annotation),
     )
 
 
-def _describe_type(info: 'FieldInfo') -> tuple[FieldKind, Any, list[Any]]:
+def _describe_type(info: FieldInfo) -> tuple[FieldKind, Any, list[Any]]:
     """
     How the value of a field is given, its type (of the items, for a list), and the values to choose from.
     """
@@ -582,14 +800,14 @@ def _describe_type(info: 'FieldInfo') -> tuple[FieldKind, Any, list[Any]]:
     if origin in (list, set, frozenset, tuple):
         items = {arg for arg in args if arg is not Ellipsis}
         item_type = items.pop() if len(items) == 1 else None
-        if isinstance(item_type, type) and item_type is not bool and not issubclass(item_type, (Options, dict, list)):
+        if _is_class(item_type) and item_type is not bool and not issubclass(item_type, (Options, dict, list)):
             return FieldKind.LIST, item_type, []
         return FieldKind.OTHER, type_, []
     if type_ is bool:
         return FieldKind.CHOICE, bool, [True, False]
     if origin is typing.Literal:
         return FieldKind.CHOICE, type_, list(args)
-    if not isinstance(type_, type) or issubclass(type_, (dict, list, set, frozenset, tuple)):
+    if not _is_class(type_) or issubclass(type_, (dict, list, set, frozenset, tuple)):
         return FieldKind.OTHER, type_, []
     for validator in _schema_extra(info).get('validators', []):
         if getattr(validator.func, 'func', None) is validate_choices:

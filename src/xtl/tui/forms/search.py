@@ -8,7 +8,7 @@ from typing import NamedTuple
 
 from xtl.tui.forms.document import NOT_SET, Field, Node, OptionsDocument, Section, format_value
 
-_SEPARATORS = re.compile(r'[\s._-]+')
+_SEPARATORS = re.compile(r'[\s._\[\]-]+')
 _MAX_STRETCH = 1.5
 """How much longer than what was typed in a name can be that only has the same letters in the same order"""
 
@@ -90,10 +90,9 @@ def _match(document: OptionsDocument, node: Node, query: str) -> Match | None:
 
 
 def _value_text(document: OptionsDocument, node: Node) -> str:
-    if not isinstance(node, Field):
-        return ''
-    value = document.value(node)
-    return format_value(node, node.default if value is NOT_SET else value)
+    value = document.current(node) if isinstance(node, Field) else NOT_SET
+    # Not the words that are shown when there is none
+    return '' if value is NOT_SET or value in ('', [], {}) else format_value(value)
 
 
 def _span(start: int, query: str) -> tuple[int, ...]:

@@ -5,11 +5,20 @@ import pytest
 from textual.widgets import Input, OptionList, Static
 from textual.widgets._footer import FooterKey
 
-from tests.tui.forms.helpers import TEXT, Outer, Versioned
+from tests.tui.forms.helpers import LISTS, TEXT, Lists, Outer, Versioned
 from xtl.tui.apps import QuestionScreen
 from xtl.tui.forms.app import FormApp
 from xtl.tui.forms.document import OptionsDocument
-from xtl.tui.forms.form import OptionsForm, _ChoiceList, _FieldTree, _MatchList, _SearchInput, _TextInput
+from xtl.tui.forms.form import (
+    OptionsForm,
+    _ChoiceList,
+    _FieldTree,
+    _MatchList,
+    _NameInput,
+    _SearchInput,
+    _TextInput,
+)
+from xtl_core.options import Options
 
 pytestmark = pytest.mark.asyncio
 
@@ -43,9 +52,9 @@ class Session:
     A form with a file, and what is on the screen.
     """
 
-    def __init__(self, text: str = TEXT, **kwargs):
+    def __init__(self, text: str = TEXT, model: type[Options] = Outer, **kwargs):
         self.file = File(text)
-        self.document = OptionsDocument(Outer, text)
+        self.document = OptionsDocument(model, text)
         self.app = FormApp(self.file, self.document, title='Title', **kwargs)
 
     def run(self, **kwargs):
@@ -145,7 +154,7 @@ async def test_labels():
         assert session.label('path') == 'path = None'
         assert session.label('is_on') == 'is_on = false'
         assert session.label('tags') == 'tags = x, y'
-        assert session.label('table') == 'table = {}'
+        assert session.label('table') == 'table = (empty)'
 
 
 async def test_value_colors():
@@ -418,6 +427,131 @@ class TestSearch:
             await session.edit(pilot, 'home', '[', 'ctrl+f')
             await wait_until(pilot, lambda: 'Not a valid list' in session.status)
             assert isinstance(session.app.focused, _TextInput)
+
+
+class TestItems:
+    @staticmethod
+    def children(session, name: str) -> list[str]:
+        """
+        What is in the tree.
+        """
+        node = session.form._tree_nodes[id(session.document.find(name))]
+        return [child.data.name for child in node.children]
+
+    async def test_labels(self):
+        session = Session(LISTS, Lists)
+        async with session.run() as pilot:
+            assert session.label('tools') == 'tools (2)' and session.label('named') == 'named (empty)'
+            assert session.label('tools[1]') == '[1] b' and session.label('numbers.one') == 'one = 1'
+            await session.go_to(pilot, 'tools')
+            assert session.text('.facts').startswith('Value    list[Tool]\nDefault  (empty)\nItems    2')
+            await session.go_to(pilot, 'tools[1].name')
+            assert session.text('.name') == 'tools[1].name'
+
+    async def test_add_to_a_list(self):
+        session = Session(LISTS, Lists)
+        async with session.run() as pilot:
+            await wait_for_keys(pilot, 'Save', hidden=('Add',))
+            await pilot.press('plus')
+            assert session.document.text == LISTS
+            # Also from something in it
+            await session.go_to(pilot, 'tools[0].size')
+            await wait_for_keys(pilot, 'Add')
+            await pilot.press('plus')
+            await wait_until(pilot, lambda: session.selected == 'tools[2]')
+            assert session.tree.cursor_node.is_expanded and session.label('tools') == '✗ tools (3)'
+            assert self.children(session, 'tools') == ['tools[0]', 'tools[1]', 'tools[2]']
+            await pilot.press('down')
+            await wait_until(pilot, lambda: 'Field required' in session.text('.errors'))
+            await session.edit(pilot, 'c', '+', 'enter')
+            assert session.value('tools[2].name') == 'c+' and session.form.problems == []
+            assert session.label('tools[2]') == '● [2] c+'
+
+            await pilot.press('ctrl+z', 'ctrl+z')
+            await wait_until(pilot, lambda: session.selected == 'tools')
+            assert session.document.text == LISTS and len(self.children(session, 'tools')) == 2
+            await pilot.press('ctrl+y')
+            await wait_until(pilot, lambda: session.selected == 'tools[2]')
+
+    async def test_add_to_a_dictionary(self):
+        session = Session(LISTS, Lists)
+        async with session.run() as pilot:
+            await session.go_to(pilot, 'numbers')
+            await pilot.press('plus')
+            name_input = session.form.query_one(_NameInput)
+            await wait_until(pilot, lambda: session.app.focused is name_input)
+            assert name_input.border_title == 'New item in numbers'
+            await pilot.press(*'one', 'enter')
+            await wait_until(pilot, lambda: 'already has one' in session.status)
+            assert session.app.focused is name_input
+            # Straight on to its value
+            await pilot.press('2', 'enter')
+            await wait_until(pilot, lambda: isinstance(session.app.focused, _TextInput))
+            await pilot.press('7', 'enter')
+            assert session.value('numbers.one2') == 7 and session.selected == 'numbers.one2'
+            await wait_until(pilot, lambda: not name_input.display)
+
+            # An item that is a section
+            await session.go_to(pilot, 'named')
+            await pilot.press('plus')
+            await wait_until(pilot, lambda: session.app.focused is name_input)
+            assert name_input.value == ''
+            await pilot.press('k', 'enter')
+            await wait_until(pilot, lambda: session.selected == 'named.k')
+            assert self.children(session, 'named') == ['named.k'] and session.app.focused is session.tree
+
+    async def test_cancel(self):
+        session = Session(LISTS, Lists)
+        async with session.run() as pilot:
+            await session.go_to(pilot, 'numbers.one')
+            await pilot.press('plus')
+            name_input = session.form.query_one(_NameInput)
+            await wait_until(pilot, lambda: session.app.focused is name_input)
+            await pilot.press('x', 'ctrl+z', 'escape')
+            await wait_until(pilot, lambda: session.app.focused is session.tree and not name_input.display)
+            assert session.document.text == LISTS and session.selected == 'numbers.one'
+
+    async def test_remove(self):
+        session = Session(f'{LISTS}two = 2\nthree = 3\n', Lists)
+        async with session.run() as pilot:
+            await session.go_to(pilot, 'tools[0]')
+            await pilot.press('delete')
+            await wait_until(pilot, lambda: session.label('tools') == '● tools (1)')
+            assert session.selected == 'tools[0]' and session.label('tools[0]') == '[0] b'
+            await pilot.press('delete')
+            await wait_until(pilot, lambda: session.selected == 'tools')
+
+            # The next one, or else the one before
+            await session.go_to(pilot, 'numbers.two')
+            for selected in ('numbers.three', 'numbers.one', 'numbers'):
+                await pilot.press('delete')
+                await wait_until(pilot, lambda: session.selected == session.text('.name') == selected)
+            assert session.value('numbers') == {} and self.children(session, 'numbers') == []
+
+            await pilot.press(*['ctrl+z'] * 5)
+            await wait_until(pilot, lambda: session.selected == 'tools[0]')
+            assert not session.document.has_changes and session.label('tools[0]') == '[0] a'
+            assert self.children(session, 'numbers') == ['numbers.one', 'numbers.two', 'numbers.three']
+
+    async def test_others_stay_unfolded(self):
+        session = Session(LISTS, Lists)
+        async with session.run() as pilot:
+            await session.go_to(pilot, 'tools[1].name')
+            await session.go_to(pilot, 'numbers.one')
+            await pilot.press('delete')
+            await wait_until(pilot, lambda: session.selected == 'numbers')
+            node = session.form._tree_nodes[id(session.document.find('tools[1]'))]
+            assert node.is_expanded and node.parent.is_expanded
+
+    async def test_from_the_search(self):
+        session = Session(LISTS, Lists)
+        async with session.run() as pilot:
+            await pilot.press('ctrl+f', *'tools[1].size')
+            await wait_until(pilot, lambda: session.text('.name') == 'tools[1].size')
+            await pilot.press('enter')
+            await wait_until(pilot, lambda: session.selected == 'tools[1].size')
+            await pilot.press('plus')
+            await wait_until(pilot, lambda: session.selected == 'tools[2]')
 
 
 async def test_other_types_cannot_be_edited():

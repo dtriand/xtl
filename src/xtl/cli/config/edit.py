@@ -9,7 +9,8 @@ Key                    What it does
 ``Left``, ``Right``    Fold and unfold a section
 ``Enter``              Change the setting, and apply the new value
 ``Esc``                Leave the setting as it was
-``Del``                Remove the setting, or the whole section, from the file
+``Del``                Remove the setting, the whole section or the item from the file
+``+``                  Add an item to the list or dictionary
 ``Ctrl+R``             Write the default of the setting, or of all in the section
 ``Ctrl+Z``             Undo the last change
 ``Ctrl+Y``             Redo the last undone change

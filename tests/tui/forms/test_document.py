@@ -15,6 +15,7 @@ from xtl.tui.forms.document import (
     Section,
     _format_type,
     plain_text,
+    to_text,
 )
 from xtl_core.options import Option, Options
 
@@ -36,7 +37,7 @@ class TestFields:
             ('path', FieldKind.TEXT, 'Path | None', '', None, []),
             ('tags', FieldKind.LIST, 'list[str]', 'separated by commas', [], []),
             ('sizes', FieldKind.LIST, 'list[int]', 'separated by commas', [1, 2], []),
-            ('table', FieldKind.OTHER, 'dict[str, int]', 'can only be changed in a text editor', {}, []),
+            ('table', FieldKind.OTHER, 'dict[str, Any]', 'can only be changed in a text editor', {}, []),
             ('inner.color', FieldKind.CHOICE, 'Color | None', '', None, ['red', 'blue']),
         ],
     )
@@ -103,7 +104,7 @@ class TestFields:
     def test_parse(self, document, name, text, value):
         field = document.find(name)
         assert field.parse(text) == value and type(field.parse(text)) is type(value)
-        assert field.parse(field.to_text(value)) == value
+        assert field.parse(to_text(value)) == value
 
     def test_parse_fails(self, document):
         with pytest.raises(EditError, match='Not a valid list'):
@@ -207,7 +208,7 @@ class TestSet:
         assert document.check() == []
 
     def test_only_if_nothing_else_changes(self, document, monkeypatch):
-        monkeypatch.setattr('xtl.tui.forms.document.toml_item', lambda value, comment=None: tomlkit.item(99))
+        monkeypatch.setattr('xtl.tui.forms.toml.toml_item', lambda value, comment=None: tomlkit.item(99))
         with pytest.raises(EditError, match='because of how the file is written'):
             document.set(document.find('count'), 5)
         assert document.text == TEXT and document.value(document.find('count')) == 4
@@ -265,6 +266,26 @@ class TestReset:
 
 
 class TestRemoveSection:
+    def test_comments_above(self):
+        """
+        Those above it are about it, and those above the next section are about that.
+        """
+        text = '# Mine\ncount = 4\n\n# Above\n# inner\n[inner]  # here\nratio = 0.1\n\n# Above table\n[table]\na = 1\n'
+        document = OptionsDocument(Outer, text)
+        document.unset(document.find('inner'))
+        assert document.text == '# Mine\ncount = 4\n\n# Above table\n[table]\na = 1\n'
+        document.undo()
+        document.unset(document.find('table'))
+        assert document.text == text.partition('\n# Above table')[0]
+        document.set(document.find('inner.ratio'), 0.2)
+        assert '# Above\n# inner\n[inner]  # here\nratio = 0.2\n' in document.text
+
+    def test_lines_that_look_like_headers(self):
+        text = 'name = """\n# Not a comment\n[inner]\n"""\nsizes = [\n# One\n1]\n\n# Above\n[inner]\nratio = 0.1\n'
+        document = OptionsDocument(Outer, text)
+        document.set(document.find('inner.ratio'), 0.2)
+        assert document.text == text.replace('0.1', '0.2')
+
     def test_changes_in_it(self, document):
         ratio, inner = document.find('inner.ratio'), document.find('inner')
         document.set(ratio, 0.1)

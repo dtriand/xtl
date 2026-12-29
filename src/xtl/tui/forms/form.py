@@ -23,6 +23,7 @@ from textual.widgets.tree import TreeNode
 from xtl.tui.apps import ChoiceList
 from xtl.tui.forms.document import (
     NOT_SET,
+    Collection,
     EditError,
     Field,
     FieldKind,
@@ -31,6 +32,7 @@ from xtl.tui.forms.document import (
     Problem,
     Section,
     format_value,
+    to_text,
 )
 from xtl.tui.forms.search import Match, MatchKind, find_matches
 
@@ -178,6 +180,25 @@ class _SearchInput(Input):
         self.post_message(self.Moved(action))
 
 
+class _NameInput(Input):
+    """
+    The name of a new item.
+    """
+
+    BINDINGS: ClassVar[list[BindingType]] = [
+        Binding('enter', 'submit', 'Add', key_display='Enter'),
+        Binding('escape', 'cancel', 'Cancel', key_display='Esc'),
+    ]
+
+    class Cancelled(Message):
+        """
+        Nothing should be added.
+        """
+
+    def action_cancel(self) -> None:
+        self.post_message(self.Cancelled())
+
+
 class _MatchList(ChoiceList, can_focus=False):
     """
     What was found, one on each line.
@@ -205,6 +226,7 @@ class OptionsForm(Horizontal):
     BINDINGS: ClassVar[list[BindingType]] = [
         # Before the text fields, where this key deletes a word
         Binding('ctrl+f', 'find', 'Find', key_display='Ctrl+F', priority=True),
+        Binding('plus', 'add', 'Add', key_display='+'),
         Binding('ctrl+r', 'reset', 'Default', key_display='Ctrl+R'),
         Binding('ctrl+z', 'undo', 'Undo', key_display='Ctrl+Z'),
         Binding('ctrl+y', 'redo', 'Redo', key_display='Ctrl+Y'),
@@ -216,7 +238,7 @@ class OptionsForm(Horizontal):
         & > Vertical { width: 1fr; }
         & _FieldTree, & _MatchList { height: 1fr; padding: 0 1; }
         & _MatchList { display: none; text-wrap: nowrap; text-overflow: ellipsis; }
-        & _SearchInput { display: none; }
+        & _SearchInput, & _NameInput { display: none; }
         & > VerticalScroll {
             width: 1fr;
             padding: 0 1;
@@ -225,14 +247,12 @@ class OptionsForm(Horizontal):
         & .facts { margin: 1 0; }
         & .errors { color: $error; }
         & _TextInput, & _ChoiceList {
-            display: none;
             &.-bool { color: ansi_magenta; }
             &.-number { color: ansi_cyan; }
             &.-text { color: ansi_green; }
         }
         & _TextInput.-wrong { color: $error; }
         & _TextInput > .input--placeholder { color: ansi_bright_black; }
-        & .-shown { display: block; }
         &.-narrow { layout: vertical; }
         &.-narrow > VerticalScroll { border-left: none; border-top: solid ansi_bright_black; }
         &.-narrow > VerticalScroll, &.-narrow > Vertical { width: 100%; height: 1fr; }
@@ -269,16 +289,19 @@ class OptionsForm(Horizontal):
         self._shown: Node = document.root
         self._shown_text = ''
         self._matches: list[Match] = []
+        self._adding_to: Collection | None = None
 
     def compose(self) -> ComposeResult:
         tree = _FieldTree('', data=self.document.root)
         tree.show_root = False
         tree.guide_depth = 3
-        self._add_children(tree.root, self.document.root)
+        self._tree_nodes[id(self.document.root)] = tree.root
+        self._update_tree(tree, self.document.root)
         with Vertical():
             search_input = _SearchInput(classes='search')
             search_input.border_title = 'Find'
             yield search_input
+            yield _NameInput(classes='new-item')
             yield tree
             yield _MatchList(classes='search -remote')
         with VerticalScroll(can_focus=False):
@@ -289,13 +312,46 @@ class OptionsForm(Horizontal):
             yield _ChoiceList(classes='value')
             yield Static(classes='errors', markup=False)
 
-    def _add_children(self, parent: TreeNode[Node], section: Section) -> None:
-        self._tree_nodes[id(section)] = parent
-        for child in section.children:
+    def _update_tree(self, tree: _FieldTree, section: Section) -> None:
+        """
+        Add what is new in a section to the tree, and remove what isn't there anymore. The others stay, whether they are
+        folded or not.
+        """
+        parent = self._tree_nodes[id(section)]
+        for tree_node in list(parent.children):
+            if not any(tree_node.data is child for child in section.children):
+                self._remove_tree_node(tree, tree_node)
+        for i, child in enumerate(section.children):
+            if i == len(parent.children) or parent.children[i].data is not child:
+                old = self._tree_nodes.get(id(child))
+                if old is not None:
+                    # It is at another place now
+                    self._remove_tree_node(tree, old)
+                self._tree_nodes[id(child)] = parent.add(
+                    self._label(child),
+                    child,
+                    before=i if i < len(parent.children) else None,
+                    expand=old is not None and old.is_expanded,
+                    allow_expand=isinstance(child, Section),
+                )
             if isinstance(child, Section):
-                self._add_children(parent.add(self._label(child), child), child)
-            else:
-                self._tree_nodes[id(child)] = parent.add_leaf(self._label(child), child)
+                self._update_tree(tree, child)
+
+    def _remove_tree_node(self, tree: _FieldTree, tree_node: TreeNode[Node]) -> None:
+        selected, parent = tree.cursor_node, tree_node.parent
+        while selected is not None and selected is not tree_node:
+            selected = selected.parent
+        # Otherwise the tree still has the removed one as the selected one. This counts its lines first, see `go_to`.
+        if selected is tree_node and tree.last_line >= 0:
+            tree.move_cursor(parent)
+
+        def forget(tree_node: TreeNode[Node]) -> None:
+            self._tree_nodes.pop(id(tree_node.data), None)
+            for child in tree_node.children:
+                forget(child)
+
+        forget(tree_node)
+        tree_node.remove()
 
     def on_mount(self) -> None:
         self.go_to(self.problems[0].node if self.problems else self.document.root)
@@ -317,15 +373,28 @@ class OptionsForm(Horizontal):
             label.append(f'{_CHANGED} ', 'yellow')
         if isinstance(node, Field):
             value = self.document.value(node)
-            is_default = value is NOT_SET
-            label.append(node.key, 'dim' if is_default else '').append(' = ', 'dim')
+            label.append(node.key, 'dim' if value is NOT_SET else '').append(' = ', 'dim')
             if is_invalid:
-                label.append(format_value(node, value), 'red')
+                label.append(format_value(value), 'red')
             else:
-                label.append_text(_style_value(node, node.default if is_default else value))
+                label.append_text(_style_value(self.document.current(node)))
         else:
             label.append(node.key, _SECTION_STYLE)
+            if isinstance(node, Collection):
+                label.append(f' ({len(node.children) or "empty"})', 'dim')
+            elif isinstance(node.path[-1], int):
+                label.append_text(self._item_hint(node))
         return label
+
+    def _item_hint(self, node: Node) -> Text:
+        """
+        The first text in an item of a list, to tell it from the others.
+        """
+        for child in node.children if isinstance(node, Section) else []:
+            value = self.document.current(child)
+            if isinstance(child, Field) and isinstance(value, str) and value:
+                return Text(' ').append_text(_style_value(value))
+        return Text()
 
     def refresh_labels(self) -> None:
         """
@@ -342,38 +411,40 @@ class OptionsForm(Horizontal):
         Show a node next to the tree.
         """
         self._shown = node
-        name = Text()
-        if len(node.path) > 1:
-            name.append('.'.join(node.path[:-1]), 'blue').append('.', 'dim')
-        name.append(node.key, 'bold' if isinstance(node, Field) else _SECTION_STYLE)
-        self.query_one('.name', Static).update(name)
+        self.query_one('.name', Static).update(_style_name(node, 'bold'))
         self.query_one('.description', Static).update(node.description)
 
         text_input, choice_list, facts = self.query_one(_TextInput), self.query_one(_ChoiceList), Text()
         is_choice = isinstance(node, Field) and node.kind is FieldKind.CHOICE
         is_text = isinstance(node, Field) and node.kind in (FieldKind.TEXT, FieldKind.LIST)
-        if isinstance(node, Field):
-            value = self.document.value(node)
+        if isinstance(node, (Field, Collection)):
             facts.append('Value    ', _LABEL_STYLE).append(node.type_name)
             if node.type_note:
                 facts.append(f'  # {node.type_note}', 'dim')
-            facts.append('\nDefault  ', _LABEL_STYLE).append_text(_style_value(node, node.default))
+            facts.append('\nDefault  ', _LABEL_STYLE).append_text(_style_value(node.default))
+        if isinstance(node, Collection):
+            facts.append('\nItems    ', _LABEL_STYLE).append(str(len(node.children)), _VALUE_STYLES[int])
+            if self.document.value(node) is NOT_SET and node.children:
+                facts.append('\n\nNot in the file, so the default is used', 'dim')
+            facts.append('\n\nPress + to add an item', 'dim')
+        elif isinstance(node, Field):
+            value = self.document.value(node)
+            current = self.document.current(node)
             for widget in (text_input, choice_list):
                 # By what it takes, whatever its value is now
                 widget.remove_class('-bool', '-number', '-text')
                 widget.add_class(
                     _VALUE_CLASSES.get(type(node.choices[0]) if node.choices else node.value_type, '-text')
                 )
-            if value is NOT_SET:
+            if value is NOT_SET and current is not NOT_SET:
                 facts.append('\n\nNot in the file, so the default is used', 'dim')
             if '\n' in str(value):
                 is_text = False
                 facts.append('\n\nIt has several lines, so it can only be changed in a text editor')
-            current = node.default if value is NOT_SET else value
             if is_choice:
                 self._show_choices(choice_list, node, current)
             elif is_text:
-                self._shown_text = text_input.value = node.to_text(current)
+                self._shown_text = text_input.value = to_text(current)
                 text_input.placeholder = 'None' if current is None else ''
                 text_input.cursor_position = len(self._shown_text)
         else:
@@ -382,9 +453,13 @@ class OptionsForm(Horizontal):
             facts.append('Settings  ', _LABEL_STYLE).append(str(len(fields)), _VALUE_STYLES[int])
             facts.append('\nIn file   ', _LABEL_STYLE).append(str(in_file), _VALUE_STYLES[int])
         self.query_one('.facts', Static).update(facts)
-        text_input.set_class(is_text, '-shown')
-        choice_list.set_class(is_choice, '-shown')
+        for widget, is_shown in ((text_input, is_text), (choice_list, is_choice)):
+            widget.set_class(is_shown, '-shown')
+            # The class only has an effect later, and until then the widget can't get the focus
+            widget.display = is_shown
         self._show_problems()
+        # Items can only be added in some places
+        self.refresh_bindings()
 
     def _choices(self, field: Field) -> list[Any]:
         return [None, *field.choices] if self.document.can_be_none(field) else field.choices
@@ -395,8 +470,7 @@ class OptionsForm(Horizontal):
         matches = [choice == current and type(choice) is type(current) for choice in choices]
         choice_list.clear_options()
         choice_list.add_options(
-            Text(f'({"•" if matched else " "}) {format_value(field, choice)}')
-            for choice, matched in zip(choices, matches)
+            Text(f'({"•" if matched else " "}) {format_value(choice)}') for choice, matched in zip(choices, matches)
         )
         choice_list.highlighted = matches.index(True) if any(matches) else 0
 
@@ -487,14 +561,11 @@ class OptionsForm(Horizontal):
 
     def _match_label(self, match: Match) -> Text:
         node = match.node
-        label = Text()
-        label.append('.'.join(node.path[:-1]), 'blue').append('.' if len(node.path) > 1 else '', 'dim')
-        label.append(node.key, '' if isinstance(node, Field) else _SECTION_STYLE)
+        label = _style_name(node, '')
         for i in match.positions:
             label.stylize('underline', i, i + 1)
         if isinstance(node, Field):
-            value = self.document.value(node)
-            label.append(' = ', 'dim').append_text(_style_value(node, node.default if value is NOT_SET else value))
+            label.append(' = ', 'dim').append_text(_style_value(self.document.current(node)))
         if match.kind is MatchKind.DESCRIPTION:
             label.append(f'  # {node.description}', 'dim')
         return label
@@ -532,6 +603,57 @@ class OptionsForm(Horizontal):
     def _on_search_cancelled(self) -> None:
         cursor_node = self.query_one(_FieldTree).cursor_node
         self.go_to(self.document.root if cursor_node is None or cursor_node.data is None else cursor_node.data)
+
+    # Items
+
+    def action_add(self) -> None:
+        """
+        Add an item to the collection that is selected, or that the selected node is in. For a dictionary, this first
+        asks for its name, above the tree.
+        """
+        collection = self.document.collection_at(self._shown)
+        if collection is None or not self.commit():
+            return
+        if self._is_searching:
+            self.go_to(self._shown)
+        if collection.is_list:
+            self._add(collection)
+            return
+        self._adding_to = collection
+        name_input = self.query_one(_NameInput)
+        name_input.value = ''
+        name_input.border_title = f'New item in {collection.name}'
+        name_input.display = True
+        name_input.focus()
+
+    def _add(self, collection: Collection, key: str | None = None) -> None:
+        items: list[Node] = []
+        if not self._apply(lambda: items.append(self.document.add(collection, key))):
+            return
+        self.go_to(items[0])
+        if isinstance(items[0], Section):
+            self._tree_nodes[id(items[0])].expand()
+        else:
+            self._on_edit()
+
+    @on(Input.Submitted, '.new-item')
+    def _on_name(self, event: Input.Submitted) -> None:
+        event.stop()
+        if self._adding_to is not None:
+            self._add(self._adding_to, event.value)
+
+    @on(_NameInput.Cancelled)
+    def _on_name_cancelled(self) -> None:
+        self.query_one(_FieldTree).focus()
+
+    @on(Input.Changed, '.new-item')
+    def _on_name_typed(self, event: Input.Changed) -> None:
+        event.stop()
+
+    @on(Input.Blurred, '.new-item')
+    def _on_name_left(self, event: Input.Blurred) -> None:
+        event.stop()
+        event.input.display = False
 
     # Changes
 
@@ -573,15 +695,17 @@ class OptionsForm(Horizontal):
             return False
         finally:
             self.problems = self.document.check()
+            self._update_tree(self.query_one(_FieldTree), self.document.root)
             self.refresh_labels()
-            self._show(self._shown)
-            self.refresh_bindings()
+            self._show(self.document.nearest(self._shown))
         self.post_message(self.Changed())
         return True
 
     def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
-        if action in ('reset', 'undo', 'redo') and isinstance(self.screen.focused, _SearchInput):
+        if action in ('add', 'reset', 'undo', 'redo') and isinstance(self.screen.focused, (_SearchInput, _NameInput)):
             return False
+        if action == 'add':
+            return self.document.collection_at(self._shown) is not None
         # Only shown if there is something to undo or redo
         if action == 'undo':
             return self.document.can_undo or self._is_typed
@@ -608,7 +732,8 @@ class OptionsForm(Horizontal):
         nodes: list[Node | None] = []
         self._apply(lambda: nodes.append(move()))
         if nodes[0] is not None:
-            self.go_to(nodes[0])
+            # Or where it was, if it isn't there anymore
+            self.go_to(self.document.nearest(nodes[0]))
 
     @on(Input.Changed, '.value')
     def _on_typed(self, event: Input.Changed) -> None:
@@ -633,7 +758,16 @@ class OptionsForm(Horizontal):
 
     @on(_FieldTree.Remove)
     def _on_remove(self) -> None:
-        self._apply(lambda: self.document.unset(self._shown))
+        node = self._shown
+        siblings: list[Node] = []
+        if self.document.is_item(node) and (parent := self._tree_nodes[id(node)].parent) is not None:
+            siblings = [child.data for child in parent.children if child.data is not None]
+        if self._apply(lambda: self.document.unset(node)) and siblings:
+            # The next one, or else the one before. In a list, the next one is now in the same place.
+            i = siblings.index(node)
+            remaining = [*siblings[i:], *reversed(siblings[:i])]
+            target = next((other for other in remaining if self.document.nearest(other) is other), node)
+            self.go_to(self.document.nearest(target))
 
     def action_reset(self) -> None:
         """
@@ -669,13 +803,24 @@ class OptionsForm(Horizontal):
         self._leave()
 
 
-def _style_value(field: Field, value: Any) -> Text:
+def _style_name(node: Node, style: str) -> Text:
+    """
+    All keys of a node.
+
+    :param style: The style of the key of a field.
+    """
+    parents = node.name.removesuffix(node.key)
+    name = Text().append(parents.removesuffix('.'), 'blue').append('.' if parents.endswith('.') else '', 'dim')
+    return name.append(node.key, style if isinstance(node, Field) else _SECTION_STYLE)
+
+
+def _style_value(value: Any) -> Text:
     """
     A value as :func:`~xtl.tui.forms.document.format_value` shows it, in the colors of its type. Each item of a list has
     its own.
     """
-    text = format_value(field, value)
-    if value is NOT_SET or not value and isinstance(value, (str, list)):
+    text = format_value(value)
+    if value is NOT_SET or not value and isinstance(value, (str, list, dict)):
         # Not a value, but words that say so
         return Text.assemble((text, 'italic'))
     if isinstance(value, list) and not text.startswith('['):
