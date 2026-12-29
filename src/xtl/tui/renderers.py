@@ -38,7 +38,7 @@ class LogRenderer:
             level_width=kwargs.get('level_width', 8),
         )
 
-    def _create_renderables(self, record: logging.LogRecord):
+    def _create_renderables(self, record: logging.LogRecord, pool: str | None = None):
         if record.exc_info:
             # The rich traceback below shows the exception, so the text leaves it out
             plain = logging.makeLogRecord(record.__dict__)
@@ -51,6 +51,8 @@ class LogRenderer:
 
         for highlighter in self._highlighters.values():
             message = highlighter(message)
+        if pool:
+            message = rich.text.Text.assemble((f'[{pool}]', 'xtl.jobs.pool.BasePool.pool_id'), message)
 
         renderables: list[rich.console.ConsoleRenderable] = [message]
         if record.exc_info:
@@ -70,9 +72,16 @@ class LogRenderer:
         """
         self._render._last_time = None
 
-    def render(self, record: logging.LogRecord, **kwargs) -> rich.table.Table:
+    def render(self, record: logging.LogRecord, *, pool: str | None = None, **kwargs) -> rich.table.Table:
+        """
+        Format a record.
+
+        :param record: The record.
+        :param pool: The name of the pool that it is from, to be written before the message.
+        :param kwargs: Only ``time_format``, to replace that of the renderer.
+        """
         level = self._create_level(record)
-        renderables = self._create_renderables(record)
+        renderables = self._create_renderables(record, pool)
         return self._render(
             console=self._console,
             renderables=renderables,

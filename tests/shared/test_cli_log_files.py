@@ -18,7 +18,7 @@ from xtl.shared.cli.log_files import KNOWN_PROBLEMS, Entry, Level, LogFile, Outc
 from xtl.shared.cli.logging import CommandLog
 from xtl.shared.directories import XTL_STATE_DIR
 from xtl.tui.console import ConsoleIO
-from xtl.tui.live_pool import LivePool
+from xtl.tui.live_pool import LivePool, PoolDisplay
 
 STARTED = datetime(2026, 1, 31, 15, 45, tzinfo=timezone(timedelta(hours=1)))
 
@@ -152,7 +152,7 @@ class TestEntries:
 
     def test_command(self):
         stream = io.StringIO()
-        write_records(stream, logging.Formatter(LivePool._LOG_FILE_FORMAT))
+        write_records(stream, logging.Formatter(PoolDisplay.LOG_FILE_FORMAT))
         log = run('plot', text=f'a\nb\n{stream.getvalue()}\nWarning: c\nd\n')
         self.check_all_lines(log)
         # What was printed after a message isn't a part of it
@@ -291,7 +291,7 @@ class TestProblems:
     def test_messages_of_jobs(self):
         """As the live display writes them to the log of its command."""
         stream = io.StringIO()
-        write_records(stream, logging.Formatter(LivePool._LOG_FILE_FORMAT))
+        write_records(stream, logging.Formatter(PoolDisplay.LOG_FILE_FORMAT))
         problems = get_problems(run('plot', text=f'{stream.getvalue()}Output\n'))
         assert [level for level, *_ in problems] == [Level.WARNING, Level.ERROR, Level.CRITICAL]
         assert problems[0][1] == problems[0][2] and problems[0][1].endswith('careful')

@@ -472,6 +472,9 @@ class CLIConsoleFormatSettings(Settings):
     # NB: `xtl.cli.utilities.console` reads these from the file itself, without loading the settings
     rich: bool = Option(default=True, desc='Colors and styles in what commands print')
     striped_tables: bool = Option(default=True, desc='Alternating row colors in tables')
+    fancy_progress: bool = Option(
+        default=True, desc='Successful, failed and running jobs in different colors in progress bars'
+    )
 
 
 class CLISettings(Settings):

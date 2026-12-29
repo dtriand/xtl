@@ -3,26 +3,28 @@ Tests for the pool with a live display: its progress bar, its log panel, and how
 `logging` is in ``test_logging.py``.
 """
 
+import asyncio
 from datetime import datetime
 import io
 import logging
+from pathlib import Path
 import re
 
 import pytest
-import rich.progress
 from typer import BadParameter
 
-from tests.jobs.helpers import Failing, Naps, Talker
+from tests.jobs.helpers import Failing, Naps, SlowToStop, Talker, until
 from tests.tui.test_live import Terminal
 from xtl import settings
 from xtl.jobs.logging import NOT_LIVE
-from xtl.jobs.pools import AsyncPool, MultiprocessPool, SimplePool
-from xtl.jobs.results import JobStatus
+from xtl.jobs.pools import MultiprocessPool, SimplePool
 from xtl.shared.cli import Caller
 from xtl.shared.cli.logging import CommandLog
 from xtl.tui.console import ConsoleIO
-from xtl.tui.live_pool import JobOverviewColumn, LivePool, LogPanel, PoolProgress
+from xtl.tui.live_pool import LivePool, LogPanel, PoolDisplay
 from xtl.tui.logging.handlers import BufferingHandler
+from xtl.tui.pool_progress import PoolCounts, PoolState
+from xtl_core.system.compatibility import OS_WINDOWS
 
 
 def console(**kwargs) -> ConsoleIO:
@@ -35,6 +37,11 @@ def live(pool_type: str = 'async', **kwargs) -> LivePool:
 
 def output(c: ConsoleIO) -> str:
     return c.file.getvalue()
+
+
+def quoted(path: Path) -> str:
+    """A path with spaces, as a shell needs it."""
+    return f'"{path}"' if OS_WINDOWS else f"'{path}'"
 
 
 class TestCommandLog:
@@ -54,13 +61,16 @@ class TestCommandLog:
         assert logging.root.handlers == root_handlers
 
         text = log.path.read_text(encoding='utf-8')
-        # Each message once, also the errors that are printed again at the end
+        # Each message once
         for message in ('info from a', 'warning from a', 'boom', 'from a library'):
             (line,) = [line for line in text.splitlines() if message in line]
             assert re.match(r'\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3} (INFO|WARNING|ERROR) +\[', line)
-        assert 'boom' in output(c)
         assert 'debug from a' not in text
-        assert 'An error occurred while executing jobs' in text
+        # The errors aren't printed again, but how to see them, in one line for copying
+        _, _, end = output(c).rpartition('1 of 2 jobs failed')
+        assert end.endswith(f'\nTo see the errors:\n  xtl.admin logs show {log.path} --errors\n')
+        assert 'boom' not in end
+        assert '1 of 2 jobs failed' in text and 'To see the errors' not in text
         # No display
         assert 'Waiting for' not in text and 'Job logs' not in text
         # Where the logs of the jobs are is only for the log
@@ -75,59 +85,6 @@ class TestCommandLog:
         logger.info('shown')
         logger.info('hidden', extra=NOT_LIVE)
         assert [r.getMessage() for r in buffer.tail_records()] == ['shown']
-
-
-class TestJobOverviewColumn:
-    @staticmethod
-    def render(**fields) -> str:
-        total = fields.pop('total', 4)
-        completed = fields.pop('completed', 0)
-        task = rich.progress.Task(
-            id=0, description='', total=total, completed=completed, _get_time=lambda: 0.0, fields=fields
-        )
-        return JobOverviewColumn().render(task).plain
-
-    def test_counts(self):
-        assert self.render(completed=3, success=2, failed=1) == '2/1/4'
-        assert self.render(completed=2, success=2, failed=0) == '2/4'
-        assert self.render(completed=1, success=0, failed=1, running=2) == '(2 running) 1/4'
-
-    def test_counts_that_do_not_add_up(self):
-        assert self.render(completed=3, success=1, failed=0) == '3/4'
-        assert self.render(completed=0) == '0/4'
-        assert self.render(completed=0, total=None) == '0/?'
-
-
-class TestPoolProgress:
-    @pytest.mark.asyncio
-    async def test_sync(self):
-        pool = AsyncPool(max_jobs=2)
-        progress = PoolProgress(console=console(), pool=pool)
-        progress.sync()
-        assert progress._job_task._task.total is None
-        async with pool:
-            pool.submit(Naps, job_ids=['a'])
-            pool.submit(Failing, job_ids=['b'])
-            await pool.launch()
-        progress.sync()
-        task = progress._job_task._task
-        assert (task.total, task.completed) == (2, 2)
-        assert (task.fields['success'], task.fields['failed'], task.fields['running']) == (1, 1, 0)
-
-    def test_cancelled_jobs_count_as_failed(self):
-        pool = AsyncPool()
-        pool._set_status('a', JobStatus.CANCELLED)
-        progress = PoolProgress(console=console(), pool=pool)
-        progress.sync()
-        assert progress._job_task._task.fields['failed'] == 1
-
-    def test_description(self):
-        progress = PoolProgress(console=console(), pool=AsyncPool())
-        assert progress.description == 'Waiting for jobs...'
-        progress.start()
-        assert progress.description == 'Running jobs'
-        progress.description = 'Almost there'
-        assert progress.description == 'Almost there'
 
 
 class TestLogPanel:
@@ -176,27 +133,15 @@ class TestLogPanel:
         assert first.get() == second.get()
         assert len(re.findall(r'\d\d:\d\d:\d\d', first.get())) == 1
 
-    def test_replay(self, monkeypatch):
-        c, handler = console(), BufferingHandler()
-        monkeypatch.setattr(handler, '_records', type(handler._records)(maxlen=2))
-        for i in range(3):
-            handler.handle(logging.makeLogRecord({'msg': f'record {i}', 'job': 'Talker|1', 'levelno': 20}))
-        LogPanel(handler=handler, console=c, log_fmt='[%(job)s] %(message)s').replay()
-        assert 'Displaying the latest 2 records' in output(c)
-        assert 'record 0' not in output(c)
-        assert 'record 2' in output(c)
-
-    def test_replay_keeps_all_errors(self, monkeypatch):
-        c, handler = console(), BufferingHandler()
-        monkeypatch.setattr(handler, '_records', type(handler._records)(maxlen=2))
+    def test_replay_of_all_errors(self):
+        c, handler = console(), BufferingHandler(tail_size=2)
         for i, level in enumerate((logging.ERROR, logging.INFO, logging.INFO, logging.INFO)):
             handler.handle(logging.makeLogRecord({'msg': f'record {i}', 'job': 'Talker|1', 'levelno': level}))
-        panel = LogPanel(handler=handler, console=c, log_fmt='[%(job)s] %(message)s')
-        panel.replay(errors_only=True)
+        LogPanel(handler=handler, console=c, log_fmt='[%(job)s] %(message)s').replay(handler.errors())
         assert 'record 0' in output(c)
-        assert 'record 3' not in output(c) and 'Displaying the latest' not in output(c)
+        assert 'record 3' not in output(c)
         handler.clear()
-        assert handler._errors == []
+        assert handler.errors() == handler.tail_records() == []
 
 
 class TestLivePool:
@@ -207,12 +152,15 @@ class TestLivePool:
         assert live(console=console(debug=True))._pool._logger_config.level == logging.DEBUG
         assert live(progress=False)._progress is None
 
-    def test_title(self):
-        assert live()._log_panel._title == 'Job logs'
-        c = console()
-        c.print(live(console=c, title='Merging')._log_panel)
-        assert 'Merging' in output(c)
-        assert c.get_pool('async', title='Plotting')._log_panel._title == 'Plotting'
+    @pytest.mark.asyncio
+    async def test_title(self):
+        async with live() as pool:
+            assert pool._display.log_panel.title == 'Job logs'
+        async with console().get_pool('async', title='Merging') as pool:
+            assert pool._display.log_panel.title == 'Merging'
+            # Shared by all
+            async with pool._console.get_pool('async', title='Other'):
+                assert pool._display.log_panel.title == 'Merging'
 
     @pytest.mark.parametrize(
         'verbose, threading_debug, fmt',
@@ -224,7 +172,7 @@ class TestLivePool:
     )
     def test_log_format(self, monkeypatch, verbose, threading_debug, fmt):
         monkeypatch.setattr(settings.jobs, 'threading_debug', threading_debug)
-        assert live(console=console(verbose=verbose))._log_panel._renderer._formatter._fmt == fmt
+        assert PoolDisplay(console(verbose=verbose)).log_panel._renderer._formatter._fmt == fmt
 
     @pytest.mark.asyncio
     async def test_results_like_the_pool(self):
@@ -250,11 +198,33 @@ class TestLivePool:
         async with live() as pool:
             pool.submit(Naps, job_ids=['a'])
             pool.submit(Failing, job_ids=['b'])
+            assert pool._progress.state == PoolState.STARTING
             await pool.launch()
-            pool._progress.sync()
-            task = pool._progress._job_task._task
-            assert (task.total, task.completed) == (2, 2)
-            assert (task.fields['success'], task.fields['failed'], task.fields['running']) == (1, 1, 0)
+            assert pool._progress.counts() == PoolCounts(done=1, failed=1, running=0, total=2)
+            assert pool._progress.state == PoolState.WAITING
+
+    @pytest.mark.asyncio
+    async def test_cancelled_launch(self, monkeypatch):
+        monkeypatch.setattr(SlowToStop, 'started', 0)
+        async with live() as pool:
+            pool.submit(SlowToStop, configs=[None] * 2)
+            launch = asyncio.ensure_future(pool.launch())
+            await until(lambda: SlowToStop.started == 2)
+            launch.cancel()
+            # The launch waits for a job to stop, but the display says it at once
+            await asyncio.sleep(0.05)
+            assert not launch.done()
+            assert pool._progress.state == PoolState.CANCELLING
+            # The jobs that are cancelled haven't failed
+            assert pool._progress.counts() == PoolCounts(done=0, failed=0, running=2, total=2)
+            with pytest.raises(asyncio.CancelledError):
+                await launch
+            await until(lambda: pool._progress.counts().running == 0)
+            assert pool._progress.counts() == PoolCounts(done=0, failed=0, running=0, total=2)
+            # The pool can go on, e.g. after a timeout
+            pool.submit(Naps, job_ids=['a'])
+            (result,) = await pool.launch()
+            assert result.success and pool._progress.state == PoolState.WAITING
 
     @pytest.mark.asyncio
     async def test_primitives_come_from_the_pool(self):
@@ -266,9 +236,9 @@ class TestLivePool:
     @pytest.mark.asyncio
     async def test_resources_in_the_subtitle(self):
         async with live(console=console(verbose=1)) as pool:
-            assert pool._log_panel._subtitle.startswith('J:2|T:')
+            assert pool._display.log_panel.subtitle.startswith('J:2|T:')
         async with live() as pool:
-            assert pool._log_panel._subtitle is None
+            assert pool._display.log_panel.subtitle is None
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize('terminal', [False, True])
@@ -282,7 +252,8 @@ class TestLivePool:
             await pool.launch()
         assert asked == []
         # Below the live display, which shows all logs while it is there
-        end = output(c).rpartition('An error occurred while executing jobs')[2]
+        assert '1 of 2 jobs failed' in output(c)
+        end = output(c).rpartition('jobs failed')[2]
         assert 'Job failed due to an exception: boom' in end
         assert 'INFO' not in end and 'WARNING' not in end
         assert 'xtl.log' in end
@@ -298,11 +269,11 @@ class TestLivePool:
             await pool.launch()
             for i in range(30):
                 logging.getLogger('library').warning(' '.join([f'message-{i}'] * 30))
-            pool._live.refresh()
+            pool._display.live.refresh()
             screen = terminal.screen
             # The end of the latest message, and below it the progress bar
             assert 'message-29' in screen[-3]
-            assert 'Running jobs' in screen[-1] and '1/1' in screen[-1]
+            assert screen[-1][2:].startswith('Running ━') and '100% 1/1' in screen[-1]
             assert len(screen) <= height
         # Nothing of it is left
         assert [line for line in terminal.scrolled + terminal.screen if line] == ['before']
@@ -314,7 +285,7 @@ class TestLivePool:
             pool.submit(Failing, job_ids=['b'])
             (result,) = await pool.launch()
         assert not result.success
-        assert 'An error occurred' not in output(c)
+        assert 'failed' not in output(c) and 'boom' not in output(c)
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize('print_job_errors', [True, False])
@@ -326,41 +297,6 @@ class TestLivePool:
         # They are printed once the pool has exited, with what it said while stopping
         start, _, end = output(c).partition('An error occurred while executing jobs')
         assert 'An exception occurred within the pool context' in end
-
-    @pytest.mark.asyncio
-    async def test_nested_pool_writes_its_logs_without_asking(self, monkeypatch, tmp_path):
-        # Under the outer pool's display, a question would be hidden, and waiting for it would block the event loop
-        #  that runs the outer pool's jobs
-        monkeypatch.chdir(tmp_path)
-        c = console(force_terminal=True)
-        asked = []
-        monkeypatch.setattr(c, 'confirm', lambda question, **kwargs: asked.append(question) or False)
-        async with live(console=c) as outer:
-            async with live(console=c, title='Merging frames') as inner:
-                inner.submit(Failing, job_ids=['b'])
-                await inner.launch()
-            assert c.is_live
-            outer.submit(Naps, job_ids=['a'])
-            (result,) = await outer.launch()
-        assert result.success
-        assert asked == []
-        assert not c.is_live
-        # In a file of the working directory, named after the pool, not on the console
-        (path,) = tmp_path.glob('xtl-merging_frames-*.log')
-        assert path.name.endswith(f'-{inner._pool.pool_id}.log')
-        logs = path.read_text(encoding='utf-8')
-        assert 'ERROR' in logs and 'Job failed due to an exception: boom' in logs
-        assert 'Job failed due to an exception: boom' not in output(c)
-        assert 'Job logs written to' in output(c) and path.name in output(c)
-
-    @pytest.mark.asyncio
-    async def test_nested_pool_without_failures_writes_nothing(self, monkeypatch, tmp_path):
-        monkeypatch.chdir(tmp_path)
-        async with live() as outer:
-            async with live(console=outer._console) as inner:
-                inner.submit(Naps, job_ids=['a'])
-                await inner.launch()
-        assert list(tmp_path.iterdir()) == []
 
     @pytest.mark.asyncio
     async def test_interrupt(self):
@@ -381,8 +317,8 @@ class TestLivePool:
         async def exiting(*args):
             # The pool stops its jobs now, with the display still up
             seen['said'] = output(c)
-            seen['progress'] = pool._progress.description
-            seen['live'] = pool._live.is_started
+            seen['progress'] = pool._progress.state
+            seen['live'] = pool._display.live.is_started
             return await pool_exit(*args)
 
         monkeypatch.setattr(pool._pool, '__aexit__', exiting)
@@ -390,7 +326,7 @@ class TestLivePool:
             async with pool:
                 raise KeyboardInterrupt
         assert 'Ctrl+C received: stopping the running jobs...' in seen['said']
-        assert seen['progress'] == 'Cancelling jobs'
+        assert seen['progress'] == PoolState.CANCELLING
         assert seen['live']
 
     @pytest.mark.asyncio
@@ -406,6 +342,134 @@ class TestLivePool:
             async with pool:
                 pass
         # The display, the buffer and the theme are gone
-        assert not pool._live.is_started
+        assert not pool._display.live.is_started and not c.is_live
+        assert c._pool_display is None
         assert logging.root.handlers == root_handlers
         assert len(c._theme_stack._entries) == themes
+
+
+class TestSharedDisplay:
+    @staticmethod
+    def terminal() -> tuple[Terminal, ConsoleIO]:
+        terminal = Terminal(width=100, height=30)
+        c = ConsoleIO(file=terminal, force_terminal=True, legacy_windows=False, width=100, height=30, verbose=1)
+        return terminal, c
+
+    @pytest.mark.asyncio
+    async def test_one_panel_and_a_bar_for_each_pool(self):
+        terminal, c = self.terminal()
+        async with live(console=c, label='Plotting') as outer:
+            display = outer._display
+            async with live(console=c, label='Merging [all]') as inner:
+                assert inner._display is display
+                inner.submit(Talker, job_ids=['Talker-a'])
+                await inner.launch()
+                outer.submit(Talker, job_ids=['Talker-b'])
+                await outer.launch()
+                display.live.refresh()
+                screen = terminal.screen
+                assert sum('Job logs' in line for line in screen) == 1
+                assert screen[-2][2:].startswith('Plotting      |    waiting ━')
+                assert screen[-1][2:].startswith('Merging [all] |    waiting ━')
+                # Below each other
+                assert screen[-2].index('100%') == screen[-1].index('100%')
+                assert sum('[Merging [all]][Talker-a] info from Talker-a' in line for line in screen) == 1
+                assert sum('[Plotting][Talker-b] info from Talker-b' in line for line in screen) == 1
+            # The messages stay, the bar goes
+            display.live.refresh()
+            screen = terminal.screen
+            assert 'Plotting |    waiting ━' in screen[-1] and '─' in screen[-2]
+            assert any('info from Talker-a' in line for line in screen)
+        assert not c.is_live
+        assert not any(terminal.screen + terminal.scrolled)
+
+    @pytest.mark.asyncio
+    async def test_default_label_is_only_at_the_bar(self):
+        terminal, c = self.terminal()
+        async with live(console=c) as outer:
+            async with live(console=c, label='Merging') as inner:
+                for pool in (outer, inner):
+                    pool.submit(Talker, job_ids=['Talker-a'])
+                    pool.submit(Failing, job_ids=['b'])
+                    await pool.launch()
+                inner._display.live.refresh()
+                screen = terminal.screen
+                assert screen[-2][2:].startswith('Running |') and screen[-1][2:].startswith('Merging |')
+                messages = [line for line in screen if 'info from Talker-a' in line]
+                assert ['[Merging]' in line for line in messages] == [False, True]
+        lines = [line.strip() for line in terminal.scrolled + terminal.screen]
+        assert '1 of 2 jobs failed' in lines and 'Merging: 1 of 2 jobs failed' in lines
+
+    @pytest.mark.asyncio
+    async def test_pools_can_leave_in_any_order(self):
+        terminal, c = self.terminal()
+        root_handlers = list(logging.root.handlers)
+        first, second = live(console=c, label='First'), live(console=c, label='Second')
+        await first.__aenter__()
+        await second.__aenter__()
+        await first.__aexit__(None, None, None)
+        assert c.is_live
+        second.submit(Talker, job_ids=['Talker-a'])
+        await second.launch()
+        second._display.live.refresh()
+        assert 'Second |    waiting ━' in terminal.screen[-1]
+        assert any('info from Talker-a' in line for line in terminal.screen)
+        await second.__aexit__(None, None, None)
+        assert not c.is_live
+        assert logging.root.handlers == root_handlers
+        # The next one is on its own again
+        async with live(console=c) as pool:
+            assert pool._display is not second._display
+            assert not pool._display._is_shared
+
+    @pytest.mark.asyncio
+    async def test_errors_are_printed_once_the_display_is_closed(self, monkeypatch, tmp_path):
+        monkeypatch.chdir(tmp_path)
+        c = console()
+        async with live(console=c, label='Plotting') as outer:
+            for job_id in ('a', 'b'):
+                async with live(console=c, label='Merging') as inner:
+                    inner.submit(Failing, configs=[None, None], job_ids=[job_id, f'{job_id}2'])
+                    await inner.launch()
+            async with live(console=c, label='Quiet', print_job_errors=False) as quiet:
+                quiet.submit(Failing, job_ids=['c'])
+                await quiet.launch()
+            assert 'failed' not in output(c)
+            outer.submit(Naps, job_ids=['d'])
+            await outer.launch()
+        # Together for pools that do the same
+        assert 'Merging: 4 of 4 jobs failed' in output(c)
+        assert 'Plotting: ' not in output(c) and 'Quiet' not in output(c)
+        assert output(c).count('Job failed due to an exception: boom') == 4
+        # No files
+        assert list(tmp_path.iterdir()) == []
+
+    @pytest.mark.asyncio
+    async def test_command_log_gets_each_message_once(self, monkeypatch, tmp_path):
+        monkeypatch.setattr('platformdirs.user_state_dir', lambda *args, **kwargs: str(tmp_path / 'with space'))
+        c = console()
+        with CommandLog(Caller('xtl.test'), [], datetime.now().astimezone()) as log:
+            async with live(console=c, label='Plotting') as outer:
+                async with live(console=c, label='Merging') as inner:
+                    inner.submit(Talker, job_ids=['a'])
+                    inner.submit(Failing, job_ids=['b'])
+                    await inner.launch()
+                    logging.getLogger('library').warning('from a library')
+                outer.submit(Talker, job_ids=['c'])
+                await outer.launch()
+        text = log.path.read_text(encoding='utf-8')
+        for message in ('info from a', 'info from c', 'boom', 'from a library'):
+            assert sum(message in line for line in text.splitlines()) == 1
+        assert output(c) == (
+            f'Merging: 1 of 2 jobs failed\nTo see the errors:\n  xtl.admin logs show {quoted(log.path)} --errors\n'
+        )
+
+    @pytest.mark.asyncio
+    async def test_interrupt(self):
+        c = console()
+        with pytest.raises(KeyboardInterrupt):
+            async with live(console=c):
+                async with live(console=c):
+                    raise KeyboardInterrupt
+        assert output(c).count('Ctrl+C received') == output(c).count('User cancelled') == 1
+        assert not c.is_live

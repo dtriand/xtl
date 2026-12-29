@@ -122,6 +122,14 @@ class CommandLog:
         """What the names of all files of the run start with (see :func:`get_run_name`)."""
         return get_run_name(self.caller, self.started, self.number)
 
+    def show_command(self, *flags: str) -> str:
+        """
+        The command that shows this log, to be copied into a shell.
+
+        :param flags: Flags of ``xtl.admin logs show``, *e.g.* ``'--errors'``.
+        """
+        return _quote(['xtl.admin', 'logs', 'show', str(self.path), *flags])
+
     def write(self, text: str) -> None:
         """
         Add text to the log. Without a log, nothing happens.

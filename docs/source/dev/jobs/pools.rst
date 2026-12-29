@@ -191,9 +191,35 @@ latest log lines on the console:
         pool.submit(StatsJob, configs=configs)
         results = await pool.launch()
 
+The progress bar shows the jobs that are done in green, those that have failed in red, and those that are running in
+blue, followed by their counts: ``24+3/60`` are 24 jobs done and 3 failed, out of 60. The spinner says what the pool does,
+and with ``verbose`` it is also written out: ``starting``, ``12 running``, ``waiting`` (nothing runs now) or
+``cancelling``. With ``fancy_progress=False``, which the tools get from ``cli.format.fancy_progress`` in ``xtl.toml``, or
+without colors, there is a simple bar of the jobs that have finished.
+
 It has the same ``submit()``, ``launch()`` and shared-state methods. In addition, every job writes ``xtl.log`` in its
-job directory (unless ``cli.job_logs = false`` in ``xtl.toml``), and if a job fails, it prints the errors once
-the pool has exited. A tool that reports failed jobs itself turns that off with ``print_job_errors=False``.
+job directory (unless ``cli.job_logs = false`` in ``xtl.toml``). If jobs fail, it says how many once the pool has exited,
+with the command that shows their errors in the log of the tool:
+
+.. code-block:: text
+
+    2 of 40 jobs failed
+    To see the errors:
+      xtl.admin logs show ~/.local/state/xtl/xtl.saxs/xtl.saxs_compare_20260131-154500.log --errors
+
+Without such a log (``cli.cmd_logs = false``, or a console that isn't used by one of XTL's tools), it prints the errors
+instead. A tool that reports failed jobs itself turns that off with ``print_job_errors=False``.
+
+Pools that run at the same time with the same console share one display, with a progress bar for each. Give them a
+``label``, which is written at their bars, before their messages and at their number of failed jobs; otherwise their bars
+say ``Running``. The ``title`` of the panel is that of the first pool (default: ``Job logs``). What went wrong is printed
+when the last one has exited:
+
+.. code-block:: python
+
+    async with console.get_pool('processes', max_jobs=4, title='Data reduction', label='Plotting') as plots:
+        async with console.get_pool('async', max_jobs=4, label='Merging') as merges:
+            ...
 
 The messages of the jobs, and what the tool prints with its console, are also in the log of the command (see
 :ref:`command-logs`). For output that other programs read, use ``console.print_plain()``: it prints text as it is.

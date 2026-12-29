@@ -100,7 +100,8 @@ def _get_format() -> dict[str, Any]:
     """
     values = read_active_values()
     striped_tables = get_flag(values, lambda settings: settings.cli.format.striped_tables, default=True)
-    arguments: dict[str, Any] = {'striped_tables': striped_tables}
+    fancy_progress = get_flag(values, lambda settings: settings.cli.format.fancy_progress, default=True)
+    arguments: dict[str, Any] = {'striped_tables': striped_tables, 'fancy_progress': fancy_progress}
     if not get_flag(values, lambda settings: settings.cli.format.rich, default=True):
         arguments['color_system'] = None
     return arguments
@@ -156,8 +157,8 @@ def attach_console(
     When the command is called, and before its own code runs:
 
     1. the console is made from the flags. It knows what called the command (``console.caller``), and so where its files
-       go (:meth:`ConsoleIO.get_state_file() <xtl.tui.console.ConsoleIO.get_state_file>`). Whether it prints colors and
-       striped tables is set under ``[cli.format]`` in ``xtl.toml``. With ``--debug``, it prints where the log of the
+       go (:meth:`ConsoleIO.get_state_file() <xtl.tui.console.ConsoleIO.get_state_file>`). How it prints colors, tables
+       and progress bars is set under ``[cli.format]`` in ``xtl.toml``. With ``--debug``, it prints where the log of the
        command is, to stderr;
     2. with ``jobs``, the flags for jobs go into the settings;
     3. the operating system is checked, then the programs, where the flags for jobs say. If something is missing, the
@@ -183,7 +184,8 @@ def attach_console(
     them: ``--yes``, those for jobs, then those for debugging. Only the group "Options", where ``--yes`` is, comes
     before the command's own groups, since typer always prints it first.
 
-    :param verbose: Whether the command has the flag ``-v/--verbose``, which can be repeated. Always with ``jobs``.
+    :param verbose: Whether the command has the flag ``-v/--verbose``, which can be repeated. Always with ``jobs``,
+        whose progress bars then say what the pools do.
     :param yes: Whether the command has the flag ``-y/--yes``, for
         :meth:`ConsoleIO.confirm_or_exit() <xtl.tui.console.ConsoleIO.confirm_or_exit>`.
     :param jobs: Whether the command has the flags for jobs, such as ``--compute-site`` (see

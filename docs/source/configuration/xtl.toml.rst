@@ -84,7 +84,8 @@ The main tables are:
   :doc:`dependencies`)
 - ``[cli]``: options for the command line utilities, *e.g.* ``cmd_logs`` for the logs of the commands (see
   :ref:`command-logs`) and ``job_logs`` for those of their jobs. In ``[cli.format]``, ``rich = false`` turns off
-  colors and styles, and ``striped_tables = false`` the dimming of every other row in tables
+  colors and styles, ``striped_tables = false`` the dimming of every other row in tables, and
+  ``fancy_progress = false`` the different colors for successful, failed and running jobs in progress bars
 
 All settings, with their descriptions and default values, are listed in
 :class:`~xtl.config.settings.XTLSettings`, or can be printed with:

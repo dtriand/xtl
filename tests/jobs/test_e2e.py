@@ -304,7 +304,7 @@ class TestCommandLine:
         result = run(['a', 'fail', '--root', str(tmp_path)])
         assert result.exit_code == 1
         assert 'a: hello a' in text(result)
-        assert 'An error occurred while executing jobs' in text(result)
+        assert '1 of 2 jobs failed' in text(result)
         assert 'failed with return code 3' in text(result)
         assert [p.name for p in tmp_path.iterdir()] == ['fail']
 

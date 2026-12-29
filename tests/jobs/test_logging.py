@@ -1222,22 +1222,23 @@ class TestTUI:
         live = LivePool(console=ConsoleIO(file=io.StringIO(), width=100), pool_type='simple', max_jobs=1)
         async with live:
             # Only the root logger is swapped during the display
-            assert logging.root.handlers == [live._buffer]
+            display = live._display
+            assert logging.root.handlers == [display.buffer]
             assert logging.getLogger is original_get_logger
             live.submit(Talker, configs=[JobConfig()], job_ids=['e17'])
             await live.launch()
         after = logger_states()
         assert logging.getLogger is original_get_logger
         assert {name: state for name, state in after.items() if name in before} == before
-        assert live._buffer not in live._pool.logger.handlers
-        assert live._buffer.filters == []
+        assert live._pool.logger.handlers == []
+        assert display.buffer.filters == []
 
     @pytest.mark.asyncio
     async def test_live_pool_shows_library_warnings(self):
         live = LivePool(console=ConsoleIO(file=io.StringIO(), width=100), pool_type='simple', max_jobs=1)
         async with live:
             logging.getLogger('e18.library').warning('careful')
-            records = list(live._buffer._records)
+            records = live._display.buffer.tail_records()
         assert [(r.job, r.getMessage()) for r in records] == [('e18.library', 'careful')]
 
     def test_traceback_rendered_once(self):
@@ -1273,7 +1274,7 @@ class TestTUI:
         async with live:
             live.submit(Stepped, configs=[SteppedJobConfig()], job_ids=[key])
             results = await live.launch()
-            records = list(live._buffer._records)
+            records = live._display.buffer.tail_records()
 
         assert all(r.success for r in results)
         assert f'info from {key}.1' in [r.getMessage() for r in records]

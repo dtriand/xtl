@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from xtl.cli.utilities.common import JobOptions
     from xtl.shared.cli import Caller
     from xtl.shared.cli.logging import CommandLog
-    from xtl.tui.live_pool import LivePool
+    from xtl.tui.live_pool import LivePool, PoolDisplay
 
 T = TypeVar('T', str, int, float)
 
@@ -142,6 +142,7 @@ class ConsoleIO(LoggedConsole):
         systems: Iterable[str] = (),
         caller: Optional['Caller'] = None,
         striped_tables: bool = True,
+        fancy_progress: bool = True,
         **kwargs: Any,
     ):
         """
@@ -160,10 +161,13 @@ class ConsoleIO(LoggedConsole):
         :param caller: The program and command that the console is for, which name its files (see
             :meth:`get_state_file`).
         :param striped_tables: Whether every other row of a table is dimmed (see :meth:`print_table`).
+        :param fancy_progress: Whether the progress bars of pools have parts for the jobs that are done, that have
+            failed and that are running (see :class:`~xtl.tui.pool_progress.PoolProgress`).
         :param kwargs: Keyword arguments of :class:`rich.console.Console`, *e.g.* ``stderr=True``.
         """
         super().__init__(*args, **kwargs)
         self.striped_tables = striped_tables
+        self.fancy_progress = fancy_progress
         self._console_kwargs = kwargs
         self.verbose = verbose
         self.debug = debug
@@ -175,6 +179,8 @@ class ConsoleIO(LoggedConsole):
         self._started = datetime.now()
         # Whether the command has the flags for jobs, so that messages can suggest them
         self._has_job_options = False
+        # What the running pools are shown in, managed by the display itself
+        self._pool_display: 'PoolDisplay | None' = None
 
     def _get_caller(self) -> 'Caller':
         if self.caller is None:
@@ -565,16 +571,21 @@ class ConsoleIO(LoggedConsole):
         max_jobs: int = 1,
         *,
         title: str = 'Job logs',
+        label: str = 'Running',
         print_job_errors: bool = True,
     ) -> 'LivePool':
         """
         Get a pool for job execution which redirects job logs and status updates to a transient Live view on the
-        console.
+        console. Pools that run at the same time share it: it has the latest messages of all, and a progress bar for
+        each.
 
         :param pool_type: Type of pool to use.
         :param max_jobs: Max number of jobs to run concurrently in the pool.
-        :param title: The title of the panel with the jobs' logs.
-        :param print_job_errors: Whether to print the errors of failed jobs once the pool has exited.
+        :param title: The title of the panel with the messages. Pools that share it have that of the first.
+        :param label: What this pool does, *e.g.* ``'Merging'``: written at its progress bar and, if several pools share
+            the panel, before its messages and at its number of failed jobs. The default one is only at the bar.
+        :param print_job_errors: Whether to say that jobs have failed, and where their errors are, once the live view is
+            closed. The errors themselves are only printed if the command has no log.
         """
         from xtl.tui.live_pool import LivePool
 
@@ -583,6 +594,7 @@ class ConsoleIO(LoggedConsole):
             max_jobs=max_jobs,
             console=self,
             title=title,
+            label=label,
             print_job_errors=print_job_errors,
         )
 

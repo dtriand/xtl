@@ -152,15 +152,16 @@ class TestAttachConsole:
         assert invoke(self.app(stderr=True, yes=True), '-y') == (0, 'ConsoleIO 0 False True True\n')
 
     @pytest.mark.parametrize(
-        'text, colors, striped',
+        'text, colors, striped, fancy',
         [
-            ('', 'standard', True),
-            ('[cli.format]\nrich = false', None, True),
-            ('[cli.format]\nstriped_tables = false', 'standard', False),
-            ('[cli', 'standard', True),
+            ('', 'standard', True, True),
+            ('[cli.format]\nrich = false', None, True, True),
+            ('[cli.format]\nstriped_tables = false', 'standard', False, True),
+            ('[cli.format]\nfancy_progress = false', 'standard', True, False),
+            ('[cli', 'standard', True, True),
         ],
     )
-    def test_format_of_the_config_file(self, monkeypatch, tmp_path, text, colors, striped):
+    def test_format_of_the_config_file(self, monkeypatch, tmp_path, text, colors, striped, fancy):
         file = tmp_path / 'xtl.toml'
         file.write_text(text)
         monkeypatch.setenv('XTL_CONFIG', str(file))
@@ -170,9 +171,10 @@ class TestAttachConsole:
         @app.command()
         @attach_console()
         def show(*, console: ConsoleIO):
-            print(console.color_system, console.striped_tables, console._stderr_console.color_system)
+            colors = console.color_system, console._stderr_console.color_system
+            print(*colors, console.striped_tables, console.fancy_progress)
 
-        assert invoke(app) == (0, f'{colors} {striped} {colors}\n')
+        assert invoke(app) == (0, f'{colors} {colors} {striped} {fancy}\n')
 
     def test_jobs_need_the_verbose_flag(self):
         with pytest.raises(ValueError, match='needs the flag --verbose'):
