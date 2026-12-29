@@ -179,8 +179,8 @@ Values in a ``MultiprocessPool``'s queues and states cross processes, so they mu
 Pools with a live display: ``LivePool``
 ---------------------------------------
 
-The command line tools use ``xtl.tui.live_pool.LivePool``, which wraps a pool and draws a progress bar and the jobs'
-latest log lines on the console:
+The command line tools use ``xtl.tui.pools.live_pool.LivePool``, which wraps a pool and draws a progress bar and the
+jobs' latest log lines on the console:
 
 .. code-block:: python
 

@@ -15,7 +15,7 @@ from xtl.jobs.exceptions import DependencyError
 from xtl.jobs.jobs import Job
 from xtl.scattering.jobs.atsas import DatcmpBatchJob
 from xtl.shared.directories import create_temp_dir
-from xtl.tui.live_pool import LivePool
+from xtl.tui.pools.live_pool import LivePool
 
 
 def test_compare_prints_csv_as_it_is(tmp_path, monkeypatch):

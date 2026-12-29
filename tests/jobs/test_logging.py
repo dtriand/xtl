@@ -52,8 +52,8 @@ from xtl.jobs.logging import (
     register_pool_class,
 )
 from xtl.tui.console import ConsoleIO
-from xtl.tui.live_pool import LivePool
-from xtl.tui.renderers import LogRenderer
+from xtl.tui.pools.live_pool import LivePool
+from xtl.tui.pools.logs import LogRenderer
 from xtl_core.options import Option, OptionsValidationError
 
 RECORDS: dict[str, list[logging.LogRecord]] = defaultdict(list)

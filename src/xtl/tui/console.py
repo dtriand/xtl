@@ -27,7 +27,8 @@ if TYPE_CHECKING:
     from xtl.cli.utilities.common import JobOptions
     from xtl.shared.cli import Caller
     from xtl.shared.cli.logging import CommandLog
-    from xtl.tui.live_pool import LivePool, PoolDisplay
+    from xtl.tui.pools.display import PoolDisplay
+    from xtl.tui.pools.live_pool import LivePool
 
 T = TypeVar('T', str, int, float)
 
@@ -162,7 +163,7 @@ class ConsoleIO(LoggedConsole):
             :meth:`get_state_file`).
         :param striped_tables: Whether every other row of a table is dimmed (see :meth:`print_table`).
         :param fancy_progress: Whether the progress bars of pools have parts for the jobs that are done, that have
-            failed and that are running (see :class:`~xtl.tui.pool_progress.PoolProgress`).
+            failed and that are running (see :class:`~xtl.tui.pools.progress.PoolProgress`).
         :param kwargs: Keyword arguments of :class:`rich.console.Console`, *e.g.* ``stderr=True``.
         """
         super().__init__(*args, **kwargs)
@@ -377,7 +378,7 @@ class ConsoleIO(LoggedConsole):
 
     @property
     def is_live(self) -> bool:
-        """Whether a live display (e.g. a :class:`~xtl.tui.live_pool.LivePool`'s) is running on the console."""
+        """Whether a live display (e.g. a :class:`~xtl.tui.pools.live_pool.LivePool`'s) is running on the console."""
         # NB: rich keeps the running displays in a stack (nested ones render inside the outer)
         return bool(getattr(self, '_live_stack', None))
 
@@ -587,7 +588,7 @@ class ConsoleIO(LoggedConsole):
         :param print_job_errors: Whether to say that jobs have failed, and where their errors are, once the live view is
             closed. The errors themselves are only printed if the command has no log.
         """
-        from xtl.tui.live_pool import LivePool
+        from xtl.tui.pools.live_pool import LivePool
 
         return LivePool(
             pool_type=pool_type,

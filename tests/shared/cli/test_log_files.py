@@ -18,7 +18,8 @@ from xtl.shared.cli.log_files import KNOWN_PROBLEMS, Entry, Level, LogFile, Outc
 from xtl.shared.cli.logging import CommandLog
 from xtl.shared.directories import XTL_STATE_DIR
 from xtl.tui.console import ConsoleIO
-from xtl.tui.live_pool import LivePool, PoolDisplay
+from xtl.tui.pools.display import PoolDisplay
+from xtl.tui.pools.live_pool import LivePool
 
 STARTED = datetime(2026, 1, 31, 15, 45, tzinfo=timezone(timedelta(hours=1)))
 

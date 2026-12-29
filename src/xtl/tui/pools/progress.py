@@ -1,5 +1,5 @@
 """
-The progress of the jobs in pools, one line for each pool (see :class:`~xtl.tui.live_pool.PoolDisplay`).
+The progress of the jobs in pools, one line for each pool (see :class:`~xtl.tui.pools.display.PoolDisplay`).
 """
 
 from collections.abc import Iterable, Sequence

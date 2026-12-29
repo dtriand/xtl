@@ -12,9 +12,9 @@ from rich.theme import Theme
 
 from xtl.jobs.pools import AsyncPool
 from xtl.jobs.results import JobStatus
-from xtl.tui import pool_progress
 from xtl.tui.console import ConsoleIO
-from xtl.tui.pool_progress import PoolCounts, PoolProgress, PoolState
+from xtl.tui.pools import progress
+from xtl.tui.pools.progress import PoolCounts, PoolProgress, PoolState
 
 GREEN, RED, PINK, BACK = '32', '31', '38;2;249;38;114', '38;5;237'
 D, F, R, Q, C = JobStatus.DONE, JobStatus.FAILED, JobStatus.RUNNING, JobStatus.QUEUED, JobStatus.CANCELLED
@@ -24,7 +24,7 @@ D, F, R, Q, C = JobStatus.DONE, JobStatus.FAILED, JobStatus.RUNNING, JobStatus.Q
 def clock(monkeypatch) -> list[float]:
     """The time, which only the test changes."""
     now = [100.0]
-    monkeypatch.setattr(pool_progress.time, 'monotonic', lambda: now[0])
+    monkeypatch.setattr(progress.time, 'monotonic', lambda: now[0])
     return now
 
 
