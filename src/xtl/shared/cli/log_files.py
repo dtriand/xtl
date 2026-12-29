@@ -128,6 +128,7 @@ _IN_JOB = re.compile(
 # What a job says about itself (see `xtl.jobs.jobs`)
 _JOB_LOG = re.compile(r'Job log: (?:none|(.+) \((temporary|permanent)\))$')
 _JOB_FINISHED = re.compile(r'Job finished: (completed|failed|stopped) \((.+)\)$')
+_STEP = re.compile(r'(?:Executing|Skipping) step (\d+)/\d+: (.+)$')
 # What commands print. Its color isn't in the log
 _PRINTED = re.compile(r'\s*(Warning|Error): ')
 
@@ -309,6 +310,18 @@ class LogFile:
         ``cli.job_logs`` off in ``xtl.toml``, aren't known. For a job, those that it started in a pool.
         """
         return self._all_jobs if self.is_command else self._all_jobs[1:]
+
+    @cached_property
+    def steps(self) -> dict[str, str]:
+        """
+        The names of the steps of jobs, by those of their loggers, *e.g.* ``AsyncPool#Xa3f9.FitJob|1.2`` for the second
+        step, which only have numbers.
+        """
+        steps = {}
+        for entry in self.entries:
+            if match := _STEP.match(entry.message or ''):
+                steps[f'{entry.name}.{match[1]}'] = match[2]
+        return steps
 
     def is_of(self, *words: str) -> bool:
         """

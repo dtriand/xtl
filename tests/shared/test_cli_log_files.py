@@ -9,9 +9,10 @@ import pytest
 from tests.jobs.helpers import Failing, Talker
 import xtl
 from xtl import settings
-from xtl.jobs.config import JobConfig
-from xtl.jobs.jobs import Job
+from xtl.jobs.config import JobConfig, SteppedJobConfig
+from xtl.jobs.jobs import Job, SteppedJob
 from xtl.jobs.logging import JobFileHandlerConfig
+from xtl.jobs.steps import StepSpec
 from xtl.shared.cli import Caller
 from xtl.shared.cli.log_files import KNOWN_PROBLEMS, Entry, Level, LogFile, Outcome, find_logs
 from xtl.shared.cli.logging import CommandLog
@@ -337,7 +338,26 @@ class NestingJob(Job[JobConfig]):
             await pool.launch()
 
 
+class SteppingJob(SteppedJob[JobConfig]):
+    _steps = (
+        StepSpec(name='skipped', job_cls=Talker, config_cls=JobConfig, condition=lambda ctx: False),
+        StepSpec(name='talk', job_cls=Talker, config_cls=JobConfig),
+    )
+
+
 class TestJobs:
+    @pytest.mark.asyncio
+    async def test_steps(self):
+        with CommandLog(Caller('xtl.test'), [], STARTED) as command_log:
+            async with LivePool(console=ConsoleIO(file=io.StringIO(), width=100), pool_type='async') as pool:
+                pool.submit(SteppingJob, configs=[SteppedJobConfig()])
+                await pool.launch()
+        log = LogFile(command_log.path)
+        job = next(entry.name for entry in log.entries if entry.name.endswith('.SteppingJob|1'))
+        assert log.steps == {f'{job}.1': 'skipped', f'{job}.2': 'talk'}
+        # The step writes with that logger
+        assert f'{job}.2' in {entry.name for entry in log.entries}
+
     @staticmethod
     async def launch(*jobs: tuple[type[Job], Path | None], job_ids: list[str] | None = None) -> LogFile:
         """The log of a command that has launched some jobs, each with its directory."""

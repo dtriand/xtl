@@ -7,6 +7,7 @@ import typer
 
 from xtl.cli.admin.logs._helpers.common import OUTCOME_STYLES, iter_logs
 from xtl.cli.admin.logs._helpers.formatting import LEVEL_STYLES, Part, format_entry, print_lines
+from xtl.cli.admin.logs._helpers.tree import make_tree, print_tree
 from xtl.cli.utilities.console import attach_console
 from xtl.cli.utilities.examples import Example, examples
 from xtl.shared.cli.log_files import Entry, JobLog, Level, LogFile, Outcome
@@ -29,6 +30,7 @@ app = typer.Typer()
         '--latest --errors', '--latest --level info', desc='Only the warnings and errors, or all but debug messages'
     ),
     Example('3 --hide time,pool', desc='Make the messages shorter'),
+    Example('3 --tree', '3 --tree --errors', desc='Sort the messages by pool and job'),
     Example('3 --jobs', '3 --job 2 --errors', desc='Find the logs of its jobs, and see what went wrong in one'),
 )
 @attach_console(verbose=False, highlight=False)
@@ -55,6 +57,7 @@ def cli_admin_logs_show(
         metavar='PART,...',
         help=f'Leave out parts of the messages: {", ".join(Part)}. [b]time[/b] also leaves out the date',
     ),
+    tree: bool = typer.Option(False, '--tree', help='Sort the messages by pool, job and step, then by time'),
     *,
     console: ConsoleIO,
 ):
@@ -67,7 +70,7 @@ def cli_admin_logs_show(
         raise typer.BadParameter('Use only one of --level and --errors')
     if errors:
         level = Level.WARNING
-    if (path or jobs) and (path and jobs or level is not None or hidden):
+    if (path or jobs) and (path and jobs or level is not None or hidden or tree):
         raise typer.BadParameter('--path and --jobs show nothing else, so use them without other flags for the output')
     if jobs and job is not None:
         raise typer.BadParameter('Use only one of --jobs and --job')
@@ -84,6 +87,8 @@ def cli_admin_logs_show(
                 console.print_plain(str(log.path.absolute()))
             elif jobs:
                 _print_jobs(log, console)
+            elif tree:
+                _print_tree(log, console, level, hidden)
             elif level is not None:
                 _print_messages(log, console, level, hidden)
             else:
@@ -195,6 +200,12 @@ def _print_messages(log: LogFile, console: ConsoleIO, level: Level, hidden: set[
         lines += [Text.assemble((f'{number}:', 'dim'), line) for number, line in enumerate(formatted, entry.first)]
     if lines:
         print_lines(console, lines)
+
+
+def _print_tree(log: LogFile, console: ConsoleIO, level: Level | None, hidden: set[Part]) -> None:
+    entries = log.entries if level is None else _find_messages(log, console, level)
+    if entries or level is None:
+        print_tree(console, make_tree(log, entries, console, hidden))
 
 
 def _print_jobs(log: LogFile, console: ConsoleIO) -> None:
