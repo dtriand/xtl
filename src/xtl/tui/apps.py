@@ -91,6 +91,9 @@ class TerminalApp(App[ReturnType], Generic[ReturnType]):
         &:focus { border: round $border; }
         &> .option-list--option-highlighted { text-style: $block-cursor-blurred-text-style; }
         &:focus > .option-list--option-highlighted { text-style: $block-cursor-text-style; }
+        /* Used from another widget, which has the focus */
+        &.-remote { border: none; }
+        &.-remote > .option-list--option-highlighted { text-style: $block-cursor-text-style; }
     }
     Tree, Tree:focus {
         background-tint: transparent;

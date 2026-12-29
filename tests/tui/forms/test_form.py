@@ -9,7 +9,7 @@ from tests.tui.forms.helpers import TEXT, Outer, Versioned
 from xtl.tui.apps import QuestionScreen
 from xtl.tui.forms.app import FormApp
 from xtl.tui.forms.document import OptionsDocument
-from xtl.tui.forms.form import OptionsForm, _FieldTree
+from xtl.tui.forms.form import OptionsForm, _ChoiceList, _FieldTree, _MatchList, _SearchInput, _TextInput
 
 pytestmark = pytest.mark.asyncio
 
@@ -172,17 +172,12 @@ async def test_value_colors():
 
 
 @pytest.mark.parametrize('model, text', [(Outer, 'Outer'), (Versioned, 'Versioned 1.2.0')])
-async def test_footer(model, text):
+async def test_model_name(model, text):
     app = FormApp(File(''), OptionsDocument(model, ''), title='Title')
     async with app.run_test(size=(100, 40)) as pilot:
-        # It is made again whenever the keys change
-        await pilot.press('down', 'enter')
-        await wait_for_keys(pilot, 'Save')
-
-        def is_shown() -> bool:
-            return [(str(name.render()), name.region.right) for name in app.query('.model')] == [(text, 100)]
-
-        await wait_until(pilot, is_shown)
+        await pilot.pause()
+        model_name = app.query_one('#model', Static)
+        assert str(model_name.render()) == text and model_name.region.right == 99
 
 
 async def test_text():
@@ -224,12 +219,12 @@ async def test_mouse():
         # The third line of the tree, and then its second choice
         await pilot.click(_FieldTree, offset=(4, 2))
         assert session.selected == 'unit' and session.app.focused is session.tree
-        await pilot.click(OptionList, offset=(4, 2))
+        await pilot.click(_ChoiceList, offset=(4, 2))
         assert session.value('unit') == 'K'
 
         # What was typed in isn't lost by clicking elsewhere
         await pilot.click(_FieldTree, offset=(4, 0))
-        await pilot.click(Input)
+        await pilot.click(_TextInput)
         await pilot.press('end', 'backspace', '6')
         await pilot.click(_FieldTree, offset=(4, 1))
         assert session.value('count') == 6 and session.selected == 'name'
@@ -263,7 +258,7 @@ async def test_none():
         assert session.value('path') == '/b'
         await session.edit(pilot, 'ctrl+u', *'null', 'enter')
         assert session.label('path') == '● path = None' and session.app.focused is session.tree
-        assert session.form.query_one(Input).placeholder == 'None'
+        assert session.form.query_one(_TextInput).placeholder == 'None'
 
         # The first of its choices
         await session.go_to(pilot, 'inner.color')
@@ -312,7 +307,7 @@ async def test_undo():
         await pilot.press('ctrl+z')
         await pilot.pause()
         assert session.selected == 'inner.ratio' and session.value('inner.ratio') == 0.25
-        assert session.form.query_one(Input).value == '0.25'
+        assert session.form.query_one(_TextInput).value == '0.25'
         await wait_for_keys(pilot, 'Undo', 'Redo')
         await pilot.press('ctrl+z')
         await pilot.pause()
@@ -333,6 +328,98 @@ async def test_undo():
         assert session.value('inner.ratio') == 0.25 and session.app.focused is session.tree
 
 
+class TestSearch:
+    @staticmethod
+    async def find(session, pilot, text: str, key: str = 'ctrl+f') -> None:
+        await pilot.press(key)
+        await wait_until(pilot, lambda: isinstance(session.app.focused, _SearchInput))
+        await pilot.press(*text)
+        await wait_until(pilot, lambda: session.form.query_one(_MatchList).display is bool(text))
+
+    @staticmethod
+    def is_closed(session) -> bool:
+        widgets = [session.form.query_one(widget) for widget in (_SearchInput, _MatchList)]
+        return not any(widget.display for widget in widgets) and session.app.focused is session.tree
+
+    async def test_go_to(self):
+        session = Session()
+        async with session.run() as pilot:
+            await self.find(session, pilot, 'inner')
+            match_list = session.form.query_one(_MatchList)
+            assert not session.tree.display and match_list.option_count == 3
+            assert session.form.query_one(_SearchInput).border_subtitle == '3 found'
+            # The first match is shown, but isn't selected yet
+            await wait_until(pilot, lambda: session.text('.name') == 'inner')
+            await pilot.press('down', 'down', 'up')
+            await wait_until(pilot, lambda: session.text('.name') == 'inner.ratio')
+            await pilot.press('enter')
+            await wait_until(pilot, lambda: self.is_closed(session))
+            assert session.selected == 'inner.ratio' and session.tree.display
+
+            # From the start the next time
+            await self.find(session, pilot, '', key='slash')
+            assert session.app.focused.value == '' and session.tree.display
+
+    async def test_cancel(self):
+        session = Session()
+        async with session.run() as pilot:
+            await pilot.press('down')
+            await self.find(session, pilot, 'ratio')
+            await wait_until(pilot, lambda: session.text('.name') == 'inner.ratio')
+            await pilot.press('escape')
+            await wait_until(pilot, lambda: self.is_closed(session))
+            assert session.selected == session.text('.name') == 'name'
+
+    async def test_nothing_found(self):
+        session = Session()
+        async with session.run() as pilot:
+            await self.find(session, pilot, 'xyz')
+            assert session.form.query_one(_SearchInput).border_subtitle == '0 found'
+            await pilot.press('down', 'enter')
+            await pilot.pause()
+            assert isinstance(session.app.focused, _SearchInput)
+
+    async def test_mouse(self):
+        session = Session()
+        async with session.run() as pilot:
+            await self.find(session, pilot, 'inner')
+            await pilot.click(_MatchList, offset=(4, 2))
+            await wait_until(pilot, lambda: self.is_closed(session))
+            assert session.selected == 'inner.color'
+
+    async def test_change_the_match(self):
+        """
+        Without going to it first.
+        """
+        session = Session()
+        async with session.run() as pilot:
+            await self.find(session, pilot, 'unit')
+            await wait_until(pilot, lambda: session.text('.name') == 'unit')
+            await pilot.click(_ChoiceList, offset=(4, 2))
+            await wait_until(pilot, lambda: self.is_closed(session))
+            assert session.value('unit') == 'K' and session.selected == 'unit'
+
+    async def test_while_editing(self):
+        """
+        What was typed in is applied, unless that isn't possible.
+        """
+        session = Session()
+        async with session.run() as pilot:
+            await session.edit(pilot, 'backspace', '7')
+            await self.find(session, pilot, 'tags')
+            assert session.value('count') == 7
+            # These would change something else than what is typed in
+            await pilot.press('ctrl+z', 'ctrl+r')
+            await pilot.pause()
+            assert session.value('count') == 7
+            await pilot.press('enter')
+            await wait_until(pilot, lambda: session.selected == 'tags')
+
+            await session.edit(pilot, 'home', '[', 'ctrl+f')
+            await wait_until(pilot, lambda: 'Not a valid list' in session.status)
+            assert isinstance(session.app.focused, _TextInput)
+
+
 async def test_other_types_cannot_be_edited():
     session = Session('name = """a\nb"""\n[table]\na = 1\n')
     async with session.run() as pilot:
@@ -348,7 +435,7 @@ async def test_errors():
         await session.go_to(pilot, 'inner.ratio')
         await session.edit(pilot, 'x', 'enter')
         await wait_until(pilot, lambda: 'valid number' in session.text('.errors') and session.status == '1 error')
-        assert session.form.query_one(Input).has_class('-wrong')
+        assert session.form.query_one(_TextInput).has_class('-wrong')
         # Also at the section, when it is folded
         assert session.label('inner.ratio').startswith('✗') and session.label('inner').startswith('✗')
         await pilot.press('left', 'left')
@@ -471,8 +558,7 @@ async def test_narrow():
         keys = await wait_for_keys(pilot, 'Save')
         details = session.form.query_one('.name')
         assert details.region.x < 5 and details.region.y > session.tree.region.y
-        # It would cover the keys
-        await wait_until(pilot, lambda: [name.display for name in session.app.query('.model')] == [False])
+        # The last ones are cut off
         assert keys[:2] == ['Save', 'Quit']
 
 
@@ -485,7 +571,7 @@ async def test_terminal_colors(has_colors, monkeypatch):
     session = Session(has_colors=has_colors)
     async with session.run() as pilot:
         await pilot.press('ctrl+r')
-        for keys in ((), ('ctrl+s',)):
+        for keys in ((), ('ctrl+f', *'inner'), ('escape', 'ctrl+s')):
             await pilot.press(*keys)
             await pilot.pause(0.1)
             strips = session.app.screen._compositor.render_strips()

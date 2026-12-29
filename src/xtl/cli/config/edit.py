@@ -13,9 +13,13 @@ Key                    What it does
 ``Ctrl+R``             Write the default of the setting, or of all in the section
 ``Ctrl+Z``             Undo the last change
 ``Ctrl+Y``             Redo the last undone change
+``Ctrl+F``, ``/``      Find a setting by its name, value or description
 ``Ctrl+S``             Save
 ``Ctrl+Q``             Quit
 =====================  ================================================================
+
+Names can be shortened when searching: ``depatpath`` finds ``dependencies.atsas.path``. If your terminal uses ``Ctrl+F``
+itself, press ``/`` in the tree.
 
 A setting that isn't in the file has its default, which may change in a later version of XTL. Write it to the file with
 ``Ctrl+R`` to keep it.

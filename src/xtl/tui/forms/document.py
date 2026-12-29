@@ -196,6 +196,17 @@ class Field(Node):
         return str(value)
 
 
+def format_value(field: Field, value: Any) -> str:
+    """
+    A value as it is shown, on one line.
+    """
+    if value is NOT_SET:
+        return '(not set)'
+    if value is None:
+        return 'None'
+    return ' '.join(field.to_text(value).split()) or '(empty)'
+
+
 class Problem(NamedTuple):
     """
     Something that is wrong with the text.

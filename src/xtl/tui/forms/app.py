@@ -5,11 +5,11 @@ A program to edit a TOML file in a form. The file is only written once the model
 from pathlib import Path
 from typing import ClassVar, Protocol
 
-from rich.cells import cell_len
 from rich.text import Text
 from textual import on
 from textual.app import ComposeResult
 from textual.binding import Binding, BindingType
+from textual.containers import Horizontal
 from textual.widgets import Footer, Static
 from textual.widgets._footer import FooterKey
 
@@ -50,38 +50,16 @@ class EditedFile(Protocol):
         ...
 
 
-class _ModelFooter(Footer):
+class _KeyFooter(Footer):
     """
-    The keys, and on the right the model that validates the document, if there is space for both.
+    The keys. Those of the program are first, since the last ones are cut off in a narrow terminal.
     """
-
-    DEFAULT_CSS = """
-    _ModelFooter > .model { dock: right; width: auto; padding: 0 1; color: ansi_cyan; }
-    _ModelFooter.-narrow > .model { display: none; }
-    """
-
-    def __init__(self, model_name: str):
-        super().__init__()
-        self._model_name = model_name
-        self._keys_width = 0
 
     def compose(self) -> ComposeResult:
-        # Again whenever the keys change. Those of the program are first, since the last ones are cut off in a narrow
-        # terminal.
         keys = [key for key in super().compose() if isinstance(key, FooterKey)]
         app_actions = [binding.action for binding in FormApp.BINDINGS if isinstance(binding, Binding)]
         order = {action: i for i, action in enumerate(app_actions)}
         yield from sorted(keys, key=lambda key: order.get(key.action, len(order)))
-        yield Static(self._model_name, classes='model', markup=False)
-        # One space between a key and its description, and one on either side
-        self._keys_width = sum(cell_len(key.key_display) + cell_len(key.description) + 3 for key in keys)
-        self._fit()
-
-    def on_resize(self) -> None:
-        self._fit()
-
-    def _fit(self) -> None:
-        self.set_class(self._keys_width + cell_len(self._model_name) + 2 > self.size.width, '-narrow')
 
 
 class FormApp(TerminalApp[list[Path]]):
@@ -96,7 +74,9 @@ class FormApp(TerminalApp[list[Path]]):
 
     DEFAULT_CSS = """
     #title { text-style: bold; padding: 0 1; border-bottom: solid ansi_bright_black; }
-    #status { padding: 0 1; border-top: solid ansi_bright_black; }
+    #bottom { height: auto; padding: 0 1; border-top: solid ansi_bright_black; }
+    #status { width: 1fr; }
+    #model { width: auto; margin-left: 2; color: ansi_cyan; }
     """
 
     def __init__(
@@ -117,8 +97,10 @@ class FormApp(TerminalApp[list[Path]]):
     def compose(self) -> ComposeResult:
         yield Static(self._title, id='title', markup=False)
         yield OptionsForm(self._document)
-        yield Static(id='status', markup=False)
-        yield _ModelFooter(self._document.model_name)
+        with Horizontal(id='bottom'):
+            yield Static(id='status', markup=False)
+            yield Static(self._document.model_name, id='model', markup=False)
+        yield _KeyFooter()
 
     def on_mount(self) -> None:
         self._show_status(self._first_status)

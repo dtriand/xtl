@@ -6,18 +6,33 @@ be folded, and next to it the selected one, with its description and a field for
 from collections.abc import Callable
 from typing import Any, ClassVar
 
+from rich.segment import Segment
 from rich.style import Style
 from rich.text import Text
 from textual import events, on
 from textual.app import ComposeResult
 from textual.binding import Binding, BindingType
-from textual.containers import Horizontal, VerticalScroll
+from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.message import Message
+from textual.strip import Strip
+from textual.style import Style as VisualStyle
 from textual.widgets import Input, OptionList, Static, Tree
+from textual.widgets.option_list import Option
 from textual.widgets.tree import TreeNode
 
 from xtl.tui.apps import ChoiceList
-from xtl.tui.forms.document import NOT_SET, EditError, Field, FieldKind, Node, OptionsDocument, Problem, Section
+from xtl.tui.forms.document import (
+    NOT_SET,
+    EditError,
+    Field,
+    FieldKind,
+    Node,
+    OptionsDocument,
+    Problem,
+    Section,
+    format_value,
+)
+from xtl.tui.forms.search import Match, MatchKind, find_matches
 
 _CHANGED = '●'
 _INVALID = '✗'
@@ -39,7 +54,14 @@ class _FieldTree(Tree[Node]):
         Binding('delete', 'remove', 'Remove', key_display='Del'),
         Binding('right', 'unfold', 'Unfold', show=False),
         Binding('left', 'fold', 'Fold', show=False),
+        # Some terminals search their own text with Ctrl+F
+        Binding('slash', 'find', 'Find', show=False),
     ]
+
+    class Find(Message):
+        """
+        The search should be opened.
+        """
 
     class Edit(Message):
         """
@@ -66,6 +88,9 @@ class _FieldTree(Tree[Node]):
 
     def action_remove(self) -> None:
         self.post_message(self.Remove())
+
+    def action_find(self) -> None:
+        self.post_message(self.Find())
 
     def action_unfold(self) -> None:
         node = self.cursor_node
@@ -113,12 +138,73 @@ class _ChoiceList(ChoiceList):
         self.post_message(self.Cancelled())
 
 
+class _SearchInput(Input):
+    """
+    What to look for. It keeps the focus while the matches are shown.
+    """
+
+    BINDINGS: ClassVar[list[BindingType]] = [
+        Binding('enter', 'submit', 'Go to', key_display='Enter'),
+        Binding('escape', 'cancel', 'Cancel', key_display='Esc'),
+        *(
+            Binding(key, f'move("{action}")', show=False)
+            for key, action in {
+                'up': 'cursor_up',
+                'down': 'cursor_down',
+                'pageup': 'page_up',
+                'pagedown': 'page_down',
+            }.items()
+        ),
+    ]
+
+    class Cancelled(Message):
+        """
+        The search should be closed.
+        """
+
+    class Moved(Message):
+        """
+        Another match should be selected.
+        """
+
+        def __init__(self, action: str):
+            super().__init__()
+            self.action = action
+
+    def action_cancel(self) -> None:
+        self.post_message(self.Cancelled())
+
+    def action_move(self, action: str) -> None:
+        self.post_message(self.Moved(action))
+
+
+class _MatchList(ChoiceList, can_focus=False):
+    """
+    What was found, one on each line.
+    """
+
+    def _get_option_render(self, option: Option, style: VisualStyle) -> list[Strip]:
+        strips = super()._get_option_render(option, style)
+        if not style.reverse:
+            return strips
+        # As in the tree, the selected line has no colors, which would become a patchwork
+        return [
+            Strip(
+                Segment(segment.text, style.rich_style + Style.from_meta(segment.style.meta if segment.style else {}))
+                for segment in strip
+            )
+            for strip in strips
+        ]
+
+
 class OptionsForm(Horizontal):
     """
     Shows and changes a document. Changed and invalid values are marked in the tree, also in folded sections.
     """
 
     BINDINGS: ClassVar[list[BindingType]] = [
+        # Before the text fields, where this key deletes a word
+        Binding('ctrl+f', 'find', 'Find', key_display='Ctrl+F', priority=True),
         Binding('ctrl+r', 'reset', 'Default', key_display='Ctrl+R'),
         Binding('ctrl+z', 'undo', 'Undo', key_display='Ctrl+Z'),
         Binding('ctrl+y', 'redo', 'Redo', key_display='Ctrl+Y'),
@@ -127,7 +213,10 @@ class OptionsForm(Horizontal):
     DEFAULT_CSS = """
     OptionsForm {
         height: 1fr;
-        & > _FieldTree { width: 1fr; padding: 0 1; }
+        & > Vertical { width: 1fr; }
+        & _FieldTree, & _MatchList { height: 1fr; padding: 0 1; }
+        & _MatchList { display: none; text-wrap: nowrap; text-overflow: ellipsis; }
+        & _SearchInput { display: none; }
         & > VerticalScroll {
             width: 1fr;
             padding: 0 1;
@@ -146,7 +235,7 @@ class OptionsForm(Horizontal):
         & .-shown { display: block; }
         &.-narrow { layout: vertical; }
         &.-narrow > VerticalScroll { border-left: none; border-top: solid ansi_bright_black; }
-        &.-narrow > VerticalScroll, &.-narrow > _FieldTree { width: 100%; height: 1fr; }
+        &.-narrow > VerticalScroll, &.-narrow > Vertical { width: 100%; height: 1fr; }
     }
     """
 
@@ -179,19 +268,25 @@ class OptionsForm(Horizontal):
         self._tree_nodes: dict[int, TreeNode[Node]] = {}
         self._shown: Node = document.root
         self._shown_text = ''
+        self._matches: list[Match] = []
 
     def compose(self) -> ComposeResult:
         tree = _FieldTree('', data=self.document.root)
         tree.show_root = False
         tree.guide_depth = 3
         self._add_children(tree.root, self.document.root)
-        yield tree
+        with Vertical():
+            search_input = _SearchInput(classes='search')
+            search_input.border_title = 'Find'
+            yield search_input
+            yield tree
+            yield _MatchList(classes='search -remote')
         with VerticalScroll(can_focus=False):
             yield Static(classes='name', markup=False)
             yield Static(classes='description', markup=False)
             yield Static(classes='facts', markup=False)
-            yield _TextInput(select_on_focus=False)
-            yield _ChoiceList()
+            yield _TextInput(select_on_focus=False, classes='value')
+            yield _ChoiceList(classes='value')
             yield Static(classes='errors', markup=False)
 
     def _add_children(self, parent: TreeNode[Node], section: Section) -> None:
@@ -225,7 +320,7 @@ class OptionsForm(Horizontal):
             is_default = value is NOT_SET
             label.append(node.key, 'dim' if is_default else '').append(' = ', 'dim')
             if is_invalid:
-                label.append(_format_value(node, value), 'red')
+                label.append(format_value(node, value), 'red')
             else:
                 label.append_text(_style_value(node, node.default if is_default else value))
         else:
@@ -300,7 +395,7 @@ class OptionsForm(Horizontal):
         matches = [choice == current and type(choice) is type(current) for choice in choices]
         choice_list.clear_options()
         choice_list.add_options(
-            Text(f'({"•" if matched else " "}) {_format_value(field, choice)}')
+            Text(f'({"•" if matched else " "}) {format_value(field, choice)}')
             for choice, matched in zip(choices, matches)
         )
         choice_list.highlighted = matches.index(True) if any(matches) else 0
@@ -318,8 +413,9 @@ class OptionsForm(Horizontal):
 
     def go_to(self, node: Node) -> None:
         """
-        Select a node, and unfold the sections that it is in.
+        Select a node, and unfold the sections that it is in. This closes the search.
         """
+        self._close_search()
         tree = self.query_one(_FieldTree)
         tree_node = self._tree_nodes[id(node)]
         if tree_node.is_root:
@@ -334,6 +430,108 @@ class OptionsForm(Horizontal):
         if tree.last_line >= 0:
             tree.move_cursor(tree_node)
             self.call_after_refresh(tree.scroll_to_node, tree_node, animate=False)
+        # The tree doesn't say so if it was selected already
+        if tree_node.data is not None and tree_node.data is not self._shown:
+            self.commit()
+            self._show(tree_node.data)
+
+    def _leave(self) -> None:
+        """
+        Go from the value back to the tree, also if it was found by a search.
+        """
+        if self._is_searching:
+            self.go_to(self._shown)
+        else:
+            self.query_one(_FieldTree).focus()
+
+    # Search
+
+    @property
+    def _is_searching(self) -> bool:
+        return self.query_one(_SearchInput).display
+
+    @on(_FieldTree.Find)
+    def action_find(self) -> None:
+        """
+        Open the search, above the tree.
+        """
+        # What was typed in would be lost once a match is shown
+        if not self.commit():
+            return
+        search_input = self.query_one(_SearchInput)
+        if not self._is_searching:
+            search_input.value = ''
+            search_input.border_subtitle = ''
+            search_input.display = True
+        search_input.focus()
+
+    def _close_search(self) -> None:
+        self.query_one(_FieldTree).display = True
+        for widget in (self.query_one(_MatchList), self.query_one(_SearchInput)):
+            widget.display = False
+
+    @on(Input.Changed, '.search')
+    def _on_query(self, event: Input.Changed) -> None:
+        event.stop()
+        if not self._is_searching:
+            return
+        has_query = bool(event.value.strip())
+        self._matches = find_matches(self.document, event.value)
+        event.input.border_subtitle = f'{len(self._matches)} found' if has_query else ''
+        match_list = self.query_one(_MatchList)
+        match_list.clear_options()
+        match_list.add_options(self._match_label(match) for match in self._matches)
+        match_list.highlighted = 0 if self._matches else None
+        match_list.display = has_query
+        self.query_one(_FieldTree).display = not has_query
+
+    def _match_label(self, match: Match) -> Text:
+        node = match.node
+        label = Text()
+        label.append('.'.join(node.path[:-1]), 'blue').append('.' if len(node.path) > 1 else '', 'dim')
+        label.append(node.key, '' if isinstance(node, Field) else _SECTION_STYLE)
+        for i in match.positions:
+            label.stylize('underline', i, i + 1)
+        if isinstance(node, Field):
+            value = self.document.value(node)
+            label.append(' = ', 'dim').append_text(_style_value(node, node.default if value is NOT_SET else value))
+        if match.kind is MatchKind.DESCRIPTION:
+            label.append(f'  # {node.description}', 'dim')
+        return label
+
+    @on(OptionList.OptionHighlighted, '.search')
+    def _on_match_highlighted(self, event: OptionList.OptionHighlighted) -> None:
+        event.stop()
+        # The message may be late
+        if self._is_searching and event.option_index < len(self._matches):
+            self._show(self._matches[event.option_index].node)
+
+    @on(_SearchInput.Moved)
+    def _on_moved(self, event: _SearchInput.Moved) -> None:
+        getattr(self.query_one(_MatchList), f'action_{event.action}')()
+
+    @on(Input.Submitted, '.search')
+    def _on_query_submitted(self, event: Input.Submitted) -> None:
+        event.stop()
+        index = self.query_one(_MatchList).highlighted
+        if index is not None and self._matches:
+            self.go_to(self._matches[index].node)
+
+    @on(OptionList.OptionSelected, '.search')
+    def _on_match_clicked(self, event: OptionList.OptionSelected) -> None:
+        event.stop()
+        self.go_to(self._matches[event.option_index].node)
+
+    @on(Input.Blurred, '.search')
+    def _on_search_left(self, event: Input.Blurred) -> None:
+        event.stop()
+        if not event.value.strip():
+            self._close_search()
+
+    @on(_SearchInput.Cancelled)
+    def _on_search_cancelled(self) -> None:
+        cursor_node = self.query_one(_FieldTree).cursor_node
+        self.go_to(self.document.root if cursor_node is None or cursor_node.data is None else cursor_node.data)
 
     # Changes
 
@@ -382,6 +580,8 @@ class OptionsForm(Horizontal):
         return True
 
     def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
+        if action in ('reset', 'undo', 'redo') and isinstance(self.screen.focused, _SearchInput):
+            return False
         # Only shown if there is something to undo or redo
         if action == 'undo':
             return self.document.can_undo or self._is_typed
@@ -410,7 +610,7 @@ class OptionsForm(Horizontal):
         if nodes[0] is not None:
             self.go_to(nodes[0])
 
-    @on(Input.Changed)
+    @on(Input.Changed, '.value')
     def _on_typed(self, event: Input.Changed) -> None:
         event.stop()
         self.refresh_bindings()
@@ -418,6 +618,10 @@ class OptionsForm(Horizontal):
     @on(Tree.NodeHighlighted)
     def _on_highlighted(self, event: Tree.NodeHighlighted[Node]) -> None:
         event.stop()
+        tree = self.query_one(_FieldTree)
+        # The message may be late: something else was selected since, or a match is shown
+        if event.node is not tree.cursor_node or not tree.display:
+            return
         if event.node.data is not None and event.node.data is not self._shown:
             self.commit()
             self._show(event.node.data)
@@ -436,40 +640,41 @@ class OptionsForm(Horizontal):
         Write the default of the selected field, or of all fields in the section, also while it is being edited.
         """
         self._apply(lambda: self.document.reset(self._shown))
-        self.query_one(_FieldTree).focus()
+        self._leave()
 
-    @on(Input.Submitted)
+    @on(Input.Submitted, '.value')
     def _on_submitted(self, event: Input.Submitted) -> None:
         event.stop()
         if self.commit():
-            self.query_one(_FieldTree).focus()
+            self._leave()
 
-    @on(Input.Blurred)
+    @on(Input.Blurred, '.value')
     def _on_blurred(self, event: Input.Blurred) -> None:
         event.stop()
         self.commit()
 
-    @on(OptionList.OptionSelected)
+    @on(OptionList.OptionSelected, '.value')
     def _on_chosen(self, event: OptionList.OptionSelected) -> None:
         event.stop()
         field = self._shown
         if isinstance(field, Field):
             value = self._choices(field)[event.option_index]
             if self._apply(lambda: self.document.set(field, value)):
-                self.query_one(_FieldTree).focus()
+                self._leave()
 
     @on(_TextInput.Cancelled)
     @on(_ChoiceList.Cancelled)
     def _on_cancelled(self) -> None:
         self._show(self._shown)
-        self.query_one(_FieldTree).focus()
+        self._leave()
 
 
 def _style_value(field: Field, value: Any) -> Text:
     """
-    A value as :func:`_format_value` shows it, in the colors of its type. Each item of a list has its own.
+    A value as :func:`~xtl.tui.forms.document.format_value` shows it, in the colors of its type. Each item of a list has
+    its own.
     """
-    text = _format_value(field, value)
+    text = format_value(field, value)
     if value is NOT_SET or not value and isinstance(value, (str, list)):
         # Not a value, but words that say so
         return Text.assemble((text, 'italic'))
@@ -479,14 +684,3 @@ def _style_value(field: Field, value: Any) -> Text:
             items.append(', ' if i else '').append(str(item), _VALUE_STYLES.get(type(item), ''))
         return items
     return Text.assemble((text, _VALUE_STYLES.get(type(value), '')))
-
-
-def _format_value(field: Field, value: Any) -> str:
-    """
-    A value as it is shown, on one line.
-    """
-    if value is NOT_SET:
-        return '(not set)'
-    if value is None:
-        return 'None'
-    return ' '.join(field.to_text(value).split()) or '(empty)'
