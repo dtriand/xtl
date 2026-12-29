@@ -5,7 +5,10 @@ Tests for jobs: the job data that travels to workers, the base job, batch jobs a
 import asyncio
 import logging
 from pathlib import Path
+import signal
 import tempfile
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -23,6 +26,7 @@ from xtl.jobs.pools import SimplePool
 from xtl.jobs.resources import Resources
 from xtl.jobs.results import BatchResults, JobResults, SteppedJobResults
 from xtl.jobs.shells import DefaultShell, Shell
+from xtl.jobs.sites import LocalSite
 from xtl.jobs.steps import StepSpec
 from xtl_core.options import Option, OptionsValidationError
 from xtl_core.system.os.permissions import FilePermissions
@@ -874,6 +878,26 @@ class TestBatchJob:
         assert job._batch.process.returncode is not None
         # The site stops the batch; nothing tries to cancel it again
         assert not any(m.startswith('Cannot cancel batch file') for m in records.messages())
+
+    @pytest.mark.asyncio
+    async def test_signal_refused(self, monkeypatch):
+        """
+        macOS refuses signals to processes that have just ended, which must not replace the cancellation of the job.
+        """
+        signals = []
+
+        def killpg(pgid, sig):
+            signals.append(sig)
+            # The group is there until the first signal
+            raise ProcessLookupError if len(signals) > 2 else PermissionError
+
+        monkeypatch.setattr('os.killpg', killpg, raising=False)
+        monkeypatch.setattr('signal.SIGKILL', 9, raising=False)
+        process = SimpleNamespace(pid=1, wait=AsyncMock())
+        await LocalSite._signal_group(SimpleNamespace(process=process, file='a.sh', logger=logging.getLogger('test')))
+        # Whether it is there, the signal, and whether it still is: twice, since the next signal checks again
+        assert signals == [0, signal.SIGINT, 0, 0]
+        process.wait.assert_awaited_once()
 
 
 class TestSteppedJob:

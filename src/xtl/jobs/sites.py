@@ -560,7 +560,8 @@ class LocalSite(BaseComputeSite):
             batch.logger.debug(
                 'Sending %(signal)s to the processes of batch file %(file)s', {'signal': sig.name, 'file': batch.file}
             )
-            with contextlib.suppress(ProcessLookupError):
+            # macOS also refuses it for processes that have just ended. What still runs is found out below.
+            with contextlib.suppress(ProcessLookupError, PermissionError):
                 os.killpg(pgid, sig)
             deadline = asyncio.get_running_loop().time() + LocalSite._TERMINATE_GRACE
             while LocalSite._group_alive(pgid) and asyncio.get_running_loop().time() < deadline:
