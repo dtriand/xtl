@@ -75,6 +75,19 @@ class Sleeper(Job[JobConfig]):
         await asyncio.sleep(2)
 
 
+class SlowToStop(Job[JobConfig]):
+    """Takes a while to stop when it is cancelled, as external programs do."""
+
+    started = 0
+
+    async def _execute(self):
+        type(self).started += 1
+        try:
+            await asyncio.sleep(20)
+        finally:
+            await asyncio.sleep(0.3)
+
+
 class Naps(Job[JobConfig]):
     """Returns its id; a job whose id starts with `slow` takes longer."""
 

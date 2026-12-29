@@ -422,6 +422,14 @@ class BasePool(PoolProtocol, abc.ABC):
         """
         return dict(self._counts)
 
+    def active_jobs(self) -> set[str]:
+        """
+        The ids of the jobs that are running, and of those that were cancelled but still run in a worker. Can be called
+        from any thread.
+        """
+        active = {job_id for job_id, status in list(self._status.items()) if status == JobStatus.RUNNING}
+        return active | {job_id for job_id, future in list(self._workers.items()) if not future.done()}
+
     def _set_status(self, job_id: str, status: JobStatus) -> None:
         """
         Set the status of a job and keep the counts up to date. Only called from the pool's event loop.
@@ -589,9 +597,7 @@ class BasePool(PoolProtocol, abc.ABC):
             # Request cancellation of all running tasks, and say so at once, since stopping takes a while
             #  NB: A cancelled `launch()` has already cancelled the tasks (a `gather()` waits for them), but jobs in
             #  workers may still be stopping
-            stopping = {job_id for job_id, status in self._status.items() if status == JobStatus.RUNNING}
-            stopping |= {job_id for job_id, future in self._workers.items() if not future.done()}
-            running = len(stopping)
+            running = len(self.active_jobs())
             if running and self._executor is not None:
                 self.logger.warning(
                     'Cancelling %d running jobs; waiting up to %g s for them to stop', running, self._CANCEL_GRACE

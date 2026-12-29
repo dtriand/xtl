@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 from xtl import settings
-from tests.jobs.helpers import POOLS, WORKER_POOLS, Failing, Naps, Sleeper, Talker, until
+from tests.jobs.helpers import POOLS, WORKER_POOLS, Failing, Naps, Sleeper, SlowToStop, Talker, until
 from xtl.jobs.config import BatchJobConfig, JobConfig, SiteResources, SteppedJobConfig
 from xtl.jobs.exceptions import WorkerError
 from xtl.jobs.ipc import AsyncIPCBackend, ThreadedIPCBackend
@@ -665,6 +665,22 @@ class TestBasePool:
         assert pool.status == {'a': JobStatus.CANCELLED}
         assert 'An exception occurred within the pool context: ValueError' in records.messages(logging.ERROR)
         assert 'Cancelling 1 running jobs' in records.messages(logging.WARNING)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('pool_cls', [AsyncPool, ThreadedPool])
+    async def test_active_jobs(self, pool_cls):
+        async with pool_cls(max_jobs=1) as pool:
+            pool.submit(SlowToStop, configs=[None, None], job_ids=['a', 'b'])
+            assert pool.active_jobs() == set()
+            SlowToStop.started = 0
+            launch = asyncio.create_task(pool.launch())
+            await until(lambda: SlowToStop.started == 1)
+            (running,) = pool.active_jobs()
+            launch.cancel()
+            # A cancelled job in a worker is still active until it has stopped
+            await asyncio.sleep(0.1)
+            assert pool.active_jobs() == {running}
+            await until(lambda: not pool.active_jobs())
 
     @pytest.mark.asyncio
     async def test_interrupt(self):
