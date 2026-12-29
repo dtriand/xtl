@@ -82,7 +82,12 @@ class TestCommand:
             ({'exit_code': 1, 'stopped': 'the pipe is closed'}, Outcome.STOPPED, 1),
         ],
     )
-    @pytest.mark.parametrize('text', ['', 'Output\n', 'x' * 100_000, '# Like the last lines\n'])
+    # Short ids: pytest puts the id in an environment variable, which Windows limits to 32767 characters
+    @pytest.mark.parametrize(
+        'text',
+        ['', 'Output\n', 'x' * 100_000, '# Like the last lines\n'],
+        ids=['empty', 'short', 'long', 'like-the-end'],
+    )
     def test_outcome(self, kwargs, outcome, exit_code, text):
         log = run('plot', text=text, **kwargs)
         assert (log.outcome, log.exit_code) == (outcome, exit_code)
