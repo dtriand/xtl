@@ -174,6 +174,10 @@ class TestAttachConsole:
 
         assert invoke(app) == (0, f'{colors} {striped} {colors}\n')
 
+    def test_jobs_need_the_verbose_flag(self):
+        with pytest.raises(ValueError, match='needs the flag --verbose'):
+            attach_console(jobs=True, verbose=False)
+
     def test_job_flags_are_in_the_settings(self, restore_settings):
         app = typer.Typer()
 

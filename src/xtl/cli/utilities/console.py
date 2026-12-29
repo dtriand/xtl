@@ -183,7 +183,7 @@ def attach_console(
     them: ``--yes``, those for jobs, then those for debugging. Only the group "Options", where ``--yes`` is, comes
     before the command's own groups, since typer always prints it first.
 
-    :param verbose: Whether the command has the flag ``-v/--verbose``, which can be repeated.
+    :param verbose: Whether the command has the flag ``-v/--verbose``, which can be repeated. Always with ``jobs``.
     :param yes: Whether the command has the flag ``-y/--yes``, for
         :meth:`ConsoleIO.confirm_or_exit() <xtl.tui.console.ConsoleIO.confirm_or_exit>`.
     :param jobs: Whether the command has the flags for jobs, such as ``--compute-site`` (see
@@ -197,10 +197,12 @@ def attach_console(
         :meth:`ConsoleIO.check_requirements() <xtl.tui.console.ConsoleIO.check_requirements>` itself.
     :param kwargs: Other arguments of :class:`~xtl.tui.console.ConsoleIO`, *e.g.* ``stderr=True``.
     :return: The decorator for the command.
-    :raises ValueError: If a dependency, a program or a system isn't known.
+    :raises ValueError: If a dependency, a program or a system isn't known, or for ``jobs`` without ``verbose``.
     :raises BadHookError: If the command has no argument ``console``, or one for typer's context, which only the console
         can have.
     """
+    if jobs and not verbose:
+        raise ValueError('A command with jobs needs the flag --verbose')
     # Mistakes in the names show when the command is defined, not when it runs
     requires, systems = _unique_names(requires), _unique_names(systems)
     dependencies = ()
