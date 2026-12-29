@@ -3,8 +3,9 @@ Reads logs: those of commands, as :class:`~xtl.shared.cli.logging.CommandLog` wr
 (``xtl.log``).
 """
 
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Sequence
 import contextlib
+from dataclasses import dataclass
 from datetime import datetime
 from functools import cached_property
 import os
@@ -34,25 +35,53 @@ class Outcome(StrEnum):
 
 class Level(StrEnum):
     """
-    How bad a :class:`Problem` is.
+    How important an :class:`Entry` is, from the least to the most.
     """
 
+    DEBUG = 'debug'
+    INFO = 'info'
     WARNING = 'warning'
     ERROR = 'error'
+    CRITICAL = 'critical'
+
+    @property
+    def rank(self) -> int:
+        """Its place among the levels, to compare them."""
+        return list(Level).index(self)
 
 
-class Problem(NamedTuple):
+@dataclass(frozen=True)
+class Entry:
     """
-    A warning or an error in a log, with its traceback if it has one.
+    A part of a log: a message of a job or a library, with its traceback if it has one; a warning, an error or a traceback
+    that was printed; or the lines of other text in between.
     """
-
-    level: Level
 
     first: int
     """Number of its first line, from 1"""
 
     last: int
     """Number of its last line"""
+
+    level: Level | None = None
+    """None for other text"""
+
+    message: str | None = None
+    """The text of a message, without its other lines. None for what was printed"""
+
+    name: str = ''
+    """The name of the logger of a message, *e.g.* ``AsyncPool#Xa3f9.FitJob|1.2``"""
+
+    date: str = ''
+    """The date of a message, as it is written"""
+
+    time: str = ''
+    """The time of a message, as it is written"""
+
+    @property
+    def is_problem(self) -> bool:
+        """Whether it's a warning or an error."""
+        return self.level is not None and self.level.rank >= Level.WARNING.rank
 
 
 class JobLog(NamedTuple):
@@ -83,15 +112,18 @@ _FINISHED = re.compile(r'# Finished: +\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \((.+)\), e
 
 # A message of a job, in the log of a command (`2026-01-31 15:45:00,123 ERROR    [name] ...`) or in its own
 #  (`[2026-01-31 15:45:00] ERROR name: ...`)
-_RECORD = re.compile(r'\[?\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:,\d{3}|\]) ([A-Z]+) ')
-# The same, with the name of the logger and the message
-_MESSAGE = re.compile(_RECORD.pattern + r' *(?:\[([^]]+)\]|(.+?):) (.*)')
+_LEVEL = rf'(?P<level>{"|".join(level.name for level in Level)})'
+_IN_COMMAND = re.compile(
+    rf'(?P<date>\d{{4}}-\d\d-\d\d) (?P<time>\d\d:\d\d:\d\d,\d{{3}}) {_LEVEL} +\[(?P<name>[^]]+)\] ?(?P<message>.*)'
+)
+_IN_JOB = re.compile(
+    rf'\[(?P<date>\d{{4}}-\d\d-\d\d) (?P<time>\d\d:\d\d:\d\d)\] {_LEVEL} (?P<name>.+?):(?: (?P<message>.*)|$)'
+)
 # What a job says about itself (see `xtl.jobs.jobs`)
 _JOB_LOG = re.compile(r'Job log: (?:none|(.+) \((temporary|permanent)\))$')
 _JOB_COMPLETED = 'Job completed successfully'
 _JOB_ABORTED = 'Job aborted successfully'
 _JOB_CANCELLED = ('Job was cancelled', 'Job cancellation requested')
-_LEVELS = {'WARNING': Level.WARNING, 'ERROR': Level.ERROR, 'CRITICAL': Level.ERROR}
 # What commands print. Its color isn't in the log
 _PRINTED = re.compile(r'\s*(Warning|Error): ')
 
@@ -202,7 +234,7 @@ class LogFile:
     @cached_property
     def _job_outcome(self) -> Outcome | None:
         """How a job ended, from its messages in its own log."""
-        messages = list(self._messages())
+        messages = [(entry.name, entry.message) for entry in self.entries if entry.message is not None]
         # The first job that says where its log is is the one of this file. Its steps and the jobs that it started also
         #  write to it, under their own names
         job = next((name for name, message in messages if _JOB_LOG.match(message)), None)
@@ -214,12 +246,6 @@ class LogFile:
             return Outcome.STOPPED if any(message.startswith(_JOB_CANCELLED) for message in own) else Outcome.FAILED
         return Outcome.COMPLETED if _JOB_COMPLETED in own else Outcome.UNFINISHED
 
-    def _messages(self) -> Iterator[tuple[str, str]]:
-        """The first line of each message of a job, with the name of its logger."""
-        for line in self.lines:
-            if match := _MESSAGE.match(line):
-                yield match[2] or match[3], match[4]
-
     @cached_property
     def jobs(self) -> list[JobLog]:
         """
@@ -227,10 +253,10 @@ class LogFile:
         ``cli.job_logs`` off in ``xtl.toml``, aren't known. For a job, those that it started in a pool.
         """
         jobs = []
-        for name, message in self._messages():
-            if match := _JOB_LOG.match(message):
+        for entry in self.entries:
+            if match := _JOB_LOG.match(entry.message or ''):
                 path = Path(match[1]) if match[1] else None
-                jobs.append(JobLog(_get_job_id(name), path, is_temporary=match[2] == 'temporary'))
+                jobs.append(JobLog(_get_job_id(entry.name), path, is_temporary=match[2] == 'temporary'))
         # In the log of a job, the first one is that job
         return jobs if self.is_command else jobs[1:]
 
@@ -260,35 +286,55 @@ class LogFile:
         return len(self._footer)
 
     @cached_property
-    def problems(self) -> list[Problem]:
+    def entries(self) -> list[Entry]:
         """
-        The warnings and errors, in their order: the messages of jobs with these levels, lines that start with
-        ``Warning:`` or ``Error:``, and tracebacks. The log is plain text, so what was printed in another way isn't
-        known to be an error.
+        All parts of the log, in their order, without the lines that say how a command was called and how it ended.
+        Together they have every line in between.
+
+        Warnings and errors are the messages with these levels, lines that start with ``Warning:`` or ``Error:``, and
+        tracebacks. The log is plain text, so what was printed in another way isn't known to be an error.
         """
         lines = self.lines[: len(self.lines) - self.footer_size]
-        problems = []
+        entries: list[Entry] = []
         i = self.header_size
         while i < len(lines):
-            level, end = None, i + 1
-            if record := _RECORD.match(lines[i]):
-                level = _LEVELS.get(record[1])
-                if level and end < len(lines) and _TRACEBACK.match(lines[end]):
+            level, parts, end = None, {}, i + 1
+            if match := _match_message(lines[i]):
+                parts = match.groupdict(default='')
+                level = Level[parts.pop('level')]
+                is_problem = level.rank >= Level.WARNING.rank
+                if is_problem and end < len(lines) and _TRACEBACK.match(lines[end]):
                     end = _find_traceback_end(lines, end)
-                elif level and not self.is_command:
-                    # Nothing else writes to the log of a job, so all up to the next message belongs to this one
-                    end = _skip(lines, end, lambda line: not _RECORD.match(line))
+                elif not self.is_command:
+                    # Nothing else writes to the log of a job, so all up to the next message belongs to this one. A
+                    #  traceback is an error, whatever the message
+                    end = _skip(
+                        lines,
+                        end,
+                        lambda line: not _match_message(line) and (is_problem or not _TRACEBACK.match(line)),
+                    )
             elif _TRACEBACK.match(lines[i]):
                 level, end = Level.ERROR, _find_traceback_end(lines, i)
-            elif printed := _PRINTED.match(lines[i]):
-                level = Level(printed[1].lower())
-            if level:
-                last = end
-                while not lines[last - 1].strip():
-                    last -= 1
-                problems.append(Problem(level, i + 1, last))
+            elif match := _PRINTED.match(lines[i]):
+                level = Level(match[1].lower())
+            else:
+                end = _skip(
+                    lines,
+                    end,
+                    lambda line: not (_match_message(line) or _TRACEBACK.match(line) or _PRINTED.match(line)),
+                )
+            if level is not None:
+                # Empty lines after it are other text
+                while not lines[end - 1].strip():
+                    end -= 1
+            entries.append(Entry(i + 1, end, level, **parts))
             i = end
-        return problems
+        return entries
+
+    @property
+    def problems(self) -> list[Entry]:
+        """The warnings and errors, in their order (see :attr:`entries`)."""
+        return [entry for entry in self.entries if entry.is_problem]
 
 
 def find_logs() -> list[LogFile]:
@@ -313,6 +359,11 @@ def _get_job_id(name: str) -> str:
     # IDs have no `|`, so it's always from an ID that the pool made
     jobs = re.split(r'(?:^|\.)[^.#]+#[^.]+\.', name)
     return '>'.join(job for job in jobs if job).replace('|', '-')
+
+
+def _match_message(line: str) -> re.Match[str] | None:
+    """The parts of the first line of a message. None if a line isn't one."""
+    return _IN_COMMAND.match(line) or _IN_JOB.match(line)
 
 
 def _find_footer(lines: Sequence[str]) -> int:
@@ -354,7 +405,7 @@ def _find_traceback_end(lines: Sequence[str], start: int) -> int:
         else:
             end = min(_skip(lines, start + 1, lambda line: not _BOX_END.match(line)) + 1, len(lines))
         # The error itself, whose message can have several lines
-        end = _skip(lines, end, lambda line: line.strip() and not _RECORD.match(line) and not _PRINTED.match(line))
+        end = _skip(lines, end, lambda line: line.strip() and not _match_message(line) and not _PRINTED.match(line))
 
         following = _skip(lines, end, lambda line: not line.strip())
         if following == len(lines) or not lines[following].startswith(_CHAINED):

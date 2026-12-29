@@ -8,13 +8,13 @@ import typer
 from xtl.cli.admin.logs._helpers.common import OUTCOME_STYLES, iter_logs
 from xtl.cli.utilities.console import attach_console
 from xtl.cli.utilities.examples import Example, examples
-from xtl.shared.cli.log_files import JobLog, Level, LogFile, Outcome, Problem
+from xtl.shared.cli.log_files import Entry, JobLog, Level, LogFile, Outcome
 from xtl.tui.console import ConsoleIO
 
 
 app = typer.Typer()
 
-STYLES = {Level.WARNING: 'yellow', Level.ERROR: 'red'}
+STYLES = {Level.WARNING: 'yellow', Level.ERROR: 'red', Level.CRITICAL: 'red'}
 
 CONTEXT = 2
 """How many lines before and after a problem are shown with ``--errors``"""
@@ -144,8 +144,8 @@ def _print_log(log: LogFile, console: ConsoleIO) -> None:
     styles: list[str | None] = [None] * len(log.lines)
     for i in (*range(log.header_size), *range(len(log.lines) - log.footer_size, len(log.lines))):
         styles[i] = 'dim'
-    for level, first, last in log.problems:
-        styles[first - 1 : last] = [STYLES[level]] * (last - first + 1)
+    for problem in log.problems:
+        styles[problem.first - 1 : problem.last] = [STYLES[problem.level]] * (problem.last - problem.first + 1)
     for style, lines in groupby(zip(styles, log.lines), key=lambda item: item[0]):
         _print_text(console, '\n'.join(line for _, line in lines), style)
 
@@ -160,12 +160,12 @@ def _print_problems(log: LogFile, console: ConsoleIO) -> None:
             message += ', but it failed: see the end of the log'
         console.print_plain(message, stderr=True)
         return
-    levels = {line: level for level, first, last in log.problems for line in range(first, last + 1)}
+    levels = {line: problem.level for problem in log.problems for line in range(problem.first, problem.last + 1)}
     start, end = log.header_size + 1, len(log.lines) - log.footer_size
     shown = {
         line
-        for _, first, last in log.problems
-        for line in range(max(start, first - CONTEXT), min(end, last + CONTEXT) + 1)
+        for problem in log.problems
+        for line in range(max(start, problem.first - CONTEXT), min(end, problem.last + CONTEXT) + 1)
     }
     previous = None
     for line in sorted(shown):
@@ -214,7 +214,9 @@ def _print_summary(log: LogFile, console: ConsoleIO, which: str | None) -> None:
     console.print()
     console.print_plain(f'Log: {log.path.absolute()}', style='dim')
     for level in (Level.ERROR, Level.WARNING):
-        if problems := [problem for problem in log.problems if problem.level is level]:
+        # Critical ones count as errors
+        is_error = level is Level.ERROR
+        if problems := [problem for problem in log.problems if (problem.level is not Level.WARNING) is is_error]:
             count = f'{len(problems)} {level.value}{"s" if len(problems) > 1 else ""}'
             console.print_plain(f'{count} in {_describe_lines(problems)}', style=STYLES[level])
     failed = [i for i, job in enumerate(log.jobs, start=1) if _get_job_state(job) == Outcome.FAILED.value]
@@ -225,10 +227,10 @@ def _print_summary(log: LogFile, console: ConsoleIO, which: str | None) -> None:
         )
 
 
-def _describe_lines(problems: Sequence[Problem], limit: int = 10) -> str:
+def _describe_lines(problems: Sequence[Entry], limit: int = 10) -> str:
     """
     Where the first problems are, *e.g.* ``lines 12, 20-35``.
     """
-    lines = [f'{first}' if first == last else f'{first}-{last}' for _, first, last in problems[:limit]]
+    lines = [f'{p.first}' if p.first == p.last else f'{p.first}-{p.last}' for p in problems[:limit]]
     text = f'line{"s" if len(problems) > 1 or "-" in lines[0] else ""} {", ".join(lines)}'
     return f'{text} and {len(problems) - limit} more' if len(problems) > limit else text

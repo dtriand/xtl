@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 import io
 import logging
 from pathlib import Path
+import re
 
 import pytest
 
@@ -11,7 +12,7 @@ from xtl.jobs.config import JobConfig
 from xtl.jobs.jobs import Job
 from xtl.jobs.logging import JobFileHandlerConfig
 from xtl.shared.cli import Caller
-from xtl.shared.cli.log_files import Level, LogFile, Outcome, find_logs
+from xtl.shared.cli.log_files import Entry, Level, LogFile, Outcome, find_logs
 from xtl.shared.cli.logging import CommandLog
 from xtl.shared.directories import XTL_STATE_DIR
 from xtl.tui.console import ConsoleIO
@@ -48,7 +49,7 @@ def raise_error(error: Exception):
 
 def get_problems(log: LogFile) -> list[tuple[Level, str, str]]:
     """The level, the first and the last line of each problem."""
-    return [(level, log.lines[first - 1], log.lines[last - 1]) for level, first, last in log.problems]
+    return [(p.level, log.lines[p.first - 1], log.lines[p.last - 1]) for p in log.problems]
 
 
 class TestCommand:
@@ -141,6 +142,58 @@ class TestFindLogs:
         assert find_logs() == []
 
 
+class TestEntries:
+    def check_all_lines(self, log: LogFile):
+        """Each line is in one entry, the header or the footer."""
+        lines = [line for entry in log.entries for line in range(entry.first, entry.last + 1)]
+        assert lines == list(range(log.header_size + 1, len(log.lines) - log.footer_size + 1))
+
+    def test_command(self):
+        stream = io.StringIO()
+        write_records(stream, logging.Formatter(LivePool._LOG_FILE_FORMAT))
+        log = run('plot', text=f'a\nb\n{stream.getvalue()}\nWarning: c\nd\n')
+        self.check_all_lines(log)
+        # What was printed after a message isn't a part of it
+        assert [(entry.level, entry.message) for entry in log.entries] == [
+            (None, None),
+            (Level.INFO, 'started'),
+            (Level.WARNING, 'careful'),
+            (Level.ERROR, 'failed'),
+            (Level.INFO, 'next'),
+            (Level.CRITICAL, 'again'),
+            (None, None),
+            (Level.WARNING, None),
+            (None, None),
+        ]
+        message = log.entries[1]
+        assert message.name == 'job' and re.fullmatch(r'\d{4}-\d\d-\d\d', message.date)
+        assert re.fullmatch(r'\d\d:\d\d:\d\d,\d{3}', message.time)
+        assert log.lines[log.entries[3].last - 1] == 'ValueError: broken'
+
+    def test_job(self, tmp_path):
+        path = tmp_path / 'xtl.log'
+        start = '[2026-01-31 15:45:00]'
+        path.write_text(
+            f'{start} DEBUG AsyncPool#X.Fit|1.2: Output: a: b\nmore\n\nstill\n{start} INFO name:\n{TRACEBACK}'
+            f'{start} TRACE name: no such level\n',
+            encoding='utf-8',
+        )
+        log = LogFile(path)
+        self.check_all_lines(log)
+        first, second, traceback, *_ = log.entries
+        assert first == Entry(
+            1, 4, Level.DEBUG, message='Output: a: b', name='AsyncPool#X.Fit|1.2', date='2026-01-31', time='15:45:00'
+        )
+        assert (second.message, second.name, second.level) == ('', 'name', Level.INFO)
+        # Also if the message isn't an error
+        assert (traceback.level, traceback.message, traceback.first) == (Level.ERROR, None, 6)
+
+    def test_levels(self):
+        assert sorted(Level, key=lambda level: level.rank) == list(Level)
+        assert [level.value for level in Level if Entry(1, 1, level).is_problem] == ['warning', 'error', 'critical']
+        assert not Entry(1, 1).is_problem
+
+
 class TestProblems:
     def test_none(self):
         text = 'No error: all is fine\n2026-01-31 15:45:00,123 INFO     [job] Error: not one\nErrors: 0\n'
@@ -148,9 +201,9 @@ class TestProblems:
 
     def test_line_numbers(self):
         log = run('plot', text='Output\nError: broken\n')
-        ((level, first, last),) = log.problems
-        assert level is Level.ERROR and first == last
-        assert log.path.read_text(encoding='utf-8').splitlines()[first - 1] == 'Error: broken'
+        (problem,) = log.problems
+        assert problem.level is Level.ERROR and problem.first == problem.last
+        assert log.path.read_text(encoding='utf-8').splitlines()[problem.first - 1] == 'Error: broken'
 
     def test_printed(self):
         assert get_problems(run('plot', text='Warning: a\n  Error: b\nc\n')) == [
@@ -210,7 +263,7 @@ class TestProblems:
         stream = io.StringIO()
         write_records(stream, logging.Formatter(LivePool._LOG_FILE_FORMAT))
         problems = get_problems(run('plot', text=f'{stream.getvalue()}Output\n'))
-        assert [level for level, *_ in problems] == [Level.WARNING, Level.ERROR, Level.ERROR]
+        assert [level for level, *_ in problems] == [Level.WARNING, Level.ERROR, Level.CRITICAL]
         assert problems[0][1] == problems[0][2] and problems[0][1].endswith('careful')
         assert problems[1][1].endswith('failed') and problems[1][2] == 'ValueError: broken'
         assert problems[2][1] == problems[2][2] and problems[2][1].endswith('again')
@@ -225,7 +278,7 @@ class TestProblems:
         assert log.command is log.started is log.outcome is log.exit_code is None
         assert not log.is_of('xtl.test')
         problems = get_problems(log)
-        assert [level for level, *_ in problems] == [Level.WARNING, Level.ERROR, Level.ERROR]
+        assert [level for level, *_ in problems] == [Level.WARNING, Level.ERROR, Level.CRITICAL]
         assert problems[1][2] == 'ValueError: broken'
         # Only the job writes to it, so this line is part of the message
         assert problems[2][2] == 'and more'
@@ -235,9 +288,9 @@ class TestProblems:
         """A command that was killed while it wrote."""
         path = tmp_path / 'xtl.log'
         path.write_text('\n'.join(TRACEBACK.splitlines()[:lines]), encoding='utf-8')
-        assert LogFile(path).problems == [(Level.ERROR, 1, lines)]
+        assert LogFile(path).problems == [Entry(1, lines, Level.ERROR)]
         path.write_text('┌─ Traceback (most recent call last) ─┐\n│ a', encoding='utf-8')
-        assert LogFile(path).problems == [(Level.ERROR, 1, 2)]
+        assert LogFile(path).problems == [Entry(1, 2, Level.ERROR)]
 
     def test_empty(self, tmp_path):
         path = tmp_path / 'xtl.log'
