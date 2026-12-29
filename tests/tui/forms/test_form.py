@@ -1,7 +1,9 @@
+import contextlib
 import difflib
 from pathlib import Path
 
 import pytest
+from textual.pilot import Pilot
 from textual.widgets import Input, OptionList, Static
 from textual.widgets._footer import FooterKey
 
@@ -47,6 +49,39 @@ class File:
         return Path('file.toml.bak')
 
 
+class PatientPilot(Pilot):
+    """
+    A pilot that also waits for the messages that widgets send because of others.
+
+    A key can take several messages, from widget to widget, until the form has changed. Textual only waits for those that
+    have already been sent, and then until the CPU is idle, which isn't enough on a slow computer.
+    """
+
+    _ROUNDS = 20
+    """More than any key needs, since each round takes all messages at least one widget further"""
+
+    async def settle(self) -> None:
+        for _ in range(self._ROUNDS):
+            # Nothing answers anymore once it quits
+            if self.app._exit or not self.app.is_running:
+                return
+            await self._wait_for_screen()
+
+    async def press(self, *keys: str) -> None:
+        for key in keys:
+            await super().press(key)
+            await self.settle()
+
+    async def click(self, *args, **kwargs) -> bool:
+        is_hit = await super().click(*args, **kwargs)
+        await self.settle()
+        return is_hit
+
+    async def pause(self, delay: float | None = None) -> None:
+        await super().pause(delay)
+        await self.settle()
+
+
 class Session:
     """
     A form with a file, and what is on the screen.
@@ -57,8 +92,12 @@ class Session:
         self.document = OptionsDocument(model, text)
         self.app = FormApp(self.file, self.document, title='Title', **kwargs)
 
-    def run(self, **kwargs):
-        return self.app.run_test(**{'size': (100, 40), **kwargs})
+    @contextlib.asynccontextmanager
+    async def run(self, **kwargs):
+        async with self.app.run_test(**{'size': (100, 40), **kwargs}):
+            pilot = PatientPilot(self.app)
+            await pilot.settle()
+            yield pilot
 
     def text(self, selector: str) -> str:
         return str(self.app.screen_stack[0].query_one(selector, Static).render())

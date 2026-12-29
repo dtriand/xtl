@@ -109,6 +109,9 @@ class FormApp(TerminalApp[list[Path]]):
         """
         Show a message at the bottom, or else what state the document is in.
         """
+        if not self.screen_stack:
+            # A message of the form can still arrive while the program closes
+            return
         if not message:
             problems = self._form.problems
             if problems:
