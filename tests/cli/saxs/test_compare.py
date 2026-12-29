@@ -22,8 +22,10 @@ from xtl.tui.pools.live_pool import LivePool
 
 def test_compare_prints_csv_as_it_is(tmp_path, monkeypatch):
     # Neither folded when it is piped, nor read as markup
-    files = [tmp_path / f'{"long" * 60}_[red]{i}.dat' for i in range(3)]
-    cliques = [files[:2], files[2:]]
+    files = [tmp_path / f'{"long" * 20}_[red]{i}.dat' for i in range(6)]
+    for file in files:
+        file.touch()
+    cliques = [files[:5], files[5:]]
 
     async def launch(self, mode):
         return [SimpleNamespace(success=True, data={'cliques': [list(clique) for clique in cliques]})]
@@ -39,6 +41,16 @@ def test_compare_prints_csv_as_it_is(tmp_path, monkeypatch):
     assert [[cell for cell in row if cell] for row in rows] == [
         [str(i), *map(str, clique)] for i, clique in enumerate(cliques, start=1)
     ]
+
+
+def test_compare_needs_two_datasets(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings.dependencies, 'check', False)
+    file = tmp_path / 'a.dat'
+    file.touch()
+    run = invoke(app, 'compare', file)
+    assert run == (ExitCode.USAGE, 'Error: At least two datasets are needed for a comparison\n')
+    run = invoke(app, 'compare', file, tmp_path / 'none.dat')
+    assert run.exit_code == ExitCode.USAGE and 'does not exist' in run.output
 
 
 class TestCompareFailures:

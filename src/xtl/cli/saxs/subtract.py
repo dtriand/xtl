@@ -1,3 +1,5 @@
+from collections import Counter
+import os
 from pathlib import Path
 
 import typer
@@ -27,14 +29,18 @@ app = typer.Typer()
 )
 @exit_codes(
     {
-        ExitCode.USAGE: 'The number of backgrounds does not match the number of datasets (give a single background for '
-        'all datasets, or one for each)'
+        ExitCode.USAGE: [
+            'The number of backgrounds does not match the number of datasets (give a single background for all '
+            'datasets, or one for each)',
+            'Several results would have the same file name, *e.g.* for datasets with the same name in different '
+            'directories (subtract them one by one, each with its own ``--output``)',
+        ]
     }
 )
 @attach_console(jobs=True, requires=['atsas'])
 async def cli_saxs_subtract(
     datafiles: list[Path] = typer.Argument(
-        ..., metavar='FILE(S)', show_default=False, help='Data files to subtract from'
+        ..., metavar='FILE(S)', exists=True, dir_okay=False, show_default=False, help='Data files to subtract from'
     ),
     backgrounds: list[Path] = typer.Option(
         ...,
@@ -70,6 +76,13 @@ async def cli_saxs_subtract(
         )
         for datafile, background in zip(datafiles, backgrounds)
     ]
+    # The jobs run at the same time and would overwrite each other's results. Windows ignores the case of names
+    names = Counter(os.path.normcase(config.output.name) for config in configs)
+    if clashing := [config for config in configs if names[os.path.normcase(config.output.name)] > 1]:
+        console.print_plain('Error: These datasets would have the same output file:', style='red', stderr=True)
+        for config in clashing:
+            console.print_plain(f'- {config.input} -> {config.output.name}', style='red', stderr=True)
+        raise typer.Exit(ExitCode.USAGE)
 
     # Spawn one batch job per available core
     async with console.get_pool('async', max_jobs=settings.jobs.resources.max_processes) as pool:

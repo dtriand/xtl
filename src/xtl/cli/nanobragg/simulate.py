@@ -1,5 +1,5 @@
-import shutil
 from pathlib import Path
+import re
 
 import typer
 
@@ -8,8 +8,28 @@ from xtl.cli.utilities.examples import Example, examples
 from xtl.cli.utilities.exit_codes import exit_codes
 from xtl.shared.cli import CLIGroup, ExitCode
 from xtl.tui.console import ConsoleIO
+from xtl_core.utils.strings import count_noun
 
 app = typer.Typer()
+
+OPTIONS_FILE = 'nanobragg_options.json'
+"""The copy of the options that a simulation writes in the output directory"""
+
+IMAGES_DIRECTORY = '1_nanobragg_batch'
+"""Where the images are in the output directory: the directory of the first step of ``NanoBraggJob``"""
+
+_RESULTS = re.compile(r'nanobragg\.(sh|bat|stdout\.log|stderr\.log)|image_\d+\.(npy|png)', re.ASCII)
+
+
+def find_results(output_dir: Path) -> list[Path]:
+    """
+    The files that an earlier simulation has written, by their names: its options, batch file, logs and images.
+
+    :param output_dir: Its output directory, which doesn't have to exist.
+    """
+    images = output_dir / IMAGES_DIRECTORY
+    results = [path for path in images.iterdir() if _RESULTS.fullmatch(path.name)] if images.is_dir() else []
+    return sorted(path for path in [output_dir / OPTIONS_FILE, *results] if path.is_file())
 
 
 @app.command('simulate', short_help='Run a nanoBragg simulation')
@@ -24,7 +44,10 @@ app = typer.Typer()
             'The options file is not a ``.json`` or ``.toml`` file',
             'The options file could not be read, or some of its options are invalid',
         ],
-        ExitCode.OUTPUT: 'The output directory already exists (``--force`` deletes it, with everything in it)',
+        ExitCode.OUTPUT: [
+            'The output directory has the results of an earlier simulation (use ``--force`` to replace them)',
+            'The output directory could not be written to',
+        ],
     }
 )
 @attach_console(jobs=True, requires=['easybragg'])
@@ -46,7 +69,7 @@ async def cli_nanobragg_simulate(
         False, '--gpu', is_flag=True, rich_help_panel='Simulation', help='Use GPU for simulation (if available)'
     ),
     output_dir: Path = typer.Option(
-        '.', '-o', '--output', exists=False, rich_help_panel=CLIGroup.OUTPUT, help='Path to the output directory'
+        '.', '-o', '--output', file_okay=False, rich_help_panel=CLIGroup.OUTPUT, help='Path to the output directory'
     ),
     force: bool = typer.Option(
         False,
@@ -54,7 +77,7 @@ async def cli_nanobragg_simulate(
         '--force',
         is_flag=True,
         rich_help_panel=CLIGroup.OUTPUT,
-        help='Force overwrite of output directory if it already exists',
+        help='Replace the results of an earlier simulation in the output directory. Other files stay',
     ),
     *,
     console: ConsoleIO,
@@ -84,20 +107,30 @@ async def cli_nanobragg_simulate(
         options.structure.reflections = mtz
 
     output_dir = output_dir.resolve()
-    if output_dir.exists():
-        if force:
-            console.print(f'Overwriting existing output directory: [dim]{output_dir}[/dim]', style='yellow')
-            shutil.rmtree(output_dir)
-        else:
-            console.print(f'Output directory already exists: {output_dir}\nUse --force to overwrite.', style='red')
-            raise typer.Exit(ExitCode.OUTPUT)
+    # The directory can have anything else in it, by default it's the current one
+    results = find_results(output_dir)
+    if results and not force:
+        message = f'Error: Results of an earlier simulation are in: {output_dir}\nUse --force to replace them.'
+        console.print_plain(message, style='red', stderr=True)
+        raise typer.Exit(ExitCode.OUTPUT)
+    try:
+        if results:
+            files = count_noun(len(results), 'file')
+            console.print_plain(f'Warning: Replacing {files} of an earlier simulation in: {output_dir}', style='yellow')
+            # All of them, since the new simulation can have fewer images
+            for path in results:
+                path.unlink()
+        input_file = options.to_json(output_dir / OPTIONS_FILE)
+    except OSError as e:
+        console.print_plain(f'Error: Could not write to the output directory: {e}', style='red', stderr=True)
+        raise typer.Exit(ExitCode.OUTPUT) from e
 
     # TODO: Propagate job_options to NanoBraggJob
     config = NanoBraggJobConfig(
         job_directory=output_dir,
         steps={
             'nanobragg_batch': {
-                'input': options.to_json(output_dir / 'nanobragg_options.json'),
+                'input': input_file,
                 'use_gpu': use_gpu,
                 'debug': console.debug,
             }
@@ -111,4 +144,4 @@ async def cli_nanobragg_simulate(
     if not result or not result.success:
         console.print_plain(f'Simulation failed, its files are in: {output_dir}', style='red', stderr=True)
         return
-    console.print(f'Simulation completed successfully, images saved to: [dim]{output_dir}[/dim]', style='green')
+    console.print_plain(f'Simulation completed, its images are in: {output_dir / IMAGES_DIRECTORY}', style='green')

@@ -150,7 +150,6 @@ KNOWN_PROBLEMS: dict[Level, tuple[str, ...]] = {
         'Wavelength required to calculate all units',
         # `xtl.nanobragg`
         'Options file must be JSON or TOML',
-        'Output directory already exists: ',
         # `xtl.saxs`
         'The job completed unsuccessfully.',
         'The number of background files does not match the number of datasets',
@@ -166,8 +165,6 @@ KNOWN_PROBLEMS: dict[Level, tuple[str, ...]] = {
         'Replacing missing values in CCF with ',
         'Skipping zmin normalization: ',
         'Skipping zmax normalization: ',
-        # `xtl.nanobragg`
-        'Overwriting existing output directory: ',
     ),
 }
 """

@@ -4,6 +4,8 @@ import typer
 
 from xtl.cli.utilities.console import attach_console
 from xtl.cli.utilities.examples import Example, examples
+from xtl.cli.utilities.exit_codes import exit_codes
+from xtl.shared.cli import ExitCode
 from xtl.tui.console import ConsoleIO
 
 
@@ -16,9 +18,12 @@ app = typer.Typer()
     Example('sample*.dat -a 0.05', desc='Relax similarity level'),
     Example('sample*.dat --csv', desc='Print output as CSV'),
 )
+@exit_codes({ExitCode.USAGE: 'Only one dataset was given (at least two are needed)'})
 @attach_console(jobs=True, requires=['atsas'])
 async def cli_saxs_compare(
-    datafiles: list[Path] = typer.Argument(..., metavar='FILE(S)', show_default=False, help='Data files to compare'),
+    datafiles: list[Path] = typer.Argument(
+        ..., metavar='FILE(S)', exists=True, dir_okay=False, show_default=False, help='Data files to compare'
+    ),
     alpha: float = typer.Option(0.01, '--alpha', '-a', min=0, max=1, help='Significance level for clique search'),
     csv_output: bool = typer.Option(False, '--csv', help='Output results as CSV instead of a tree view'),
     *,
@@ -28,6 +33,10 @@ async def cli_saxs_compare(
     Compare two or more SAXS datasets using {atsas} {atsas:datcmp}.
     """
     from xtl.scattering.jobs.compare import SAXSCompareJob, SAXSCompareJobConfig
+
+    if len(datafiles) < 2:
+        console.print_plain('Error: At least two datasets are needed for a comparison', style='red', stderr=True)
+        raise typer.Exit(ExitCode.USAGE)
 
     config = SAXSCompareJobConfig(
         files=datafiles,

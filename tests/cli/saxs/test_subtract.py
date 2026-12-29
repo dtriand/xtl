@@ -28,6 +28,24 @@ def test_wrong_number_of_backgrounds(files):
     assert run.output.startswith('The number of background files does not match')
 
 
+def test_missing_dataset(files, tmp_path):
+    run = invoke(app, 'subtract', tmp_path / 'none.dat', '-b', files[0])
+    assert run.exit_code == ExitCode.USAGE and 'does not exist' in run.output
+
+
+def test_results_with_the_same_name(files, tmp_path, monkeypatch):
+    # Both would be written to the same file
+    monkeypatch.setattr(LivePool, 'submit', lambda *args, **kwargs: pytest.fail('Submitted'))
+    other = tmp_path / 'other' / 'a.dat'
+    other.parent.mkdir()
+    other.touch()
+    run = invoke(app, 'subtract', files[0], other, files[1], '-b', files[2])
+    assert run.exit_code == ExitCode.USAGE
+    first, *datasets = run.output.splitlines()
+    assert first == 'Error: These datasets would have the same output file:'
+    assert datasets == [f'- {file} -> subtracted_a_minus_c.dat' for file in (files[0], other)]
+
+
 @pytest.mark.parametrize(
     'successes, end',
     [

@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+import glob
 import inspect
 from pathlib import Path
 import shlex
@@ -63,7 +64,9 @@ def parse(app: typer.Typer, words: Sequence[str], args: str) -> None:
                 if isinstance(path, str):
                     create_path(path, is_file=getattr(param.default, 'file_okay', True))
 
-    command.make_context(words[-1], shlex.split(args), parent=parent)
+    # A shell replaces patterns with the files, on Windows typer does
+    expanded = [name for word in shlex.split(args) for name in sorted(glob.glob(word)) or [word]]
+    command.make_context(words[-1], expanded, parent=parent)
 
 
 def has_path(annotation: Any) -> bool:
