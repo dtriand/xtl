@@ -15,4 +15,5 @@ Submodules
 .. toctree::
    :maxdepth: 3
 
+   xtl.shared.cli.log_files
    xtl.shared.cli.logging

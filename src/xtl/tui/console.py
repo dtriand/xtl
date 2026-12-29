@@ -600,8 +600,8 @@ class ConsoleIO(LoggedConsole):
             # Standard traceback
             import traceback
 
-            for line in traceback.format_exception(type(exception), exception, exception.__traceback__):
-                self.print(line, style='red', stderr=stderr)
+            lines = traceback.format_exception(type(exception), exception, exception.__traceback__)
+            self.print(''.join(lines).rstrip('\n'), style='red', stderr=stderr)
         else:
             # Only exception message
             self.print(f'{exception}', style='red', stderr=stderr)
