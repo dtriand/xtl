@@ -43,6 +43,22 @@ def format_duration(seconds: float) -> str:
     return f'{hours} h {minutes} min'
 
 
+_SECONDS = {'s': 1, 'min': 60, 'h': 3600, 'd': 86400, 'w': 604800}
+
+
+def parse_duration(text: str) -> float:
+    """
+    The seconds in a duration with one unit, as it is typed: ``30min``, ``12h`` or ``1.5 d``.
+
+    :param text: The duration, in ``s``, ``min``, ``h``, ``d`` or ``w``.
+    :raises ValueError: If it isn't a duration.
+    """
+    match = re.fullmatch(rf'([0-9]+(?:\.[0-9]+)?) *({"|".join(_SECONDS)})', text.strip().lower())
+    if match is None:
+        raise ValueError(f'Not a duration: {text!r} (a number and one of {", ".join(_SECONDS)}, e.g. 12h)')
+    return float(match[1]) * _SECONDS[match[2]]
+
+
 def split_words(text: str) -> list[str]:
     """
     The words of a name in any style (``PascalCase``, ``camelCase``, ``snake_case``, ``kebab-case``) or of plain text,

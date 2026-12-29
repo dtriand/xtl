@@ -6,6 +6,7 @@ path that can't be checked, on every version of Python; use them for paths from 
 from collections.abc import Iterable
 import os
 from pathlib import Path, PurePosixPath
+import stat
 
 from xtl_core.system.compatibility.py313 import path_exists, path_is_dir, path_is_file
 
@@ -15,6 +16,7 @@ __all__ = [
     'expand_path',
     'has_extension',
     'keep_latest',
+    'last_changed',
     'path_exists',
     'path_is_dir',
     'path_is_file',
@@ -91,6 +93,26 @@ def keep_latest(paths: Iterable[str | os.PathLike], number: int) -> None:
             os.unlink(path)
         except OSError:
             continue
+
+
+def last_changed(path: str | os.PathLike) -> float:
+    """
+    When a file was changed last, in seconds since the epoch. A directory was changed when the newest thing in it, at any
+    depth, was. Symbolic links aren't followed, and what can't be read in a directory is left out.
+
+    :param path: The file or directory.
+    :raises OSError: If it doesn't exist or can't be read.
+    """
+    info = os.lstat(path)
+    newest = info.st_mtime
+    if stat.S_ISDIR(info.st_mode):
+        for root, directories, files in os.walk(path):
+            for name in (*directories, *files):
+                try:
+                    newest = max(newest, os.lstat(os.path.join(root, name)).st_mtime)
+                except OSError:
+                    continue  # e.g. removed in the meantime
+    return newest
 
 
 def directory_size(directory: str | os.PathLike) -> int:

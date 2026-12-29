@@ -1,7 +1,21 @@
 from hypothesis import given, strategies as st
 import pytest
 
-from xtl_core.utils.strings import change_case, count_noun, format_duration, shorten, split_words
+from xtl_core.utils.strings import change_case, count_noun, format_duration, parse_duration, shorten, split_words
+
+
+@pytest.mark.parametrize(
+    'text, seconds',
+    [('90s', 90), ('30min', 1800), ('12h', 43200), (' 1.5 D ', 129600), ('2w', 1209600), ('0d', 0)],
+)
+def test_parse_duration(text, seconds):
+    assert parse_duration(text) == seconds
+
+
+@pytest.mark.parametrize('text', ['', '7', 'd', '-1d', '1m', '1d 2h', '.5h', '1,5h'])
+def test_parse_no_duration(text):
+    with pytest.raises(ValueError, match='Not a duration'):
+        parse_duration(text)
 
 
 def test_count_noun():

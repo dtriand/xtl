@@ -4,7 +4,15 @@ from pathlib import Path
 import pytest
 
 from xtl_core.system.compatibility import OS_WINDOWS
-from xtl_core.utils.paths import absolute_path, directory_size, expand_path, has_extension, keep_latest, shorten_path
+from xtl_core.utils.paths import (
+    absolute_path,
+    directory_size,
+    expand_path,
+    has_extension,
+    keep_latest,
+    last_changed,
+    shorten_path,
+)
 
 
 @pytest.mark.parametrize(
@@ -59,6 +67,20 @@ def test_shorten_path(tmp_path, monkeypatch):
     assert shorten_path(tmp_path.parent / 'c') == tmp_path.parent / 'c'
     assert shorten_path('a/b') == Path('a/b')
     assert shorten_path(tmp_path / 'a' / 'b', tmp_path / 'a') == Path('b')
+
+
+def test_last_changed(tmp_path):
+    (tmp_path / 'a' / 'b').mkdir(parents=True)
+    file = tmp_path / 'a' / 'b' / 'x'
+    file.touch()
+    for path, changed in ((file, 30), (tmp_path / 'a' / 'b', 20), (tmp_path / 'a', 10)):
+        os.utime(path, (changed, changed))
+    assert last_changed(file) == last_changed(tmp_path / 'a') == 30
+    # Also a directory in it, e.g. if something was deleted there
+    os.utime(tmp_path / 'a' / 'b', (40, 40))
+    assert last_changed(tmp_path / 'a') == 40
+    with pytest.raises(OSError):
+        last_changed(tmp_path / 'missing')
 
 
 def test_directory_size(tmp_path):
