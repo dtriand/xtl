@@ -126,7 +126,15 @@ the pool:
     Job log: none
 
 A ``temporary`` file is deleted with the job's directory if the job succeeds; ``none`` is for a job without a directory.
-Live displays don't show this message. For others like it, use ``self.logger.info(..., extra=NOT_LIVE)``, from
+Such a job also logs how it ended, and how long it ran:
+
+.. code-block:: text
+
+    Job finished: completed (2.9 s)
+    Job finished: failed (22 min 28 s)
+    Job finished: stopped (0.4 s)
+
+Live displays don't show these messages. For others like them, use ``self.logger.info(..., extra=NOT_LIVE)``, from
 :mod:`xtl.jobs.logging`. :class:`~xtl.shared.cli.log_files.LogFile` reads them, *e.g.* from the log of a command.
 
 A job's configuration can turn one of these off, or replace it, by its name:

@@ -64,7 +64,8 @@ class TestCommandLog:
         assert 'Waiting for' not in text and 'Job logs' not in text
         # Where the logs of the jobs are is only for the log
         assert text.count('Job log: none') == 2
-        assert 'Job log:' not in output(c)
+        assert text.count('Job finished: completed') == text.count('Job finished: failed') == 1
+        assert 'Job log:' not in output(c) and 'Job finished:' not in output(c)
 
     def test_messages_that_are_not_shown_live(self):
         buffer = BufferingHandler()

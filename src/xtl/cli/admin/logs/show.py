@@ -117,17 +117,17 @@ def _find_job(log: LogFile, job: str, console: ConsoleIO) -> LogFile:
     return LogFile(found.path)
 
 
-def _get_job_state(job: JobLog) -> str:
+def _describe_log(job: JobLog) -> str:
     """
-    How a job ended, or why that isn't known.
+    Where the log of a job is, or why it isn't there, with rich's markup.
     """
+    from rich.markup import escape
+
     if job.path is None:
-        return 'no log'
-    try:
-        outcome = LogFile(job.path).outcome
-    except OSError:
-        return 'deleted' if job.is_temporary else 'missing'
-    return outcome.value if outcome else 'unknown'
+        return '[dim]none[/]'
+    if job.exists:
+        return escape(str(job.path))
+    return '[dim]deleted[/]' if job.is_temporary else f'{escape(str(job.path))} [dim](missing)[/]'
 
 
 def _print_text(console: ConsoleIO, text: str, style: str | None = None) -> None:
@@ -192,14 +192,15 @@ def _print_jobs(log: LogFile, console: ConsoleIO) -> None:
     table.add_column('#', justify='right', no_wrap=True)
     table.add_column('Job', overflow='fold')
     table.add_column('Outcome', no_wrap=True)
+    table.add_column('Duration', no_wrap=True, justify='right')
     table.add_column('Log', overflow='fold')
     for number, job in enumerate(log.jobs, start=1):
-        state = _get_job_state(job)
         table.add_row(
             str(number),
             escape(job.job_id),
-            f'[{OUTCOME_STYLES.get(state, "dim")}]{state}[/]',
-            escape(str(job.path or '')),
+            f'[{OUTCOME_STYLES[job.outcome]}]{job.outcome.value}[/]',
+            job.duration or '',
+            _describe_log(job),
         )
     console.print_table(table)
 
@@ -219,7 +220,7 @@ def _print_summary(log: LogFile, console: ConsoleIO, which: str | None) -> None:
         if problems := [problem for problem in log.problems if (problem.level is not Level.WARNING) is is_error]:
             count = f'{len(problems)} {level.value}{"s" if len(problems) > 1 else ""}'
             console.print_plain(f'{count} in {_describe_lines(problems)}', style=STYLES[level])
-    failed = [i for i, job in enumerate(log.jobs, start=1) if _get_job_state(job) == Outcome.FAILED.value]
+    failed = [i for i, job in enumerate(log.jobs, start=1) if job.outcome is Outcome.FAILED and job.exists]
     if failed and which is not None:
         count = '1 job' if len(failed) == 1 else f'{len(failed)} jobs'
         console.print_plain(

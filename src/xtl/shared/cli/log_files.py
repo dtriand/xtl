@@ -86,7 +86,7 @@ class Entry:
 
 class JobLog(NamedTuple):
     """
-    Where the log of a job is, as the job wrote it when it started.
+    Where the log of a job is and how the job ended, as the job wrote it to the log of its command.
     """
 
     job_id: str
@@ -98,9 +98,15 @@ class JobLog(NamedTuple):
     is_temporary: bool = False
     """Whether the job deletes its log if it succeeds"""
 
+    outcome: Outcome = Outcome.UNFINISHED
+    """How the job ended"""
+
+    duration: str | None = None
+    """How long the job ran, *e.g.* ``2.9 s``. None if it has no end"""
+
     @property
     def exists(self) -> bool:
-        """Whether the log is there. If not, and it's temporary, the job has most likely succeeded."""
+        """Whether the log is there."""
         return self.path is not None and self.path.is_file()
 
 
@@ -121,9 +127,7 @@ _IN_JOB = re.compile(
 )
 # What a job says about itself (see `xtl.jobs.jobs`)
 _JOB_LOG = re.compile(r'Job log: (?:none|(.+) \((temporary|permanent)\))$')
-_JOB_COMPLETED = 'Job completed successfully'
-_JOB_ABORTED = 'Job aborted successfully'
-_JOB_CANCELLED = ('Job was cancelled', 'Job cancellation requested')
+_JOB_FINISHED = re.compile(r'Job finished: (completed|failed|stopped) \((.+)\)$')
 # What commands print. Its color isn't in the log
 _PRINTED = re.compile(r'\s*(Warning|Error): ')
 
@@ -264,7 +268,9 @@ class LogFile:
 
     @property
     def duration(self) -> str | None:
-        """How long the command ran, *e.g.* ``2.9 s``. None for a job, or if the log has no end."""
+        """How long the command or the job ran, *e.g.* ``2.9 s``. None if the log has no end."""
+        if not self.is_command:
+            return self._own_job.duration if self._own_job else None
         match = _FINISHED.match(self._footer[-1]) if self._footer else None
         return match[1] if match else None
 
@@ -272,7 +278,7 @@ class LogFile:
     def outcome(self) -> Outcome | None:
         """How the command or the job ended. None if that isn't known, *e.g.* for the log of something else."""
         if not self.is_command:
-            return self._job_outcome
+            return self._own_job.outcome if self._own_job else None
         if self.exit_code is None:
             return Outcome.UNFINISHED
         if self.exit_code == 130 or any(line.startswith('# Stopped:') for line in self._footer):
@@ -280,33 +286,29 @@ class LogFile:
         return Outcome.FAILED if self.exit_code else Outcome.COMPLETED
 
     @cached_property
-    def _job_outcome(self) -> Outcome | None:
-        """How a job ended, from its messages in its own log."""
-        messages = [(entry.name, entry.message) for entry in self.entries if entry.message is not None]
-        # The first job that says where its log is is the one of this file. Its steps and the jobs that it started also
-        #  write to it, under their own names
-        job = next((name for name, message in messages if _JOB_LOG.match(message)), None)
-        if job is None:
-            return None
-        own = [message for name, message in messages if name == job]
-        # A job whose steps failed says both
-        if _JOB_ABORTED in own:
-            return Outcome.STOPPED if any(message.startswith(_JOB_CANCELLED) for message in own) else Outcome.FAILED
-        return Outcome.COMPLETED if _JOB_COMPLETED in own else Outcome.UNFINISHED
+    def _all_jobs(self) -> list[JobLog]:
+        """The jobs that say in this log where their own is, also the one whose log this is."""
+        jobs: dict[str, JobLog] = {}
+        for entry in self.entries:
+            if match := _JOB_LOG.match(entry.message or ''):
+                path = Path(match[1]) if match[1] else None
+                jobs[entry.name] = JobLog(_get_job_id(entry.name), path, is_temporary=match[2] == 'temporary')
+            elif entry.name in jobs and (match := _JOB_FINISHED.match(entry.message or '')):
+                jobs[entry.name] = jobs[entry.name]._replace(outcome=Outcome(match[1]), duration=match[2])
+        return list(jobs.values())
 
-    @cached_property
+    @property
+    def _own_job(self) -> JobLog | None:
+        """The job whose log this is: the first one, since those that it started come later."""
+        return self._all_jobs[0] if self._all_jobs and not self.is_command else None
+
+    @property
     def jobs(self) -> list[JobLog]:
         """
         The jobs of the command, in the order they started, with their logs. Jobs that weren't given a log, *e.g.* with
         ``cli.job_logs`` off in ``xtl.toml``, aren't known. For a job, those that it started in a pool.
         """
-        jobs = []
-        for entry in self.entries:
-            if match := _JOB_LOG.match(entry.message or ''):
-                path = Path(match[1]) if match[1] else None
-                jobs.append(JobLog(_get_job_id(entry.name), path, is_temporary=match[2] == 'temporary'))
-        # In the log of a job, the first one is that job
-        return jobs if self.is_command else jobs[1:]
+        return self._all_jobs if self.is_command else self._all_jobs[1:]
 
     def is_of(self, *words: str) -> bool:
         """

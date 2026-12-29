@@ -78,6 +78,7 @@ def cli_admin_logs_list(
     table.add_column('#', justify='right', no_wrap=True)
     table.add_column('Started', no_wrap=True)
     table.add_column('Outcome', no_wrap=True)
+    table.add_column('Duration', no_wrap=True, justify='right')
     table.add_column('Command', no_wrap=True, overflow='ellipsis', ratio=1)
     for row in output:
         style = OUTCOME_STYLES.get(row['outcome'], 'dim')
@@ -86,6 +87,7 @@ def cli_admin_logs_list(
             # Without its time zone
             (row['started'] or '')[:19].replace('T', ' '),
             f'[{style}]{row["outcome"] or "unknown"}[/]',
+            row['duration'] or '',
             # Arguments may have line breaks
             escape(' '.join((row['command'] or row['path']).split())),
         )

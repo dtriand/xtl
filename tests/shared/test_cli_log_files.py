@@ -361,8 +361,12 @@ class TestJobs:
         assert failed.path == directories[1] / 'xtl.log'
         assert failed.is_temporary and failed.exists
         assert LogFile(failed.path).outcome is Outcome.FAILED
+        assert LogFile(failed.path).duration == failed.duration
         assert LogFile(failed.path).jobs == []
-        assert without == ('Talker-2', None, False) and not without.exists
+        assert without[:3] == ('Talker-2', None, False) and not without.exists
+        # Also without their logs
+        assert [job.outcome.value for job in log.jobs] == ['completed', 'failed', 'completed']
+        assert all(re.fullmatch(r'\d+\.\d s', job.duration) for job in log.jobs)
 
     @pytest.mark.asyncio
     async def test_own_ids(self, tmp_path):
@@ -370,7 +374,7 @@ class TestJobs:
         directory.mkdir()
         log = await self.launch((Talker, directory), job_ids=['my-job_1'])
         (job,) = log.jobs
-        assert job == ('my-job_1', directory / 'xtl.log', False) and job.exists
+        assert job[:3] == ('my-job_1', directory / 'xtl.log', False) and job.exists
         assert LogFile(job.path).outcome is Outcome.COMPLETED
 
     @pytest.mark.asyncio
@@ -388,26 +392,30 @@ class TestJobs:
         assert 'info from' in '\n'.join(log.lines) and log.jobs == []
 
     @pytest.mark.parametrize(
-        'messages, outcome',
+        'message, outcome, duration',
         [
-            (['Launching job', 'Job completed successfully'], Outcome.COMPLETED),
-            (['Launching job'], Outcome.UNFINISHED),
-            (['Job failed due to an exception: a', 'Job aborted successfully'], Outcome.FAILED),
-            # One of its steps failed
-            (['Job completed successfully', 'Job aborted successfully'], Outcome.FAILED),
-            (['Job was cancelled', 'Job aborted successfully'], Outcome.STOPPED),
-            (['Job cancellation requested with reason: a', 'Job aborted successfully'], Outcome.STOPPED),
+            ('Job finished: completed (2.9 s)', Outcome.COMPLETED, '2.9 s'),
+            ('Job finished: failed (1 h 2 min)', Outcome.FAILED, '1 h 2 min'),
+            ('Job finished: stopped (2.9 s)', Outcome.STOPPED, '2.9 s'),
+            ('Job finished: who knows (2.9 s)', Outcome.UNFINISHED, None),
+            ('Launching job', Outcome.UNFINISHED, None),
         ],
     )
-    def test_outcome_of_a_job(self, tmp_path, messages, outcome):
+    def test_outcome_of_a_job(self, tmp_path, message, outcome, duration):
         path = tmp_path / 'xtl.log'
         start = '[2026-01-31 15:45:00] DEBUG AsyncPool#Xa3f9.Fit|1'
-        lines = [f"{start}: Skipped log handler 'a': b", f'{start}: Job log: {path} (temporary)']
-        # How a step ended isn't how the job did
-        lines += [f'{start}.1: Job aborted successfully', f'{start}.2: Job completed successfully']
-        lines += [f'{start}: {message}' for message in messages]
+        lines = [
+            f"{start}: Skipped log handler 'a': b",
+            f'{start}: Job log: {path} (temporary)',
+            # How a job that it started ended isn't how this one did
+            f'{start}.SimplePool#Xb.Fit|2: Job log: none',
+            f'{start}: {message}',
+            f'{start}.SimplePool#Xb.Fit|2: Job finished: failed (0.1 s)',
+        ]
         path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
-        assert LogFile(path).outcome is outcome
+        log = LogFile(path)
+        assert (log.outcome, log.duration) == (outcome, duration)
+        assert log.jobs == [('Fit-1>Fit-2', None, False, Outcome.FAILED, '0.1 s')]
 
 
 def write_records(stream: io.StringIO, formatter: logging.Formatter) -> None:

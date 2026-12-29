@@ -8,8 +8,8 @@ Commands
    Run ``xtl.admin logs <command> --help`` for all the options of a command.
 
 ``logs list``
-   List the logs of commands, the newest first: when each command started, how it ended, and what was typed. The outcome
-   is ``completed``, ``failed``, ``stopped`` (*e.g.* with :kbd:`Ctrl+C`), or ``unfinished`` for a command that still runs
+   List the logs of commands, the newest first: when each command started, how it ended, how long it ran, and what was typed.
+   The outcome is ``completed``, ``failed``, ``stopped`` (*e.g.* with :kbd:`Ctrl+C`), or ``unfinished`` for a command that still runs
    or was killed.
 
    .. code-block:: console
@@ -41,7 +41,8 @@ Commands
       $ xtl.admin logs show --latest --errors
       $ less "$(xtl.admin logs show 3 --path)"
 
-   The jobs of a command have logs of their own, with more detail. ``--jobs`` lists them, and ``--job`` shows one, by its
+   The jobs of a command have logs of their own, with more detail. ``--jobs`` lists the jobs, with how they ended and
+   where their logs are, and ``--job`` shows the log of one, by its
    number or ID, also together with ``--errors`` or ``--path``:
 
    .. code-block:: console

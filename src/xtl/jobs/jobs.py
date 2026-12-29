@@ -7,6 +7,7 @@ import logging
 from pathlib import Path
 import re
 import shutil
+import time
 from typing import (
     Any,
     AsyncIterator,
@@ -46,6 +47,7 @@ from xtl_core.system.compatibility import OS_POSIX
 from xtl_core.utils.imports import import_object, import_path
 from xtl_core.utils.mappings import deepmerge
 from xtl_core.utils.paths import absolute_path, path_exists
+from xtl_core.utils.strings import format_duration
 from xtl_core.options import Option, Options
 from xtl_core.system.os.permissions import chmod_recursively
 from xtl.jobs.exceptions import SubprocessError
@@ -224,6 +226,8 @@ class Job(abc.ABC, Generic[JobConfigType]):
         # Specs of handlers from the pool, by name, and the pool's label (set by the pool on submission)
         self._log_handlers: dict[str, HandlerConfig] = {}
         self._pool_label: str | None = None
+        # Whether the job has said where its log file is, and so also says how it ended
+        self._says_how_it_ended = False
 
         # Initialize config
         self._config: JobConfigType | None = None
@@ -639,6 +643,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
         handlers = []
         run_token = None
         launched = False
+        started = time.monotonic()
         claims = self._has_unclaimed_directory
         try:
             self._is_running = True
@@ -698,6 +703,8 @@ class Job(abc.ABC, Generic[JobConfigType]):
 
             if self._error:
                 self._logger.debug('Job aborted successfully')
+            if self._says_how_it_ended:
+                self._log_outcome(time.monotonic() - started)
 
             if run_token is not None:
                 from xtl.jobs.provenance import current_run
@@ -898,6 +905,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
 
         :param handlers: The job's own handlers.
         """
+        self._says_how_it_ended = True
         file = next((Path(h.baseFilename) for h in handlers if isinstance(h, logging.FileHandler)), None)
         if file is None:
             self._logger.info('Job log: none', extra=NOT_LIVE)
@@ -907,6 +915,22 @@ class Job(abc.ABC, Generic[JobConfigType]):
             directory is not None and self._deletes_directory and file.is_relative_to(absolute_path(directory))
         )
         self._logger.info('Job log: %s (%s)', file, 'temporary' if is_temporary else 'permanent', extra=NOT_LIVE)
+
+    def _log_outcome(self, seconds: float) -> None:
+        """
+        Log how the job ended, for the same readers as :meth:`_log_log_file`. So the log of the pool has it, also when the
+        job's own is deleted.
+
+        :param seconds: How long the job ran.
+        """
+        if self._error is not None and not isinstance(self._error, asyncio.CancelledError):
+            outcome = 'failed'
+        elif self._error is None and self._is_complete:
+            outcome = 'completed'
+        else:
+            # Cancelled, or Ctrl+C
+            outcome = 'stopped'
+        self._logger.info('Job finished: %s (%s)', outcome, format_duration(seconds), extra=NOT_LIVE)
 
     def _close_log_handlers(self, handlers: list[tuple[logging.Handler, int]]) -> None:
         """

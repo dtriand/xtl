@@ -86,14 +86,22 @@ class TestList:
     def test_table(self, logs):
         run = invoke(app, 'logs', 'list')
         lines = [line.split() for line in run.output.splitlines()]
-        assert lines[0] == ['#', 'Started', 'Outcome', 'Command']
-        assert lines[3] == ['3', '2026-01-31', '15:47:00', 'failed', 'xtl.math', 'spacing', '1']
+        assert lines[0] == ['#', 'Started', 'Outcome', 'Duration', 'Command']
+        assert lines[3][:4] == ['3', '2026-01-31', '15:47:00', 'failed']
+        assert ' '.join(lines[3][4:]) == f'{logs[1].duration} xtl.math spacing 1'
+
+    def test_unfinished(self, logs):
+        text = logs[3].path.read_text(encoding='utf-8')
+        logs[3].path.write_text(text.partition('\n# Finished')[0], encoding='utf-8')
+        line = invoke(app, 'logs', 'list').output.splitlines()[1]
+        assert line.split() == ['1', '2026-01-31', '15:49:00', 'unfinished', 'xtl.saxs', 'compare', 'c.dat']
 
     def test_long_commands(self, logs):
         """They are cut off, and leave the other columns as they are."""
         write('xtl.saxs compare ' + ' '.join(f'sample_{i}.dat' for i in range(100)), 6)
         _, line, *others = invoke(app, 'logs', 'list').output.splitlines()
-        assert line.startswith('1  2026-01-31 15:51:00  completed  xtl.saxs compare sample_0.dat ')
+        assert line.startswith('1  2026-01-31 15:51:00  completed  ')
+        assert ' xtl.saxs compare sample_0.dat ' in line
         assert line.endswith('…') and len(others) == 4
 
     def test_other_files(self, state_dir, logs):
@@ -205,6 +213,11 @@ class TestJobs:
             kind = 'temporary' if name in ('deleted', 'failed') else 'permanent'
             where = f'{tmp_path / name}.log ({kind})' if name else 'none'
             text += f'2026-01-31 15:45:00,123 INFO     [AsyncPool#Xa3f9.Fit|{i}] Job log: {where}\n'
+            if name != 'kept':
+                outcome = 'failed' if name == 'failed' else 'completed'
+                text += (
+                    f'2026-01-31 15:45:00,123 INFO     [AsyncPool#Xa3f9.Fit|{i}] Job finished: {outcome} ({i}.0 s)\n'
+                )
         write('xtl.test fit', text=text)
 
         start = '[2026-01-31 15:45:00]'
@@ -217,15 +230,16 @@ class TestJobs:
         kept.write_text(f'{start} INFO AsyncPool#Xa3f9.Fit|4: Job log: {kept} (permanent)\n', encoding='utf-8')
         return failed, kept
 
-    def test_list(self, job_logs):
-        lines = [line.split()[:3] for line in show('1', '--jobs').splitlines()]
+    def test_list(self, job_logs, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        lines = [' '.join(line.split()) for line in show('1', '--jobs').splitlines()]
         assert lines == [
-            ['#', 'Job', 'Outcome'],
-            ['1', 'Fit-1', 'deleted'],
-            ['2', 'Fit-2', 'failed'],
-            ['3', 'Fit-3', 'missing'],
-            ['4', 'Fit-4', 'unfinished'],
-            ['5', 'Fit-5', 'no'],
+            '# Job Outcome Duration Log',
+            '1 Fit-1 completed 1.0 s deleted',
+            f'2 Fit-2 failed 2.0 s {job_logs[0]}',
+            f'3 Fit-3 completed 3.0 s {tmp_path / "missing.log"} (missing)',
+            f'4 Fit-4 unfinished {job_logs[1]}',
+            '5 Fit-5 completed 5.0 s none',
         ]
 
     def test_no_jobs(self):

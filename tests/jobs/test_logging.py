@@ -17,6 +17,7 @@ import logging
 import logging.handlers
 from pathlib import Path
 import queue
+import re
 import subprocess
 import sys
 
@@ -31,7 +32,7 @@ from xtl.jobs.config import BatchJobConfig, JobConfig, SteppedJobConfig
 from xtl.jobs.directories import DirectoryMode
 from xtl.jobs.jobs import BatchJob, Job, SteppedJob
 from xtl.jobs.pools import BasePool, MultiprocessPool, SimplePool
-from tests.jobs.helpers import POOLS, WORKER_POOLS, Failing, Talker
+from tests.jobs.helpers import POOLS, WORKER_POOLS, Failing, Sleeper, Talker
 from xtl.jobs.sites import LocalSite
 from xtl.jobs.steps import StepSpec
 from xtl.jobs.submissions import JobSubmission
@@ -1060,12 +1061,39 @@ class TestJobHandlers:
         pool.add_job_handler(JobFileHandlerConfig(), name='file')
         await run_pool(pool, KeptStepped, ['h9_job'], SteppedJobConfig(job_directory=tmp_path / 'job'))
         assert len([m for m in messages('h9') if m.startswith('Job log: ')]) == 1
+        assert len([m for m in messages('h9') if m.startswith('Job finished: ')]) == 1
 
     @pytest.mark.asyncio
     async def test_no_word_of_a_log_that_was_not_asked_for(self, tmp_path):
         pool = SimplePool(max_jobs=1, logger_config=capture_config('h10'))
         await run_pool(pool, Talker, ['h10_job'], JobConfig(job_directory=tmp_path / 'job'))
-        assert messages('h10') and not any(m.startswith('Job log: ') for m in messages('h10'))
+        assert messages('h10') and not any(m.startswith(('Job log: ', 'Job finished: ')) for m in messages('h10'))
+
+    @pytest.mark.parametrize('pool_cls', POOLS)
+    @pytest.mark.parametrize('job_cls, outcome', [(Talker, 'completed'), (Failing, 'failed')])
+    @pytest.mark.asyncio
+    async def test_jobs_say_how_they_ended(self, pool_cls, job_cls, outcome, tmp_path):
+        key = f'h11_{pool_cls.__name__}_{outcome}'
+        pool = pool_cls(max_jobs=1, logger_config=capture_config(key, level=logging.INFO))
+        pool.add_job_handler(JobFileHandlerConfig(), name='file')
+        directory = tmp_path / 'job'
+        directory.mkdir()
+        await run_pool(pool, job_cls, [key], JobConfig(job_directory=directory))
+        (record,) = [r for r in RECORDS[key] if r.captured.startswith('Job finished: ')]
+        assert re.fullmatch(rf'Job finished: {outcome} \(\d+\.\d s\)', record.captured)
+        assert record.levelno == logging.INFO and record.not_live
+        assert record.captured in (directory / 'xtl.log').read_text(encoding='utf-8')
+
+    @pytest.mark.asyncio
+    async def test_a_cancelled_job_says_so(self):
+        job = Sleeper(JobConfig(), job_id='h12', logger=Sleeper.get_logger('h12', capture_config('h12')))
+        job._log_handlers = {'file': JobFileHandlerConfig()}
+        task = asyncio.create_task(job.run())
+        await asyncio.sleep(0.05)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        assert messages('h12')[-1].startswith('Job finished: stopped (')
 
     def test_live_pool_adds_the_job_file(self, monkeypatch):
         live = LivePool(console=ConsoleIO(file=io.StringIO(), width=100), pool_type='simple', max_jobs=1)
