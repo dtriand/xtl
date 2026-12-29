@@ -45,7 +45,7 @@ from xtl.math.uuid import UUIDFactory
 from xtl_core.system.compatibility import OS_POSIX
 from xtl_core.utils.imports import import_object, import_path
 from xtl_core.utils.mappings import deepmerge
-from xtl_core.utils.paths import path_exists
+from xtl_core.utils.paths import absolute_path, path_exists
 from xtl_core.options import Option, Options
 from xtl_core.system.os.permissions import chmod_recursively
 from xtl.jobs.exceptions import SubprocessError
@@ -60,6 +60,7 @@ from xtl.jobs.directories import (
     temporary_directory,
 )
 from xtl.jobs.logging import (
+    NOT_LIVE,
     HandlerConfig,
     JobNameFilter,
     LoggerConfig,
@@ -410,6 +411,12 @@ class Job(abc.ABC, Generic[JobConfigType]):
     def _keeps_directory(self) -> bool:
         """Whether the job directory stays after a successful run: it's permanent, or that of the parent job is."""
         return self._directory_mode is DirectoryMode.PERMANENT or self._parent_keeps_directory
+
+    @property
+    def _deletes_directory(self) -> bool:
+        """Whether the job deletes its directory after a successful run. One that existed before the job stays."""
+        created = self.directory in self._created_directories
+        return created and not (self._keeps_directory or settings.jobs.keep_temp)
 
     @property
     def job_id(self) -> str:
@@ -838,7 +845,8 @@ class Job(abc.ABC, Generic[JobConfigType]):
     def _open_log_handlers(self) -> list[tuple[logging.Handler, int]]:
         """
         Build this job's own handlers from their specs, with the placeholders filled in, and attach them to its
-        logger. The logger is lowered to what the handlers want, if that's lower than its level.
+        logger. The logger is lowered to what the handlers want, if that's lower than its level. The first message says
+        where the job's log file is, if it was asked for one.
 
         :return: The handlers, with the logger's level before, for :meth:`_close_log_handlers`.
         """
@@ -878,7 +886,27 @@ class Job(abc.ABC, Generic[JobConfigType]):
             lowest = min(h.level for h in opened)
             if lowest < level:
                 self._logger.setLevel(lowest)
+        if not self._is_step:
+            self._log_log_file(opened)
         return [(handler, previous) for handler in opened]
+
+    def _log_log_file(self, handlers: list[logging.Handler]) -> None:
+        """
+        Log where the job's own log file is, and whether it's deleted if the job succeeds. That is for the log of the
+        pool, from which :class:`~xtl.shared.cli.log_files.LogFile` reads it, so it isn't shown on live displays. The
+        messages of steps are in the file of their parent job.
+
+        :param handlers: The job's own handlers.
+        """
+        file = next((Path(h.baseFilename) for h in handlers if isinstance(h, logging.FileHandler)), None)
+        if file is None:
+            self._logger.info('Job log: none', extra=NOT_LIVE)
+            return
+        directory = self.directory
+        is_temporary = (
+            directory is not None and self._deletes_directory and file.is_relative_to(absolute_path(directory))
+        )
+        self._logger.info('Job log: %s (%s)', file, 'temporary' if is_temporary else 'permanent', extra=NOT_LIVE)
 
     def _close_log_handlers(self, handlers: list[tuple[logging.Handler, int]]) -> None:
         """
@@ -946,8 +974,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
         if job_dir is None or not job_dir.exists():
             return
 
-        created = job_dir in self._created_directories
-        if created and not (self._keeps_directory or settings.jobs.keep_temp):
+        if self._deletes_directory:
             self.logger.debug('Cleaning up job directory: %s', job_dir)
             async with self.lock(HOUSEKEEPING_LOCK):
                 shutil.rmtree(job_dir, ignore_errors=True)
@@ -959,7 +986,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
             else:
                 self.logger.debug('Job directory cleaned up successfully')
         else:
-            if not created:
+            if job_dir not in self._created_directories:
                 self.logger.debug('Keeping job directory %s, which existed before the job', job_dir)
             await self._update_permissions()
 

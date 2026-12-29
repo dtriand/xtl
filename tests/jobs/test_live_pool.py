@@ -14,6 +14,7 @@ from typer import BadParameter
 
 from tests.jobs.helpers import Failing, Naps, Talker
 from xtl import settings
+from xtl.jobs.logging import NOT_LIVE
 from xtl.jobs.pools import AsyncPool, MultiprocessPool, SimplePool
 from xtl.jobs.results import JobStatus
 from xtl.shared.cli import Caller
@@ -61,6 +62,17 @@ class TestCommandLog:
         assert 'An error occurred while executing jobs' in text
         # No display
         assert 'Waiting for' not in text and 'Job logs' not in text
+        # Where the logs of the jobs are is only for the log
+        assert text.count('Job log: none') == 2
+        assert 'Job log:' not in output(c)
+
+    def test_messages_that_are_not_shown_live(self):
+        buffer = BufferingHandler()
+        logger = logging.Logger('job')
+        logger.addHandler(buffer)
+        logger.info('shown')
+        logger.info('hidden', extra=NOT_LIVE)
+        assert [r.getMessage() for r in buffer.tail_records()] == ['shown']
 
 
 class TestJobOverviewColumn:

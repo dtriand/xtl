@@ -1006,6 +1006,67 @@ class TestJobHandlers:
         skipped = [r for r in RECORDS['h5b'] if r.captured.startswith("Skipped log handler 'broken'")]
         assert [r.levelno for r in skipped] == [logging.WARNING], messages('h5b')
 
+    @pytest.mark.parametrize('pool_cls', POOLS)
+    @pytest.mark.asyncio
+    async def test_jobs_say_where_their_log_is(self, pool_cls, tmp_path):
+        key = f'h6_{pool_cls.__name__}'
+        pool = pool_cls(max_jobs=1, logger_config=capture_config(key, level=logging.INFO))
+        pool.add_job_handler(JobFileHandlerConfig(), name='file')
+        existing = tmp_path / 'existing'
+        existing.mkdir()
+        async with pool:
+            for job_cls, directory in [
+                (Talker, tmp_path / 'temporary'),
+                (Talker, existing),
+                (KeptTalker, tmp_path / 'kept'),
+                (Talker, None),
+            ]:
+                name = directory.name if directory else 'none'
+                pool.submit(job_cls, configs=[JobConfig(job_directory=directory)], job_ids=[f'{key}_{name}'])
+            results = await pool.launch()
+        assert all(r.success for r in results), [r.error for r in results]
+
+        found = [r for r in RECORDS[key] if r.captured.startswith('Job log: ')]
+        assert {r.name.rpartition('_')[2]: r.captured for r in found} == {
+            'temporary': f'Job log: {tmp_path / "temporary" / "xtl.log"} (temporary)',
+            'existing': f'Job log: {existing / "xtl.log"} (permanent)',
+            'kept': f'Job log: {tmp_path / "kept" / "xtl.log"} (permanent)',
+            'none': 'Job log: none',
+        }
+        assert len(found) == 4
+        # The mark also comes back from worker processes
+        assert all(r.levelno == logging.INFO and r.not_live for r in found)
+        assert not (tmp_path / 'temporary').exists()
+        assert all((tmp_path / name / 'xtl.log').is_file() for name in ('existing', 'kept'))
+
+    @pytest.mark.asyncio
+    async def test_kept_temporary_directories_have_permanent_logs(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(xtl.settings.jobs, 'keep_temp', True)
+        pool = SimplePool(max_jobs=1, logger_config=capture_config('h7'))
+        pool.add_job_handler(JobFileHandlerConfig(), name='file')
+        await run_pool(pool, Talker, ['h7_job'], JobConfig(job_directory=tmp_path / 'job'))
+        assert f'Job log: {tmp_path / "job" / "xtl.log"} (permanent)' in messages('h7')
+
+    @pytest.mark.asyncio
+    async def test_file_outside_a_temporary_directory_is_permanent(self, tmp_path):
+        pool = SimplePool(max_jobs=1, logger_config=capture_config('h8'))
+        pool.add_job_handler(FileHandlerConfig(filename=str(tmp_path / 'other.log')), name='file')
+        await run_pool(pool, Talker, ['h8_job'], JobConfig(job_directory=tmp_path / 'job'))
+        assert f'Job log: {tmp_path / "other.log"} (permanent)' in messages('h8')
+
+    @pytest.mark.asyncio
+    async def test_steps_do_not_say_where_their_log_is(self, tmp_path):
+        pool = SimplePool(max_jobs=1, logger_config=capture_config('h9'))
+        pool.add_job_handler(JobFileHandlerConfig(), name='file')
+        await run_pool(pool, KeptStepped, ['h9_job'], SteppedJobConfig(job_directory=tmp_path / 'job'))
+        assert len([m for m in messages('h9') if m.startswith('Job log: ')]) == 1
+
+    @pytest.mark.asyncio
+    async def test_no_word_of_a_log_that_was_not_asked_for(self, tmp_path):
+        pool = SimplePool(max_jobs=1, logger_config=capture_config('h10'))
+        await run_pool(pool, Talker, ['h10_job'], JobConfig(job_directory=tmp_path / 'job'))
+        assert messages('h10') and not any(m.startswith('Job log: ') for m in messages('h10'))
+
     def test_live_pool_adds_the_job_file(self, monkeypatch):
         live = LivePool(console=ConsoleIO(file=io.StringIO(), width=100), pool_type='simple', max_jobs=1)
         assert isinstance(live._pool._job_handlers['file'], JobFileHandlerConfig)

@@ -116,6 +116,19 @@ fails to start (e.g. a missing directory) logs a warning and runs without it. A 
 gets the records of its steps too. Each handler has its own level, so a DEBUG log file doesn't make the terminal show
 DEBUG.
 
+A job that was given such handlers first logs, at INFO, where its log file is, so that it can be found from the log of
+the pool:
+
+.. code-block:: text
+
+    Job log: /home/user/project/run_01/xtl.log (permanent)
+    Job log: /tmp/xtl-1000/xtl_saxs_compare_3f0c.../xtl.log (temporary)
+    Job log: none
+
+A ``temporary`` file is deleted with the job's directory if the job succeeds; ``none`` is for a job without a directory.
+Live displays don't show this message. For others like it, use ``self.logger.info(..., extra=NOT_LIVE)``, from
+:mod:`xtl.jobs.logging`. :class:`~xtl.shared.cli.log_files.LogFile` reads them, *e.g.* from the log of a command.
+
 A job's configuration can turn one of these off, or replace it, by its name:
 
 .. code-block:: python

@@ -1,9 +1,14 @@
 from datetime import datetime, timedelta, timezone
 import io
 import logging
+from pathlib import Path
 
 import pytest
 
+from tests.jobs.helpers import Failing, Talker
+from xtl import settings
+from xtl.jobs.config import JobConfig
+from xtl.jobs.jobs import Job
 from xtl.jobs.logging import JobFileHandlerConfig
 from xtl.shared.cli import Caller
 from xtl.shared.cli.log_files import Level, LogFile, Outcome
@@ -217,6 +222,89 @@ class TestProblems:
         path = tmp_path / 'xtl.log'
         path.touch()
         assert LogFile(path).problems == [] and not LogFile(path).is_command
+
+
+class NestingJob(Job[JobConfig]):
+    """Starts a job in a pool of its own, and writes the messages of that one to its log."""
+
+    async def _execute(self):
+        async with self.get_pool('async', max_jobs=1) as pool:
+            pool.add_job_handler(JobFileHandlerConfig(), name='file')
+            pool.submit(Talker)
+            await pool.launch()
+
+
+class TestJobs:
+    @staticmethod
+    async def launch(*jobs: tuple[type[Job], Path | None], job_ids: list[str] | None = None) -> LogFile:
+        """The log of a command that has launched some jobs, each with its directory."""
+        with CommandLog(Caller('xtl.test'), [], STARTED) as log:
+            console = ConsoleIO(file=io.StringIO(), width=100)
+            async with LivePool(console=console, pool_type='async', max_jobs=1) as pool:
+                for i, (job_cls, directory) in enumerate(jobs):
+                    config = JobConfig(job_directory=directory)
+                    pool.submit(job_cls, configs=[config], job_ids=[job_ids[i]] if job_ids else None)
+                await pool.launch()
+        return LogFile(log.path)
+
+    @pytest.mark.asyncio
+    async def test_jobs_of_a_command(self, tmp_path):
+        directories = [tmp_path / 'with (brackets)', tmp_path / 'b', None]
+        log = await self.launch(*zip([Talker, Failing, Talker], directories))
+        succeeded, failed, without = log.jobs
+        assert [job.job_id for job in log.jobs] == ['Talker-1', 'Failing-1', 'Talker-2']
+        assert succeeded.path == directories[0] / 'xtl.log'
+        assert succeeded.is_temporary and not succeeded.exists
+        assert failed.path == directories[1] / 'xtl.log'
+        assert failed.is_temporary and failed.exists
+        assert LogFile(failed.path).outcome is Outcome.FAILED
+        assert LogFile(failed.path).jobs == []
+        assert without == ('Talker-2', None, False) and not without.exists
+
+    @pytest.mark.asyncio
+    async def test_own_ids(self, tmp_path):
+        directory = tmp_path / 'a'
+        directory.mkdir()
+        log = await self.launch((Talker, directory), job_ids=['my-job_1'])
+        (job,) = log.jobs
+        assert job == ('my-job_1', directory / 'xtl.log', False) and job.exists
+        assert LogFile(job.path).outcome is Outcome.COMPLETED
+
+    @pytest.mark.asyncio
+    async def test_jobs_of_jobs(self, tmp_path):
+        tmp_path.joinpath('a').mkdir()
+        log = await self.launch((NestingJob, tmp_path / 'a'))
+        assert [job.job_id for job in log.jobs] == ['NestingJob-1', 'NestingJob-1>Talker-1']
+        # In its own log, only the other one
+        assert [job.job_id for job in LogFile(log.jobs[0].path).jobs] == ['NestingJob-1>Talker-1']
+
+    @pytest.mark.asyncio
+    async def test_job_logs_off(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(settings.cli, 'job_logs', False)
+        log = await self.launch((Talker, tmp_path / 'a'))
+        assert 'info from' in '\n'.join(log.lines) and log.jobs == []
+
+    @pytest.mark.parametrize(
+        'messages, outcome',
+        [
+            (['Launching job', 'Job completed successfully'], Outcome.COMPLETED),
+            (['Launching job'], Outcome.UNFINISHED),
+            (['Job failed due to an exception: a', 'Job aborted successfully'], Outcome.FAILED),
+            # One of its steps failed
+            (['Job completed successfully', 'Job aborted successfully'], Outcome.FAILED),
+            (['Job was cancelled', 'Job aborted successfully'], Outcome.STOPPED),
+            (['Job cancellation requested with reason: a', 'Job aborted successfully'], Outcome.STOPPED),
+        ],
+    )
+    def test_outcome_of_a_job(self, tmp_path, messages, outcome):
+        path = tmp_path / 'xtl.log'
+        start = '[2026-01-31 15:45:00] DEBUG AsyncPool#Xa3f9.Fit|1'
+        lines = [f"{start}: Skipped log handler 'a': b", f'{start}: Job log: {path} (temporary)']
+        # How a step ended isn't how the job did
+        lines += [f'{start}.1: Job aborted successfully', f'{start}.2: Job completed successfully']
+        lines += [f'{start}: {message}' for message in messages]
+        path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+        assert LogFile(path).outcome is outcome
 
 
 def write_records(stream: io.StringIO, formatter: logging.Formatter) -> None:

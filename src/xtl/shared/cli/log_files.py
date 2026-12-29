@@ -3,7 +3,7 @@ Reads logs: those of commands, as :class:`~xtl.shared.cli.logging.CommandLog` wr
 (``xtl.log``).
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from datetime import datetime
 from functools import cached_property
 import os
@@ -16,18 +16,18 @@ from xtl_core.system.compatibility.py310 import StrEnum
 
 class Outcome(StrEnum):
     """
-    How a command ended.
+    How a command or a job ended.
     """
 
     COMPLETED = 'completed'
     FAILED = 'failed'
-    """It had an exit code other than 0"""
+    """The command had an exit code other than 0, or the job an error"""
 
     STOPPED = 'stopped'
-    """The user pressed Ctrl+C, or the program that read its output has closed the pipe"""
+    """The user pressed Ctrl+C, the program that read its output has closed the pipe, or the job was cancelled"""
 
     UNFINISHED = 'unfinished'
-    """The log has no end: the command still runs, or was killed"""
+    """The log has no end: the command or the job still runs, or was killed"""
 
 
 class Level(StrEnum):
@@ -53,12 +53,39 @@ class Problem(NamedTuple):
     """Number of its last line"""
 
 
+class JobLog(NamedTuple):
+    """
+    Where the log of a job is, as the job wrote it when it started.
+    """
+
+    job_id: str
+    """The ID of the job. In a pool of another job, that one's ID is before it: ``SweepJob-1>FitJob-2``"""
+
+    path: Path | None = None
+    """The path of its log. None if it has none"""
+
+    is_temporary: bool = False
+    """Whether the job deletes its log if it succeeds"""
+
+    @property
+    def exists(self) -> bool:
+        """Whether the log is there. If not, and it's temporary, the job has most likely succeeded."""
+        return self.path is not None and self.path.is_file()
+
+
 _STARTED = re.compile(r'# Started: +(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d [+-]\d\d:\d\d)')
 _FINISHED = re.compile(r'# Finished: +\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \((.+)\), exit code (-?\d+)')
 
 # A message of a job, in the log of a command (`2026-01-31 15:45:00,123 ERROR    [name] ...`) or in its own
 #  (`[2026-01-31 15:45:00] ERROR name: ...`)
 _RECORD = re.compile(r'\[?\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:,\d{3}|\]) ([A-Z]+) ')
+# The same, with the name of the logger and the message
+_MESSAGE = re.compile(_RECORD.pattern + r' *(?:\[([^]]+)\]|(.+?):) (.*)')
+# What a job says about itself (see `xtl.jobs.jobs`)
+_JOB_LOG = re.compile(r'Job log: (?:none|(.+) \((temporary|permanent)\))$')
+_JOB_COMPLETED = 'Job completed successfully'
+_JOB_ABORTED = 'Job aborted successfully'
+_JOB_CANCELLED = ('Job was cancelled', 'Job cancellation requested')
 _LEVELS = {'WARNING': Level.WARNING, 'ERROR': Level.ERROR, 'CRITICAL': Level.ERROR}
 # What commands print. Its color isn't in the log
 _PRINTED = re.compile(r'\s*(Warning|Error): ')
@@ -158,14 +185,49 @@ class LogFile:
 
     @property
     def outcome(self) -> Outcome | None:
-        """How the command ended. None for a job."""
+        """How the command or the job ended. None if that isn't known, *e.g.* for the log of something else."""
         if not self.is_command:
-            return None
+            return self._job_outcome
         if self.exit_code is None:
             return Outcome.UNFINISHED
         if self.exit_code == 130 or any(line.startswith('# Stopped:') for line in self._footer):
             return Outcome.STOPPED
         return Outcome.FAILED if self.exit_code else Outcome.COMPLETED
+
+    @cached_property
+    def _job_outcome(self) -> Outcome | None:
+        """How a job ended, from its messages in its own log."""
+        messages = list(self._messages())
+        # The first job that says where its log is is the one of this file. Its steps and the jobs that it started also
+        #  write to it, under their own names
+        job = next((name for name, message in messages if _JOB_LOG.match(message)), None)
+        if job is None:
+            return None
+        own = [message for name, message in messages if name == job]
+        # A job whose steps failed says both
+        if _JOB_ABORTED in own:
+            return Outcome.STOPPED if any(message.startswith(_JOB_CANCELLED) for message in own) else Outcome.FAILED
+        return Outcome.COMPLETED if _JOB_COMPLETED in own else Outcome.UNFINISHED
+
+    def _messages(self) -> Iterator[tuple[str, str]]:
+        """The first line of each message of a job, with the name of its logger."""
+        for line in self.lines:
+            if match := _MESSAGE.match(line):
+                yield match[2] or match[3], match[4]
+
+    @cached_property
+    def jobs(self) -> list[JobLog]:
+        """
+        The jobs of the command, in the order they started, with their logs. Jobs that weren't given a log, *e.g.* with
+        ``cli.job_logs`` off in ``xtl.toml``, aren't known. For a job, those that it started in a pool.
+        """
+        jobs = []
+        for name, message in self._messages():
+            if match := _JOB_LOG.match(message):
+                path = Path(match[1]) if match[1] else None
+                jobs.append(JobLog(_get_job_id(name), path, is_temporary=match[2] == 'temporary'))
+        # In the log of a job, the first one is that job
+        return jobs if self.is_command else jobs[1:]
 
     def is_of(self, *words: str) -> bool:
         """
@@ -222,6 +284,15 @@ class LogFile:
                 problems.append(Problem(level, i + 1, last))
             i = end
         return problems
+
+
+def _get_job_id(name: str) -> str:
+    """
+    The ID of a job from the name of its logger, *e.g.* ``FitJob-1`` from ``ThreadedPool#Xa3f9.FitJob|1``.
+    """
+    # IDs have no `|`, so it's always from an ID that the pool made
+    jobs = re.split(r'(?:^|\.)[^.#]+#[^.]+\.', name)
+    return '>'.join(job for job in jobs if job).replace('|', '-')
 
 
 def _find_footer(lines: Sequence[str]) -> int:

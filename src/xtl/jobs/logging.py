@@ -15,6 +15,9 @@ from pydantic import SerializationInfo, field_serializer, field_validator
 from xtl_core.options import Option, Options
 from xtl_core.utils.imports import import_object, import_path
 
+NOT_LIVE = {'not_live': True}
+"""The ``extra`` of a message that is only for log files: live displays don't show it. Other handlers aren't affected."""
+
 
 class LoggingFormat(Options):
     """
