@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from xtl.config.settings import DependencySettings
 from xtl_core.system.compatibility import OS_POSIX, OS_WINDOWS, PY310_OR_LESS
 from xtl_core.system.compatibility.py310 import StrEnum
-from xtl.shared.directories import XTL_TEMP_DIR
+from xtl.shared.directories import create_temp_dir
 from xtl.shared.environment import XTL_COMPUTE_SITE
 from xtl.jobs.batchfiles import BatchFile, BatchFileStatus
 from xtl.jobs.dependencies import DependencyCheck, dependency_name
@@ -370,7 +370,11 @@ class LocalSite(BaseComputeSite):
             return DependencyCheck(dependency=name, found=False, error=str(e))
 
         script = self._prepare_shebang(shell) + ''.join(line + shell.new_line_char for line in lines)
-        result = self._run_script(script, shell)
+        try:
+            result = self._run_script(script, shell)
+        except OSError as e:
+            # The script can't be written, e.g. because the temporary directory isn't safe to use
+            return DependencyCheck(dependency=name, found=False, error=str(e))
         if result is None:
             return DependencyCheck(
                 dependency=name,
@@ -414,9 +418,7 @@ class LocalSite(BaseComputeSite):
         """
         Run a script in a shell, as a batch file would run, from a temporary file.
         """
-        directory = XTL_TEMP_DIR.path
-        directory.mkdir(parents=True, exist_ok=True)
-        fd, file = tempfile.mkstemp(prefix='xtl-check-', suffix=shell.batch_extension, dir=directory)
+        fd, file = tempfile.mkstemp(prefix='xtl-check-', suffix=shell.batch_extension, dir=create_temp_dir())
         try:
             with os.fdopen(fd, 'w', encoding=shell.file_encoding, newline='') as f:
                 f.write(script)

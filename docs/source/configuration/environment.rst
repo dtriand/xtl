@@ -31,8 +31,9 @@ starting Python, since it is read when the compute sites are first imported.
 ``XTL_TEMP_DIR``
 ----------------
 Directory for XTL's temporary files, *e.g.* those of jobs that keep nothing, instead of the
-system's temporary directory (see :doc:`directories`). It is created when needed.
-Environment variables and ``~`` in the path are expanded.
+one that XTL makes in the system's temporary directory (see :doc:`directories`). It is
+created when needed, and used as it is: on a computer with several users, give each their
+own, *e.g.* ``/scratch/$USER/xtl``. Environment variables and ``~`` in the path are expanded.
 
 Useful when the system's temporary directory is small, or can't be reached from other
 computers of a cluster. It only moves XTL's own files: the programs that XTL runs still

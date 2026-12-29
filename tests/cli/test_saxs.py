@@ -14,6 +14,7 @@ from xtl.cli.saxs import app
 from xtl.jobs.exceptions import DependencyError
 from xtl.jobs.jobs import Job
 from xtl.scattering.jobs.atsas import DatcmpBatchJob
+from xtl.shared.directories import create_temp_dir
 from xtl.tui.live_pool import LivePool
 
 
@@ -43,12 +44,12 @@ class TestCompareFailures:
 
     @pytest.fixture
     def temp(self, tmp_path, monkeypatch):
-        """The temporary directory, empty."""
+        """xtl's temporary directory, empty."""
         path = tmp_path / 'temp'
         path.mkdir()
         monkeypatch.setattr(tempfile, 'tempdir', str(path))
         monkeypatch.setattr(settings.dependencies, 'check', False)
-        return path
+        return create_temp_dir()
 
     @pytest.fixture
     def files(self, tmp_path):

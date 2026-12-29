@@ -19,7 +19,8 @@ Besides the files you ask for, XTL uses these directories:
    * - Temporary files
      - The directories of jobs that keep nothing, *e.g.* ``xtl_saxs_compare_<random>``. A job deletes its directory when
        it succeeds; after a failure it stays, so that you can look into it.
-     - The system's temporary directory, *e.g.* ``/tmp`` on Linux, unless ``XTL_TEMP_DIR`` gives another (see
+     - A directory in the system's temporary one: ``xtl-<user ID>`` on Linux and macOS, *e.g.* ``/tmp/xtl-1000``, which
+       only you can open, and ``%TEMP%\xtl`` on Windows. Or the directory in ``XTL_TEMP_DIR`` (see
        :ref:`env-xtl-temp-dir`)
 
 They also follow the usual environment variables of the system: ``XDG_CONFIG_HOME`` moves the settings on Linux,

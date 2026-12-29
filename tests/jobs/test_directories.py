@@ -25,6 +25,7 @@ from xtl.nanobragg.jobs.nanobragg import NanoBraggJob
 from xtl.scattering.jobs.atsas import DatcmpBatchJob
 from xtl.scattering.jobs.compare import SAXSCompareJob
 from xtl.scattering.jobs.operations import SAXSSubtractJob
+from xtl.shared.directories import create_temp_dir
 from xtl_core.system.os.permissions import FilePermissions
 
 
@@ -421,11 +422,11 @@ class TestDirectoryModes:
 
     @pytest.fixture
     def temp(self, tmp_path, monkeypatch):
-        """The temporary directory, empty."""
+        """xtl's temporary directory, empty."""
         path = tmp_path / 'temp'
         path.mkdir()
         monkeypatch.setattr(tempfile, 'tempdir', str(path))
-        return path
+        return create_temp_dir()
 
     def test_defaults(self):
         jobs_ = (Job, BatchJob, SteppedJob)
@@ -581,6 +582,18 @@ class TestDirectoryModes:
         results = await RemovesDirectory(JobConfig(), job_id='m7').run()
         assert isinstance(results.error, DependencyError)
         assert results.job_directory is None and list(temp.iterdir()) == []
+
+    @pytest.mark.asyncio
+    async def test_temporary_directory_that_cannot_be_used(self, monkeypatch):
+        """It's an error of the job, like any other."""
+
+        def refuse():
+            raise PermissionError('not safe to use')
+
+        monkeypatch.setattr('xtl.jobs.directories.create_temp_dir', refuse)
+        results = await RemovesDirectory(JobConfig(), job_id='m14').run()
+        assert isinstance(results.error, PermissionError)
+        assert results.job_directory is None
 
     @pytest.mark.asyncio
     async def test_temporary_shared_by_steps(self, temp):

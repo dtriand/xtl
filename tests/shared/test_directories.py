@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -8,10 +9,19 @@ import pytest
 
 from tests.jobs.helpers import FailsAfterClaim
 import xtl
+from xtl import settings
 from xtl.jobs.config import JobConfig
 from xtl.jobs.shells import DefaultShell
 from xtl.jobs.sites import LocalSite
-from xtl.shared.directories import XTL_CACHE_DIR, XTL_CONFIG_DIR, XTL_STATE_DIR, XTL_TEMP_DIR, AppDir
+from xtl.shared.directories import (
+    XTL_CACHE_DIR,
+    XTL_CONFIG_DIR,
+    XTL_STATE_DIR,
+    XTL_TEMP_DIR,
+    AppDir,
+    create_temp_dir,
+)
+from xtl_core.system.compatibility import OS_POSIX, OS_WINDOWS
 
 
 class TestAppDir:
@@ -48,12 +58,43 @@ class TestDirectories:
 
     def test_temporary(self, tmp_path, monkeypatch):
         monkeypatch.setattr(tempfile, 'tempdir', str(tmp_path))
-        assert XTL_TEMP_DIR.path == tmp_path
+        # One for each user, unless the system has that already
+        assert XTL_TEMP_DIR.path == tmp_path / (f'xtl-{os.getuid()}' if OS_POSIX else 'xtl')
+        assert list(tmp_path.iterdir()) == []
+        assert create_temp_dir() == create_temp_dir() == XTL_TEMP_DIR.path
+        assert list(tmp_path.iterdir()) == [XTL_TEMP_DIR.path]
+
+    def test_temporary_of_another_user(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(tempfile, 'tempdir', str(tmp_path))
+        # What this test creates belongs to the real user
+        if OS_WINDOWS:
+            monkeypatch.setattr('xtl_core.system.compatibility._windows.get_user_sids', lambda: frozenset())
+            monkeypatch.setattr('xtl_core.system.compatibility._windows.ADMINISTRATORS', frozenset())
+        else:
+            user = os.getuid() + 1
+            monkeypatch.setattr(os, 'getuid', lambda: user)
+        with pytest.raises(PermissionError, match='belongs to another user. Set XTL_TEMP_DIR to use another'):
+            create_temp_dir()
+        # One that the user chose isn't checked
+        monkeypatch.setenv('XTL_TEMP_DIR', str(tmp_path / 'moved'))
+        assert create_temp_dir() == tmp_path / 'moved'
+
+    def test_check_in_a_directory_that_cannot_be_used(self, monkeypatch):
+        def refuse():
+            raise PermissionError('not safe to use')
+
+        monkeypatch.setattr('xtl.jobs.sites.create_temp_dir', refuse)
+        settings.dependencies.get('atsas').clear_checks()
+        (check,) = LocalSite().check_dependencies(['atsas'], shell=DefaultShell())
+        settings.dependencies.get('atsas').clear_checks()
+        assert not check.found and check.error == 'not safe to use'
 
     def test_temporary_from_the_environment(self, tmp_path, monkeypatch):
         monkeypatch.setenv('XTL_TEMP_DIR', str(tmp_path / 'moved'))
         assert XTL_TEMP_DIR.path == tmp_path / 'moved'
         assert list(tmp_path.iterdir()) == []
+        # Used as it is, without another directory in it
+        assert create_temp_dir() == tmp_path / 'moved'
         # A relative path isn't one for the programs that run elsewhere
         monkeypatch.chdir(tmp_path)
         monkeypatch.setenv('XTL_TEMP_DIR', 'scratch')

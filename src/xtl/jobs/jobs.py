@@ -386,7 +386,11 @@ class Job(abc.ABC, Generic[JobConfigType]):
         return directory
 
     def _use_temporary_directory(self) -> None:
-        """Give a job that needs a directory, and whose configuration has none, a temporary path. Creates nothing."""
+        """
+        Give a job that needs a directory, and whose configuration has none, a temporary path, which isn't created yet.
+
+        :raises OSError: If xtl's temporary directory can't be used.
+        """
         cfg = self.config
         if self._directory_mode is DirectoryMode.TEMPORARY and cfg is not None and cfg.job_directory is None:
             self._set_directory(temporary_directory(self._job_prefix))
@@ -629,14 +633,14 @@ class Job(abc.ABC, Generic[JobConfigType]):
         run_token = None
         launched = False
         claims = self._has_unclaimed_directory
-        if not claims:
-            self._use_temporary_directory()
-            # Before anything creates them (a file handler makes its file's directory), so that the job knows which
-            #  directories it made, and removes only those on success
-            self._created_directories = self._missing_directories()
-            handlers = self._open_log_handlers()
         try:
             self._is_running = True
+            if not claims:
+                self._use_temporary_directory()
+                # Before anything creates them (a file handler makes its file's directory), so that the job knows
+                #  which directories it made, and removes only those on success
+                self._created_directories = self._missing_directories()
+                handlers = self._open_log_handlers()
             # For a job without a configuration, which `configure()` didn't get to check
             self._check_permanent_directory(self.config)
             # A job that can't run leaves no directory behind

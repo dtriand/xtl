@@ -26,8 +26,9 @@ Read when :mod:`xtl.jobs.sites` is imported. Currently supported values are:
 
 XTL_TEMP_DIR: EnvVar[Path] = EnvVar('XTL_TEMP_DIR', parser=expand_path)
 """
-Directory for xtl's temporary files, instead of the system's (see :data:`xtl.shared.directories.XTL_TEMP_DIR`). It's
-created when needed.
+Directory for xtl's temporary files, instead of the one that xtl makes in the system's temporary directory (see
+:data:`xtl.shared.directories.XTL_TEMP_DIR`). It's created when needed, and used as it is, so each user of a computer
+should have their own.
 """
 
 XTL_FONTS_DIR: EnvVar[Path] = EnvVar('XTL_FONTS_DIR', parser=expand_path)
