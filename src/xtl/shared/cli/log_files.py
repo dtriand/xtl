@@ -4,6 +4,7 @@ Reads logs: those of commands, as :class:`~xtl.shared.cli.logging.CommandLog` wr
 """
 
 from collections.abc import Callable, Iterator, Sequence
+import contextlib
 from datetime import datetime
 from functools import cached_property
 import os
@@ -11,6 +12,7 @@ from pathlib import Path
 import re
 from typing import NamedTuple
 
+from xtl.shared.directories import XTL_STATE_DIR
 from xtl_core.system.compatibility.py310 import StrEnum
 
 
@@ -72,6 +74,9 @@ class JobLog(NamedTuple):
         """Whether the log is there. If not, and it's temporary, the job has most likely succeeded."""
         return self.path is not None and self.path.is_file()
 
+
+# See `xtl.shared.cli.logging.get_run_name()`
+_FILE_NAME = re.compile(r'.+_(\d{8}-\d{6})(?:_(\d+))?\.log')
 
 _STARTED = re.compile(r'# Started: +(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d [+-]\d\d:\d\d)')
 _FINISHED = re.compile(r'# Finished: +\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \((.+)\), exit code (-?\d+)')
@@ -284,6 +289,21 @@ class LogFile:
                 problems.append(Problem(level, i + 1, last))
             i = end
         return problems
+
+
+def find_logs() -> list[LogFile]:
+    """
+    The logs of all commands in the state directory, the newest first. Only the names of the files are read, so this is
+    quick even if there are many.
+    """
+    found = []
+    for directory in XTL_STATE_DIR.contents():
+        with contextlib.suppress(OSError):  # not a directory, or not readable
+            for path in directory.iterdir():
+                if match := _FILE_NAME.fullmatch(path.name):
+                    # Those that started in the same second have a number, except the first one
+                    found.append((match[1], int(match[2] or 1), path))
+    return [LogFile(path) for *_, path in sorted(found, reverse=True)]
 
 
 def _get_job_id(name: str) -> str:

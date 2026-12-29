@@ -88,12 +88,14 @@ class CommandLog:
             log.exit_code = run()
     """
 
-    def __init__(self, caller: Caller, args: Sequence[str], started: datetime):
+    def __init__(self, caller: Caller, args: Sequence[str], started: datetime, *, becomes_last: bool = True):
         """
         :param caller: What called the command.
         :param args: What was typed after the program.
         :param started: When the program started, with its time zone.
+        :param becomes_last: Whether :data:`LAST_LOG` has the path of this log from now on.
         """
+        self._becomes_last = becomes_last
         self.caller = caller
         self.args = list(args)
         self.started = started
@@ -203,14 +205,15 @@ class CommandLog:
         Make this the last log, and delete the oldest ones of the command.
         """
         assert self.path is not None
-        # In one step, so that it's never half-written
-        new = XTL_STATE_DIR.subdir(f'{LAST_LOG}.{os.getpid()}')
-        try:
-            new.write_text(f'{self.path}\n', encoding='utf-8')
-            new.replace(XTL_STATE_DIR.subdir(LAST_LOG))
-        except OSError:
-            # e.g. on Windows, while another program reads it
-            new.unlink(missing_ok=True)
+        if self._becomes_last:
+            # In one step, so that it's never half-written
+            new = XTL_STATE_DIR.subdir(f'{LAST_LOG}.{os.getpid()}')
+            try:
+                new.write_text(f'{self.path}\n', encoding='utf-8')
+                new.replace(XTL_STATE_DIR.subdir(LAST_LOG))
+            except OSError:
+                # e.g. on Windows, while another program reads it
+                new.unlink(missing_ok=True)
 
         # With the time, since `process_*` would also find the logs of `process_wf`
         pattern = re.compile(rf'{re.escape(self.caller.slug)}_\d{{8}}-\d{{6}}(_\d+)?\.log')

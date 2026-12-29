@@ -137,6 +137,13 @@ class TestFiles:
                 assert (state_dir / 'last').read_text(encoding='utf-8') == f'{log.path}\n'
         assert sorted(path.name for path in state_dir.iterdir()) == ['last', 'xtl.other', 'xtl.test']
 
+    def test_not_the_last(self, state_dir):
+        with make_log() as log:
+            pass
+        with CommandLog(Caller('xtl.other'), [], STARTED, becomes_last=False) as other:
+            assert other.path.is_file()
+        assert (state_dir / 'last').read_text(encoding='utf-8') == f'{log.path}\n'
+
     def test_only_the_latest_are_kept(self, state_dir, monkeypatch):
         monkeypatch.setattr('xtl.shared.cli.logging.MAX_LOGS', 2)
         directory = state_dir / 'xtl.test'

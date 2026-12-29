@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `xtl.config` command for managing config files
+- `xtl.admin` command for reading the logs of commands
 
 ## [0.1.0-rc1] - 2025-06-01
 

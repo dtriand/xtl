@@ -11,8 +11,9 @@ from xtl.jobs.config import JobConfig
 from xtl.jobs.jobs import Job
 from xtl.jobs.logging import JobFileHandlerConfig
 from xtl.shared.cli import Caller
-from xtl.shared.cli.log_files import Level, LogFile, Outcome
+from xtl.shared.cli.log_files import Level, LogFile, Outcome, find_logs
 from xtl.shared.cli.logging import CommandLog
+from xtl.shared.directories import XTL_STATE_DIR
 from xtl.tui.console import ConsoleIO
 from xtl.tui.live_pool import LivePool
 
@@ -118,6 +119,26 @@ class TestCommand:
         log = LogFile(tmp_path / 'missing.log')
         with pytest.raises(FileNotFoundError):
             _ = log.command
+
+
+class TestFindLogs:
+    def test_newest_first(self):
+        first = run('plot')
+        second = run('plot')
+        assert second.path.stem.endswith('_2')
+        for name in ('xtl.a/xtl.a_20250101-000000.log', 'xtl.b/xtl.b_x_20270101-000000.log'):
+            path = XTL_STATE_DIR.subdir(*name.split('/'))
+            path.parent.mkdir()
+            path.touch()
+        # Not logs, or not those of commands
+        for name in ('last', 'xtl.a/notes.log', 'xtl.a/xtl.a_20250101-000000_results.csv'):
+            XTL_STATE_DIR.subdir(*name.split('/')).touch()
+        paths = [log.path for log in find_logs()]
+        assert paths[1:3] == [second.path, first.path]
+        assert [path.parent.name for path in paths] == ['xtl.b', 'xtl.test', 'xtl.test', 'xtl.a']
+
+    def test_no_directory(self):
+        assert find_logs() == []
 
 
 class TestProblems:

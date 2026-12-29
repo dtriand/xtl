@@ -5,6 +5,7 @@ xtl's programs, as named in ``[project.scripts]`` of ``pyproject.toml``. A progr
 from xtl.cli.utilities.scripts import Script
 
 # fmt: off
+admin       = Script('xtl.admin',       'xtl.cli.admin.app',             becomes_last=False)
 autoproc    = Script('xtl.autoproc',    'xtl.cli.autoproc.app',          extra='extra')
 config      = Script('xtl.config',      'xtl.cli.config.app')
 diffplot    = Script('diffplot',        'xtl.cli.cli_diffplot.app',      extra='all')

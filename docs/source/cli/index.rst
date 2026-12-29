@@ -7,6 +7,7 @@ A few handy CLIs for frequent tasks.
    :maxdepth: 1
    :caption: Contents:
 
+   xtl.admin.rst
    xtl.autoproc.rst
    xtl.config.rst
    xtl-python.rst
@@ -37,12 +38,16 @@ with the whole error if it crashed:
 
 Messages of jobs start with their time. The output is plain text, without progress bars, or other formatting.
 
-A log without the last line is that of a command that still runs, or that was killed. The file ``last`` in the state
-directory has the path of the newest log:
+A log without the last line is that of a command that still runs, or that was killed.
+
+:doc:`xtl.admin` finds and shows the logs, and those of the jobs:
 
 .. code-block:: console
 
-   $ less "$(cat ~/.local/state/xtl/last)"
+   $ xtl.admin logs list
+   $ xtl.admin logs show --latest
+
+For scripts, the file ``last`` in the state directory has the path of the newest log, except those of ``xtl.admin``.
 
 With ``--debug``, a command prints the path of its log when it starts, to stderr.
 

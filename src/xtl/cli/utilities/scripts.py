@@ -177,6 +177,9 @@ class Script:
     extra: Literal['extra', 'all'] | None = None
     """The extra of xtl that installs everything the program needs. None if it needs no extra."""
 
+    becomes_last: bool = True
+    """Whether the log of a command counts as the last one. Not for a program that is used to look at the others"""
+
     def load(self) -> Callable[..., Any]:
         """
         Import the program's app, and finish the help of its commands.
@@ -205,7 +208,7 @@ class Script:
         if command is None:
             # Only prints something about the program
             return self._run(app, error)
-        with CommandLog(Caller(self.name, command), args, started) as log:
+        with CommandLog(Caller(self.name, command), args, started, becomes_last=self.becomes_last) as log:
             log.exit_code = self._run(app, error, log) or 0
             return log.exit_code
 
