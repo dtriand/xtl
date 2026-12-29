@@ -5,7 +5,7 @@ The ``xtl.admin`` command looks after XTL's own files, such as the :ref:`logs of
 Commands
 --------
 .. hint::
-   Run ``xtl.admin logs <command> --help`` for all the options of a command.
+   Run ``xtl.admin clean --help`` or ``xtl.admin logs <command> --help`` for all the options of a command.
 
 ``logs list``
    List the logs of commands, the newest first: when each command started, how it ended, how long it ran, and what was typed.
@@ -74,3 +74,23 @@ Commands
 
    The log of a job with a temporary directory is ``deleted`` once the job succeeds, so only those of failed jobs are left.
    One that was in another directory and isn't there anymore is ``missing``.
+
+``clean``
+   Delete what isn't needed anymore: the ``cache``, temporary files (``temp``) and the ``logs`` of commands. Without a name,
+   it only shows how much there is. With one or more, it asks before it deletes anything, unless ``--yes`` is given.
+   ``--verbose`` lists each file and directory.
+
+   .. code-block:: console
+
+      $ xtl.admin clean
+      $ xtl.admin clean temp logs
+      $ xtl.admin clean logs --older-than 7d --yes
+
+   Temporary files and logs are only deleted if they weren't changed for a day, so that those of running commands and of
+   today's problems stay. ``--older-than`` changes that, also for the cache, *e.g.* ``30min``, ``12h``, ``7d`` or ``2w``. A
+   directory is as new as the newest file in it. ``--all`` is the same as ``--older-than 0s``: don't use it while other
+   XTL commands are running, since it also deletes their logs and temporary files.
+
+   Your settings, the results that commands save next to their logs, and the directories of jobs elsewhere are never
+   deleted. Neither is anything in a directory from ``XTL_TEMP_DIR`` that isn't from XTL. See :doc:`/configuration/directories`
+   for where all of these are.
