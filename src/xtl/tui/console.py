@@ -454,7 +454,7 @@ class ConsoleIO(LoggedConsole):
         # Nothing about the current one if it has no name here, e.g. FreeBSD
         current = next((f', not on {system.title}' for system in SYSTEMS.values() if system.is_current), '')
         supported = ' and '.join(SYSTEMS[name].title for name in self.systems)
-        self.print_plain(f'This only runs on {supported}{current}', style='red')
+        self.print_plain(f'This only runs on {supported}{current}', style='red', stderr=True)
         raise typer.Exit(code=1)
 
     def check_dependencies(self, dependencies: Optional[Iterable[str]] = None) -> None:
@@ -467,7 +467,7 @@ class ConsoleIO(LoggedConsole):
 
         While a dependency is checked, a transient line says where and how (site, shell, modules or path). If one is
         missing or can't be checked, these lines stay, followed by all problems (and what the checks printed, with
-        ``-v``), and it exits with code 1.
+        ``-v``), all to stderr, and it exits with code 1. The log of the command has the lines in any case.
 
         A dependency is always checked as a whole, since the outcome is for all jobs that need it, but if only some of
         its programs are asked for, only those have to be there (and its modules).
@@ -518,6 +518,8 @@ class ConsoleIO(LoggedConsole):
             checked.append(
                 f'Checking dependency: [dim]{name} ({type(site).__name__}, {shell.name}, {escape(setup)})[/]'
             )
+            # The log always has it, already now in case the check hangs
+            self._log((checked[-1],), {})
             with self.status(checked[-1]):
                 for check in site.check_dependencies([name], shell=shell):
                     if programs is not None:
@@ -528,27 +530,30 @@ class ConsoleIO(LoggedConsole):
                         details.append((f'{name} ({type(site).__name__}, {shell.name})', check.details))
 
         if not problems:
+            self._log(('Found all dependencies',), {})
             return
-        for line in checked:
-            self.print(line, highlight=False)
+        with self.dont_log():
+            for line in checked:
+                self.print(line, highlight=False, stderr=True)
         common = [
             *([f'path {settings.dependencies.path}'] if settings.dependencies.path is not None else []),
             *([f'modules {", ".join(settings.dependencies.modules)}'] if settings.dependencies.modules else []),
         ]
         if checked and common:
-            self.print(f'Set up for every job: [dim]{escape("; ".join(common))}[/]', highlight=False)
-        self.print('Missing dependencies:' if only_missing else 'Problems with dependencies:', style='bold red')
+            self.print(f'Set up for every job: [dim]{escape("; ".join(common))}[/]', highlight=False, stderr=True)
+        title = 'Missing dependencies:' if only_missing else 'Problems with dependencies:'
+        self.print(title, style='bold red', stderr=True)
         for problem in problems:
-            self.print(f'- {escape(problem)}', style='red', highlight=False)
+            self.print(f'- {escape(problem)}', style='red', highlight=False, stderr=True)
         if self.verbose >= 1:
             for label, text in details:
-                self.print(f'What the check of {label} printed:', style='bold', highlight=False)
-                self.print(escape(text), style='dim', highlight=False)
+                self.print(f'What the check of {label} printed:', style='bold', highlight=False, stderr=True)
+                self.print(escape(text), style='dim', highlight=False, stderr=True)
         elif details:
-            self.print('Run with -v to see what the checks printed.', highlight=False)
+            self.print('Run with -v to see what the checks printed.', highlight=False, stderr=True)
         # Only a command with the flags for jobs has these two
         flags = ', or use --compute-site/--modules' if self._has_job_options else ''
-        self.print(f'Check [b]dependencies[/] in xtl.toml (xtl.config where, xtl.config deps){flags}.')
+        self.print(f'Check [b]dependencies[/] in xtl.toml (xtl.config where, xtl.config deps){flags}.', stderr=True)
 
         import typer
 

@@ -227,7 +227,8 @@ before the tool starts; its pools and jobs then find the outcome and don't check
 something without them, *e.g.* only show what it would run, turns that off with ``check=False`` and calls
 ``console.check_requirements()`` when it needs them.
 
-If a program is missing, the tool prints what's missing (and what the check printed, with ``-v``) and exits with code 1.
+If a program is missing, the tool prints what's missing to stderr (and what the check printed, with ``-v``) and exits
+with code 1. The tool's log always has what was checked, and where.
 
 Each problem gets a line of its own, which says what is missing and what needs it, *e.g.*:
 

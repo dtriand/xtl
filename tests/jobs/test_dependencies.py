@@ -1,6 +1,8 @@
+import contextlib
 from dataclasses import replace
 import importlib
 import inspect
+import io
 from pathlib import Path
 import pickle
 import pkgutil
@@ -583,6 +585,21 @@ class TestCommandLine:
         # The job settings, with -v
         assert 'Using compute site: local' in result.output
 
+    @pytest.mark.parametrize('found', [True, False])
+    def test_in_the_log(self, monkeypatch, capsys, found):
+        """The log of the command says what was checked, once, whether it's printed or not."""
+        checks(monkeypatch, found=found)
+        log = io.StringIO()
+        monkeypatch.setattr('xtl.tui.console.current_log', lambda: log)
+        with contextlib.nullcontext() if found else pytest.raises(typer.Exit):
+            ConsoleIO(width=200).check_dependencies(['atsas'])
+        lines = log.getvalue().splitlines()
+        assert lines[0].startswith('Checking dependency: atsas (LocalSite, ')
+        assert lines[1] == ('Found all dependencies' if found else 'Missing dependencies:')
+        assert log.getvalue().count('Checking dependency') == 1
+        out, err = capsys.readouterr()
+        assert out == '' and ('Checking dependency' in err) is not found
+
     def test_common_setup_kept(self, tmp_path, monkeypatch, restore_settings):
         checks(monkeypatch, found=False)
         monkeypatch.setattr(settings.dependencies, 'modules', ['gcc/12'])
@@ -594,7 +611,7 @@ class TestCommandLine:
         checks(monkeypatch, found=False)
         result = run('--root', str(tmp_path))
         assert result.exit_code == 1
-        assert 'Missing dependencies' in result.output
+        assert 'Missing dependencies' in result.stderr and result.stdout == ''
         # Where and how it was checked, kept since it failed
         assert f'Checking dependency: atsas (LocalSite, {SYSTEM_SHELL.value}, PATH)' in result.output
         assert '- executables datcmp, datop not found (required for atsas)' in result.output
@@ -624,7 +641,7 @@ class TestCommandLine:
         with pytest.raises(typer.Exit):
             ConsoleIO(width=200).check_dependencies(['atsas'])
         # Without the flags for jobs, they aren't suggested
-        assert 'in xtl.toml (xtl.config where, xtl.config deps).\n' in capsys.readouterr().out
+        assert 'in xtl.toml (xtl.config where, xtl.config deps).\n' in capsys.readouterr().err
         # None declared, none given: nothing to check
         ConsoleIO().check_dependencies()
 
@@ -638,11 +655,11 @@ class TestCommandLine:
 
         monkeypatch.setattr(LocalSite, '_run_script', only_datcmp)
         ConsoleIO(requires=['atsas:datcmp']).check_dependencies()
-        assert capsys.readouterr().out == ''
+        assert capsys.readouterr() == ('', '')
         for requires in (['atsas:datop'], ['atsas:datcmp', 'atsas:datop'], ['atsas'], ['atsas:datcmp', 'atsas']):
             with pytest.raises(typer.Exit):
                 ConsoleIO(width=200, requires=requires).check_dependencies()
-            assert '- executable datop not found (required for atsas)' in capsys.readouterr().out
+            assert '- executable datop not found (required for atsas)' in capsys.readouterr().err
         # One check of the whole dependency, which the jobs find too
         assert len(scripts) == 1
 
@@ -650,14 +667,14 @@ class TestCommandLine:
         checks(monkeypatch, found=True)
         with pytest.raises(typer.Exit):
             ConsoleIO(width=200).check_dependencies(['atsas:nope'])
-        out = capsys.readouterr().out
+        out = capsys.readouterr().err
         assert 'Problems with dependencies:\n- unknown program atsas:nope (not provided by the dependency)' in out
 
     def test_unknown_name(self, monkeypatch, capsys):
         scripts = checks(monkeypatch, found=True)
         with pytest.raises(typer.Exit):
             ConsoleIO(width=200).check_dependencies(['nope'])
-        out = capsys.readouterr().out
+        out = capsys.readouterr().err
         assert 'Problems with dependencies:\n- unknown dependency nope (not in the [dependencies] of xtl.toml)' in out
         assert scripts.scripts == []
 
@@ -665,7 +682,7 @@ class TestCommandLine:
         monkeypatch.setattr(LocalSite, '_run_script', lambda site, script, shell: None)
         with pytest.raises(typer.Exit):
             ConsoleIO(width=200).check_dependencies(['atsas'])
-        out = capsys.readouterr().out
+        out = capsys.readouterr().err
         # It may well be there
         assert 'Problems with dependencies:\n- atsas could not be checked: the check in' in out
         assert 'not found' not in out and 'Missing' not in out
