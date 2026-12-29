@@ -10,13 +10,17 @@ A few handy CLIs for frequent tasks.
    xtl.admin.rst
    xtl.autoproc.rst
    xtl.config.rst
+   xtl.diffraction.rst
+   xtl.math.rst
+   xtl.nanobragg.rst
+   xtl.saxs.rst
    xtl-python.rst
 
 .. _exit-codes:
 
 Exit codes
 ----------
-The exit codes mean the same for all commands.
+The exit codes mean the same for all commands. The page of each program lists the reasons that are special to a command.
 
 .. list-table::
    :header-rows: 1
@@ -54,10 +58,11 @@ The exit codes mean the same for all commands.
 
 Commands with jobs
 ~~~~~~~~~~~~~~~~~~
-All commands that run jobs have these exit codes:
+All commands that run jobs have these exit codes, besides those that are listed at the command itself:
 
 .. list-table::
    :header-rows: 1
+   :class: cli-exit-codes
 
    * - Exit code
      - Reason

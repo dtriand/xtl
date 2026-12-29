@@ -1,3 +1,13 @@
+"""
+For each command, the list has when it started, how it ended, how long it ran, and what was typed. The outcome is
+``completed``, ``failed``, ``stopped`` (*e.g.* with :kbd:`Ctrl+C`), or ``unfinished``.
+
+``--csv`` and ``--json`` also have the exit codes and the paths of the logs.
+
+Looking at logs doesn't change their numbers, but every other command adds a new number 1. The logs of ``xtl.admin``
+itself are listed with ``xtl.admin logs list xtl.admin``, without numbers.
+"""
+
 import typer
 
 from xtl.cli.admin.logs._helpers.common import OUTCOME_STYLES, iter_logs
@@ -32,8 +42,7 @@ def cli_admin_logs_list(
     """
     List the logs of commands, the newest first. The numbers are for [b]xtl.admin logs show[/b].
 
-    A command that is [i]unfinished[/i] still runs, or was killed. The logs of [b]xtl.admin[/b] itself are only listed if
-    asked for.
+    An [i]unfinished[/i] command still runs, or was killed. The logs of [b]xtl.admin[/b] are only listed if asked for.
     """
     if as_json and as_csv:
         raise typer.BadParameter('Use only one of --json and --csv')

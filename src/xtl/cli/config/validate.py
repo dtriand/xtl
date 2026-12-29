@@ -4,6 +4,7 @@ from typing import Optional
 import typer
 
 from xtl.cli.utilities.console import attach_console
+from xtl.cli.utilities.examples import Example, examples
 from xtl.cli.utilities.exit_codes import exit_codes
 from xtl.shared.cli import ExitCode
 from xtl.tui.console import ConsoleIO
@@ -14,6 +15,7 @@ app = typer.Typer()
 
 
 @app.command(name='validate', short_help='Check a config file for errors and warnings')
+@examples(Example('', desc='The active config file'), Example('path/to/xtl.toml', desc='Another file'))
 @exit_codes({ExitCode.INPUT: 'The config file has errors (if it only has warnings, the exit code is ``0``)'})
 @attach_console(verbose=False, highlight=False)
 def cli_config_validate(

@@ -5,6 +5,7 @@ from typing import Optional
 import typer
 
 from xtl.cli.utilities.console import attach_console
+from xtl.cli.utilities.examples import Example, examples
 from xtl.cli.utilities.exit_codes import exit_codes
 from xtl.shared.cli import ExitCode
 from xtl.tui.console import ConsoleIO
@@ -38,6 +39,10 @@ def _target_path(name: str) -> Path:
 
 
 @app.command(name='create', short_help='Create a config file')
+@examples(
+    Example('', desc='A copy of the active settings in the current directory'),
+    Example('--user --clean', desc='The default settings, for all your projects'),
+)
 @exit_codes(
     {
         ExitCode.INPUT: 'The active config file is invalid, so it could not be copied (use ``--clean`` to write the '

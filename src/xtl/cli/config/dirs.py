@@ -1,3 +1,7 @@
+"""
+See :doc:`/configuration/directories` for what is in them, and how to change where they are.
+"""
+
 import typer
 
 from xtl.cli.utilities.console import attach_console

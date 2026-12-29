@@ -53,6 +53,9 @@ def _valid_status(valid: bool | None, errors: list, warnings: list) -> str | Non
 @app.command(name='where', short_help='Lookup locations of XTL config files')
 @attach_console(verbose=False, highlight=False)
 def cli_config_where(as_json: bool = typer.Option(False, '--json', help='Output as JSON'), *, console: ConsoleIO):
+    """
+    List the config file locations, which one is active and whether each file is valid.
+    """
     from xtl.config.settings import XTLSettings
     from xtl.shared.environment import XTL_CONFIG
 

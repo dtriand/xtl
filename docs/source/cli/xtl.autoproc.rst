@@ -553,3 +553,7 @@ character, and then try to apply proper character escaping to the value, *e.g.* 
 contains any spaces, before passing it to the autoPROC command. However, do note that no checks will be performed on the
 parameter names to ensure that they are valid autoPROC parameters. This responsibility falls on the user. A list of all
 the supported autoPROC parameters can be found :ext:`here <autoproc:parameters>`.
+
+All options
+-----------
+.. cli-help:: xtl.autoproc

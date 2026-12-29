@@ -7,6 +7,7 @@ from typing import Any, Optional
 import typer
 
 from xtl.cli.utilities.console import attach_console
+from xtl.cli.utilities.examples import Example, examples
 from xtl.cli.utilities.exit_codes import exit_codes
 from xtl.shared.cli import ExitCode
 from xtl.tui.console import ConsoleIO
@@ -130,6 +131,11 @@ def _json_default(value: Any) -> Any:
 
 
 @app.command(name='show', short_help='Show the effective settings')
+@examples(
+    Example('', desc='All settings'),
+    Example('jobs.resources', desc='Only a section or a key'),
+    Example('--diff', desc='What you have changed'),
+)
 @exit_codes({ExitCode.INPUT: 'The config file given with ``--file`` is invalid'})
 @attach_console(verbose=False, highlight=False)
 def cli_config_show(

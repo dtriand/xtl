@@ -1,8 +1,13 @@
+"""
+See :doc:`/configuration/dependencies` for how to tell XTL where the dependencies are.
+"""
+
 from typing import Optional
 
 import typer
 
 from xtl.cli.utilities.console import attach_console
+from xtl.cli.utilities.examples import Example, examples
 from xtl.cli.utilities.exit_codes import exit_codes
 from xtl.jobs.shells import Shell
 from xtl.jobs.sites import ComputeSite
@@ -14,6 +19,11 @@ app = typer.Typer()
 
 
 @app.command(name='deps', short_help='Check the shells and dependencies that jobs run with')
+@examples(
+    Example('', desc='All dependencies'),
+    Example('atsas -v', desc='Only one, with what its check printed'),
+    Example('atsas --compute-site modules --shell powershell', desc='With another compute site and shell'),
+)
 @exit_codes(
     {
         ExitCode.REQUIREMENTS: [

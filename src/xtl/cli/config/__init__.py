@@ -1,3 +1,10 @@
+"""
+The ``xtl.config`` command helps with finding, inspecting and creating the ``xtl.toml`` configuration file.
+
+XTL looks for ``xtl.toml`` in four locations, named ``env``, ``local``, ``user`` and ``global``, and reads the first one
+that exists. The commands below refer to them by these names. See :ref:`config-locations` for where each one is.
+"""
+
 from xtl.cli.config.create import app as create_app
 from xtl.cli.config.deps import app as deps_app
 from xtl.cli.config.dirs import app as dirs_app

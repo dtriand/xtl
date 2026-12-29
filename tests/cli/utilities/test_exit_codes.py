@@ -34,7 +34,7 @@ def test_codes_from_the_console():
     assert ':ext:`atsas`' in program
     # The docs have what is the same for all commands with jobs in one place
     with_jobs = attach_console(jobs=True, requires=['atsas'], systems=['linux'])(command)
-    assert get_exit_codes(with_jobs) == {}
+    assert with_jobs.has_jobs and get_exit_codes(with_jobs) == {}
 
 
 @pytest.mark.parametrize(

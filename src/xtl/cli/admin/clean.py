@@ -1,3 +1,15 @@
+"""
+With one or more names, it asks before it deletes anything, unless ``--yes`` is given.
+
+Temporary files and logs are only deleted if they weren't changed for a day, so that those of running commands and of
+today's problems stay. ``--older-than`` changes that, also for the cache, *e.g.* ``30min``, ``12h``, ``7d`` or ``2w``. A
+directory is as new as the newest file in it. Don't use ``--all`` while other XTL commands are running, since it also
+deletes their logs and temporary files.
+
+Nothing in a directory from ``XTL_TEMP_DIR`` that isn't from XTL is deleted. See :doc:`/configuration/directories` for
+where all of these are.
+"""
+
 from collections.abc import Iterable
 from pathlib import Path
 import shutil

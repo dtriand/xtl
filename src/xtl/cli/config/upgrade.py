@@ -1,9 +1,15 @@
+"""
+A file from a newer version of XTL is left alone. ``--add-missing`` also works with a file that is up to date. It adds
+settings without a value, *e.g.* optional paths, as commented-out lines (``# path = ...``) to fill in.
+"""
+
 from pathlib import Path
 from typing import Optional
 
 import typer
 
 from xtl.cli.utilities.console import attach_console
+from xtl.cli.utilities.examples import Example, examples
 from xtl.cli.utilities.exit_codes import exit_codes
 from xtl.shared.cli import ExitCode
 from xtl.tui.console import ConsoleIO
@@ -13,6 +19,12 @@ app = typer.Typer()
 
 
 @app.command(name='upgrade', short_help='Upgrade a config file to the current version of XTL')
+@examples(
+    Example('', desc='The active config file'),
+    Example('--diff', desc='Only show what would change'),
+    Example('--add-missing', desc='Also add the new settings'),
+    Example('path/to/xtl.toml --clean', desc='Write another file afresh'),
+)
 @exit_codes(
     {
         ExitCode.INPUT: [

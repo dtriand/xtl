@@ -1,3 +1,35 @@
+"""
+In a terminal, the level of each message is in color, and the lines that have warnings and errors are named at the end.
+Without the level (``--hide level``), the message itself is in color.
+
+``--path`` is for other programs, *e.g.* to page through the log:
+
+.. shell-command::
+   :bash: less "$(xtl.admin logs show 3 --path)"
+   :pwsh: Get-Content (xtl.admin logs show 3 --path) | more
+   :cmd: for /f "delims=" %p in ('xtl.admin logs show 3 --path') do more "%p"
+
+When jobs run at the same time, their messages are mixed. ``--tree`` sorts them, also together with ``--level``,
+``--errors`` or ``--hide``. The names of a job and its steps have the color of the worst message in the job. What the
+command printed is at the top:
+
+.. code-block:: text
+
+   xtl.saxs compare a.dat b.dat
+   ├── Comparing 2 files
+   └── AsyncPool#Xa3f9
+       ├── DatcmpJob|1
+       │   ├── 15:45:00,123 INFO     Launching job
+       │   └── 15:45:02,456 INFO     Job finished: completed (2.3 s)
+       └── DatcmpJob|2
+           ├── 15:45:00,125 INFO     Launching job
+           └── 15:45:01,789 ERROR    Job failed due to an exception: no such file
+
+The jobs of a command have logs of their own, with more detail, which ``--jobs`` and ``--job`` find. The log of a job
+with a temporary directory is ``deleted`` once the job succeeds, so only those of failed jobs are left. One that was in
+another directory and isn't there anymore is ``missing``.
+"""
+
 from collections.abc import Sequence
 from pathlib import Path
 from typing import NoReturn
