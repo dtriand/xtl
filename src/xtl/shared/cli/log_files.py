@@ -127,6 +127,54 @@ _JOB_CANCELLED = ('Job was cancelled', 'Job cancellation requested')
 # What commands print. Its color isn't in the log
 _PRINTED = re.compile(r'\s*(Warning|Error): ')
 
+KNOWN_PROBLEMS: dict[Level, tuple[str, ...]] = {
+    Level.ERROR: (
+        # Any command
+        'Missing dependencies:',
+        'Problems with dependencies:',
+        '* needs *, which is not installed.',
+        'This only runs on ',
+        'Not an interactive terminal: ',
+        'An error occurred while executing jobs',
+        # `xtl.diffraction`
+        'Select a 2\u03b8 angle or Q value to calculate FFT',
+        'Select only one parameter to calculate FFT',
+        # `xtl.math`
+        'Unknown identifier * for radial units.',
+        'Please specify either wavelength or energy, not both.',
+        'Wavelength required to calculate all units',
+        # `xtl.nanobragg`
+        'Options file must be JSON or TOML',
+        'Output directory already exists: ',
+        # `xtl.saxs`
+        'The job completed unsuccessfully.',
+        'The number of background files does not match the number of datasets',
+        'Subtraction failed for dataset: ',
+    ),
+    Level.WARNING: (
+        # Any command
+        'Ctrl+C received: ',
+        'User cancelled the job execution.',
+        # `xtl.config`
+        'Checks are switched off for jobs ',
+        # `xtl.diffraction`
+        'Replacing missing values in CCF with ',
+        'Skipping zmin normalization: ',
+        'Skipping zmax normalization: ',
+        # `xtl.nanobragg`
+        'Overwriting existing output directory: ',
+    ),
+}
+"""
+What lines start with that commands print as errors or warnings, without ``Error:`` or ``Warning:``, by their level;
+``*`` is any text. A new message is only needed here if it can't start with one of these two.
+"""
+
+_KNOWN = {
+    level: re.compile('|'.join('.+?'.join(map(re.escape, text.split('*'))) for text in texts))
+    for level, texts in KNOWN_PROBLEMS.items()
+}
+
 # Python's, also of a group of exceptions, or that of rich, which is in a box and has no colon
 _TRACEBACK = re.compile(r'[\s|+╭┌─-]*(?:Exception Group )?Traceback \(most recent call last\)(:?)')
 _BOX_END = re.compile(r'[╰└]|\+-+\+$')
@@ -291,8 +339,9 @@ class LogFile:
         All parts of the log, in their order, without the lines that say how a command was called and how it ended.
         Together they have every line in between.
 
-        Warnings and errors are the messages with these levels, lines that start with ``Warning:`` or ``Error:``, and
-        tracebacks. The log is plain text, so what was printed in another way isn't known to be an error.
+        Warnings and errors are the messages with these levels, lines that start with ``Warning:`` or ``Error:``,
+        tracebacks, and those of :data:`KNOWN_PROBLEMS`, with the list after them if there is one. The log is plain
+        text, so what was printed in another way isn't known to be an error.
         """
         lines = self.lines[: len(self.lines) - self.footer_size]
         entries: list[Entry] = []
@@ -315,13 +364,14 @@ class LogFile:
                     )
             elif _TRACEBACK.match(lines[i]):
                 level, end = Level.ERROR, _find_traceback_end(lines, i)
-            elif match := _PRINTED.match(lines[i]):
-                level = Level(match[1].lower())
+            elif level := _get_printed_level(lines[i]):
+                if lines[i].endswith(':'):
+                    end = _skip(lines, end, lambda line: line.startswith('- '))
             else:
                 end = _skip(
                     lines,
                     end,
-                    lambda line: not (_match_message(line) or _TRACEBACK.match(line) or _PRINTED.match(line)),
+                    lambda line: not (_match_message(line) or _TRACEBACK.match(line) or _get_printed_level(line)),
                 )
             if level is not None:
                 # Empty lines after it are other text
@@ -366,6 +416,13 @@ def _match_message(line: str) -> re.Match[str] | None:
     return _IN_COMMAND.match(line) or _IN_JOB.match(line)
 
 
+def _get_printed_level(line: str) -> Level | None:
+    """The level of a warning or an error that a command printed. None if a line isn't one."""
+    if match := _PRINTED.match(line):
+        return Level(match[1].lower())
+    return next((level for level, known in _KNOWN.items() if known.match(line)), None)
+
+
 def _find_footer(lines: Sequence[str]) -> int:
     """
     Where the last lines of a command's log start, which say how it ended.
@@ -405,7 +462,7 @@ def _find_traceback_end(lines: Sequence[str], start: int) -> int:
         else:
             end = min(_skip(lines, start + 1, lambda line: not _BOX_END.match(line)) + 1, len(lines))
         # The error itself, whose message can have several lines
-        end = _skip(lines, end, lambda line: line.strip() and not _match_message(line) and not _PRINTED.match(line))
+        end = _skip(lines, end, lambda line: line.strip() and not _match_message(line) and not _get_printed_level(line))
 
         following = _skip(lines, end, lambda line: not line.strip())
         if following == len(lines) or not lines[following].startswith(_CHAINED):

@@ -7,12 +7,13 @@ import re
 import pytest
 
 from tests.jobs.helpers import Failing, Talker
+import xtl
 from xtl import settings
 from xtl.jobs.config import JobConfig
 from xtl.jobs.jobs import Job
 from xtl.jobs.logging import JobFileHandlerConfig
 from xtl.shared.cli import Caller
-from xtl.shared.cli.log_files import Entry, Level, LogFile, Outcome, find_logs
+from xtl.shared.cli.log_files import KNOWN_PROBLEMS, Entry, Level, LogFile, Outcome, find_logs
 from xtl.shared.cli.logging import CommandLog
 from xtl.shared.directories import XTL_STATE_DIR
 from xtl.tui.console import ConsoleIO
@@ -194,6 +195,15 @@ class TestEntries:
         assert not Entry(1, 1).is_problem
 
 
+@pytest.fixture(scope='module')
+def source_code() -> list[str]:
+    """The files of the programs, except the one with the list of known messages."""
+    source = Path(xtl.__file__).parent
+    paths = [path for name in ('cli', 'shared', 'tui') for path in (source / name).rglob('*.py')]
+    codes = [path.read_text(encoding='utf-8') for path in paths if path.name != 'log_files.py']
+    return [code.replace('\\u03b8', '\u03b8') for code in codes]
+
+
 class TestProblems:
     def test_none(self):
         text = 'No error: all is fine\n2026-01-31 15:45:00,123 INFO     [job] Error: not one\nErrors: 0\n'
@@ -210,6 +220,25 @@ class TestProblems:
             (Level.WARNING, 'Warning: a', 'Warning: a'),
             (Level.ERROR, '  Error: b', '  Error: b'),
         ]
+
+    def test_known(self):
+        """Those without a keyword, with the list after them."""
+        text = (
+            'Checking dependency: atsas (LocalSite, bash, PATH)\n'
+            'Missing dependencies:\n- executable a not found\n- executable b not found\nRun with -v\n'
+            'xtl.test needs pandas, which is not installed.\nInstall it\n'
+            'Skipping zmin normalization: already set\n- not of it\n'
+        )
+        assert get_problems(run('plot', text=text)) == [
+            (Level.ERROR, 'Missing dependencies:', '- executable b not found'),
+            (Level.ERROR, *['xtl.test needs pandas, which is not installed.'] * 2),
+            (Level.WARNING, *['Skipping zmin normalization: already set'] * 2),
+        ]
+
+    @pytest.mark.parametrize('text', [text for texts in KNOWN_PROBLEMS.values() for text in texts])
+    def test_known_are_still_printed(self, source_code, text):
+        """If a message changes, the list has to change too."""
+        assert any(all(part in code for part in text.split('*')) for code in source_code)
 
     def test_crash(self):
         ((level, first, last),) = get_problems(run('plot', text='Output\n', error=ValueError('two\nlines')))
