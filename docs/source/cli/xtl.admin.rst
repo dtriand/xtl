@@ -17,6 +17,9 @@ Commands
       $ xtl.admin logs list
       $ xtl.admin logs list xtl.saxs compare
       $ xtl.admin logs list --failed -n 5
+      $ xtl.admin logs list --csv -n 100 > logs.csv
+
+   ``--csv`` and ``--json`` are for other programs, and also have the exit codes and the paths of the logs.
 
    Looking at logs doesn't change their numbers, but every other command adds a new number 1. The logs of ``xtl.admin``
    itself are only listed with ``xtl.admin logs list xtl.admin``, without numbers.

@@ -15,6 +15,7 @@ app = typer.Typer()
     Example('', desc='The latest logs'),
     Example('xtl.saxs', 'xtl.saxs compare', desc='Only those of a program or a command'),
     Example('--failed -n 5', desc='The last five commands that failed'),
+    Example('--csv -n 100', desc='A table for other programs, also with the paths of the logs'),
 )
 @attach_console(verbose=False, highlight=False)
 def cli_admin_logs_list(
@@ -24,6 +25,7 @@ def cli_admin_logs_list(
     limit: int = typer.Option(20, '--number', '-n', min=1, help='How many logs to list'),
     failed: bool = typer.Option(False, '--failed', help='Only commands that failed'),
     as_json: bool = typer.Option(False, '--json', help='Output as JSON'),
+    as_csv: bool = typer.Option(False, '--csv', help='Output as CSV'),
     *,
     console: ConsoleIO,
 ):
@@ -33,6 +35,8 @@ def cli_admin_logs_list(
     A command that is [i]unfinished[/i] still runs, or was killed. The logs of [b]xtl.admin[/b] itself are only listed if
     asked for.
     """
+    if as_json and as_csv:
+        raise typer.BadParameter('Use only one of --json and --csv')
     assert console.caller is not None
     output = []
     for number, log in iter_logs(words or [], console.caller.program):
@@ -64,6 +68,16 @@ def cli_admin_logs_list(
             import json
 
             console.print_plain(json.dumps(output))
+        return
+
+    if as_csv:
+        from xtl_core.containers.tables import Table as DataTable
+
+        # Also without logs, there is a header
+        columns = ['number', 'started', 'outcome', 'exit_code', 'duration', 'command', 'path']
+        rows = [[row[column] for column in columns] for row in output]
+        data = DataTable(rows, headers=columns, missing_values=[None], missing_value_repr='')
+        console.print_plain(str(data.to_csv()).removesuffix('\n'))
         return
 
     if not output:

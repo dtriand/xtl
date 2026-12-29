@@ -1,4 +1,6 @@
+import csv
 from datetime import datetime, timedelta, timezone
+import io
 import json
 import sys
 
@@ -82,6 +84,23 @@ class TestList:
         (row,) = json.loads(invoke(app, 'logs', 'list', 'xtl.math', '--json').output)
         assert row['started'] == '2026-01-31T15:47:00+01:00'
         assert (row['outcome'], row['exit_code'], row['path']) == ('failed', 2, str(logs[1].path))
+
+    def test_csv(self, logs):
+        """The same as in the JSON, empty if it isn't known."""
+        write('xtl.saxs compare a,b.dat', 6)
+        logs[0].path.with_name('xtl.saxs_compare_20300101-000000.log').touch()
+        expected = json.loads(invoke(app, 'logs', 'list', '--json').output)
+        output = invoke(app, 'logs', 'list', '--csv').output
+        found = list(csv.DictReader(io.StringIO(output)))
+        assert found == [{key: '' if v is None else str(v) for key, v in row.items()} for row in expected]
+        assert [row['command'] for row in found[:2]] == ['', 'xtl.saxs compare a,b.dat']
+
+    def test_csv_without_logs(self):
+        run = invoke(app, 'logs', 'list', '--csv')
+        assert (run.exit_code, run.output) == (0, 'number,started,outcome,exit_code,duration,command,path\n')
+
+    def test_json_or_csv(self):
+        assert invoke(app, 'logs', 'list', '--json', '--csv').exit_code == 2
 
     def test_table(self, logs):
         run = invoke(app, 'logs', 'list')
