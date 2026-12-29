@@ -13,6 +13,7 @@ import rich.progress
 from typer import BadParameter
 
 from tests.jobs.helpers import Failing, Naps, Talker
+from tests.tui.test_live import Terminal
 from xtl import settings
 from xtl.jobs.logging import NOT_LIVE
 from xtl.jobs.pools import AsyncPool, MultiprocessPool, SimplePool
@@ -143,6 +144,38 @@ class TestLogPanel:
         assert 'record 0' not in output(c)
         assert 'record 1' in output(c) and 'record 2' in output(c)
 
+    @pytest.mark.parametrize('height, expected', [(12, 8), (24, 20), (50, 20)])
+    @pytest.mark.parametrize('length', [1, 30])
+    def test_fits_in_the_terminal(self, height, expected, length):
+        c, handler = console(height=height), BufferingHandler(tail_size=LogPanel.MAX_LINES)
+        for i in range(30):
+            message = ' '.join([f'record-{i}'] * length)
+            handler.handle(
+                logging.makeLogRecord({'msg': message, 'job': 'Talker|1', 'levelno': 20, 'levelname': 'INFO'})
+            )
+        panel = LogPanel(handler=handler, console=c, lines_below=1, log_fmt='[%(job)s] %(message)s')
+        assert panel.max_lines == expected
+        c.print(panel)
+        lines = output(c).splitlines()
+        assert len(lines) == expected + 2
+        # The latest ones, up to their end
+        assert 'record-29' in lines[-2]
+        assert 'record-0' not in output(c)
+
+    def test_the_same_in_each_frame(self):
+        c, handler = console(), BufferingHandler()
+        for i in range(3):
+            handler.handle(logging.makeLogRecord({'msg': f'record {i}', 'job': 'Talker|1', 'levelno': 20}))
+            handler._tail[-1].created = 0.0
+        panel = LogPanel(handler=handler, console=c, log_fmt='[%(job)s] %(message)s')
+        # The time is only shown for the first of the messages in the same second, also if it was drawn before
+        with c.capture() as first:
+            c.print(panel)
+        with c.capture() as second:
+            c.print(panel)
+        assert first.get() == second.get()
+        assert len(re.findall(r'\d\d:\d\d:\d\d', first.get())) == 1
+
     def test_replay(self, monkeypatch):
         c, handler = console(), BufferingHandler()
         monkeypatch.setattr(handler, '_records', type(handler._records)(maxlen=2))
@@ -253,6 +286,26 @@ class TestLivePool:
         assert 'Job failed due to an exception: boom' in end
         assert 'INFO' not in end and 'WARNING' not in end
         assert 'xtl.log' in end
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('height', [12, 24, 50])
+    async def test_display_fits_in_the_terminal(self, height):
+        terminal = Terminal(width=100, height=height)
+        c = ConsoleIO(file=terminal, force_terminal=True, legacy_windows=False, width=100, height=height)
+        c.print('before')
+        async with live(console=c) as pool:
+            pool.submit(Naps, job_ids=['a'])
+            await pool.launch()
+            for i in range(30):
+                logging.getLogger('library').warning(' '.join([f'message-{i}'] * 30))
+            pool._live.refresh()
+            screen = terminal.screen
+            # The end of the latest message, and below it the progress bar
+            assert 'message-29' in screen[-3]
+            assert 'Running jobs' in screen[-1] and '1/1' in screen[-1]
+            assert len(screen) <= height
+        # Nothing of it is left
+        assert [line for line in terminal.scrolled + terminal.screen if line] == ['before']
 
     @pytest.mark.asyncio
     async def test_job_errors_left_to_the_caller(self):

@@ -64,6 +64,12 @@ class LogRenderer:
             style=f'logging.level.{record.levelname.lower()}',
         )
 
+    def reset_time(self) -> None:
+        """
+        Show the time of the next record, also if it is the same as that of the last one.
+        """
+        self._render._last_time = None
+
     def render(self, record: logging.LogRecord, **kwargs) -> rich.table.Table:
         level = self._create_level(record)
         renderables = self._create_renderables(record)

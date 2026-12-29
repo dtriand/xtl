@@ -6,10 +6,10 @@ import re
 from typing import Any, Literal, Type, Union, TYPE_CHECKING, Iterable
 
 import rich.console
-import rich.live
 import rich.logging
 import rich.panel
 import rich.progress
+import rich.segment
 import rich.text
 import rich.theme
 from typer import BadParameter
@@ -20,6 +20,7 @@ from xtl.jobs.results import JobStatus
 from xtl.shared.cli.logging import current_log
 from xtl_core.system.compatibility.py310 import Self
 from xtl.tui.highlighters import JobHighlighter, PoolHighlighter
+from xtl.tui.live import SteadyLive
 from xtl.tui.logging.handlers import BufferingHandler
 from xtl.tui.renderers import LogRenderer
 from xtl.tui.progress import ProgressBar
@@ -125,14 +126,51 @@ class PoolProgress(ProgressBar):
         self._job_task.description = description
 
 
+class _LastLines:
+    """
+    Only the last lines of something.
+    """
+
+    def __init__(self, renderable: rich.console.RenderableType, count: int) -> None:
+        self._renderable = renderable
+        self._count = count
+
+    def __rich_console__(
+        self, console: rich.console.Console, options: rich.console.ConsoleOptions
+    ) -> rich.console.RenderResult:
+        lines = console.render_lines(self._renderable, options)
+        yield rich.segment.SegmentLines(lines[-self._count :], new_lines=True)
+
+
 class LogPanel:
+    MAX_LINES = 20
+    """The most lines of messages in the panel, and so also the most messages"""
+
     def __init__(
-        self, handler: BufferingHandler, console: 'ConsoleIO', *, title: str = None, subtitle: str = None, **kwargs
+        self,
+        handler: BufferingHandler,
+        console: 'ConsoleIO',
+        *,
+        title: str = None,
+        subtitle: str = None,
+        lines_below: int = 0,
+        **kwargs,
     ) -> None:
+        """
+        A panel with the latest messages, which always fits in the terminal: of long messages, it shows the last lines.
+
+        :param handler: The handler that has the messages.
+        :param console: The console to render the panel in.
+        :param title: The title of the panel.
+        :param subtitle: What is written in its lower border.
+        :param lines_below: The lines that the terminal must have left below the panel, *e.g.* for a progress bar.
+        :param kwargs: Arguments of :class:`~xtl.tui.renderers.LogRenderer`.
+        """
         self._handler = handler
         self._console = console
         self._title = title
         self._subtitle = subtitle
+        self._lines_below = lines_below
         self._renderer = LogRenderer(
             console=console,
             log_fmt=kwargs.pop('log_fmt', None),
@@ -143,14 +181,22 @@ class LogPanel:
             **kwargs,
         )
 
+    @property
+    def max_lines(self) -> int:
+        """How many lines of messages fit in the terminal, as it is now."""
+        # Without the borders, and the line that a live display leaves free
+        return max(1, min(self.MAX_LINES, self._console.height - self._lines_below - 3))
+
     def __rich__(self):
+        # Otherwise the first message would lose its time if it's the same as that of the last one, drawn before it
+        self._renderer.reset_time()
         logs = [self._renderer.render(record) for record in self._handler.tail_records()]
 
         if not logs:
             logs = [rich.text.Text('Waiting for logs...', style='dim italic', justify='center')]
 
         return rich.panel.Panel(
-            rich.console.Group(*logs),
+            _LastLines(rich.console.Group(*logs), self.max_lines),
             title=self._title,
             border_style='dim',
             subtitle=self._subtitle,  # Updated from LivePool.__aenter__
@@ -204,9 +250,7 @@ class LivePool(PoolProtocol):
         self._print_job_errors = print_job_errors
         self._console: 'ConsoleIO' = console
         self._theme = rich.theme.Theme(JOB_STYLES)
-        # Buffer size between 10-20, depending on the console height
-        self._buffer_size = min(20, max(10, self._console.height - 8))
-        self._buffer = BufferingHandler(tail_size=self._buffer_size)
+        self._buffer = BufferingHandler(tail_size=LogPanel.MAX_LINES)
 
         # Log formatting: names relative to the pool, or the full logger names when debugging
         if settings.jobs.threading_debug:
@@ -217,10 +261,12 @@ class LivePool(PoolProtocol):
             log_fmt = '[%(job)s] %(message)s'
 
         # Rich components
-        self._log_panel = LogPanel(console=self._console, handler=self._buffer, title=title, log_fmt=log_fmt)
+        self._log_panel = LogPanel(
+            console=self._console, handler=self._buffer, title=title, lines_below=1 if progress else 0, log_fmt=log_fmt
+        )
         self._pool = self._create_pool(pool_type, max_jobs)
         self._progress = PoolProgress(console=self._console, pool=self._pool) if progress else None
-        self._live: rich.live.Live | None = None
+        self._live: SteadyLive | None = None
 
         # Loggers
         self._handlers: list[logging.Handler] = []  # The same, for the pool and the root logger
@@ -262,7 +308,7 @@ class LivePool(PoolProtocol):
         renderable = rich.console.Group(*components)
 
         # Create Live instance and start
-        live = rich.live.Live(
+        live = SteadyLive(
             renderable=renderable, console=self._console, refresh_per_second=settings.cli.max_fps, transient=True
         )
         self._live = live
