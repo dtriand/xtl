@@ -311,6 +311,8 @@ def test_entry_points_are_scripts():
     entry_points = dict(pyproject['project']['scripts'])
     # The old command, which only forwards to `pdbapi`
     assert entry_points.pop('xtl') == 'xtl.cli.cli:cli_main'
+    # All its arguments are for Python
+    assert entry_points.pop('xtl.python') == 'xtl.cli.python:run_python'
     assert entry_points == {script.name: f'xtl.cli.entry_points:{name}' for name, script in SCRIPTS.items()}
 
 

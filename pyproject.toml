@@ -81,6 +81,7 @@ h5peek = "xtl.cli.entry_points:h5peek"
 "xtl.diffraction" = "xtl.cli.entry_points:diffraction"
 "xtl.math" = "xtl.cli.entry_points:math"
 "xtl.nanobragg" = "xtl.cli.entry_points:nanobragg"
+"xtl.python" = "xtl.cli.python:run_python"
 "xtl.saxs" = "xtl.cli.entry_points:saxs"
 
 [dependency-groups]

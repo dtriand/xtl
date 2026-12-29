@@ -34,4 +34,4 @@ def test_console_script_help(name):
         assert 'Traceback' not in result.stderr
         return
     assert result.returncode == 0, f'{name} --help failed:\n{result.stderr}'
-    assert 'Usage' in result.stdout
+    assert 'usage' in result.stdout.lower()  # as `xtl.python` has it, whose help is Python's
