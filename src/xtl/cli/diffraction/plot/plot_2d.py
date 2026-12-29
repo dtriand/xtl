@@ -5,7 +5,8 @@ import typer
 
 from xtl.cli.diffraction.cli_utils import ZScale
 from xtl.cli.utilities.console import attach_console
-from xtl.shared.cli import CLIGroup
+from xtl.cli.utilities.exit_codes import exit_codes
+from xtl.shared.cli import CLIGroup, ExitCode
 from xtl.tui.console import ConsoleIO
 
 
@@ -13,6 +14,12 @@ app = typer.Typer()
 
 
 @app.command('2d', help='Plot diffraction images')
+@exit_codes(
+    {
+        ExitCode.INPUT: 'One of the images could not be read',
+        ExitCode.OUTPUT: 'One of the output files already exists (use ``--force`` to overwrite it)',
+    }
+)
 @attach_console(highlight=False)
 def cli_diffraction_plot_2d(
     images: list[str] = typer.Argument(..., help='Images to integrate'),
@@ -68,7 +75,7 @@ def cli_diffraction_plot_2d(
     except ValueError as e:
         console.print_traceback(e)
         console.print('Error: Failed to read all images', style='red')
-        raise typer.Abort()
+        raise typer.Exit(ExitCode.INPUT)
 
     # Imports
     import matplotlib.pyplot as plt
@@ -151,7 +158,7 @@ def cli_diffraction_plot_2d(
             output_image = output_dir.expanduser().resolve() / f'{image.file.stem}.png'
             if output_image.exists() and not overwrite:
                 console.print(f'Error: File {output_image} already exists, use --force to overwrite', style='red')
-                raise typer.Abort()
+                raise typer.Exit(ExitCode.OUTPUT)
 
             output_image.parent.mkdir(parents=True, exist_ok=True)
             fig.savefig(output_image, dpi=300)

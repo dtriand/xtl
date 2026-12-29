@@ -87,7 +87,7 @@ class Catcher:
     """
     Catch any exception (and record the warnings) raised in a ``with`` block, report them with ``echo_func`` (or
     ``traceback_func``) unless ``silent``, and carry on. The exceptions are kept in :attr:`errors` and the warnings in
-    :attr:`warnings`; :attr:`raised` tells whether an exception was caught.
+    :attr:`warnings`; :attr:`raised` tells whether an exception was caught. Ctrl+C isn't caught.
     """
 
     def __init__(
@@ -121,6 +121,8 @@ class Catcher:
             if not self.silent:
                 self.echo_func(f'Warning was raised by: {w.filename}:{w.lineno}', **self.warning_kwargs)
                 self.echo_func(f'    {w.category.__name__}: {w.message}', **self.warning_kwargs)
+        if exc_type and not issubclass(exc_type, Exception):
+            return False
         if exc_type:
             self.log_exception([exc_type, exc_val, exc_tb])
             if not self.silent:

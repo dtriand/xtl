@@ -9,7 +9,9 @@ import typer
 
 from xtl.cli.utilities.console import attach_console
 from xtl.cli.utilities.examples import Example, examples
+from xtl.cli.utilities.exit_codes import exit_codes
 from xtl.shared import environment
+from xtl.shared.cli import ExitCode
 from xtl.shared.cli.log_files import find_logs
 from xtl.shared.cli.logging import LAST_LOG, current_log
 from xtl.shared.directories import XTL_CACHE_DIR, XTL_CONFIG_DIR, XTL_STATE_DIR, XTL_TEMP_DIR, create_temp_dir
@@ -52,6 +54,16 @@ class Item(NamedTuple):
     Example('temp', 'cache temp logs', desc='Delete it, after a question'),
     Example('logs --older-than 7d --yes', desc='Keep the logs of the last week, without a question'),
     Example('temp --all', desc='Delete all temporary files, also those of today'),
+)
+@exit_codes(
+    {
+        ExitCode.OUTPUT: [
+            'Some files or directories could not be deleted (all others were)',
+            'Nothing was deleted, because the settings or logs are in the same directory as the cache or temporary '
+            'files',
+            'Nothing was deleted, because other users have access to the directory with the temporary files',
+        ]
+    }
 )
 @attach_console(yes=True, highlight=False)
 def cli_admin_clean(
@@ -99,7 +111,7 @@ def cli_admin_clean(
         }
     except PermissionError as e:
         console.print_plain(f'Error: {e}', style='red', stderr=True)
-        raise typer.Exit(code=1) from e
+        raise typer.Exit(ExitCode.OUTPUT) from e
 
     _print_items(found, ages, console)
     items = [item for items in found.values() for item in items]
@@ -127,7 +139,7 @@ def cli_admin_clean(
         _forget_last_log()
     console.print_plain(f'Deleted {_describe(deleted)}')
     if len(deleted) < len(items):
-        raise typer.Exit(code=1)
+        raise typer.Exit(ExitCode.OUTPUT)
 
 
 def _find_items(target: Target, age: float) -> list[Item]:

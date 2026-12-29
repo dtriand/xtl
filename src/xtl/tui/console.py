@@ -15,6 +15,7 @@ import rich.control
 import rich.style
 import rich.text
 
+from xtl.shared.cli import ExitCode
 from xtl.shared.cli.logging import current_log, get_run_name
 from xtl.shared.directories import XTL_STATE_DIR
 from xtl_core.system.compatibility import OS_LINUX, OS_MACOS, OS_WINDOWS
@@ -176,6 +177,10 @@ class ConsoleIO(LoggedConsole):
         self.requires = tuple(requires)
         self.systems = tuple(systems)
         self.caller = caller
+        self.failed_jobs = 0
+        """How many jobs have failed in the pools of the console that are closed"""
+        self.missing_dependencies: set[str] = set()
+        """The names of the dependencies that kept jobs from running in these pools"""
         # The same for all files of a run
         self._started = datetime.now()
         # Whether the command has the flags for jobs, so that messages can suggest them
@@ -299,18 +304,21 @@ class ConsoleIO(LoggedConsole):
 
         :param question: The question.
         :param assume_yes: Go on without asking (default: the console's ``assume_yes``).
-        :raises typer.Exit: If the terminal isn't interactive, e.g. in a batch job.
-        :raises typer.Abort: If the answer is no.
+        :raises typer.Exit: With :attr:`ExitCode.STOPPED <xtl.shared.cli.ExitCode.STOPPED>` if the answer is no, or
+            :attr:`ExitCode.USAGE <xtl.shared.cli.ExitCode.USAGE>` if the terminal isn't interactive, *e.g.* in a batch
+            job.
         """
         import typer
 
         if self.assume_yes if assume_yes is None else assume_yes:
             return
         if not sys.stdin.isatty():
-            self.print_plain('Not an interactive terminal: use --yes to go on without being asked', style='red')
-            raise typer.Exit(code=1)
+            message = 'Not an interactive terminal: use --yes to go on without being asked'
+            self.print_plain(message, style='red', stderr=True)
+            raise typer.Exit(ExitCode.USAGE)
         if not self.confirm(question, default=False):
-            raise typer.Abort()
+            self.print_plain('Aborted.', style='red', stderr=True)
+            raise typer.Exit(ExitCode.STOPPED)
 
     def ask(self, question: 'rich.text.TextType', *, type: type[T] = str, default: T | None = None, **kwargs: Any) -> T:
         """
@@ -462,7 +470,7 @@ class ConsoleIO(LoggedConsole):
         current = next((f', not on {system.title}' for system in SYSTEMS.values() if system.is_current), '')
         supported = ' and '.join(SYSTEMS[name].title for name in self.systems)
         self.print_plain(f'This only runs on {supported}{current}', style='red', stderr=True)
-        raise typer.Exit(code=1)
+        raise typer.Exit(ExitCode.REQUIREMENTS)
 
     def check_dependencies(self, dependencies: Optional[Iterable[str]] = None) -> None:
         """
@@ -474,7 +482,7 @@ class ConsoleIO(LoggedConsole):
 
         While a dependency is checked, a transient line says where and how (site, shell, modules or path). If one is
         missing or can't be checked, these lines stay, followed by all problems (and what the checks printed, with
-        ``-v``), all to stderr, and it exits with code 1. The log of the command has the lines in any case.
+        ``-v``), all to stderr, and the command ends. The log of the command has the lines in any case.
 
         A dependency is always checked as a whole, since the outcome is for all jobs that need it, but if only some of
         its programs are asked for, only those have to be there (and its modules).
@@ -564,7 +572,7 @@ class ConsoleIO(LoggedConsole):
 
         import typer
 
-        raise typer.Exit(code=1)
+        raise typer.Exit(ExitCode.REQUIREMENTS)
 
     def get_pool(
         self,

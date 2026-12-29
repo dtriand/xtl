@@ -5,6 +5,8 @@ from typing import Optional
 import typer
 
 from xtl.cli.utilities.console import attach_console
+from xtl.cli.utilities.exit_codes import exit_codes
+from xtl.shared.cli import ExitCode
 from xtl.tui.console import ConsoleIO
 
 
@@ -36,6 +38,16 @@ def _target_path(name: str) -> Path:
 
 
 @app.command(name='create', short_help='Create a config file')
+@exit_codes(
+    {
+        ExitCode.INPUT: 'The active config file is invalid, so it could not be copied (use ``--clean`` to write the '
+        'default settings instead)',
+        ExitCode.OUTPUT: [
+            'The config file already exists (use ``--force`` to overwrite it)',
+            'The config file could not be written',
+        ],
+    }
+)
 @attach_console(verbose=False, highlight=False)
 def cli_config_create(
     location: Optional[Location] = typer.Option(
@@ -91,18 +103,18 @@ def cli_config_create(
                 console.print(
                     'Fix it (see [b]xtl.config validate[/b]) or use [b]--clean[/b] to write the default settings.'
                 )
-                raise typer.Exit(1)
+                raise typer.Exit(ExitCode.INPUT)
             origin = f'the {active.name} config ({escape(str(active.path))})'
 
     # Write the new config file
     if target.exists() and not force:
         console.print(f'[red]Error:[/] file already exists: {escape(str(target))}. Use [b]--force[/b] to overwrite it.')
-        raise typer.Exit(1)
+        raise typer.Exit(ExitCode.OUTPUT)
     try:
         settings.to_toml(target, comments=True, overwrite=force, keep_file_ext=True)
     except OSError as e:
         console.print(f'[red]Error:[/] failed to write {escape(str(target))}: {escape(str(e))}')
-        raise typer.Exit(1)
+        raise typer.Exit(ExitCode.OUTPUT)
     console.print(f'Created config at {escape(str(target))} from {origin}')
 
     # Tell whether the new file will actually be used

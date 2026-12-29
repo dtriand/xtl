@@ -3,7 +3,7 @@ import pytest
 from tests.cli.admin.logs.conftest import ERROR, INFO, MESSAGES, STARTED, WARNING, show, write
 from tests.cli.helpers import invoke
 from xtl.cli.admin import app
-from xtl.shared.cli import Caller
+from xtl.shared.cli import Caller, ExitCode
 from xtl.shared.cli.logging import CommandLog
 
 
@@ -26,7 +26,7 @@ class TestShow:
         ],
     )
     def test_not_found(self, logs, args, message):
-        assert invoke(app, 'logs', 'show', *args) == (1, f'{message}\n')
+        assert invoke(app, 'logs', 'show', *args) == (ExitCode.USAGE, f'{message}\n')
 
     @pytest.mark.parametrize(
         'args',
@@ -166,18 +166,18 @@ class TestJobs:
         assert '2:[2026-01-31 15:45:00] ERROR' in show('1', '--job', job, '--errors')
 
     @pytest.mark.parametrize(
-        'job, message',
+        'job, code, message',
         [
-            ('0', 'The log has no job 0: see --jobs'),
-            ('Fit-9', 'The log has no job Fit-9: see --jobs'),
-            ('1', 'The log of Fit-1 is missing, it was deleted with its temporary directory: '),
-            ('3', 'The log of Fit-3 is missing, it is not there anymore: '),
-            ('5', 'Fit-5 had no log'),
+            ('0', ExitCode.USAGE, 'The log has no job 0: see --jobs'),
+            ('Fit-9', ExitCode.USAGE, 'The log has no job Fit-9: see --jobs'),
+            ('1', ExitCode.INPUT, 'The log of Fit-1 is missing, it was deleted with its temporary directory: '),
+            ('3', ExitCode.INPUT, 'The log of Fit-3 is missing, it is not there anymore: '),
+            ('5', ExitCode.INPUT, 'Fit-5 had no log'),
         ],
     )
-    def test_not_there(self, job_logs, job, message):
+    def test_not_there(self, job_logs, job, code, message):
         run = invoke(app, 'logs', 'show', '1', '--job', job)
-        assert run.exit_code == 1 and run.output.startswith(message)
+        assert run.exit_code == code and run.output.startswith(message)
 
     def test_summary(self, job_logs, terminal):
         assert show('--latest').endswith('\n1 job failed. To see why: xtl.admin logs show --latest --job 2 --errors\n')

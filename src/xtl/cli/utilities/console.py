@@ -6,14 +6,16 @@ anything that loads them. The functions do so where a command asks for something
 """
 
 from collections.abc import Callable, Iterable
+import functools
 import inspect
 from typing import Any, NamedTuple, get_type_hints
 
 import typer
 
 from xtl.cli.utilities.decorators import BadHookError, attach_hook, typer_async
+from xtl.cli.utilities.exit_codes import add_exit_codes
 from xtl.config.files import get_flag, read_active_values
-from xtl.shared.cli import Caller, CLIGroup
+from xtl.shared.cli import Caller, CLIGroup, ExitCode
 from xtl.shared.cli.logging import current_log, logs_enabled
 from xtl.tui.console import SYSTEMS, ConsoleIO
 
@@ -131,6 +133,37 @@ def _has_context(func: Callable[..., Any]) -> bool:
     return any(isinstance(type_, type) and issubclass(type_, typer.Context) for type_ in types)
 
 
+def _exit_by_jobs(func: Callable[..., Any]) -> Callable[..., Any]:
+    """
+    End a command by how its jobs ended, if it would end with 0 otherwise: with ``REQUIREMENTS`` if any couldn't run
+    without a missing dependency, and with ``JOB_FAILED`` if any failed and ``cli.job_failure_code`` is on.
+    """
+
+    @functools.wraps(func)
+    def wrapper(*args: Any, console: ConsoleIO, **kwargs: Any) -> Any:
+        result, ending = None, None
+        try:
+            result = func(*args, console=console, **kwargs)
+        except typer.Exit as e:
+            if e.exit_code:
+                raise
+            ending = e  # as if it had returned
+
+        # Those that the command names in `requires` were checked before it started
+        if console.missing_dependencies:
+            raise typer.Exit(ExitCode.REQUIREMENTS)
+        if console.failed_jobs:
+            from xtl import settings
+
+            if settings.cli.job_failure_code:
+                raise typer.Exit(ExitCode.JOB_FAILED)
+        if ending is not None:
+            raise ending
+        return result
+
+    return wrapper
+
+
 def attach_console(
     *,
     verbose: bool = True,
@@ -162,7 +195,12 @@ def attach_console(
        command is, to stderr;
     2. with ``jobs``, the flags for jobs go into the settings;
     3. the operating system is checked, then the programs, where the flags for jobs say. If something is missing, the
-       command says what, and exits with code 1.
+       command says what, and ends with :attr:`ExitCode.REQUIREMENTS <xtl.shared.cli.ExitCode.REQUIREMENTS>`.
+
+    Afterwards, a command with ``jobs`` ends by how the jobs in the pools of its console ended, but only if it would end
+    with 0 otherwise: with ``ExitCode.REQUIREMENTS`` if a job couldn't run because a dependency is missing that isn't in
+    ``requires``, and with :attr:`ExitCode.JOB_FAILED <xtl.shared.cli.ExitCode.JOB_FAILED>` if any job failed and
+    ``cli.job_failure_code`` is on in ``xtl.toml``. The command itself only has to say what failed.
 
     A command that can also do something without its programs, or on other systems, turns the checks off and starts them
     itself where it needs them:
@@ -183,6 +221,10 @@ def attach_console(
     In the help, the flags come after those of the command itself and of other hooks, wherever this decorator is among
     them: ``--yes``, those for jobs, then those for debugging. Only the group "Options", where ``--yes`` is, comes
     before the command's own groups, since typer always prints it first.
+
+    The docs list why the console can end the command, together with the reasons that the command gives itself, with
+    :func:`~xtl.cli.utilities.exit_codes.exit_codes`. What is the same for all commands with ``jobs`` is only in the
+    page of the tools (``docs/source/cli/index.rst``), which those of the commands refer to.
 
     :param verbose: Whether the command has the flag ``-v/--verbose``, which can be repeated. Always with ``jobs``,
         whose progress bars then say what the pools do.
@@ -218,6 +260,22 @@ def attach_console(
             raise ValueError(f'Unknown programs: {", ".join(unknown)} (not provided by the dependency)')
     if unknown := [name for name in systems if name not in SYSTEMS]:
         raise ValueError(f'Unknown systems: {", ".join(unknown)} (not one of {", ".join(SYSTEMS)})')
+
+    # Why the console can end the command, except for what all commands with jobs have
+    reasons: dict[ExitCode, list[str]] = {}
+    if yes:
+        reasons[ExitCode.USAGE] = [
+            'The command needs a confirmation, but does not run in an interactive terminal (use ``--yes`` to confirm)'
+        ]
+        reasons[ExitCode.STOPPED] = ['You answered "no" when asked for a confirmation']
+    if systems and not jobs:
+        titles = ' and '.join(SYSTEMS[name].title for name in systems)
+        reasons.setdefault(ExitCode.REQUIREMENTS, []).append(
+            f'The operating system is not supported (the command only runs on {titles})'
+        )
+    if dependencies and not jobs:
+        links = ', '.join(f':ext:`{name}`' for name in dependencies)
+        reasons.setdefault(ExitCode.REQUIREMENTS, []).append(f'A required program was not found: {links}')
 
     job_flags = _job_flags() if jobs else {}
     # In the order of the help
@@ -262,9 +320,12 @@ def attach_console(
         if _has_context(func):
             # Typer fills in only one, and the console needs it
             raise BadHookError(f"`{func.__name__}()` can't have an argument for `typer.Context`: use `console.caller`")
-        command = attach_hook(hook, hook_output='console', last=True)(typer_async(func))
+        command = typer_async(func)
+        if jobs:
+            command = _exit_by_jobs(command)
+        command = attach_hook(hook, hook_output='console', last=True)(command)
         # The docs list the commands that need each dependency (`docs/source/settings_tables.py`)
         command.dependencies = dependencies  # pyright: ignore[reportFunctionMemberAccess]
-        return command
+        return add_exit_codes(command, reasons)
 
     return decorator

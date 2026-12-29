@@ -9,6 +9,7 @@ from xtl.cli import entry_points
 from xtl.cli.utilities import scripts
 from xtl.cli.utilities.examples import Example, examples
 from xtl.cli.utilities.scripts import Script, find_command, walk_commands
+from xtl.shared.cli import ExitCode
 from xtl.shared.dependencies import requires_extra
 from xtl.shared.links import LINKS
 from xtl.tui.console import ConsoleIO
@@ -58,7 +59,7 @@ class TestScript:
         # A `None` entry in `sys.modules` makes the import fail
         monkeypatch.setitem(sys.modules, 'h5py', None)
         monkeypatch.delitem(sys.modules, 'xtl.cli.cli_h5peek', raising=False)
-        assert entry_points.h5peek() == 1
+        assert entry_points.h5peek() == ExitCode.REQUIREMENTS
         output = capsys.readouterr()
         assert output.out == ''
         assert output.err == 'h5peek needs h5py, which is not installed.\nInstall it with: pip install "xtl[all]"\n'
@@ -68,7 +69,7 @@ class TestScript:
             import pandas  # noqa: F401
 
         monkeypatch.setitem(sys.modules, 'pandas', None)
-        assert make_script(command)() == 1
+        assert make_script(command)() == ExitCode.REQUIREMENTS
         assert capsys.readouterr().err.startswith('tool needs pandas, ')
 
     def test_names_the_extra_of_the_command(self, make_script, monkeypatch, capsys):
@@ -78,7 +79,7 @@ class TestScript:
                 import pandas  # noqa: F401
 
         monkeypatch.setitem(sys.modules, 'pandas', None)
-        assert make_script(command, extra='all')() == 1
+        assert make_script(command, extra='all')() == ExitCode.REQUIREMENTS
         assert 'pip install "xtl[all]"' in capsys.readouterr().err
 
     def test_other_missing_modules_are_raised(self, make_script):
@@ -100,7 +101,7 @@ class TestScript:
         monkeypatch.setitem(sys.modules, 'pandas', None)
         with pytest.raises(ModuleNotFoundError, match='pandas'):
             make_script(needs_pandas, extra=None)()
-        assert make_script(says_so, extra=None)() == 1
+        assert make_script(says_so, extra=None)() == ExitCode.REQUIREMENTS
         assert 'pip install "xtl[extra]"' in capsys.readouterr().err
 
     def test_name_does_not_follow_the_file(self, make_script, monkeypatch, capsys):
@@ -154,9 +155,9 @@ class TestLogs:
 
         script = make_script(lambda: None)
         monkeypatch.setattr(scripts, 'import_object', fail)
-        assert script() == 1
+        assert script() == ExitCode.REQUIREMENTS
         assert 'tool needs pandas, ' in logs()[0]
-        assert logs()[0].endswith('exit code 1\n')
+        assert logs()[0].endswith('exit code 5\n')
 
     def test_output(self, make_script, logs):
         def command():
@@ -179,7 +180,7 @@ class TestLogs:
         process.stdout.close()
         errors = process.stderr.read().decode()
         process.stderr.close()
-        assert process.wait(timeout=120) == 1
+        assert process.wait(timeout=120) == ExitCode.STOPPED
         assert errors == ''
         logs = list(tmp_path.glob('xtl.config/*.log'))
         if '--help' in args:
@@ -187,7 +188,7 @@ class TestLogs:
             return
         text = logs[0].read_text(encoding='utf-8')
         assert '\n# Stopped:     the program that read the output has closed the pipe\n# Finished: ' in text
-        assert text.endswith('exit code 1\n')
+        assert text.endswith('exit code 130\n')
         assert 'Traceback' not in text
         # What couldn't be printed
         assert {'where': 'global', 'show': '[units]'}[args[0]] in text

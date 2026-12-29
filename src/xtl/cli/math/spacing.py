@@ -2,7 +2,9 @@ import numpy as np
 import typer
 
 from xtl.cli.utilities.console import attach_console, get_console
+from xtl.cli.utilities.exit_codes import exit_codes
 from xtl.math.constants import KEV_PER_A
+from xtl.shared.cli import ExitCode
 from xtl.tui.console import ConsoleIO
 from xtl.units.scattering.radial import RadialUnits, RadialValue
 from xtl_core.containers.tables import Table
@@ -20,6 +22,15 @@ def print_radial_ids(ctx: typer.Context, explain_ids: bool):
 
 
 @app.command('spacing', help='Convert between 2\u03b8, d and q spacing')
+@exit_codes(
+    {
+        ExitCode.USAGE: [
+            'The given units are unknown (use ``--ids`` to list the valid ones)',
+            'The conversion needs a wavelength, but neither ``--wavelength`` nor ``--energy`` was given',
+            'Both ``--wavelength`` and ``--energy`` were given (only one is allowed)',
+        ]
+    }
+)
 @attach_console(highlight=False, striped_tables=False)
 def cli_math_spacing(
     value: float = typer.Argument(..., help='Value to convert', min=0.0),
@@ -50,7 +61,7 @@ def cli_math_spacing(
         console.print(
             f'Unknown identifier {quantity!r} for radial units. Use --ids to see all valid identifiers.', style='red'
         )
-        raise typer.Abort()
+        raise typer.Exit(ExitCode.USAGE)
 
     if to_quantity is None:
         to_type = None
@@ -61,12 +72,12 @@ def cli_math_spacing(
                 f'Unknown identifier --to={to_quantity!r} for radial units. Use --ids to see all valid identifiers.',
                 style='red',
             )
-            raise typer.Abort()
+            raise typer.Exit(ExitCode.USAGE)
 
     # Convert energy to wavelength
     if wavelength is not None and energy is not None:
         console.print('Please specify either wavelength or energy, not both.', style='red')
-        raise typer.Abort()
+        raise typer.Exit(ExitCode.USAGE)
     if energy:
         wavelength = KEV_PER_A / energy
         if console.verbose:
@@ -74,7 +85,7 @@ def cli_math_spacing(
 
     if to_type is None and wavelength is None:
         console.print('Wavelength required to calculate all units', style='red')
-        raise typer.Abort()
+        raise typer.Exit(ExitCode.USAGE)
 
     from xtl.cli.utils import Catcher
 
@@ -114,4 +125,4 @@ def cli_math_spacing(
 
             console.print_table(table, caption=f'Assuming \u03bb={wavelength:,.6f} \u212b', box=None, markup=True)
     if catcher.raised:
-        raise typer.Abort()
+        raise typer.Exit(ExitCode.USAGE)

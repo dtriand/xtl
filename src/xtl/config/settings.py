@@ -493,6 +493,9 @@ class CLISettings(Settings):
         default=True, desc="Write a log file for each command, in the user's state directory (the latest 100 are kept)"
     )
     job_logs: bool = Option(default=True, desc='Write a log file (xtl.log) in the directory of each job')
+    job_failure_code: bool = Option(
+        default=False, desc='End a command with exit code 6 if any of its jobs failed, instead of 0'
+    )
 
 
 class XTLSettings(Settings, VersionedOptions):

@@ -10,7 +10,7 @@ import pytest
 from tests.cli.helpers import invoke
 from xtl.cli.admin import app
 from xtl.cli.admin.clean import _forget_last_log
-from xtl.shared.cli import Caller
+from xtl.shared.cli import Caller, ExitCode
 from xtl.shared.cli.logging import CommandLog
 from xtl.shared.directories import XTL_CACHE_DIR, XTL_STATE_DIR, XTL_TEMP_DIR, create_temp_dir
 from xtl_core.system.compatibility import OS_POSIX
@@ -132,7 +132,7 @@ def test_verbose(files):
 def test_asks(files):
     # The input of the test isn't a terminal
     run = invoke(app, 'clean', 'logs')
-    assert run.exit_code == 1 and 'Not an interactive terminal' in run.output
+    assert run.exit_code == ExitCode.USAGE and 'Not an interactive terminal' in run.output
     assert left(files) == set(files)
 
 
@@ -180,7 +180,7 @@ def test_what_cannot_be_deleted(files, monkeypatch):
 
     monkeypatch.setattr(shutil, 'rmtree', refuse)
     run = invoke(app, 'clean', 'temp', 'logs', '--yes')
-    assert run.exit_code == 1
+    assert run.exit_code == ExitCode.OUTPUT
     assert f'Error: Could not delete {files["job"].parent}: in use' in run.output
     assert 'Deleted 1 item (1.0 KB)' in run.output
     assert left(files) == set(files) - {'log'}
@@ -204,7 +204,7 @@ def test_own_temporary_directory(directories, monkeypatch):
     with monkeypatch.context() as patch:
         patch.setattr('xtl.shared.directories.create_private_directory', refuse)
         run = invoke(app, 'clean', 'temp', '--yes')
-        assert run.exit_code == 1 and 'Error: belongs to another user' in run.output
+        assert run.exit_code == ExitCode.OUTPUT and 'Error: belongs to another user' in run.output
         assert file.exists()
     clean('temp', '--yes')
     assert not file.exists()
@@ -214,7 +214,7 @@ def test_cache_in_the_same_place_as_the_state(files, monkeypatch):
     """E.g. if XDG_CACHE_HOME and XDG_STATE_HOME are the same."""
     monkeypatch.setattr('platformdirs.user_cache_dir', lambda *args, **kwargs: str(XTL_STATE_DIR.path))
     run = invoke(app, 'clean', 'cache', '--yes')
-    assert run.exit_code == 1 and 'also has the settings or logs' in run.output
+    assert run.exit_code == ExitCode.OUTPUT and 'also has the settings or logs' in run.output
     assert left(files) == set(files)
 
 

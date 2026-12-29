@@ -64,8 +64,7 @@ class TestSharedDisplay:
     @staticmethod
     def terminal() -> tuple[Terminal, ConsoleIO]:
         terminal = Terminal(width=100, height=30)
-        c = ConsoleIO(file=terminal, force_terminal=True, legacy_windows=False, width=100, height=30, verbose=1)
-        return terminal, c
+        return terminal, console(terminal, force_terminal=True, legacy_windows=False, height=30, verbose=1)
 
     @pytest.mark.asyncio
     async def test_one_panel_and_a_bar_for_each_pool(self):

@@ -74,7 +74,7 @@ class TestCreate:
     def test_exists(self, cli, locs):
         locs.write(locs.local, VALID)
         result = cli('create', '--clean')
-        assert result.exit_code == 1
+        assert result.exit_code == 4
         assert '--force' in result.stdout
         assert locs.local.read_text(encoding='utf-8') == VALID
 
@@ -103,7 +103,7 @@ class TestCreate:
     def test_invalid_active(self, cli, locs):
         locs.write(locs.user, INVALID)
         result = cli('create')
-        assert result.exit_code == 1
+        assert result.exit_code == 3
         assert 'units.temperature' in result.stdout
         assert '--clean' in result.stdout
 
@@ -116,7 +116,7 @@ class TestCreate:
     def test_write_failure(self, cli, locs):
         locs.write(locs.root / 'file')
         result = cli('create', '--path', str(locs.root / 'file' / 'xtl.toml'))
-        assert result.exit_code == 1
+        assert result.exit_code == 4
         assert 'failed to write' in result.stdout
 
     def test_shadowed(self, cli, locs):

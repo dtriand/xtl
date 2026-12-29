@@ -4,7 +4,9 @@ import typer
 
 from xtl.cli.utilities.console import attach_console
 from xtl.cli.utilities.examples import Example, examples
+from xtl.cli.utilities.exit_codes import exit_codes
 from xtl.cli.utilities.io import resolve_paths_or_glob
+from xtl.shared.cli import ExitCode
 from xtl.tui.console import ConsoleIO
 from xtl_core.utils.strings import count_noun
 
@@ -22,6 +24,12 @@ app = typer.Typer()
         desc='Subtract a different background from each dataset',
     ),
     notes='Supply either a single background or one for each dataset.',
+)
+@exit_codes(
+    {
+        ExitCode.USAGE: 'The number of backgrounds does not match the number of datasets (give a single background for '
+        'all datasets, or one for each)'
+    }
 )
 @attach_console(jobs=True, requires=['atsas'])
 async def cli_saxs_subtract(
@@ -51,8 +59,8 @@ async def cli_saxs_subtract(
     if len(backgrounds) == 1:
         backgrounds = [backgrounds[0]] * len(datafiles)
     elif len(backgrounds) != len(datafiles):
-        console.print('The number of background files does not match the number of datasets', style='red')
-        raise typer.Exit()
+        console.print('The number of background files does not match the number of datasets', style='red', stderr=True)
+        raise typer.Exit(ExitCode.USAGE)
 
     configs = [
         SAXSSubtractJobConfig(
@@ -68,13 +76,11 @@ async def cli_saxs_subtract(
         pool.submit(SAXSSubtractJob, configs=configs)
         results = await pool.launch('all')
 
-    for i, result in enumerate(results):
-        if not result or not result.success:
-            dataset = configs[i].input
-            console.print(f'Subtraction failed for dataset: {dataset}', style='red', highlight=False)
-    else:
+    failed = [config.input for config, result in zip(configs, results) if not result or not result.success]
+    for dataset in failed:
+        console.print_plain(f'Subtraction failed for dataset: {dataset}', style='red', stderr=True)
+    if len(failed) < len(configs):
         console.print(
-            f'Subtracted {count_noun(len(datafiles), "dataset")} in: {output_directory.absolute()}',
+            f'Subtracted {count_noun(len(configs) - len(failed), "dataset")} in: {output_directory.absolute()}',
             highlight=False,
         )
-    return

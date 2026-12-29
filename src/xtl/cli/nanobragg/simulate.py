@@ -5,7 +5,8 @@ import typer
 
 from xtl.cli.utilities.console import attach_console
 from xtl.cli.utilities.examples import Example, examples
-from xtl.shared.cli import CLIGroup
+from xtl.cli.utilities.exit_codes import exit_codes
+from xtl.shared.cli import CLIGroup, ExitCode
 from xtl.tui.console import ConsoleIO
 
 app = typer.Typer()
@@ -16,6 +17,15 @@ app = typer.Typer()
     Example('options.json'),
     Example('options.json -r reflections.mtz', desc='Override reflections file'),
     Example('options.json --gpu', desc='Toggle GPU acceleration'),
+)
+@exit_codes(
+    {
+        ExitCode.INPUT: [
+            'The options file is not a ``.json`` or ``.toml`` file',
+            'The options file could not be read, or some of its options are invalid',
+        ],
+        ExitCode.OUTPUT: 'The output directory already exists (``--force`` deletes it, with everything in it)',
+    }
 )
 @attach_console(jobs=True, requires=['easybragg'])
 async def cli_nanobragg_simulate(
@@ -57,7 +67,7 @@ async def cli_nanobragg_simulate(
 
     if options_file.suffix not in ['.json', '.toml']:
         console.print('Options file must be JSON or TOML', style='red')
-        raise typer.Abort()
+        raise typer.Exit(ExitCode.INPUT)
 
     try:
         if options_file.suffix == '.json':
@@ -66,7 +76,7 @@ async def cli_nanobragg_simulate(
             options = NanoBraggOptions.from_toml(options_file)
     except Exception as e:
         console.print_traceback(e, message=f'Error: Failed to read config file {options_file}')
-        raise typer.Abort()
+        raise typer.Exit(ExitCode.INPUT)
 
     if mtz:
         mtz = mtz.resolve()
@@ -80,7 +90,7 @@ async def cli_nanobragg_simulate(
             shutil.rmtree(output_dir)
         else:
             console.print(f'Output directory already exists: {output_dir}\nUse --force to overwrite.', style='red')
-            raise typer.Abort()
+            raise typer.Exit(ExitCode.OUTPUT)
 
     # TODO: Propagate job_options to NanoBraggJob
     config = NanoBraggJobConfig(
@@ -95,15 +105,10 @@ async def cli_nanobragg_simulate(
     )
 
     async with console.get_pool() as pool:
-        jobs = pool.submit(NanoBraggJob, configs=[config])  # noqa: F841 (for the check below)
+        pool.submit(NanoBraggJob, configs=[config])
         # TODO: Progress tracking for nanoBragg job
-        results = await pool.launch()  # noqa: F841 (for the check below)
-    # TODO: Something is wrong here, it raises an exception: dict object has no attribute 'stdout'
-    #  Probably something changed while refactoring the code...
-    # if not results[0].success:
-    #     job = jobs[0]
-    #     console.print(f'Simulation failed, look at logs for more details: \n'
-    #                   f'- STDOUT: {job.config.steps["nanobragg_batch"].stdout}\n'
-    #                   f'- STDERR: {job.config.steps["nanobragg_batch"].stderr}', style='red')
-    #     raise typer.Exit(code=1)
+        (result,) = await pool.launch()
+    if not result or not result.success:
+        console.print_plain(f'Simulation failed, its files are in: {output_dir}', style='red', stderr=True)
+        return
     console.print(f'Simulation completed successfully, images saved to: [dim]{output_dir}[/dim]', style='green')

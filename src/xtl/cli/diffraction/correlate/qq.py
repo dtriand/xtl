@@ -4,7 +4,8 @@ import typer
 
 from xtl.cli.diffraction.cli_utils import IntegrationErrorModel, IntegrationRadialUnits
 from xtl.cli.utilities.console import attach_console
-from xtl.shared.cli import CLIGroup
+from xtl.cli.utilities.exit_codes import exit_codes
+from xtl.shared.cli import CLIGroup, ExitCode
 from xtl.tui.console import ConsoleIO
 
 import warnings
@@ -14,6 +15,15 @@ app = typer.Typer()
 
 
 @app.command('qq', help='Calculate CCF within the same Q vector')
+@exit_codes(
+    {
+        ExitCode.INPUT: [
+            'One of the images or the geometry file could not be read',
+            'The CCF of an image could not be calculated (the images after it were skipped)',
+        ],
+        ExitCode.OUTPUT: 'One of the output files already exists (use ``--force`` to overwrite it)',
+    }
+)
 @attach_console(highlight=False)
 def cli_diffraction_correlate_qq(
     images: list[str] = typer.Argument(..., help='Images to process'),
@@ -96,14 +106,14 @@ def cli_diffraction_correlate_qq(
         images = get_image_frames(input_images)
     if catcher.raised:
         console.print('Error: Failed to read all images', style='red')
-        raise typer.Abort()
+        raise typer.Exit(ExitCode.INPUT)
 
     with Catcher(echo_func=console.print, traceback_func=console.print_traceback) as catcher:
         for i, image in enumerate(images):
             image.load_geometry(geometry)
     if catcher.raised:
         console.print(f'Error: Failed to load geometry file {geometry} for image {input_images[i]}', style='red')
-        raise typer.Abort()
+        raise typer.Exit(ExitCode.INPUT)
     g = images[0].geometry
     console.print(f'Wavelength read from geometry file: {g.get_wavelength() * 1e10:.6f} \u212b')
 
@@ -125,7 +135,7 @@ def cli_diffraction_correlate_qq(
     from rich.progress import Progress, SpinnerColumn, TimeElapsedColumn, MofNCompleteColumn
 
     with (
-        Catcher(echo_func=console.print, traceback_func=console.print_traceback),
+        Catcher(echo_func=console.print, traceback_func=console.print_traceback) as catcher,
         Progress(
             SpinnerColumn(),
             *Progress.get_default_columns(),
@@ -135,6 +145,7 @@ def cli_diffraction_correlate_qq(
             console=console,
         ) as progress,
     ):
+        # NB: What is caught here ends the command below
         task = progress.add_task('Calculating CCFs...', total=len(images))
         for img in images:
             dataset_name = img.file.stem.replace('_master', '')
@@ -257,3 +268,9 @@ def cli_diffraction_correlate_qq(
             del img
 
             progress.advance(task)
+    if catcher.raised:
+        if issubclass(catcher.errors[0][0], FileExistsError):
+            console.print('Error: Output file already exists', style='red')
+            raise typer.Exit(ExitCode.OUTPUT)
+        console.print('Error: Failed to calculate all CCFs', style='red')
+        raise typer.Exit(ExitCode.INPUT)

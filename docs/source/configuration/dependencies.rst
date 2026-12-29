@@ -37,7 +37,7 @@ runs afresh, also when ``check = false``. ``--compute-site`` and ``--shell`` try
    - executables aP_wf_process, process not found (required for autoproc)
    Check dependencies in xtl.toml (see xtl.config where), or name only the dependencies you use.
 
-The command exits with code 1 if a dependency is missing; ``-v`` shows what each check printed, *e.g.* the error of a
+The command exits with code 5 if a dependency is missing; ``-v`` shows what each check printed, *e.g.* the error of a
 module that didn't load.
 
 Shells

@@ -5,7 +5,8 @@ import typer
 
 from xtl.cli.diffraction.cli_utils import IntegrationErrorModel, IntegrationRadialUnits
 from xtl.cli.utilities.console import attach_console
-from xtl.shared.cli import CLIGroup
+from xtl.cli.utilities.exit_codes import exit_codes
+from xtl.shared.cli import CLIGroup, ExitCode
 from xtl.tui.console import ConsoleIO
 
 
@@ -13,6 +14,15 @@ app = typer.Typer()
 
 
 @app.command('1d', help='Perform 1D integration')
+@exit_codes(
+    {
+        ExitCode.INPUT: [
+            'One of the images or the geometry file could not be read',
+            'One of the images could not be integrated (the images after it were skipped)',
+        ],
+        ExitCode.OUTPUT: 'One of the output files already exists (use ``--force`` to overwrite it)',
+    }
+)
 @attach_console(highlight=False)
 def cli_diffraction_integrate_1d(
     images: list[str] = typer.Argument(..., help='Images to integrate'),
@@ -84,7 +94,7 @@ def cli_diffraction_integrate_1d(
     except ValueError as e:
         console.print_traceback(e)
         console.print('Error: Failed to read all images', style='red')
-        raise typer.Abort()
+        raise typer.Exit(ExitCode.INPUT)
 
     try:
         for i, image in enumerate(images):
@@ -92,7 +102,7 @@ def cli_diffraction_integrate_1d(
     except Exception as e:
         console.print_traceback(e)
         console.print(f'Error: Failed to load geometry file {geometry} for image {input_images[i]}', style='red')
-        raise typer.Abort()
+        raise typer.Exit(ExitCode.INPUT)
     g = images[0].geometry
     console.print(f'Wavelength read from geometry file: {g.get_wavelength() * 1e10:.6f} \u212b')
 
@@ -102,7 +112,7 @@ def cli_diffraction_integrate_1d(
     except Exception as e:
         console.print_traceback(e)
         console.print(f'Error: Failed to initialize azimuthal integrator for image {input_images[i]}', style='red')
-        raise typer.Abort()
+        raise typer.Exit(ExitCode.INPUT)
 
     integration_kwargs = {
         'points_radial': points_radial,
@@ -139,11 +149,11 @@ def cli_diffraction_integrate_1d(
     except FileExistsError as e:
         console.print_traceback(e)
         console.print('Error: Output file already exists', style='red')
-        raise typer.Abort()
+        raise typer.Exit(ExitCode.OUTPUT)
     except Exception as e:
         console.print_traceback(e)
         console.print(f'Error: Failed to integrate image {input_images[i]}', style='red')
-        raise typer.Abort()
+        raise typer.Exit(ExitCode.INPUT)
 
     console.print(f'Integration complete. Results saved to: {output_dir}', style='green')
 

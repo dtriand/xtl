@@ -4,6 +4,8 @@ from typing import Optional
 import typer
 
 from xtl.cli.utilities.console import attach_console
+from xtl.cli.utilities.exit_codes import exit_codes
+from xtl.shared.cli import ExitCode
 from xtl.tui.console import ConsoleIO
 from xtl_core.utils.strings import count_noun
 
@@ -12,6 +14,7 @@ app = typer.Typer()
 
 
 @app.command(name='validate', short_help='Check a config file for errors and warnings')
+@exit_codes({ExitCode.INPUT: 'The config file has errors (if it only has warnings, the exit code is ``0``)'})
 @attach_console(verbose=False, highlight=False)
 def cli_config_validate(
     file: Optional[Path] = typer.Argument(
@@ -53,7 +56,7 @@ def cli_config_validate(
 
     if errors:
         console.print('[red]File is invalid: XTL will fall back to in-memory defaults when loading this file. [/]')
-        raise typer.Exit(1)
+        raise typer.Exit(ExitCode.INPUT)
     elif warnings:
         console.print(f'[yellow]File is valid with {count_noun(len(warnings), "warning")}.[/]')
     else:

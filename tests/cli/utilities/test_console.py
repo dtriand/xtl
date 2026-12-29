@@ -9,11 +9,13 @@ import typer
 from typer.testing import CliRunner
 
 from tests.cli.helpers import invoke
+from tests.jobs.helpers import Failing, Talker
 from xtl import settings
 from xtl.cli.utilities.console import attach_console
 from xtl.cli.utilities.decorators import BadHookError, attach_hook, typer_async
 from xtl.config.settings import XTLSettings
-from xtl.shared.cli import Caller
+from xtl.jobs.exceptions import DependencyError
+from xtl.shared.cli import Caller, ExitCode
 from xtl.shared.cli.logging import CommandLog
 from xtl.tui import console as console_module
 from xtl.tui.console import ConsoleIO
@@ -234,7 +236,7 @@ class TestAttachConsole:
         assert invoke(self.app(systems=['linux', 'windows'])).exit_code == 0
         checked.clear()
         run = invoke(self.app(systems=['linux', 'macos'], requires=['atsas']))
-        assert run == (1, 'This only runs on Linux and macOS, not on Windows\n')
+        assert run == (ExitCode.REQUIREMENTS, 'This only runs on Linux and macOS, not on Windows\n')
         # The programs aren't looked for on a wrong system
         assert checked == []
 
@@ -249,7 +251,56 @@ class TestAttachConsole:
             print('done')
 
         assert invoke(app, '--dry') == (0, 'done\n')
-        assert invoke(app) == (1, 'This only runs on Linux, not on Windows\n')
+        assert invoke(app) == (ExitCode.REQUIREMENTS, 'This only runs on Linux, not on Windows\n')
+
+    @pytest.mark.parametrize(
+        'switched_on, failed, ending, expected',
+        [
+            (False, 1, None, 0),
+            (True, 0, None, 0),
+            (True, 1, None, ExitCode.JOB_FAILED),
+            (True, 1, 0, ExitCode.JOB_FAILED),
+            # What the command says comes first
+            (True, 1, ExitCode.OUTPUT, ExitCode.OUTPUT),
+        ],
+    )
+    def test_failed_jobs(self, monkeypatch, restore_settings, switched_on, failed, ending, expected):
+        monkeypatch.setattr(settings.cli, 'job_failure_code', switched_on)
+        app = typer.Typer()
+
+        @app.command()
+        @attach_console(jobs=True)
+        async def run(*, console: ConsoleIO):
+            async with console.get_pool('async', print_job_errors=False) as pool:
+                pool.submit(Talker, job_ids=['a'])
+                pool.submit(Failing, configs=[None] * failed)
+                await pool.launch()
+            if ending is not None:
+                raise typer.Exit(ending)
+
+        assert invoke(app).exit_code == expected
+
+    @pytest.mark.parametrize('switched_on', [False, True])
+    def test_jobs_with_a_missing_dependency(self, monkeypatch, restore_settings, switched_on):
+        # One that the command doesn't name in `requires`, so it only shows when the jobs are launched
+        def is_missing(*args, **kwargs):
+            raise DependencyError('not found', dependencies=('atsas',))
+
+        monkeypatch.setattr('xtl.jobs.pools.ensure_dependencies', is_missing)
+        monkeypatch.setattr(Failing, '_dependencies', frozenset({'atsas'}))
+        monkeypatch.setattr(settings.dependencies, 'check', True)
+        monkeypatch.setattr(settings.cli, 'job_failure_code', switched_on)
+        app = typer.Typer()
+
+        @app.command()
+        @attach_console(jobs=True)
+        async def run(*, console: ConsoleIO):
+            async with console.get_pool('async') as pool:
+                pool.submit(Talker, job_ids=['a'])
+                pool.submit(Failing, job_ids=['b'])
+                await pool.launch()
+
+        assert invoke(app).exit_code == ExitCode.REQUIREMENTS
 
     def test_unknown_names(self):
         with pytest.raises(ValueError, match='Unknown dependencies: nope'):

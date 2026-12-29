@@ -257,11 +257,11 @@ class LogPanel:
 
     def replay(self, records: Iterable[logging.LogRecord]) -> None:
         """
-        Print records to the console, with their full time.
+        Print records to stderr, with their full time.
 
         :param records: The records.
         """
         # The command's log has them since they were made
         with self._console.dont_log():
             for record in records:
-                self._console.print(self._render(record, time_format='%Y-%m-%d %H:%M:%S,%f'))
+                self._console.print(self._render(record, time_format='%Y-%m-%d %H:%M:%S,%f'), stderr=True)

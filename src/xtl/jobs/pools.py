@@ -337,6 +337,8 @@ class BasePool(PoolProtocol, abc.ABC):
         self._jobs: dict[str, Job] = {}
         self._status: dict[str, JobStatus] = {}  # Managed by _set_status(); kept after exit
         self._counts: dict[JobStatus, int] = {status: 0 for status in JobStatus}
+        self.missing_dependencies: set[str] = set()
+        """The names of the dependencies that kept jobs of this pool from running. Kept after exit"""
 
         # Task tracking
         self._tasks: dict[str, asyncio.Task] = {}  # Managed by __aexit__ and launchers
@@ -1008,6 +1010,8 @@ class BasePool(PoolProtocol, abc.ABC):
         :param error: Why it can't run.
         """
         job_id = submission.data.job_id
+        if isinstance(error, DependencyError):
+            self.missing_dependencies.update(error.dependencies)
         self.logger.error('Job %s not run: %s', job_id, error)
         self._set_status(job_id, JobStatus.FAILED)
         return JobResults(job_id=job_id, data=None, error=error)

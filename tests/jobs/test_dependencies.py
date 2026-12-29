@@ -35,6 +35,7 @@ from xtl.jobs.results import JobStatus
 from xtl.jobs.shells import BashShell, CmdShell, DefaultShell, Shell
 from xtl.jobs.sites import ComputeSite, LocalSite, ModulesSite
 from xtl.jobs.steps import StepSpec
+from xtl.shared.cli import ExitCode
 from xtl.tui.console import ConsoleIO
 from xtl_core.options import Option
 from xtl_core.system.compatibility import OS_WINDOWS
@@ -490,6 +491,7 @@ class TestPools:
         # A job without the dependency runs
         assert c.success, c.error
         assert pool.status == {'a': JobStatus.FAILED, 'b': JobStatus.FAILED, 'c': JobStatus.DONE}
+        assert pool.missing_dependencies == {'atsas'}
         assert not (tmp_path / 'a').exists() and not (tmp_path / 'b').exists()
         assert len(scripts.scripts) == 1
 
@@ -604,13 +606,13 @@ class TestCommandLine:
         checks(monkeypatch, found=False)
         monkeypatch.setattr(settings.dependencies, 'modules', ['gcc/12'])
         result = run('--root', str(tmp_path))
-        assert result.exit_code == 1
+        assert result.exit_code == ExitCode.REQUIREMENTS
         assert 'Set up for every job: modules gcc/12' in result.output
 
     def test_missing_exits(self, tmp_path, monkeypatch, restore_settings):
         checks(monkeypatch, found=False)
         result = run('--root', str(tmp_path))
-        assert result.exit_code == 1
+        assert result.exit_code == ExitCode.REQUIREMENTS
         assert 'Missing dependencies' in result.stderr and result.stdout == ''
         # Where and how it was checked, kept since it failed
         assert f'Checking dependency: atsas (LocalSite, {SYSTEM_SHELL.value}, PATH)' in result.output
@@ -624,7 +626,7 @@ class TestCommandLine:
     def test_missing_with_details(self, tmp_path, monkeypatch, restore_settings):
         checks(monkeypatch, found=False)
         result = run('--root', str(tmp_path), '-v')
-        assert result.exit_code == 1
+        assert result.exit_code == ExitCode.REQUIREMENTS
         assert 'Checking dependency: atsas (LocalSite' in result.output
         assert 'What the check of atsas (LocalSite' in result.output
         assert 'not here' in result.output

@@ -56,7 +56,7 @@ Commands
    ``--add-missing`` also adds the settings that the file doesn't have, with their descriptions (also to a file that
    is up to date); settings without a value, *e.g.* optional paths, are added as commented-out lines
    (``# path = ...``) to fill in. ``--diff`` shows the changes without writing them, and ``--check`` writes nothing
-   and exits with code 1 if the file needs upgrading, *e.g.* in a script.
+   and exits with code 3 if the file needs upgrading, *e.g.* in a script.
 
    .. code-block:: console
 
@@ -68,7 +68,7 @@ Commands
 
 ``deps``
    Check which shells are installed, and whether each dependency (*e.g.* ATSAS) can be found with the compute site
-   and shell that a job needing it would use. Exits with code 1 if a dependency is missing; ``-v`` shows what each
+   and shell that a job needing it would use. Exits with code 5 if a dependency is missing; ``-v`` shows what each
    check printed. See :doc:`/configuration/dependencies`.
 
    .. code-block:: console

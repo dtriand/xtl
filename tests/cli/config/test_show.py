@@ -90,7 +90,7 @@ class TestShow:
 
     def test_file_invalid(self, cli, locs):
         path = locs.write(locs.root / 'other.toml', INVALID)
-        result = self._show(cli, '--file', str(path), code=1)
+        result = self._show(cli, '--file', str(path), code=3)
         assert 'invalid config file' in result.stderr
         assert result.stdout == ''
 

@@ -1,6 +1,6 @@
 """
-What the CLI shares with the rest of xtl: the titles of the groups of flags, the flags for the fields of |Options|, and
-what called a command. Flags are only noted here, as text, so that the options don't depend on the CLI;
+What the CLI shares with the rest of xtl: the titles of the groups of flags, the exit codes, the flags for the fields of
+|Options|, and what called a command. Flags are only noted here, as text, so that the options don't depend on the CLI;
 :func:`xtl.cli.utilities.flags.flags_from_options` makes the flags of a command from them.
 
 Every command imports this module, so it must not import anything that takes long to load, such as pydantic.
@@ -9,6 +9,7 @@ Every command imports this module, so it must not import anything that takes lon
 """
 
 from dataclasses import dataclass
+from enum import IntEnum
 from typing import TYPE_CHECKING, Any, get_args
 
 if TYPE_CHECKING:
@@ -41,6 +42,37 @@ class CLIGroup:
 
     DEBUGGING = 'Debugging'
     """What a command prints about itself"""
+
+
+class ExitCode(IntEnum):
+    """
+    What commands end with.
+    """
+
+    SUCCESS = 0
+    """The command did its work, also if some of its jobs failed"""
+
+    ERROR = 1
+    """Unexpected error. Python ends with it if nothing catches an exception, so commands don't use it themselves"""
+
+    USAGE = 2
+    """An argument or flag is invalid. Typer uses it too"""
+
+    INPUT = 3
+    """An input file is invalid, or can't be read"""
+
+    OUTPUT = 4
+    """An output file already exists, or something can't be written or deleted"""
+
+    REQUIREMENTS = 5
+    """Something that the command needs is missing: a program, a Python package or another operating system"""
+
+    JOB_FAILED = 6
+    """A job failed, only with the setting ``cli.job_failure_code``
+    (:attr:`~xtl.config.settings.CLISettings.job_failure_code`)"""
+
+    STOPPED = 130
+    """The user stopped the command: with Ctrl+C, by answering no, or by closing the program that reads its output"""
 
 
 @dataclass(frozen=True)

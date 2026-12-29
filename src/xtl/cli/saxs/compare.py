@@ -49,8 +49,8 @@ async def cli_saxs_compare(
         # None if the job failed before it made one
         if results and results.job_directory:
             message += f' Inspect job output: {results.job_directory}'
-        console.print(message, style='bold red')
-        raise typer.Exit(code=1)
+        console.print_plain(message, style='bold red', stderr=True)
+        return
 
     cliques = results.data['cliques']
     if csv_output:

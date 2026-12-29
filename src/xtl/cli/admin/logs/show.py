@@ -10,6 +10,8 @@ from xtl.cli.admin.logs._helpers.formatting import LEVEL_STYLES, Part, format_en
 from xtl.cli.admin.logs._helpers.tree import make_tree, print_tree
 from xtl.cli.utilities.console import attach_console
 from xtl.cli.utilities.examples import Example, examples
+from xtl.cli.utilities.exit_codes import exit_codes
+from xtl.shared.cli import ExitCode
 from xtl.shared.cli.log_files import Entry, JobLog, Level, LogFile, Outcome
 from xtl.tui.console import ConsoleIO
 
@@ -32,6 +34,18 @@ app = typer.Typer()
     Example('3 --hide time,pool', desc='Make the messages shorter'),
     Example('3 --tree', '3 --tree --errors', desc='Sort the messages by pool and job'),
     Example('3 --jobs', '3 --job 2 --errors', desc='Find the logs of its jobs, and see what went wrong in one'),
+)
+@exit_codes(
+    {
+        ExitCode.USAGE: [
+            'No log was found for the given number or command',
+            'The log does not mention the job given with ``--job`` (use ``--jobs`` to list all of them)',
+        ],
+        ExitCode.INPUT: [
+            'The job given with ``--job`` did not write a log, or its log was deleted',
+            'The log file could not be read',
+        ],
+    }
 )
 @attach_console(verbose=False, highlight=False)
 def cli_admin_logs_show(
@@ -96,12 +110,12 @@ def cli_admin_logs_show(
                 if console.is_terminal:
                     _print_summary(log, console, None if job is not None else ' '.join(which) or '--latest')
     except OSError as e:
-        _fail(console, f'Could not read the log: {e}')
+        _fail(console, f'Could not read the log: {e}', ExitCode.INPUT)
 
 
-def _fail(console: ConsoleIO, message: str) -> NoReturn:
+def _fail(console: ConsoleIO, message: str, code: ExitCode) -> NoReturn:
     console.print_plain(message, style='red', stderr=True)
-    raise typer.Exit(code=1)
+    raise typer.Exit(code)
 
 
 def _parse_parts(values: Sequence[str]) -> set[Part]:
@@ -124,12 +138,12 @@ def _find_log(which: list[str], console: ConsoleIO) -> LogFile:
             for number, log in iter_logs([], console.caller.program):
                 if number == int(which[0]):
                     return log
-            _fail(console, f'There is no log with number {which[0]}')
+            _fail(console, f'There is no log with number {which[0]}', ExitCode.USAGE)
         if Path(which[0]).is_file():
             return LogFile(which[0])
     for _, log in iter_logs(which, console.caller.program):
         return log
-    _fail(console, f'No log found: {" ".join(which)}' if which else 'No logs found')
+    _fail(console, f'No log found: {" ".join(which)}' if which else 'No logs found', ExitCode.USAGE)
 
 
 def _find_job(log: LogFile, job: str, console: ConsoleIO) -> LogFile:
@@ -140,12 +154,12 @@ def _find_job(log: LogFile, job: str, console: ConsoleIO) -> LogFile:
     if found is None and job.isdecimal() and 0 < int(job) <= len(log.jobs):
         found = log.jobs[int(job) - 1]
     if found is None:
-        _fail(console, f'The log has no job {job}: see --jobs')
+        _fail(console, f'The log has no job {job}: see --jobs', ExitCode.USAGE)
     if found.path is None:
-        _fail(console, f'{found.job_id} had no log')
+        _fail(console, f'{found.job_id} had no log', ExitCode.INPUT)
     if not found.exists:
         reason = 'it was deleted with its temporary directory' if found.is_temporary else 'it is not there anymore'
-        _fail(console, f'The log of {found.job_id} is missing, {reason}: {found.path}')
+        _fail(console, f'The log of {found.job_id} is missing, {reason}: {found.path}', ExitCode.INPUT)
     return LogFile(found.path)
 
 

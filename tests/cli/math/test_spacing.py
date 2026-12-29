@@ -46,7 +46,7 @@ class TestSpacing:
     )
     def test_mistakes(self, args, message):
         exit_code, output = self.spacing(8, *args)
-        assert exit_code == 1
+        assert exit_code == 2
         assert output.startswith(message)
 
     def test_help(self):

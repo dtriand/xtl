@@ -214,6 +214,7 @@ class PoolDisplay:
     def _print_reports(self) -> None:
         """
         Print how many jobs have failed, and how to see their errors in the command's log. Without one, print the errors.
+        All of it goes to stderr, since another program may read the output.
         """
         from xtl import settings
 
@@ -228,18 +229,18 @@ class PoolDisplay:
         for label, (failed, total) in jobs.items():
             if failed:
                 prefix = f'{label}: ' if label and self._is_shared else ''
-                self._console.print_plain(f'{prefix}{failed:,} of {total:,} jobs failed', style='red')
+                self._console.print_plain(f'{prefix}{failed:,} of {total:,} jobs failed', style='red', stderr=True)
         if any(report.has_error for report in self._reports):
-            self._console.print('An error occurred while executing jobs', style='red')
+            self._console.print('An error occurred while executing jobs', style='red', stderr=True)
 
         if (log := current_log()) is not None:
             # The log doesn't need to say it
             with self._console.dont_log():
-                self._console.print_plain('To see the errors:')
-                self._console.print_plain(f'  {log.show_command("--errors")}')
+                self._console.print_plain('To see the errors:', stderr=True)
+                self._console.print_plain(f'  {log.show_command("--errors")}', stderr=True)
             return
         # Those of the root logger can be of any pool
         reported = {None, *(report.pool_id for report in self._reports)}
         self.log_panel.replay(r for r in self.buffer.errors() if getattr(r, 'live_pool', None) in reported)
         if settings.cli.job_logs and any(failed for failed, _ in jobs.values()):
-            self._console.print('The full log of a job is in xtl.log, in its directory', style='dim')
+            self._console.print('The full log of a job is in xtl.log, in its directory', style='dim', stderr=True)

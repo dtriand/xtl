@@ -4,7 +4,8 @@ import typer
 
 from xtl.cli.diffraction.cli_utils import ZScale
 from xtl.cli.utilities.console import attach_console
-from xtl.shared.cli import CLIGroup
+from xtl.cli.utilities.exit_codes import exit_codes
+from xtl.shared.cli import CLIGroup, ExitCode
 from xtl.tui.console import ConsoleIO
 
 
@@ -12,6 +13,16 @@ app = typer.Typer()
 
 
 @app.command('fft', help='Calculate the distribution of Fourier components')
+@exit_codes(
+    {
+        ExitCode.USAGE: [
+            'Neither ``--2theta`` nor ``--q`` was given, or both were (exactly one is needed)',
+            'The value of ``--2theta`` or ``--q`` is outside the radial range of the CCF file',
+        ],
+        ExitCode.INPUT: 'The CCF file or the azimuthal integration file could not be read, or some of its data are '
+        'missing',
+    }
+)
 @attach_console(highlight=False)
 def cli_diffraction_correlate_fft(
     ccf_file: Path = typer.Argument(..., metavar='ccf.npx', help='CCF file to analyze'),
@@ -56,10 +67,10 @@ def cli_diffraction_correlate_fft(
     # Check if at least one selection parameter is provided
     if selection_2theta is None and selection_q is None:
         console.print('Select a 2\u03b8 angle or Q value to calculate FFT (--2theta, --q)', style='red')
-        raise typer.Abort()
+        raise typer.Exit(ExitCode.USAGE)
     elif selection_2theta is not None and selection_q is not None:
         console.print('Select only one parameter to calculate FFT (--2theta, --q)', style='red')
-        raise typer.Abort()
+        raise typer.Exit(ExitCode.USAGE)
 
     from xtl.units.scattering.radial import RadialUnits, RadialValue
 
@@ -76,11 +87,10 @@ def cli_diffraction_correlate_fft(
         acc = NpxFile.load(ccf_file)
         for key in ['radial', 'delta', 'ccf']:
             if key not in acc.data.keys():
-                console.print(f'Error: Missing key {key!r} in CCF file {ccf_file}', style='red')
-                raise typer.Abort()
+                raise ValueError(f'Missing key {key!r} in CCF file {ccf_file}')
     if catcher.raised:
         console.print(f'Error: Failed to load CCF file {ccf_file}', style='red')
-        raise typer.Abort()
+        raise typer.Exit(ExitCode.INPUT)
 
     # Load azimuthal integration data
     has_ai2 = True if ai2_file is not None else False
@@ -89,13 +99,10 @@ def cli_diffraction_correlate_fft(
             ai2 = NpxFile.load(ai2_file)
             for key in ['radial', 'azimuthal', 'intensities']:
                 if key not in ai2.data.keys():
-                    console.print(
-                        f'Error: Missing key {key!r} in 2D azimuthal integration file {ccf_file}', style='red'
-                    )
-                    raise typer.Abort()
+                    raise ValueError(f'Missing key {key!r} in 2D azimuthal integration file {ai2_file}')
         if catcher.raised:
             console.print(f'Error: Failed to load azimuthal integration file {ai2_file}', style='red')
-            raise typer.Abort()
+            raise typer.Exit(ExitCode.INPUT)
 
     # Get geometry from CCF file
     from xtl.cli.diffraction.cli_utils import get_geometry_from_header, get_radial_units_from_header
@@ -109,13 +116,13 @@ def cli_diffraction_correlate_fft(
             console.print(Pretty(dict(geometry.get_config()), indent_guides=True))
     if catcher.raised:
         console.print(f'Error: Failed to parse geometry information from {ccf_file}', style='red')
-        raise typer.Abort()
+        raise typer.Exit(ExitCode.INPUT)
 
     # Get the radial units of the CCF
     r = get_radial_units_from_header(acc.header)
     if r is None:
         console.print('Error: Failed to get radial units from CCF file header', style='red')
-        raise typer.Abort()
+        raise typer.Exit(ExitCode.INPUT)
     console.print(f'Radial units in CCF file: {r.quantity.pretty} ({r.physical_units.pretty})')
 
     # Convert selection units to the units of CCF if necessary
@@ -138,7 +145,7 @@ def cli_diffraction_correlate_fft(
         console.print(
             f'Error: Selection is outside the radial range of the CCF: {[radial_min, radial_max]}', style='red'
         )
-        raise typer.Abort()
+        raise typer.Exit(ExitCode.USAGE)
 
     # Get the radial index of the selection
     import numpy as np

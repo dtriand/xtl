@@ -7,6 +7,8 @@ from typing import Any, Optional
 import typer
 
 from xtl.cli.utilities.console import attach_console
+from xtl.cli.utilities.exit_codes import exit_codes
+from xtl.shared.cli import ExitCode
 from xtl.tui.console import ConsoleIO
 from xtl_core.system.compatibility.py314 import sentinel
 
@@ -128,6 +130,7 @@ def _json_default(value: Any) -> Any:
 
 
 @app.command(name='show', short_help='Show the effective settings')
+@exit_codes({ExitCode.INPUT: 'The config file given with ``--file`` is invalid'})
 @attach_console(verbose=False, highlight=False)
 def cli_config_show(
     key: Optional[str] = typer.Argument(
@@ -166,7 +169,7 @@ def cli_config_show(
         if settings is None:
             console.print(f'[red]Error:[/] invalid config file: {escape("; ".join(errors))}', stderr=True)
             console.print('See [b]xtl.config validate[/b] for details.', stderr=True)
-            raise typer.Exit(1)
+            raise typer.Exit(ExitCode.INPUT)
         source = str(file)
     else:
         active = XTLSettings.active()

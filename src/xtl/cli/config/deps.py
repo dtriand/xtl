@@ -3,8 +3,10 @@ from typing import Optional
 import typer
 
 from xtl.cli.utilities.console import attach_console
+from xtl.cli.utilities.exit_codes import exit_codes
 from xtl.jobs.shells import Shell
 from xtl.jobs.sites import ComputeSite
+from xtl.shared.cli import ExitCode
 from xtl.tui.console import ConsoleIO
 
 
@@ -12,6 +14,15 @@ app = typer.Typer()
 
 
 @app.command(name='deps', short_help='Check the shells and dependencies that jobs run with')
+@exit_codes(
+    {
+        ExitCode.REQUIREMENTS: [
+            'At least one of the dependencies was not found',
+            'At least one of the dependencies could not be checked',
+            'One of the given names is not a dependency that XTL knows',
+        ]
+    }
+)
 @attach_console(highlight=False)
 def cli_config_deps(
     names: Optional[list[str]] = typer.Argument(
@@ -121,4 +132,4 @@ def cli_config_deps(
     console.print(
         'Check [b]dependencies[/] in xtl.toml (see [b]xtl.config where[/]), or name only the dependencies you use.'
     )
-    raise typer.Exit(1)
+    raise typer.Exit(ExitCode.REQUIREMENTS)

@@ -109,6 +109,9 @@ class LivePool(PoolProtocol):
         try:
             suppressed = await self._pool.__aexit__(exc_type, exc_val, exc_tb)
         finally:
+            # Also those that the caller reports itself: they can change the exit code of the command
+            self._console.failed_jobs += self._pool.counts()[JobStatus.FAILED]
+            self._console.missing_dependencies |= self._pool.missing_dependencies
             # Once the jobs have stopped, so that nothing else competes for the console
             is_closed = self._display.leave(self, None if interrupted else self._make_report(exc_val))
 

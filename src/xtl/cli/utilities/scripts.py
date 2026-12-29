@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 from xtl.cli.utilities import epilog
 from xtl.cli.utilities.examples import get_examples
-from xtl.shared.cli import Caller
+from xtl.shared.cli import Caller, ExitCode
 from xtl.shared.cli.logging import CommandLog
 from xtl.shared.dependencies import MissingDependencyError, missing_dependency_message
 from xtl.shared.links import LINKS
@@ -236,14 +236,14 @@ class Script:
             print(message, file=sys.stderr)
             if log is not None:
                 log.write(f'{message}\n')
-            return 1
+            return ExitCode.REQUIREMENTS
         except (OSError, SystemExit) as e:
             if not _is_pipe_closed(e):
                 raise
             _drop_output()
             if log is not None:
                 log.stopped = 'the program that read the output has closed the pipe'
-            return 1
+            return ExitCode.STOPPED
 
 
 def _is_pipe_closed(error: BaseException) -> bool:

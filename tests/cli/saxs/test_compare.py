@@ -7,6 +7,7 @@ import tempfile
 from types import SimpleNamespace
 
 import pytest
+from typer.testing import CliRunner
 
 from tests.cli.helpers import invoke
 from xtl import settings
@@ -14,6 +15,7 @@ from xtl.cli.saxs import app
 from xtl.jobs.exceptions import DependencyError
 from xtl.jobs.jobs import Job
 from xtl.scattering.jobs.atsas import DatcmpBatchJob
+from xtl.shared.cli import ExitCode
 from xtl.shared.directories import create_temp_dir
 from xtl.tui.pools.live_pool import LivePool
 
@@ -63,11 +65,20 @@ class TestCompareFailures:
             raise ValueError('boom')
 
         monkeypatch.setattr(DatcmpBatchJob, '_execute', fails)
-        run = invoke(app, 'compare', *files)
-        assert run.exit_code == 1
+        run = CliRunner().invoke(app, ['compare', *map(str, files), '--csv'], env={'COLUMNS': '300'})
+        # Not where another program expects the results
+        assert (run.exit_code, run.stdout) == (0, '')
         (directory,) = temp.iterdir()
         assert directory.name.startswith('xtl_saxs_compare_')
-        assert f'Inspect job output: {directory}' in run.output
+        assert f'Inspect job output: {directory}' in run.stderr
+
+    def test_exit_code(self, temp, files, monkeypatch):
+        async def fails(self):
+            raise ValueError('boom')
+
+        monkeypatch.setattr(DatcmpBatchJob, '_execute', fails)
+        monkeypatch.setattr(settings.cli, 'job_failure_code', True)
+        assert invoke(app, 'compare', *files).exit_code == ExitCode.JOB_FAILED
 
     def test_without_a_directory(self, temp, files, monkeypatch):
         async def missing(self):
@@ -77,7 +88,7 @@ class TestCompareFailures:
         monkeypatch.setattr(settings.cli, 'job_logs', False)
         monkeypatch.setattr(Job, '_check_dependencies', missing)
         run = invoke(app, 'compare', *files)
-        assert run.exit_code == 1
+        assert run.exit_code == 0
         assert 'The job completed unsuccessfully.' in run.output
         assert 'Inspect job output' not in run.output
         assert list(temp.iterdir()) == []

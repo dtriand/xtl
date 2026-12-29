@@ -12,6 +12,76 @@ A few handy CLIs for frequent tasks.
    xtl.config.rst
    xtl-python.rst
 
+.. _exit-codes:
+
+Exit codes
+----------
+The exit codes mean the same for all commands.
+
+.. list-table::
+   :header-rows: 1
+   :widths: auto
+
+   * - Code
+     - Meaning
+     - For example
+   * - ``0``
+     - Success
+     - The command finished, even if some of its jobs failed
+   * - ``1``
+     - Unexpected error
+     - The command crashed because of a bug
+   * - ``2``
+     - Invalid usage
+     - A flag is unknown, or a given file does not exist
+   * - ``3``
+     - Invalid input
+     - An image could not be read, or ``xtl.toml`` has errors
+   * - ``4``
+     - Output error
+     - An output file already exists, or could not be written
+   * - ``5``
+     - Missing requirement
+     - An external program, a module or a Python package was not found, or the operating system is not supported
+   * - ``6``
+     - Failed job
+     - At least one job failed (only if switched on, see below)
+   * - ``130``
+     - Stopped by the user
+     - You pressed :kbd:`Ctrl+C`, or answered "no" when asked for a confirmation
+
+.. _job-exit-codes:
+
+Commands with jobs
+~~~~~~~~~~~~~~~~~~
+All commands that run jobs have these exit codes:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Exit code
+     - Reason
+   * - ``5``
+     - A program that the jobs need was not found (see :doc:`/configuration/dependencies`)
+
+       A module that the jobs need could not be loaded, or the ``module`` command is missing
+
+       The operating system is not supported by the command
+   * - ``6``
+     - At least one job failed (only if ``job_failure_code`` is on)
+
+If a job fails, the command reports it on stderr, but its exit code is still ``0``. A script, or a job scheduler such as
+:ext:`slurm`, then continues as if everything had worked. To get exit code ``6`` instead, switch it on:
+
+.. code-block:: toml
+   :caption: ``xtl.toml``
+
+   [cli]
+   job_failure_code = true
+
+One failed job is enough, even if all others worked. If the command also ends with another error, *e.g.* ``4``, that code
+is used.
+
 .. _command-logs:
 
 CLI logging
