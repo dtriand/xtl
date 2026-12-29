@@ -130,3 +130,10 @@ the ``user`` location (see :doc:`../cli/xtl.config`):
 .. code-block:: console
 
    $ xtl.config create --user --clean --force
+
+To stop using a file, *e.g.* so that XTL reads the one in the next location, delete it. A backup is kept as
+``xtl.toml.bak``:
+
+.. code-block:: console
+
+   $ xtl.config delete --user

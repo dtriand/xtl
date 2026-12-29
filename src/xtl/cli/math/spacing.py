@@ -21,7 +21,7 @@ def print_radial_ids(ctx: typer.Context, explain_ids: bool):
         raise typer.Exit()
 
 
-@app.command('spacing', help='Convert between 2\u03b8, d and q spacing')
+@app.command('spacing', help='Convert between 2\u03b8, d, q and s spacing')
 @exit_codes(
     {
         ExitCode.USAGE: [

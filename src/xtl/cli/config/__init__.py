@@ -1,11 +1,12 @@
 """
-The ``xtl.config`` command helps with finding, inspecting and creating the ``xtl.toml`` configuration file.
+The ``xtl.config`` command helps with finding, inspecting, creating and deleting ``xtl.toml`` configuration files.
 
 XTL looks for ``xtl.toml`` in four locations, named ``env``, ``local``, ``user`` and ``global``, and reads the first one
 that exists. The commands below refer to them by these names. See :ref:`config-locations` for where each one is.
 """
 
 from xtl.cli.config.create import app as create_app
+from xtl.cli.config.delete import app as delete_app
 from xtl.cli.config.deps import app as deps_app
 from xtl.cli.config.dirs import app as dirs_app
 from xtl.cli.config.show import app as show_app
@@ -17,6 +18,7 @@ from xtl.cli.utilities.apps import make_app
 app = make_app(
     'xtl.config',
     create_app,
+    delete_app,
     validate_app,
     upgrade_app,
     where_app,

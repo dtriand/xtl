@@ -86,8 +86,8 @@ def cli_admin_clean(
         None,
         '--older-than',
         metavar='AGE',
-        help='Only what was not changed for this long, e.g. [b]12h[/b] or [b]7d[/b] (default: 0s for cache, '
-        '1d for temp and logs)',
+        show_default=', '.join(f'{age} for {target}' for target, age in DEFAULT_AGES.items()),
+        help='Only what was not changed for this long, e.g. [b]12h[/b] or [b]7d[/b]',
     ),
     any_age: bool = typer.Option(
         False, '--all', help='Also what may still be in use, the same as [b]--older-than 0s[/b]'
@@ -96,9 +96,10 @@ def cli_admin_clean(
     console: ConsoleIO,
 ):
     """
-    Show how much old logs, temporary files and the cache take up, and delete those that are named. Settings, saved
-    results and the directories of jobs elsewhere are never deleted. With [b]--verbose[/b], each file and directory is
-    listed.
+    Clean up XTL's cache, temporary files and logs. It shows how much space they take up, and asks before it deletes
+    anything. With [b]--all[/b], it deletes everything, even files (like logs) that may be still in use.
+
+    Settings ([b]xtl.toml[/b]) and job directories outside XTL's temporary directory are never deleted.
     """
     if console.assume_yes and not targets:
         raise typer.BadParameter(f'What should be deleted? Name at least one of {", ".join(Target)}')

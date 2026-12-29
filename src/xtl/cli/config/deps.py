@@ -36,13 +36,13 @@ app = typer.Typer()
 @attach_console(highlight=False)
 def cli_config_deps(
     names: Optional[list[str]] = typer.Argument(
-        None, metavar='[NAME]...', help='Dependencies to check (default: all of them)', show_default=False
+        None, metavar='[NAME]...', show_default='all of them', help='Dependencies to check'
     ),
     compute_site: Optional[ComputeSite] = typer.Option(
-        None, '--compute-site', help='Compute site to check on (default: as a job would choose)', show_default=False
+        None, '--compute-site', show_default='as a job would choose', help='Compute site to check on'
     ),
     shell: Optional[Shell] = typer.Option(
-        None, '--shell', help='Shell to check in (default: as a job would choose)', show_default=False
+        None, '--shell', show_default='as a job would choose', help='Shell to check in'
     ),
     *,
     console: ConsoleIO,

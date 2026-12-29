@@ -43,7 +43,8 @@ def cli_config_upgrade(
         exists=True,
         dir_okay=False,
         resolve_path=True,
-        help='Config file to upgrade (default: the active config file)',
+        show_default='the active config file',
+        help='Config file to upgrade',
     ),
     clean: bool = typer.Option(
         False, '--clean', help="Write the file afresh, with XTL's descriptions and without your own comments"
