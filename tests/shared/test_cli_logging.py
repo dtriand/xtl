@@ -156,7 +156,7 @@ class TestFiles:
         assert {path.name for path in directory.iterdir()} == {*others, old[1], log.path.name}
 
     def test_switched_off(self, locs, state_dir):
-        locs.write(locs.user, '[cli]\nlog_files = false')
+        locs.write(locs.user, '[cli]\ncmd_logs = false')
         with make_log() as log:
             log.write('nothing happens')
             assert log.path is None and current_log() is None
@@ -170,7 +170,7 @@ class TestFiles:
         assert log.path is None and current_log() is None
         errors = capsys.readouterr().err
         assert errors.count('Could not write the log of this command: ') == 1
-        assert 'log_files = false' in errors
+        assert 'cmd_logs = false' in errors
 
     def test_no_config_file_is_created(self, locs):
         run()

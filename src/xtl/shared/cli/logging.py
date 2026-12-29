@@ -1,6 +1,6 @@
 """
 The logs of commands: what was typed, where, what it printed, how it ended. A program's
-:class:`~xtl.cli.utilities.scripts.Script` opens one for each command, unless ``cli.log_files`` is off in ``xtl.toml``, and the
+:class:`~xtl.cli.utilities.scripts.Script` opens one for each command, unless ``cli.cmd_logs`` is off in ``xtl.toml``, and the
 rest of the CLI finds it with :func:`current_log`: the consoles add what they print (see
 :class:`~xtl.tui.console.LoggedConsole`), and the pools the messages of their jobs. Whatever goes wrong with a log, the
 command goes on.
@@ -17,7 +17,7 @@ import re
 import sys
 import threading
 from types import TracebackType
-from typing import Any, TextIO
+from typing import TYPE_CHECKING, Any, TextIO
 
 from xtl.config.files import ConfigFileInfo, get_active, get_flag, read_values
 from xtl.shared import environment
@@ -27,6 +27,9 @@ from xtl_core.system.environment import EnvVar
 from xtl_core.system.os import get_os_info, get_username
 from xtl_core.utils.paths import keep_latest
 from xtl_core.utils.strings import format_duration
+
+if TYPE_CHECKING:
+    from xtl.config.settings import XTLSettings
 
 MAX_LOGS = 100
 """How many logs of each command are kept"""
@@ -42,6 +45,20 @@ def current_log() -> 'CommandLog | None':
     The log of the command that is running, or None if it has none.
     """
     return _current
+
+
+def logs_enabled(values: dict[str, Any]) -> bool:
+    """
+    Whether commands write logs (:attr:`~xtl.config.settings.CLISettings.cmd_logs`). The logs of their jobs have a
+    setting of their own, :attr:`~xtl.config.settings.CLISettings.job_logs`.
+
+    :param values: The values in the config file, from :func:`~xtl.config.files.read_values`.
+    """
+
+    def cmd_logs(settings: 'XTLSettings') -> bool:
+        return settings.cli.cmd_logs
+
+    return get_flag(values, cmd_logs, default=True)
 
 
 def get_run_name(caller: Caller, started: datetime, number: int = 1) -> str:
@@ -135,7 +152,7 @@ class CommandLog:
                     values = read_values(self._config.path)
                 except (OSError, ValueError) as e:
                     problem = str(e)
-            if get_flag(values, 'cli.log_files', default=True):
+            if logs_enabled(values):
                 self._open()
                 self.write(self._header(problem))
                 _current = self
@@ -162,7 +179,7 @@ class CommandLog:
         with contextlib.suppress(OSError):  # nobody reads stderr anymore
             print(
                 f'Could not write the log of this command: {error}\n'
-                'To switch these logs off, set `log_files = false` under `[cli]` in xtl.toml.',
+                'To switch these logs off, set `cmd_logs = false` under `[cli]` in xtl.toml.',
                 file=sys.stderr,
             )
 

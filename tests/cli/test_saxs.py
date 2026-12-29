@@ -73,7 +73,7 @@ class TestCompareFailures:
             raise DependencyError('not found')
 
         # A log file would make the directory
-        monkeypatch.setattr(settings.cli, 'job_log_files', False)
+        monkeypatch.setattr(settings.cli, 'job_logs', False)
         monkeypatch.setattr(Job, '_check_dependencies', missing)
         run = invoke(app, 'compare', *files)
         assert run.exit_code == 1

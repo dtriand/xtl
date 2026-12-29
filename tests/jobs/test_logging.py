@@ -1010,7 +1010,7 @@ class TestJobHandlers:
         live = LivePool(console=ConsoleIO(file=io.StringIO(), width=100), pool_type='simple', max_jobs=1)
         assert isinstance(live._pool._job_handlers['file'], JobFileHandlerConfig)
 
-        monkeypatch.setattr(xtl.settings.cli, 'job_log_files', False)
+        monkeypatch.setattr(xtl.settings.cli, 'job_logs', False)
         live = LivePool(console=ConsoleIO(file=io.StringIO(), width=100), pool_type='simple', max_jobs=1)
         assert live._pool._job_handlers == {}
 

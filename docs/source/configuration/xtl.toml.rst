@@ -82,8 +82,8 @@ The main tables are:
   loads first on a ``modules`` compute site (these two can be set together), and ``check``
   whether jobs check that their dependencies can be found before they run (see
   :doc:`dependencies`)
-- ``[cli]``: options for the command line utilities, *e.g.* ``log_files`` for the logs of the commands (see
-  :ref:`command-logs`) and ``job_log_files`` for those of their jobs. In ``[cli.format]``, ``rich = false`` turns off
+- ``[cli]``: options for the command line utilities, *e.g.* ``cmd_logs`` for the logs of the commands (see
+  :ref:`command-logs`) and ``job_logs`` for those of their jobs. In ``[cli.format]``, ``rich = false`` turns off
   colors and styles, and ``striped_tables = false`` the dimming of every other row in tables
 
 All settings, with their descriptions and default values, are listed in

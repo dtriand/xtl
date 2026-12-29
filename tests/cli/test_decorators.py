@@ -137,7 +137,7 @@ class TestAttachConsole:
         content = log.path.read_text(encoding='utf-8')
         assert 'done\n' in content and 'Log:' not in content
 
-        config.write_text('[cli]\nlog_files = false')
+        config.write_text('[cli]\ncmd_logs = false')
         run = CliRunner().invoke(app, ['--debug'])
         assert (run.stdout, run.stderr) == ('done\n', 'Log: (disabled in xtl.toml)\n')
 

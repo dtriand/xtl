@@ -244,7 +244,7 @@ class LivePool(PoolProtocol):
         pool = pool_cls(max_jobs=max_jobs, logger_config=logger_config)
 
         # Each job keeps a log file in its directory, which stays if the job fails
-        if settings.cli.job_log_files:
+        if settings.cli.job_logs:
             pool.add_job_handler(JobFileHandlerConfig(), name='file')
         return pool
 
@@ -377,7 +377,7 @@ class LivePool(PoolProtocol):
         from xtl import settings
 
         self._log_panel.replay(errors_only=True)
-        if settings.cli.job_log_files and self._pool.counts()[JobStatus.FAILED]:
+        if settings.cli.job_logs and self._pool.counts()[JobStatus.FAILED]:
             self._console.print('The full log of a job is in xtl.log, in its directory', style='dim')
 
     _LOG_FILE_FORMAT = '%(asctime)s %(levelname)-8s [%(name)s] %(message)s'

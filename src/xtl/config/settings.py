@@ -486,10 +486,10 @@ class CLISettings(Settings):
     max_fps: int = Option(default=10, gt=1, lt=60, desc='Maximum refreshes (per s) for live console elements')
 
     # NB: `xtl.shared.cli.logging` reads this one from the file itself, before the settings are loaded
-    log_files: bool = Option(
+    cmd_logs: bool = Option(
         default=True, desc="Write a log file for each command, in the user's state directory (the latest 100 are kept)"
     )
-    job_log_files: bool = Option(default=True, desc='Write a log file (xtl.log) in the directory of each job')
+    job_logs: bool = Option(default=True, desc='Write a log file (xtl.log) in the directory of each job')
 
 
 class XTLSettings(Settings, VersionedOptions):

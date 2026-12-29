@@ -14,7 +14,7 @@ import typer
 from xtl.cli.utilities.decorators import BadHookError, attach_hook, typer_async
 from xtl.config.files import get_flag, read_active_values
 from xtl.shared.cli import Caller, CLIGroup
-from xtl.shared.cli.logging import current_log
+from xtl.shared.cli.logging import current_log, logs_enabled
 from xtl.tui.console import SYSTEMS, ConsoleIO
 
 
@@ -99,8 +99,9 @@ def _get_format() -> dict[str, Any]:
     The arguments of :class:`~xtl.tui.console.ConsoleIO` that are set in ``xtl.toml``, under ``[cli.format]``.
     """
     values = read_active_values()
-    arguments: dict[str, Any] = {'striped_tables': get_flag(values, 'cli.format.striped_tables', default=True)}
-    if not get_flag(values, 'cli.format.rich', default=True):
+    striped_tables = get_flag(values, lambda settings: settings.cli.format.striped_tables, default=True)
+    arguments: dict[str, Any] = {'striped_tables': striped_tables}
+    if not get_flag(values, lambda settings: settings.cli.format.rich, default=True):
         arguments['color_system'] = None
     return arguments
 
@@ -113,7 +114,7 @@ def _print_log_file(console: ConsoleIO) -> None:
     log = current_log()
     if log is not None:
         text = f'Log: {log.path}'
-    elif not get_flag(read_active_values(), 'cli.log_files', default=True):
+    elif not logs_enabled(read_active_values()):
         text = 'Log: (disabled in xtl.toml)'
     else:
         text = 'Log: (none)'

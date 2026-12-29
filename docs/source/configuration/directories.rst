@@ -70,7 +70,7 @@ written as they were typed. To switch the logs off:
    :caption: ``xtl.toml``
 
    [cli]
-   log_files = false
+   cmd_logs = false
 
 .. seealso::
    :mod:`xtl.shared.directories` for using them in code.

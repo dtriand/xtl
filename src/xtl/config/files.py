@@ -4,15 +4,19 @@ runs before :mod:`xtl.config.settings`, or without it, since that takes long to 
 ``xtl.settings``. Nothing here creates a file.
 """
 
+from collections.abc import Callable
 import copy
 from dataclasses import dataclass
 from functools import lru_cache
 import logging
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from xtl.shared.directories import XTL_CONFIG_DIR
 from xtl.shared.environment import XTL_CONFIG
+
+if TYPE_CHECKING:
+    from xtl.config.settings import XTLSettings
 
 logger = logging.getLogger(__name__)
 
@@ -119,17 +123,27 @@ def read_active_values() -> dict[str, Any]:
         return {}
 
 
-def get_flag(values: dict[str, Any], key: str, default: bool) -> bool:
+class _Values:
     """
-    A setting that is true or false.
+    Stands in for the settings: its attributes are the values in a config file.
+    """
+
+    def __init__(self, values: Any):
+        self._values = values
+
+    def __getattr__(self, name: str) -> '_Values':
+        return _Values(self._values.get(name) if isinstance(self._values, dict) else None)
+
+
+def get_flag(values: dict[str, Any], field: 'Callable[[XTLSettings], bool]', default: bool) -> bool:
+    """
+    A setting that is true or false. The field is given as code instead of its name, so that editors and type checkers
+    know it, but the settings aren't loaded.
 
     :param values: The values in a config file, from :func:`read_values`.
-    :param key: The setting, *e.g.* ``cli.log_files``.
+    :param field: Returns the field of the settings, *e.g.* ``lambda settings: settings.cli.cmd_logs``.
     :param default: What it is if the file doesn't have it, or has something else than true or false.
     """
-    value: Any = values
-    for name in key.split('.'):
-        if not isinstance(value, dict) or name not in value:
-            return default
-        value = value[name]
+    value = field(cast('XTLSettings', _Values(values)))
+    value = value._values if isinstance(value, _Values) else value
     return value if isinstance(value, bool) else default
