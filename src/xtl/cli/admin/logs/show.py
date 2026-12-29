@@ -1,11 +1,12 @@
 from collections.abc import Sequence
-from itertools import groupby
 from pathlib import Path
 from typing import NoReturn
 
+from rich.text import Text
 import typer
 
 from xtl.cli.admin.logs._helpers.common import OUTCOME_STYLES, iter_logs
+from xtl.cli.admin.logs._helpers.formatting import LEVEL_STYLES, Part, format_entry, print_lines
 from xtl.cli.utilities.console import attach_console
 from xtl.cli.utilities.examples import Example, examples
 from xtl.shared.cli.log_files import Entry, JobLog, Level, LogFile, Outcome
@@ -13,11 +14,6 @@ from xtl.tui.console import ConsoleIO
 
 
 app = typer.Typer()
-
-STYLES = {Level.WARNING: 'yellow', Level.ERROR: 'red', Level.CRITICAL: 'red'}
-
-CONTEXT = 2
-"""How many lines before and after a problem are shown with ``--errors``"""
 
 
 @app.command(name='show', short_help='Show the log of a command or a job', no_args_is_help=True)
@@ -29,7 +25,10 @@ CONTEXT = 2
         'path/to/xtl.log',
         desc='Choose a log',
     ),
-    Example('--latest --errors', desc='Only the warnings and errors'),
+    Example(
+        '--latest --errors', '--latest --level info', desc='Only the warnings and errors, or all but debug messages'
+    ),
+    Example('3 --hide time,pool', desc='Make the messages shorter'),
     Example('3 --jobs', '3 --job 2 --errors', desc='Find the logs of its jobs, and see what went wrong in one'),
 )
 @attach_console(verbose=False, highlight=False)
@@ -42,18 +41,36 @@ def cli_admin_logs_show(
     latest: bool = typer.Option(False, '--latest', help='The log of the last command'),
     job: str | None = typer.Option(None, '--job', metavar='NUMBER | ID', help='The log of one of its jobs instead'),
     jobs: bool = typer.Option(False, '--jobs', help='Only list its jobs and where their logs are'),
-    errors: bool = typer.Option(False, '--errors', help='Only the warnings and errors, with their line numbers'),
     path: bool = typer.Option(False, '--path', help='Only the path of the log'),
+    level: Level | None = typer.Option(
+        None,
+        '--level',
+        case_sensitive=False,
+        help='Only messages of this level and above, with their line numbers',
+    ),
+    errors: bool = typer.Option(False, '--errors', help='Only warnings and errors, the same as --level warning'),
+    hide: list[str] | None = typer.Option(
+        None,
+        '--hide',
+        metavar='PART,...',
+        help=f'Leave out parts of the messages: {", ".join(Part)}. [b]time[/b] also leaves out the date',
+    ),
     *,
     console: ConsoleIO,
 ):
     """
-    Show the log of a command, with its warnings and errors in color, or that of one of its jobs. If another program
-    reads the output, it gets the log as it is.
+    Show the log of a command, or that of one of its jobs. If another program reads the output, it gets the log as it is.
     """
     which = which or []
-    if [jobs, errors, path].count(True) > 1 or jobs and job is not None:
-        raise typer.BadParameter('Use only one of --jobs, --errors and --path, and --jobs without --job')
+    hidden = _parse_parts(hide or [])
+    if errors and level is not None:
+        raise typer.BadParameter('Use only one of --level and --errors')
+    if errors:
+        level = Level.WARNING
+    if (path or jobs) and (path and jobs or level is not None or hidden):
+        raise typer.BadParameter('--path and --jobs show nothing else, so use them without other flags for the output')
+    if jobs and job is not None:
+        raise typer.BadParameter('Use only one of --jobs and --job')
     if not which and not latest:
         raise typer.BadParameter('Which log? Give its number, its path or its command, or use --latest')
 
@@ -67,10 +84,10 @@ def cli_admin_logs_show(
                 console.print_plain(str(log.path.absolute()))
             elif jobs:
                 _print_jobs(log, console)
-            elif errors:
-                _print_problems(log, console)
+            elif level is not None:
+                _print_messages(log, console, level, hidden)
             else:
-                _print_log(log, console)
+                _print_log(log, console, hidden)
                 if console.is_terminal:
                     _print_summary(log, console, None if job is not None else ' '.join(which) or '--latest')
     except OSError as e:
@@ -80,6 +97,16 @@ def cli_admin_logs_show(
 def _fail(console: ConsoleIO, message: str) -> NoReturn:
     console.print_plain(message, style='red', stderr=True)
     raise typer.Exit(code=1)
+
+
+def _parse_parts(values: Sequence[str]) -> set[Part]:
+    """
+    The parts of messages to leave out, from the values of ``--hide``, which can have several each.
+    """
+    names = [name.strip().lower() for value in values for name in value.split(',') if name.strip()]
+    if unknown := [name for name in names if name not in list(Part)]:
+        raise typer.BadParameter(f'Unknown parts: {", ".join(unknown)} (not one of {", ".join(Part)})')
+    return {Part(name) for name in names}
 
 
 def _find_log(which: list[str], console: ConsoleIO) -> LogFile:
@@ -130,54 +157,44 @@ def _describe_log(job: JobLog) -> str:
     return '[dim]deleted[/]' if job.is_temporary else f'{escape(str(job.path))} [dim](missing)[/]'
 
 
-def _print_text(console: ConsoleIO, text: str, style: str | None = None) -> None:
-    """
-    Print lines of a log. What the terminal or the other program can't show, *e.g.* lines of tables, becomes ``?``.
-    """
-    console.print_plain(text.encode(console.encoding, 'replace').decode(console.encoding), style=style)
-
-
-def _print_log(log: LogFile, console: ConsoleIO) -> None:
-    if not console.is_terminal:
-        _print_text(console, '\n'.join(log.lines))
+def _print_log(log: LogFile, console: ConsoleIO, hidden: set[Part]) -> None:
+    if not console.is_terminal and not hidden:
+        print_lines(console, [Text(line) for line in log.lines])
         return
-    styles: list[str | None] = [None] * len(log.lines)
-    for i in (*range(log.header_size), *range(len(log.lines) - log.footer_size, len(log.lines))):
-        styles[i] = 'dim'
-    for problem in log.problems:
-        styles[problem.first - 1 : problem.last] = [STYLES[problem.level]] * (problem.last - problem.first + 1)
-    for style, lines in groupby(zip(styles, log.lines), key=lambda item: item[0]):
-        _print_text(console, '\n'.join(line for _, line in lines), style)
+    lines = [Text(line, 'dim') for line in log.lines[: log.header_size]]
+    for entry in log.entries:
+        lines += format_entry(entry, log.lines[entry.first - 1 : entry.last], hidden)
+    lines += [Text(line, 'dim') for line in log.lines[len(log.lines) - log.footer_size :]]
+    print_lines(console, lines)
 
 
-def _print_problems(log: LogFile, console: ConsoleIO) -> None:
+def _find_messages(log: LogFile, console: ConsoleIO, level: Level) -> list[Entry]:
     """
-    Print the warnings and errors with the lines around them, as `grep -n -C` does.
+    The entries of a level and those above it. If there are none, say so.
     """
-    if not log.problems:
-        message = 'No warnings or errors found'
+    entries = [entry for entry in log.entries if entry.level is not None and entry.level.rank >= level.rank]
+    if not entries:
+        message = (
+            'No warnings or errors found'
+            if level is Level.WARNING
+            else f'No messages of level {level.value} or above found'
+        )
         if log.outcome is Outcome.FAILED:
             message += ', but it failed: see the end of the log'
         console.print_plain(message, stderr=True)
-        return
-    levels = {line: problem.level for problem in log.problems for line in range(problem.first, problem.last + 1)}
-    start, end = log.header_size + 1, len(log.lines) - log.footer_size
-    shown = {
-        line
-        for problem in log.problems
-        for line in range(max(start, problem.first - CONTEXT), min(end, problem.last + CONTEXT) + 1)
-    }
-    previous = None
-    for line in sorted(shown):
-        if previous is not None and line > previous + 1:
-            console.print_plain('--', style='dim')
-        level = levels.get(line)
-        _print_text(
-            console,
-            f'{line}{":" if level else "-"}{log.lines[line - 1]}',
-            STYLES[level] if level else 'dim',
-        )
-        previous = line
+    return entries
+
+
+def _print_messages(log: LogFile, console: ConsoleIO, level: Level, hidden: set[Part]) -> None:
+    """
+    Print the messages of a level and those above it with their line numbers, as `grep -n` does.
+    """
+    lines = []
+    for entry in _find_messages(log, console, level):
+        formatted = format_entry(entry, log.lines[entry.first - 1 : entry.last], hidden)
+        lines += [Text.assemble((f'{number}:', 'dim'), line) for number, line in enumerate(formatted, entry.first)]
+    if lines:
+        print_lines(console, lines)
 
 
 def _print_jobs(log: LogFile, console: ConsoleIO) -> None:
@@ -219,7 +236,7 @@ def _print_summary(log: LogFile, console: ConsoleIO, which: str | None) -> None:
         is_error = level is Level.ERROR
         if problems := [problem for problem in log.problems if (problem.level is not Level.WARNING) is is_error]:
             count = f'{len(problems)} {level.value}{"s" if len(problems) > 1 else ""}'
-            console.print_plain(f'{count} in {_describe_lines(problems)}', style=STYLES[level])
+            console.print_plain(f'{count} in {_describe_lines(problems)}', style=LEVEL_STYLES[level])
     failed = [i for i, job in enumerate(log.jobs, start=1) if job.outcome is Outcome.FAILED and job.exists]
     if failed and which is not None:
         count = '1 job' if len(failed) == 1 else f'{len(failed)} jobs'

@@ -5,15 +5,25 @@ import json
 import sys
 
 import pytest
+from rich.console import Console
+from rich.style import Style
+from rich.text import Text
 
 from tests.cli.helpers import invoke
 from xtl.cli import entry_points
 from xtl.cli.admin import app
+from xtl.cli.admin.logs._helpers.formatting import LEVEL_STYLES, Part, format_entry
 from xtl.shared.cli import Caller
-from xtl.shared.cli.log_files import LogFile
+from xtl.shared.cli.log_files import Level, LogFile
 from xtl.shared.cli.logging import CommandLog
 
 STARTED = datetime(2026, 1, 31, 15, 45, tzinfo=timezone(timedelta(hours=1)))
+
+TIME = '2026-01-31 15:45:'
+INFO = f'{TIME}00,123 INFO     [AsyncPool#Xa3f9] b'
+WARNING = f'{TIME}01,123 WARNING  [AsyncPool#Xa3f9.Fit|1.2] c'
+ERROR = f'{TIME}02,123 ERROR    [AsyncPool#Xa3f9.Fit|1] d'
+MESSAGES = f'a\n{INFO}\n{WARNING}\n{ERROR}\nTraceback (most recent call last):\nValueError: d\nWarning: e\n'
 
 
 @pytest.fixture(autouse=True)
@@ -167,7 +177,16 @@ class TestShow:
         assert invoke(app, 'logs', 'show', *args) == (1, f'{message}\n')
 
     @pytest.mark.parametrize(
-        'args', [['--errors'], ['1', '--errors', '--path'], ['1', '--jobs', '--errors'], ['1', '--jobs', '--job', '1']]
+        'args',
+        [
+            ['--errors'],
+            ['1', '--errors', '--path'],
+            ['1', '--errors', '--level', 'info'],
+            ['1', '--level', 'none'],
+            ['1', '--jobs', '--errors'],
+            ['1', '--jobs', '--hide', 'time'],
+            ['1', '--jobs', '--job', '1'],
+        ],
     )
     def test_wrong_flags(self, logs, args):
         assert invoke(app, 'logs', 'show', *args).exit_code == 2
@@ -194,32 +213,128 @@ class TestShow:
             f'\nLog: {log.path}\n2 errors in lines {first}, {first + 2}\n1 warning in line {first + 1}\n'
         )
 
-    def test_errors(self):
-        log = write('xtl.test plot', text=''.join(f'{i}\n' for i in range(1, 8)) + 'Error: a\n8\n9\n10\n')
-        line = log.problems[0].first
-        assert show('1', '--errors').splitlines() == [
-            f'{line - 2}-6',
-            f'{line - 1}-7',
-            f'{line}:Error: a',
-            f'{line + 1}-8',
-            f'{line + 2}-9',
+    def test_levels(self):
+        log = write('xtl.test fit', text=MESSAGES)
+        first = log.lines.index(INFO)
+        error = [
+            f'{first + 3}:{ERROR}',
+            f'{first + 4}:Traceback (most recent call last):',
+            f'{first + 5}:ValueError: d',
         ]
+        warnings = [f'{first + 2}:{WARNING}', *error, f'{first + 6}:Warning: e']
+        assert show('1', '--level', 'error').splitlines() == error
+        assert show('1', '--errors').splitlines() == show('1', '--level', 'WARNING').splitlines() == warnings
+        assert show('1', '--level', 'info').splitlines() == [f'{first + 1}:{INFO}', *warnings]
 
-    def test_errors_apart_and_close_together(self):
-        text = 'Error: a\n1\n2\n3\nError: b\n1\n2\n3\n4\n5\nError: c\n'
-        log = write('xtl.test plot', text=text)
-        output = show('1', '--errors').splitlines()
-        assert output.count('--') == 1
-        # Without the lines about the command itself
-        assert output[0].endswith('-') and output[1].endswith(':Error: a')
-        assert not any('# ' in line for line in output)
-        assert len([line for line in output if ':Error' in line]) == len(log.problems) == 3
-
-    def test_no_errors(self):
-        write('xtl.test plot')
+    def test_no_messages(self):
+        write('xtl.test plot', text='a\n')
         assert show('1', '--errors') == 'No warnings or errors found\n'
+        assert show('1', '--level', 'info') == 'No messages of level info or above found\n'
         write('xtl.test plot', 1, exit_code=1)
         assert 'but it failed' in show('1', '--errors')
+
+    @pytest.mark.parametrize(
+        'hide, expected',
+        [
+            ('date', '15:45:01,123 WARNING  [AsyncPool#Xa3f9.Fit|1.2] c'),
+            ('time', 'WARNING  [AsyncPool#Xa3f9.Fit|1.2] c'),
+            ('level', '2026-01-31 15:45:01,123 [AsyncPool#Xa3f9.Fit|1.2] c'),
+            ('pool', '2026-01-31 15:45:01,123 WARNING  [Fit|1.2] c'),
+            ('job', '2026-01-31 15:45:01,123 WARNING  [AsyncPool#Xa3f9] c'),
+            ('Time, level,pool,job', 'c'),
+        ],
+    )
+    def test_hide(self, hide, expected):
+        log = write('xtl.test fit', text=MESSAGES)
+        lines = show('1', '--hide', hide).splitlines()
+        index = log.lines.index(WARNING)
+        assert lines[index] == expected
+        assert len(lines) == len(log.lines)
+        assert show('1', '--errors', '--hide', hide).splitlines()[0] == f'{index + 1}:{expected}'
+
+    def test_hide_repeated(self):
+        write('xtl.test fit', text=MESSAGES)
+        assert show('1', '--hide', 'time', '--hide', 'pool') == show('1', '--hide', 'time,pool')
+
+    def test_hide_unknown(self, logs):
+        run = invoke(app, 'logs', 'show', '1', '--hide', 'time,date,year')
+        assert run.exit_code == 2 and 'Unknown parts: year' in run.output
+
+
+def styles(text: Text) -> dict[str, str]:
+    """The parts of a line that have a style."""
+    found = {text.plain[span.start : span.end]: str(span.style) for span in text.spans}
+    return {**found, **({text.plain: str(text.style)} if text.style else {})}
+
+
+class TestFormatEntry:
+    IN_COMMAND = f'{TIME}00,123 {{:8}} [AsyncPool#Xa3f9.Outer|1.Pool#Yb.Fit|2] a'
+    IN_JOB = '[2026-01-31 15:45:00] {} AsyncPool#Xa3f9.Outer|1.Pool#Yb.Fit|2: a'
+
+    @staticmethod
+    def format(tmp_path, line: str, *hide: Part) -> list[Text]:
+        path = tmp_path / 'a.log'
+        path.write_text(line, encoding='utf-8')
+        (entry,) = LogFile(path).entries
+        return format_entry(entry, line.split('\n'), hide)
+
+    @pytest.mark.parametrize('line', [IN_COMMAND, IN_JOB])
+    @pytest.mark.parametrize(
+        'level, color',
+        [
+            ('DEBUG', 'green'),
+            ('INFO', 'blue'),
+            ('WARNING', 'yellow'),
+            ('ERROR', 'bold red'),
+            ('CRITICAL', 'bold reverse red'),
+        ],
+    )
+    def test_colors(self, tmp_path, line, level, color):
+        """The pools and the level are in color, or the message instead of the level."""
+        (text,) = self.format(tmp_path, line.format(level))
+        assert text.plain == line.format(level)
+        found = styles(text)
+        assert found.pop(f'{level:8}' if line is self.IN_COMMAND else level) == color
+        assert found.pop('AsyncPool#Xa3f9') == found.pop('Pool#Yb') == 'magenta'
+        assert set(found.values()) == {'dim'} and 'a' not in found
+
+        (text,) = self.format(tmp_path, line.format(level), Part.LEVEL)
+        assert level not in text.plain and styles(text)['a'] == color
+
+    @pytest.mark.parametrize('level', Level)
+    def test_colors_of_live_displays(self, level):
+        assert Style.parse(LEVEL_STYLES[level]) == Console().get_style(f'logging.level.{level.value}')
+
+    @pytest.mark.parametrize(
+        'hide, expected',
+        [
+            ([Part.DATE], '[15:45:00] INFO AsyncPool#Xa3f9.Outer|1.Pool#Yb.Fit|2: a'),
+            ([Part.TIME, Part.POOL], 'INFO Outer|1>Fit|2: a'),
+            ([Part.TIME, Part.JOB], 'INFO AsyncPool#Xa3f9.Pool#Yb: a'),
+            ([Part.TIME, Part.JOB, Part.POOL], 'INFO a'),
+        ],
+    )
+    def test_hide_in_job_log(self, tmp_path, hide, expected):
+        assert self.format(tmp_path, self.IN_JOB.format('INFO'), *hide)[0].plain == expected
+
+    def test_message_of_a_pool(self, tmp_path):
+        line = '[2026-01-31 15:45:00] INFO AsyncPool#Xa3f9: a'
+        assert self.format(tmp_path, line, Part.TIME, Part.POOL)[0].plain == 'INFO AsyncPool: a'
+
+    def test_known_problem(self, tmp_path):
+        """Without a level that could be in color, all of it is."""
+        lines = self.format(tmp_path, 'Missing dependencies:\n- a')
+        assert [styles(line) for line in lines] == [{'Missing dependencies:': 'bold red'}, {'- a': 'bold red'}]
+
+    def test_other_lines(self, tmp_path):
+        lines = self.format(tmp_path, self.IN_JOB.format('INFO') + '\nb', Part.LEVEL)
+        assert styles(lines[1]) == {'b': 'blue'}
+        assert styles(self.format(tmp_path, self.IN_JOB.format('INFO') + '\nb')[1]) == {}
+
+    def test_printed(self, tmp_path):
+        assert styles(self.format(tmp_path, 'a')[0]) == {}
+        assert styles(self.format(tmp_path, 'Error: a')[0]) == {'Error:': 'bold red'}
+        assert styles(self.format(tmp_path, 'Warning: a', Part.LEVEL)[0]) == {'Warning: a': 'yellow'}
 
 
 class TestJobs:

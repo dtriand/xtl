@@ -26,8 +26,8 @@ Commands
 
 ``logs show``
    Show a log: by its number in the list, its path, or the command that wrote it, of which it takes the newest log.
-   ``--latest`` is for the last command. In a terminal, warnings and errors are in color, and the lines that have them
-   are named at the end. Another program, *e.g.* ``grep``, gets the log as it is.
+   ``--latest`` is for the last command. In a terminal, the level of each message is in color, and the lines that have
+   warnings and errors are named at the end. Another program, *e.g.* ``grep``, gets the log as it is.
 
    .. code-block:: console
 
@@ -36,17 +36,19 @@ Commands
       $ xtl.admin logs show xtl.saxs compare
       $ xtl.admin logs show path/to/xtl.log
 
-   ``--errors`` shows only the warnings and errors, with their line numbers and the lines around them, and ``--path`` only
-   the path of the log:
+   ``--level`` shows only the messages of a level and those above it, with their line numbers: ``debug``, ``info``,
+   ``warning``, ``error`` or ``critical``. ``--errors`` is the same as ``--level warning``. ``--hide`` leaves out parts of
+   the messages: ``date``, ``time`` (also the date), ``level``, ``pool`` or ``job``. Without the level, the message itself is in
+   color. ``--path`` shows only the path of the log:
 
    .. code-block:: console
 
       $ xtl.admin logs show --latest --errors
+      $ xtl.admin logs show --latest --level info --hide time,pool
       $ less "$(xtl.admin logs show 3 --path)"
 
    The jobs of a command have logs of their own, with more detail. ``--jobs`` lists the jobs, with how they ended and
-   where their logs are, and ``--job`` shows the log of one, by its
-   number or ID, also together with ``--errors`` or ``--path``:
+   where their logs are, and ``--job`` shows the log of one, by its number or ID, also together with the flags above:
 
    .. code-block:: console
 
