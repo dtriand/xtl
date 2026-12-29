@@ -1,3 +1,4 @@
+import asyncio
 from pathlib import Path
 import sys
 from types import SimpleNamespace
@@ -25,7 +26,7 @@ if texts:
 @pytest.fixture
 def session(cli, tmp_path_factory, monkeypatch):
     """
-    Run ``xtl.config edit`` with what the user saves in the editor each time, and what they answer to the questions.
+    Run ``xtl.config edit --editor`` with what the user saves in the editor each time, and what they answer to the questions.
     """
     folder = tmp_path_factory.mktemp('with space')
     temp = tmp_path_factory.mktemp('temp')
@@ -33,14 +34,15 @@ def session(cli, tmp_path_factory, monkeypatch):
     script.write_text(EDITOR)
     monkeypatch.setenv('XTL_TEMP_DIR', str(temp))
     monkeypatch.setenv('VISUAL', f'"{sys.executable}" "{script}"')
-    monkeypatch.setattr(edit, 'sys', SimpleNamespace(stdin=SimpleNamespace(isatty=lambda: True)))
+    terminal = SimpleNamespace(isatty=lambda: True)
+    monkeypatch.setattr(edit, 'sys', SimpleNamespace(stdin=terminal, stdout=terminal))
 
-    def run(*args, saves=(), answers=(), **kwargs):
+    def run(*args, saves=(), answers=(), flags=('--editor',), **kwargs):
         for i, text in enumerate(saves):
             (folder / f'{i}.txt').write_bytes(text if isinstance(text, bytes) else text.encode())
         answers = list(answers)
         monkeypatch.setattr(ConsoleIO, 'confirm', lambda self, question, **kwargs: answers.pop(0))
-        result = cli('edit', *args, **kwargs)
+        result = cli('edit', *flags, *args, **kwargs)
         assert not answers, 'Not all questions were asked'
         return result
 
@@ -122,6 +124,81 @@ def test_changes_are_kept_if_not_saved(session, locs, monkeypatch):
     assert result.exit_code == ExitCode.OUTPUT and 'denied' in result.stderr
     (draft,) = session.drafts()
     assert draft.read_text() == NEW and f'Your changes are in: {draft}' in result.stderr
+
+
+@pytest.fixture
+def form(session, monkeypatch):
+    """
+    Run ``xtl.config edit`` with the keys that are pressed in the form.
+    """
+    from xtl.tui.forms.app import FormApp
+
+    def run(*args, keys=(), **kwargs):
+        async def press(app):
+            async with app.run_test() as pilot:
+                for key in keys:
+                    await pilot.press(key)
+                    await pilot.pause()
+
+        def run_app(app):
+            asyncio.run(press(app))
+            return app.return_value
+
+        monkeypatch.setattr(FormApp, 'run', run_app)
+        return session(*args, flags=(), **kwargs)
+
+    return run
+
+
+class TestForm:
+    # Unfold the first section, `units`, and go to its only setting
+    TEMPERATURE = ('right', 'right')
+
+    def test_save(self, form, locs):
+        locs.write(locs.local, VALID)
+        # From K to F, the next choice
+        result = form(keys=(*self.TEMPERATURE, 'enter', 'down', 'enter', 'ctrl+s', 'enter', 'ctrl+q'), writes=True)
+        assert result.exit_code == 0, result.output
+        backup = locs.local.with_name('xtl.toml.bak')
+        assert (locs.local.read_text(), backup.read_text()) == (NEW, VALID)
+        assert f'Saved: {locs.local}' in result.stdout and f'Backup: {backup}' in result.stdout
+
+    def test_no_changes(self, form, locs):
+        locs.write(locs.local, VALID)
+        result = form(keys=['ctrl+q'])
+        assert result.exit_code == 0 and 'Nothing was changed' in result.stdout
+
+    def test_discard(self, form, locs):
+        locs.write(locs.local, VALID)
+        result = form(keys=[*self.TEMPERATURE, 'ctrl+r', 'ctrl+q', 'down', 'enter'])
+        assert result.exit_code == ExitCode.STOPPED and 'The changes were discarded' in result.stdout
+        assert locs.local.read_text() == VALID
+
+    def test_repair_an_invalid_value(self, form, locs):
+        locs.write(locs.local, INVALID)
+        # It is selected already
+        result = form(keys=['delete', 'ctrl+s', 'enter', 'ctrl+q'], writes=True)
+        assert result.exit_code == 0, result.output
+        assert 'temperature' not in locs.local.read_text()
+
+    def test_older_file_is_upgraded(self, form, locs):
+        locs.write(locs.local, f'version = "0.1.0"\n{VALID}')
+        # Only looking at it doesn't write that
+        assert form(keys=['ctrl+q']).exit_code == 0
+        result = form(keys=['ctrl+s', 'enter', 'ctrl+q'], writes=True)
+        assert result.exit_code == 0 and '0.1.0' not in locs.local.read_text()
+
+    def test_invalid_toml_opens_the_editor(self, form, locs):
+        locs.write(locs.local, '[units')
+        result = form(saves=[NEW], answers=[True], writes=True)
+        assert result.exit_code == 0, result.output
+        assert 'not valid TOML' in result.stderr and locs.local.read_text() == NEW
+
+    def test_crash(self, form, locs, monkeypatch):
+        locs.write(locs.local, VALID)
+        monkeypatch.setattr('xtl.tui.forms.app.FormApp.exit', lambda self, result: None)
+        result = form(keys=['ctrl+q'])
+        assert result.exit_code == ExitCode.ERROR and 'ended unexpectedly' in str(result.exception)
 
 
 def test_editor_fails(session, locs, monkeypatch):

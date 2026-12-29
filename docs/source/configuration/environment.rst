@@ -46,7 +46,7 @@ decide for themselves where theirs go, usually by ``TMPDIR`` (``TEMP`` on Window
 
 ``EDITOR`` and ``VISUAL``
 -------------------------
-Certain XTL programs (like ``xtl.config edit``) require a text editor. Many other programs use these variables too, *e.g.* Git. If both are
+Certain XTL programs (like ``xtl.config edit --editor``) require a text editor. Many other programs use these variables too, *e.g.* Git. If both are
 set, XTL uses ``VISUAL``. If neither is set, it uses Notepad on Windows, and the first of ``nano``, ``vim`` and ``vi``
 that is installed on other systems.
 

@@ -97,13 +97,14 @@ All settings, with their descriptions and default values, are listed in
 
 Editing the file
 ----------------
-You can change the file in any text editor. To have it checked before it is saved, and a backup kept, open it with:
+You can change the file in any text editor, or in a form with all settings and their descriptions:
 
 .. code-block:: console
 
    $ xtl.config edit
 
-See :ref:`env-editor` for how to choose the editor.
+It only saves valid settings, and keeps a backup of the old file. ``xtl.config edit --editor`` does the same for your own
+text editor (see :ref:`env-editor` for how to choose it).
 
 Invalid files
 -------------

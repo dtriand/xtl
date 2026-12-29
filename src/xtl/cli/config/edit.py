@@ -1,7 +1,40 @@
 """
-The file is opened in the program from the environment variable ``VISUAL`` or ``EDITOR``, or else in Notepad on Windows,
-and in the first of ``nano``, ``vim`` and ``vi`` that is installed on other systems. An editor with a window of its own
-has to be told to wait until the file is closed:
+The settings are shown as a tree that can be folded, with the description, type and default of the selected one next to
+it. It works with the keyboard and the mouse:
+
+=====================  ================================================================
+Key                    What it does
+=====================  ================================================================
+``Up``, ``Down``       Go to another setting
+``Left``, ``Right``    Fold and unfold a section
+``Enter``              Change the setting, and apply the new value
+``Esc``                Leave the setting as it was
+``Del``                Remove the setting, or the whole section, from the file
+``Ctrl+R``             Write the default of the setting, or of all in the section
+``Ctrl+Z``             Undo the last change
+``Ctrl+Y``             Redo the last undone change
+``Ctrl+S``             Save
+``Ctrl+Q``             Quit
+=====================  ================================================================
+
+A setting that isn't in the file has its default, which may change in a later version of XTL. Write it to the file with
+``Ctrl+R`` to keep it.
+
+A setting can be ``None`` if its type says so, *e.g.* ``Path | None``: type ``null`` or ``None``, or choose it from the
+list. TOML has no such value, so the setting is then removed from the file.
+
+Changed settings are marked with ``●`` and invalid ones with ``✗``, also at the section that they are in. The names of
+settings that aren't in the file are dimmed. Nothing is written until you save: this first shows the errors, if there
+are any, and else what will change in the file. The comments in the file stay. The old file is kept as ``xtl.toml.bak``,
+or ``xtl.toml.bak.1`` and so on if there already is one.
+
+A file from an older version of XTL is upgraded first, as with ``xtl.config upgrade``. This is also only written if you
+save.
+
+With ``--editor``, the file is opened in your own text editor instead. The same happens if it isn't valid TOML, since it
+has no settings to show then. This is the program from the environment variable ``VISUAL`` or ``EDITOR``, or else Notepad
+on Windows, and the first of ``nano``, ``vim`` and ``vi`` that is installed on other systems. An editor with a window of
+its own has to be told to wait until the file is closed:
 
 .. set-env:: EDITOR "code --wait"
    :windows: code --wait
@@ -9,11 +42,7 @@ has to be told to wait until the file is closed:
 See :ref:`env-editor` for the values for other editors, and how to set them permanently.
 
 The editor gets a copy, so the file itself always stays valid. Once the editor is closed, the copy is checked: if it has
-errors, you can go back to fix them. The command then shows what changed and asks whether to save it. The old file is
-kept as ``xtl.toml.bak``, or ``xtl.toml.bak.1`` and so on if there already is one.
-
-A file from an older version of XTL is upgraded first, as with ``xtl.config upgrade``. This is also only saved with your
-changes.
+errors, you can go back to fix them. The command then shows what changed and asks whether to save it.
 """
 
 import os
@@ -32,6 +61,7 @@ from xtl.cli.utilities.examples import Example, examples
 from xtl.cli.utilities.exit_codes import exit_codes
 from xtl.shared.cli import ExitCode
 from xtl.tui.console import ConsoleIO
+from xtl.tui.diffs import style_diff
 from xtl_core.system.compatibility import OS_WINDOWS
 
 if TYPE_CHECKING:
@@ -45,6 +75,7 @@ app = typer.Typer()
 @examples(
     Example('', desc='The active config file'),
     Example('--user', desc='Your own config file, for all your projects'),
+    Example('--editor', desc='In your text editor'),
 )
 @exit_codes(
     {
@@ -56,9 +87,9 @@ app = typer.Typer()
         ExitCode.INPUT: 'The config file could not be read',
         ExitCode.OUTPUT: [
             'The config file could not be written',
-            'Something else changed the config file while you edited it',
+            'Something else changed the config file while you edited it with ``--editor``',
         ],
-        ExitCode.REQUIREMENTS: 'The editor could not be started, or ended with an error',
+        ExitCode.REQUIREMENTS: 'Your text editor could not be started, or ended with an error',
         ExitCode.STOPPED: 'You discarded the changes',
     }
 )
@@ -68,15 +99,16 @@ def cli_config_edit(
     local: bool = typer.Option(False, '--local', help='Edit the config file in the current directory'),
     user: bool = typer.Option(False, '--user', help='Edit your own config file, for all your projects'),
     global_: bool = typer.Option(False, '--global', help='Edit the config file for all users of this installation'),
+    editor: bool = typer.Option(False, '--editor', help='Use your text editor instead of the form'),
     *,
     console: ConsoleIO,
 ):
     """
-    Edit the active config file, or that of a location, in your text editor. It is checked before it is saved, and a
-    backup of the old one is kept.
+    Edit the active config file, or that of a location, in a form or in your text editor. It is checked before it is
+    saved, and a backup of the old one is kept.
     """
     name, path = _find_file({'env': env, 'local': local, 'user': user, 'global': global_}, console)
-    if not sys.stdin.isatty():
+    if not sys.stdin.isatty() or not (editor or sys.stdout.isatty()):
         console.print_plain('Error: Not an interactive terminal, so nothing can be edited', style='red', stderr=True)
         raise typer.Exit(ExitCode.USAGE)
 
@@ -93,8 +125,46 @@ def cli_config_edit(
         console.print_plain(f'Error: {e}', style='red', stderr=True)
         raise typer.Exit(ExitCode.OUTPUT) from e
 
-    console.print_plain(f'Editing the {name} config: {file.path}')
-    _edit_text(file, console)
+    title = f'Editing the {name} config: {file.path}'
+    console.print_plain(title)
+    if editor or not _edit_form(file, title, console):
+        _edit_text(file, console)
+
+
+def _edit_form(file: 'ConfigFile', title: str, console: ConsoleIO) -> bool:
+    """
+    Edit a file in the form, which saves it.
+
+    :return: Whether that was possible. It isn't if the file isn't valid TOML.
+    """
+    from xtl.config.settings import XTLSettings
+    from xtl.tui.forms.app import FormApp
+    from xtl.tui.forms.document import OptionsDocument
+
+    text = file.upgrade(file.text)
+    try:
+        document = OptionsDocument(XTLSettings, text)
+    except ValueError as e:
+        console.print_plain(f'Error: The file is not valid TOML: {e}', style='red', stderr=True)
+        console.print_plain('Opening it in your text editor instead')
+        return False
+
+    status = 'It is from an older version of XTL, and was upgraded here' if text != file.text else ''
+    app = FormApp(file, document, title=title, status=status, has_colors=console.color_system is not None)
+    backups = app.run()
+    if backups is None:
+        # Textual has printed the error itself
+        raise RuntimeError('The form ended unexpectedly, so changes that were not saved are lost')
+    if backups:
+        console.print_plain(f'Saved: {file.path}')
+        for backup in backups:
+            console.print_plain(f'Backup: {backup}')
+    if document.has_changes:
+        console.print_plain('The other changes were discarded' if backups else 'The changes were discarded')
+        raise typer.Exit(ExitCode.STOPPED)
+    if not backups:
+        console.print_plain('Nothing was changed')
+    return True
 
 
 def _find_file(flags: dict[str, bool], console: ConsoleIO) -> tuple[str, Path]:
@@ -248,9 +318,7 @@ def _read_draft(draft: Path, text: str, console: ConsoleIO) -> tuple[bool, str]:
 
 
 def _print_diff(lines: list[str], console: ConsoleIO) -> None:
-    for line in lines:
-        is_header = line.startswith(('---', '+++'))
-        style = 'bold' if is_header else {'+': 'green', '-': 'red', '@': 'cyan'}.get(line[:1])
+    for line, style in style_diff(lines):
         console.print_plain(line, style=style)
 
 
@@ -258,11 +326,9 @@ def _save(file: 'ConfigFile', text: str, console: ConsoleIO) -> None:
     """
     Save the text, or say why it isn't possible.
     """
-    from xtl.config.editing import ConfigChangedError
-
     try:
         backup = file.save(text)
-    except (OSError, ConfigChangedError) as e:
+    except OSError as e:
         console.print_plain(f'Error: Could not save the config: {e}', style='red', stderr=True)
         raise typer.Exit(ExitCode.OUTPUT) from e
     console.print_plain(f'Saved: {file.path}\nBackup: {backup}')

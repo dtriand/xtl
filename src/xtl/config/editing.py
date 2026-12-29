@@ -17,7 +17,7 @@ from xtl.config.settings import XTLSettings
 from xtl.config.version import version as current_version
 
 
-class ConfigChangedError(Exception):
+class ConfigChangedError(OSError):
     """
     A config file isn't what it was when it was opened.
     """
@@ -55,6 +55,15 @@ class ConfigFile:
         except ValueError:
             return text
 
+    @staticmethod
+    def check(text: str) -> tuple[list[str], list[str]]:
+        """
+        The errors in a text, with which :meth:`save` refuses it, and the warnings.
+
+        :param text: The text of a config file.
+        """
+        return XTLSettings.check_text(text)
+
     def diff(self, text: str) -> list[str]:
         """
         What another text changes in the file, as the lines of a unified diff without line endings. Empty if nothing.
@@ -86,7 +95,7 @@ class ConfigFile:
         :raises ConfigChangedError: If the file was changed or deleted since it was read.
         :raises OSError: If it can't be written. The file is then as it was.
         """
-        errors, _ = XTLSettings.check_text(text)
+        errors, _ = self.check(text)
         if errors:
             raise ValueError('; '.join(errors))
 

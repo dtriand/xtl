@@ -106,7 +106,7 @@ class UnitsSettings(Settings):
 
 class AutomatePermissionsSettings(Settings):
     """
-    Permission handling when using :mod:xtl.automate
+    Permission handling when using :mod:`xtl.automate`
     """
 
     # Model attributes
@@ -160,7 +160,7 @@ class JobsSettings(Settings):
     """
 
     # Model attributes
-    job_digits: int = Option(default=5, desc='Number of digits to use for generation of random job IDs')
+    job_digits: int = Option(default=5, ge=2, desc='Number of digits to use for generation of random job IDs')
 
     compute_site: ComputeSite2 = Option(default=ComputeSite2.LOCAL, desc='Default compute site for job execution')
 
