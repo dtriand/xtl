@@ -4,7 +4,7 @@ import pytest
 import typer
 
 from tests.cli.helpers import invoke
-from xtl.cli.autoproc.flags import get_autoproc_options, parse_resolution_range
+from xtl.cli.autoproc._helpers.flags import get_autoproc_options, parse_resolution_range
 from xtl.cli.utilities.decorators import attach_hook
 from xtl.diffraction.jobs.gphl.autoproc.datasets import from_images, group_rows
 from xtl.diffraction.jobs.gphl.autoproc.options import AutoPROCOptions
