@@ -10,9 +10,9 @@ from typing import ClassVar
 
 from pydantic import ConfigDict, field_validator
 
-from xtl import version
 from xtl.diffraction.images.sweeps import ImageSweep
 from xtl.diffraction.jobs.gphl.autoproc.options import AutoPROCOptions
+from xtl.jobs.batchfiles import get_docstring
 from xtl_core.options import Option, Options
 from xtl_core.utils.paths import absolute_path
 
@@ -58,8 +58,8 @@ class AutoPROCInputBase(Options, ABC):
         return []
 
     def to_macro(self) -> str:
-        """The contents of the macro file. Comments tell which images the sweeps have."""
-        lines = [f'# autoPROC macro file for {self.program}', f'# Written by xtl {version}', '', '### Sweeps']
+        """The contents of the macro file. Comments tell when it was made, and which images the sweeps have."""
+        lines = [f'# autoPROC macro file for {self.program}', f'# {get_docstring()}', '', '### Sweeps']
         for id_, sweep in zip(self.sweep_ids, self.sweeps):
             line = f'# {id_}: {(sweep.directory / sweep.template).as_posix()}'
             if sweep.first_image is not None:
