@@ -53,6 +53,7 @@ def _part(data: LogFileData) -> dict[str, Any]:
         values['space_group'] = compact_sg(data.space_group) if data.space_group else None
         values['unit_cell'] = values['unit_cell'] or [None] * 6
     if isinstance(data, CorrectLpData):
+        del values['xds']['release']
         for name, params in (('input_params', data.input_params), ('refined_params', data.refined_params)):
             values[name]['unit_cell'] = values[name]['unit_cell'] or [None] * 6
             values[name]['space_group'] = params.space_group.number if params.space_group else None

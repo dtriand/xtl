@@ -20,6 +20,7 @@ class XDSVersion(Options):
     """The version of XDS."""
 
     version: date | None = Option(default=None, desc='Date of the version')
+    release: str | None = Option(default=None, desc='Number of the version, e.g. 2026.12. Older versions have none')
     build: str | None = Option(default=None, desc='Build, as year, month and day')
 
 
@@ -96,7 +97,7 @@ class CorrectLpData(LogFileData):
         if header is None:
             raise ValueError('it has no output of the CORRECT step')
         return {
-            'xds': problems.attempt('version', _parse_version, header, default={}),
+            'xds': _parse_version(header, problems),
             'input_params': _parse_input(lines, problems),
             'refined_params': _parse_refined(lines, problems),
             'isa': _parse_isa(lines, problems),
@@ -113,11 +114,28 @@ def _block(lines: list[str], start: str, end: str = '') -> list[str]:
     return []
 
 
-def _parse_version(line: str) -> dict[str, Any]:
-    match = re.search(r'\(VERSION\s+(.+?)\s+BUILT=(\d+)\)', line)
+def _parse_version(line: str, problems: Problems) -> dict[str, Any]:
+    """
+    The version from the first line of a step, *e.g.* ``(VERSION Jan  2, 2020  BUILT=20200103)``, or in newer
+    versions ``(VERSION Jan  2, 2020 v2020.1  BUILT=20200103)``. Its parts are read one by one, so that a new format of
+    one doesn't lose the others.
+    """
+    match = re.search(r'\(VERSION\s+([^)]+)\)', line)
     if not match:
-        raise ValueError(f'not found in {line.strip()!r}')
-    return {'version': parse_date(match[1]).date(), 'build': match[2]}
+        problems.append(f'version: not found in {line.strip()!r}')
+        return {}
+    text, _, build = match[1].partition('BUILT=')
+    release = re.search(r'(?<!\S)v(\d\S*)', text)
+    if release:
+        text = text[: release.start()] + text[release.end() :]
+    if not build.strip():
+        problems.append(f'build: not found in {match[0]!r}')
+    parsed = problems.attempt('version', parse_date, text)
+    return {
+        'version': parsed.date() if parsed else None,
+        'release': release[1] if release else None,
+        'build': build.strip() or None,
+    }
 
 
 def _parse_word(text: str) -> str:

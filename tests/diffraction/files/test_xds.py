@@ -1,5 +1,7 @@
 """A complete ``CORRECT.LP`` is read in ``jobs/gphl/autoproc/test_legacy.py``."""
 
+from datetime import date
+
 import gemmi
 import pytest
 
@@ -61,10 +63,34 @@ def test_unknown_crystal(read):
     assert any(problem.startswith('UNIT_CELL_CONSTANTS: There is no unit cell') for problem in data.problems)
 
 
-def test_unknown_version(read):
-    data = read(HEADER.replace('Jan  2, 2020', 'unknown'))
-    assert data.xds.version is None
-    assert data.problems[0] == "version: unknown date format: 'unknown'"
+@pytest.mark.parametrize(
+    'text, release',
+    [
+        ('Jan  2, 2020', None),
+        ('Jan  2, 2020 v2020.1', '2020.1'),
+        ('Jan 2, 2020  v2020.01.1', '2020.01.1'),
+        ('v2020.1 Jan 2, 2020', '2020.1'),
+    ],
+)
+def test_version(read, text, release):
+    xds = read(HEADER.replace('Jan  2, 2020', text)).xds
+    assert (xds.version, xds.release, xds.build) == (date(2020, 1, 2), release, '20200103')
+
+
+@pytest.mark.parametrize(
+    'text, expected, problem',
+    [
+        ('VERSION unknown v2020.1  BUILT=20200103', (None, '2020.1', '20200103'), 'version: unknown date format: '),
+        ('VERSION v2020.1  BUILT=20200103', (None, '2020.1', '20200103'), 'version: unknown date format: '),
+        ('VERSION Jan  2, 2020 v2020.1', (date(2020, 1, 2), '2020.1', None), 'build: not found in '),
+        ('unknown', (None, None, None), 'version: not found in '),
+    ],
+)
+def test_unknown_version(read, text, expected, problem):
+    """The other parts are still read."""
+    data = read(HEADER.replace('VERSION Jan  2, 2020  BUILT=20200103', text))
+    assert (data.xds.version, data.xds.release, data.xds.build) == expected
+    assert data.problems[0].startswith(problem)
 
 
 def test_round_trip(read):
