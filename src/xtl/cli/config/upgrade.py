@@ -75,6 +75,7 @@ def cli_config_upgrade(
     import tomlkit
     from rich.markup import escape
 
+    from xtl.config.files import free_backup_path
     from xtl.config.settings import XTLSettings
     from xtl.config.version import version
     from xtl_core.options.exceptions import OptionsValidationError
@@ -132,7 +133,7 @@ def cli_config_upgrade(
         return
 
     old = XTLSettings._get_version(tomlkit.parse(text).unwrap())
-    copy = file.with_name(f'{file.name}.bak')
+    copy = free_backup_path(file)
     try:
         if backup:
             shutil.copy2(file, copy)

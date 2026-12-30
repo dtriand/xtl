@@ -33,6 +33,15 @@ class TestUpgrade:
         assert backup.read_text(encoding='utf-8') == OLD
         assert f'Backup: {backup}' in result.stdout
 
+    def test_older_backups_stay(self, cli, locs):
+        path = locs.write(locs.local, OLD)
+        older = locs.write(path.with_name('xtl.toml.bak'), '# older\n')
+        result = cli('upgrade', writes=True)
+        backup = path.with_name('xtl.toml.bak.1')
+        assert older.read_text(encoding='utf-8') == '# older\n'
+        assert backup.read_text(encoding='utf-8') == OLD
+        assert f'Backup: {backup}' in result.stdout
+
     def test_no_backup(self, cli, locs):
         path = locs.write(locs.local, OLD)
         cli('upgrade', '--no-backup', writes=True)

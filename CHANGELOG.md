@@ -8,8 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- `xtl.config` command for managing config files
-- `xtl.admin` command for reading the logs of commands
+- `xtl.config` command for creating, editing, checking and upgrading config files, and for checking the programs and
+  directories that XTL uses
+- `xtl.admin` command for reading the logs of commands and their jobs, and for deleting old logs and temporary files
 
 ## [0.1.0-rc1] - 2025-06-01
 
