@@ -92,6 +92,12 @@ class TestAsk:
         with pytest.raises(TypeError, match='Can only ask for str, int or float'):
             ask('y\n', 'Start?', type=bool)
 
+    def test_end_of_input(self, ask, capsys):
+        with pytest.raises(typer.Exit) as e:
+            ask('', 'Name')
+        assert e.value.exit_code == 2
+        assert 'The input ended before there was an answer' in capsys.readouterr().err
+
     def test_asks_again(self, ask):
         answer, text = ask('a\n1.5\n3\n', 'Pixels', type=int)
         assert (answer, text.count('Pixels: ')) == (3, 3)
@@ -323,6 +329,10 @@ class TestConfirmOrExit:
     def test_not_interactive(self, answer):
         assert answer('y\n', terminal=False).startswith('exit 2: Not an interactive terminal: use --yes')
         assert answer('', terminal=False, assume_yes=True) == 'go on'
+
+    def test_end_of_input(self, answer):
+        # As with `< NUL` on Windows, which counts as a terminal
+        assert answer('') == 'exit 2: \nError: The input ended before there was an answer\n'
 
     def test_yes_of_the_console(self, answer):
         assert answer('n\n', console_yes=True) == answer('', terminal=False, console_yes=True) == 'go on'

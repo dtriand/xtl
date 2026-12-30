@@ -293,10 +293,27 @@ class ConsoleIO(LoggedConsole):
         :param question: The question.
         :param kwargs: Other arguments of ``rich.prompt.Confirm.ask()``, *e.g.* ``default=False``.
         :return: Whether the answer was yes.
+        :raises typer.Exit: With :attr:`ExitCode.USAGE <xtl.shared.cli.ExitCode.USAGE>` if the input ends before there
+            is an answer.
         """
         import rich.prompt
 
-        return rich.prompt.Confirm.ask(question, console=self, **kwargs)
+        with self._exit_at_end_of_input():
+            return rich.prompt.Confirm.ask(question, console=self, **kwargs)
+
+    @contextlib.contextmanager
+    def _exit_at_end_of_input(self) -> Generator[None, None, None]:
+        """
+        End the command if there is nobody to answer a question, *e.g.* with ``< /dev/null``, or after Ctrl+D.
+        """
+        import typer
+
+        try:
+            yield
+        except EOFError as e:
+            # The question is still on the last line
+            self.print_plain('\nError: The input ended before there was an answer', style='red', stderr=True)
+            raise typer.Exit(ExitCode.USAGE) from e
 
     def confirm_or_exit(self, question: str, *, assume_yes: bool | None = None) -> None:
         """
@@ -306,7 +323,7 @@ class ConsoleIO(LoggedConsole):
         :param assume_yes: Go on without asking (default: the console's ``assume_yes``).
         :raises typer.Exit: With :attr:`ExitCode.STOPPED <xtl.shared.cli.ExitCode.STOPPED>` if the answer is no, or
             :attr:`ExitCode.USAGE <xtl.shared.cli.ExitCode.USAGE>` if the terminal isn't interactive, *e.g.* in a batch
-            job.
+            job, or the input ends before there is an answer.
         """
         import typer
 
@@ -332,6 +349,8 @@ class ConsoleIO(LoggedConsole):
         :return: The answer.
         :raises TypeError: If it can't ask for that type, or the default is of another one. A whole number is fine as the
             default of a ``float``.
+        :raises typer.Exit: With :attr:`ExitCode.USAGE <xtl.shared.cli.ExitCode.USAGE>` if the input ends before there
+            is an answer.
         """
         from rich.prompt import FloatPrompt, IntPrompt, Prompt
 
@@ -347,7 +366,8 @@ class ConsoleIO(LoggedConsole):
             question = rich.text.Text(question, style='prompt')
         while True:
             # Rich converts what is typed, and asks again if it can't
-            answer: T = prompts[type].ask(question, console=self, **kwargs)
+            with self._exit_at_end_of_input():
+                answer: T = prompts[type].ask(question, console=self, **kwargs)
             # But it takes nothing for an answer if it asks for text
             if answer != '' or default is not None:
                 return answer
