@@ -137,7 +137,7 @@ class DatasetRow(Options):
     @classmethod
     def _check_label(cls, label: str | None) -> str | None:
         try:
-            RunDirectory(parent=Path(), job='autoproc', label=label)
+            RunDirectory(parent=Path(), label=label)
         except ValueError as e:
             raise ValueError('can only have letters, digits, `.`, `_` and `-`, without a dot at the end') from e
         return label
@@ -249,11 +249,7 @@ class AutoPROCRun(Options):
         :param sweeps: The sweeps to process, from :meth:`sweeps`.
         :raises ValueError: If autoPROC can't be given the images, *e.g.* because of their path.
         """
-        directory = RunDirectory(
-            parent=self.output_directory(sweeps),
-            job='autoproc' if self.nml_file is None else 'autoproc_wf',
-            label=self.label,
-        )
+        directory = RunDirectory(parent=self.output_directory(sweeps), label=self.label)
         if self.nml_file is None:
             return AutoPROCProcessJobConfig(sweeps=sweeps, options=self.options, job_directory=directory)
         return AutoPROCProcessWFJobConfig(

@@ -55,7 +55,7 @@ def files_in(directory: Path) -> set[Path]:
 async def test_images(raw, plan, tmp_path):
     before = files_in(tmp_path)
     planned, output = await plan(raw / 'a/xtal_1_00003.cbf.gz', raw / 'a/xtal_2_00001.cbf.gz', label='p21')
-    run = 'xtl_autoproc_run<NN>_p21'
+    run = 'xtl_process_run<NN>_p21'
     assert table(output) == [
         ['1', str(raw / 'a/xtal_1_#####.cbf.gz'), '5', '-', str(Path('a/xtal_1', run))],
         ['2', str(raw / 'a/xtal_2_#####.cbf.gz'), '6', '3-4, 6, 8 and 1 more (5 images)', str(Path('a/xtal_2', run))],
@@ -87,8 +87,8 @@ async def test_csv(raw, plan, tmp_path):
     )
     assert 'Warning: ' in output and 'unknown columns, which are ignored: `notes`' in output
     assert [plan.directory for plan in planned] == [
-        str(Path('out/a/xtl_autoproc_run<NN>_all')),
-        str(Path('out/b/xtl_autoproc_run<NN>_mine')),
+        str(Path('out/a/xtl_process_run<NN>_all')),
+        str(Path('out/b/xtl_process_run<NN>_mine')),
     ]
     assert [plan.config.options.space_group.hm for plan in planned] == ['P 1 21 1', 'C 1 2 1']
 
@@ -158,7 +158,7 @@ async def test_workflow(raw, plan, tmp_path):
     planned, output = await plan(file, workflow=True)
     assert '1 run with 2 sweeps' in output
     # The file has only the images 1-5 of the second sweep
-    assert [row[-2:] for row in table(output)] == [['-', str(Path('a/xtal_1/xtl_autoproc_wf_run<NN>'))], ['3', '3-4']]
+    assert [row[-2:] for row in table(output)] == [['-', str(Path('a/xtal_1/xtl_process_wf_run<NN>'))], ['3', '3-4']]
     assert planned[0].config.nml_file == file
 
 

@@ -841,7 +841,7 @@ class TestBatchJob:
         file.write_bytes(b'caf\xe9\n')
         show = f'type "{file}"' if OS_WINDOWS else f"cat '{file}'"
         job = BatchJob(batch_config(tmp_path, show, f'{show} 1>&2'), job_id='b15')
-        job._keep_files = True
+        job._directory_mode = DirectoryMode.PERMANENT
         result = await job.run()
         assert result.success, result.error
         assert (result.data.stdout.strip(), result.data.stderr.strip()) == ('caf\ufffd', 'caf\ufffd')

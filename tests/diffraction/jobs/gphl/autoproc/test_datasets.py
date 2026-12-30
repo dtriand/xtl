@@ -428,7 +428,7 @@ def test_run_of_each_image(raw, tmp_path):
     assert first.sweeps == [find_sweep(raw / 'a/xtal_1_00001.cbf.gz')]
     assert first.options == with_defaults(space_group='P21')
     # The sweeps have the same name, but don't share a directory
-    assert first.job_directory.to_dict() == {'parent': tmp_path / 'a/xtal_1', 'job': 'autoproc', 'label': None}
+    assert first.job_directory.to_dict() == {'parent': tmp_path / 'a/xtal_1', 'label': None}
     assert second.job_directory.parent == tmp_path / 'b/xtal_1'
     assert not (tmp_path / 'a').exists()
 
@@ -469,7 +469,7 @@ def test_workflow(workflow, raw, tmp_path):
     assert isinstance(config, AutoPROCProcessWFJobConfig)
     assert config.nml_file == workflow
     assert [sweep.name for sweep in config.sweeps] == ['xtal_1', 'xtal_2']
-    assert config.job_directory.to_dict() == {'parent': tmp_path / 'a/xtal_1', 'job': 'autoproc_wf', 'label': None}
+    assert config.job_directory.to_dict() == {'parent': tmp_path / 'a/xtal_1', 'label': None}
 
 
 def test_workflow_with_a_raw_data_directory(workflow, raw, tmp_path):

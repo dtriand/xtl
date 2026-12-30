@@ -10,6 +10,7 @@ from xtl.diffraction.jobs.gphl.autoproc.jobs import (
     AutoPROCBatchJobConfig,
     AutoPROCProcessJobBase,
     AutoPROCProcessJobConfig,
+    AutoPROCProcessWFJob,
     AutoPROCProcessWFJobConfig,
     AutoPROCWorkflowBatchJobConfig,
     process_steps,
@@ -46,4 +47,5 @@ class StandInProcessJob(AutoPROCProcessJobBase, SteppedJob[AutoPROCProcessJobCon
 
 
 class StandInProcessWFJob(AutoPROCProcessJobBase, SteppedJob[AutoPROCProcessWFJobConfig]):
+    _job_prefix = AutoPROCProcessWFJob._job_prefix
     _steps = process_steps('process_wf', StandInWorkflowBatchJob)

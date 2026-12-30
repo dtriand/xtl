@@ -26,7 +26,7 @@ from xtl.diffraction.jobs.gphl.autoproc.jobs import (
 from xtl.diffraction.jobs.gphl.autoproc.options import AutoPROCOptions
 from xtl.diffraction.jobs.gphl.autoproc.results import RESULTS_NAME, AutoPROCResults
 from xtl.jobs.config import BatchJobConfig
-from xtl.jobs.directories import RunDirectory
+from xtl.jobs.directories import DirectoryMode, RunDirectory
 from xtl.jobs.jobs import BatchJob, Job
 from xtl.jobs.policies import CommandPolicy
 from xtl.jobs.pools import MultiprocessPool
@@ -102,9 +102,9 @@ class TestConfig:
         assert config('run').output_directory == tmp_path / 'run' / 'autoproc'
 
     def test_unclaimed_directory(self, tmp_path):
-        config_ = config(RunDirectory(parent=tmp_path, job='autoproc'))
-        for name in ('macro_file', 'output_directory'):
-            with pytest.raises(ValueError, match='until the job claims it'):
+        config_ = config(RunDirectory(parent=tmp_path))
+        for name in ('macro_file', 'output_directory', 'copies'):
+            with pytest.raises(ValueError, match='no path until the job starts'):
                 getattr(config_, name)
 
     @pytest.mark.parametrize('job_cls, make', [(AutoPROCBatchJob, config), (AutoPROCWorkflowBatchJob, workflow_config)])
@@ -274,14 +274,10 @@ class TestSummary:
         assert 'truncate-unique.xml: ' in record.getMessage()
         assert record.getMessage().endswith(f'; and {len(results.problems) - 5} more')
 
-    @pytest.mark.asyncio
-    async def test_needs_a_directory(self, tmp_path):
-        config_ = AutoPROCSummaryJobConfig(output_directory=tmp_path, sweep_ids=['test'])
-        results = await AutoPROCSummaryJob(config_).run()
-        assert isinstance(results.error, ValueError) and 'job_directory' in str(results.error)
-
     def test_round_trip(self, tmp_path):
-        config_ = AutoPROCSummaryJobConfig(output_directory=tmp_path, sweep_ids=['a', 'b'], stdout=tmp_path / 'out.log')
+        config_ = AutoPROCSummaryJobConfig(
+            output_directory=tmp_path, sweep_ids=['a', 'b'], stdout=tmp_path / 'out.log', job_directory=tmp_path
+        )
         restored = Job.deserialize(AutoPROCSummaryJob(config_).serialize())
         assert type(restored) is AutoPROCSummaryJob
         assert restored.config.to_dict() == config_.to_dict()
@@ -302,10 +298,10 @@ class TestProcessJobs:
 
     @pytest.mark.asyncio
     async def test_complete(self, run, tmp_path):
-        config_ = self.config(run, RunDirectory(parent=tmp_path / 'processed', job='autoproc', label='p21'))
+        config_ = self.config(run, RunDirectory(parent=tmp_path / 'processed', label='p21'))
         results = await StandInProcessJob(config_).run()
         assert results.success
-        directory = tmp_path / 'processed' / 'xtl_autoproc_run01_p21'
+        directory = tmp_path / 'processed' / 'xtl_process_run01_p21'
         assert results.job_directory == directory
         assert {path.name for path in directory.iterdir()} == {'xtl-run.json', '1_process', '2_summary'}
         assert {path.name for path in (directory / '2_summary').iterdir()} == {'xtl-run.json', RESULTS_NAME}
@@ -440,13 +436,13 @@ class TestProcessJobs:
 
     @pytest.mark.asyncio
     async def test_process_pool(self, run, tmp_path):
-        directory = RunDirectory(parent=tmp_path / 'processed', job='autoproc')
+        directory = RunDirectory(parent=tmp_path / 'processed')
         configs = [self.config(run, directory) for _ in range(2)]
         async with MultiprocessPool(max_jobs=2) as pool:
             pool.submit(StandInProcessJob, configs)
             results = await pool.launch()
         assert [result.success for result in results] == [True, True]
-        assert {result.job_directory.name for result in results} == {'xtl_autoproc_run01', 'xtl_autoproc_run02'}
+        assert {result.job_directory.name for result in results} == {'xtl_process_run01', 'xtl_process_run02'}
         for result in results:
             assert result.data['results'].path('mtz.aniso').is_relative_to(result.job_directory)
             assert read_record(result.job_directory).status == 'succeeded'
@@ -459,12 +455,28 @@ class TestProcessJobs:
         sweep = {'directory': '/raw', 'template': 'x_####.cbf', 'first_image': 1, 'last_image': 5}
         for job_cls, config_ in (
             (AutoPROCProcessJob, AutoPROCProcessJobConfig(sweeps=[sweep], job_directory=tmp_path)),
-            (AutoPROCProcessWFJob, AutoPROCProcessWFJobConfig(sweeps=[sweep], nml_file='/raw/x.nml')),
+            (
+                AutoPROCProcessWFJob,
+                AutoPROCProcessWFJobConfig(sweeps=[sweep], nml_file='/raw/x.nml', job_directory=tmp_path),
+            ),
         ):
-            assert isinstance(config_.job_directory, Path)  # a temporary one, if none is given
             restored = Job.deserialize(job_cls(config_).serialize())
             assert type(restored) is job_cls and type(restored.config) is type(config_)
             assert restored.config.to_dict() == config_.to_dict()  # with the same ID
+
+    def test_directories(self):
+        """All of them keep their output, so none runs without a directory."""
+        for job_cls, prefix in (
+            (AutoPROCBatchJob, 'xtl_autoproc'),
+            (AutoPROCWorkflowBatchJob, 'xtl_autoproc_wf'),
+            (AutoPROCSummaryJob, 'xtl_autoproc_summary'),
+            (AutoPROCProcessJob, 'xtl_process'),
+            (AutoPROCProcessWFJob, 'xtl_process_wf'),
+        ):
+            assert (job_cls._job_prefix, job_cls._directory_mode) == (prefix, DirectoryMode.PERMANENT)
+        sweep = {'directory': '/raw', 'template': 'x_####.cbf', 'first_image': 1, 'last_image': 5}
+        with pytest.raises(ValueError, match='must set `job_directory`'):
+            AutoPROCProcessJob(AutoPROCProcessJobConfig(sweeps=[sweep]))
 
     def test_hdf5_input(self):
         sweep = {'directory': '/raw', 'template': 'x_master.h5'}

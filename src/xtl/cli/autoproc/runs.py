@@ -18,7 +18,12 @@ from xtl.diffraction.jobs.gphl.autoproc.datasets import (
     group_rows,
     read_csv,
 )
-from xtl.diffraction.jobs.gphl.autoproc.jobs import AutoPROCProcessJobConfig, AutoPROCProcessWFJobConfig
+from xtl.diffraction.jobs.gphl.autoproc.jobs import (
+    AutoPROCProcessJob,
+    AutoPROCProcessJobConfig,
+    AutoPROCProcessWFJob,
+    AutoPROCProcessWFJobConfig,
+)
 from xtl.diffraction.jobs.sweeps import FindImageSweepJob, FindImageSweepJobConfig
 from xtl.jobs.directories import RunDirectory
 
@@ -40,11 +45,16 @@ class PlannedRun:
     warnings: list[str] = field(default_factory=list)
 
     @property
+    def job_cls(self) -> type[AutoPROCProcessJob | AutoPROCProcessWFJob]:
+        """The job that does the run."""
+        return AutoPROCProcessJob if self.run.nml_file is None else AutoPROCProcessWFJob
+
+    @property
     def directory(self) -> str:
         """The directory of the run. Its number is only known once the run starts."""
         directory = self.config.job_directory
         label = f'_{directory.label}' if directory.label else ''
-        return str(_shorten(directory.parent) / f'xtl_{directory.job}_run<NN>{label}')
+        return str(_shorten(directory.parent) / f'{self.job_cls._job_prefix}_run<NN>{label}')
 
 
 def read_inputs(
@@ -69,7 +79,7 @@ def read_inputs(
     """
     if label is not None:
         try:
-            RunDirectory(parent=Path(), job='autoproc', label=label)
+            RunDirectory(parent=Path(), label=label)
         except ValueError as e:
             raise ValueError(
                 f'A label can only have letters, digits, `.`, `_` and `-`, without a dot at the end, not {label!r}'

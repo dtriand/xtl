@@ -13,7 +13,7 @@ from pydantic import ConfigDict
 from xtl.diffraction.jobs.gphl.autoproc.inputs import AutoPROCInput, AutoPROCInputBase, AutoPROCWorkflowInput
 from xtl.diffraction.jobs.gphl.autoproc.results import FILES, RESULTS_NAME, AutoPROCResults
 from xtl.jobs.config import BatchJobConfig, JobConfig, SteppedJobConfig
-from xtl.jobs.directories import JobDirectoryType, cast_as_job_directory
+from xtl.jobs.directories import DirectoryMode
 from xtl.jobs.jobs import BatchJob, Job, SteppedJob
 from xtl.jobs.provenance import ArtifactRef, artifact
 from xtl.jobs.results import BatchResults, JobResults
@@ -32,11 +32,6 @@ class AutoPROCBatchJobConfigBase(AutoPROCInputBase, BatchJobConfig):
     # NB: The computed fields of a batch job are in its JSON, and would be errors when it is read back
     model_config = ConfigDict(extra='ignore')
 
-    job_directory: JobDirectoryType = Option(
-        default_factory=lambda: cast_as_job_directory(None, prefix='xtl_autoproc_'),
-        desc='Directory for job execution and results',
-        cast_as=lambda x: cast_as_job_directory(x, prefix='xtl_autoproc_'),
-    )
     name: str | None = Option(default='xtl.autoproc', desc='Name of the batch job')
     description: str | None = Option(default='autoPROC batch job', desc='Description of the batch job')
     # NB: A single command, since a policy such as `nice` fails on shell builtins
@@ -55,20 +50,18 @@ class AutoPROCBatchJobConfigBase(AutoPROCInputBase, BatchJobConfig):
         """
         The macro file that is given to autoPROC.
 
-        :raises ValueError: If the job directory is a run directory that isn't claimed yet.
+        :raises ValueError: If the job directory has no path yet, as before the start of a job in a run directory.
         """
-        self._check_claimed()
-        return absolute_path(self.job_directory) / MACRO_NAME
+        return absolute_path(self._get_directory()) / MACRO_NAME
 
     @property
     def output_directory(self) -> Path:
         """
         The directory that autoPROC creates for its output.
 
-        :raises ValueError: If the job directory is a run directory that isn't claimed yet.
+        :raises ValueError: If the job directory has no path yet, as before the start of a job in a run directory.
         """
-        self._check_claimed()
-        return absolute_path(self.job_directory) / 'autoproc'
+        return absolute_path(self._get_directory()) / 'autoproc'
 
     @property
     def copies(self) -> dict[str, Path]:
@@ -76,7 +69,7 @@ class AutoPROCBatchJobConfigBase(AutoPROCInputBase, BatchJobConfig):
         Where the main results are copied to, by their role in :attr:`AutoPROCResults.files
         <xtl.diffraction.jobs.gphl.autoproc.results.AutoPROCResults.files>`.
 
-        :raises ValueError: If the job directory is a run directory that isn't claimed yet.
+        :raises ValueError: If the job directory has no path yet, as before the start of a job in a run directory.
         """
         directory = self.output_directory.parent
         prefix = f'{self.options.mtz.dataset_name}_' if self.options.mtz.dataset_name else ''
@@ -116,8 +109,9 @@ class AutoPROCBatchJobBase(BatchJob[AutoPROCBatchJobConfigBase]):
     :class:`~xtl.diffraction.jobs.gphl.autoproc.results.AutoPROCResults`).
     """
 
+    _job_prefix = 'xtl_autoproc'
+    _directory_mode = DirectoryMode.PERMANENT
     _dependencies = {'autoproc'}
-    _keep_files = True
 
     async def _execute(self) -> Any | None:
         await asyncio.to_thread(self._write_macro)
@@ -176,6 +170,7 @@ class AutoPROCBatchJob(AutoPROCBatchJobBase, BatchJob[AutoPROCBatchJobConfig]):
 class AutoPROCWorkflowBatchJob(AutoPROCBatchJobBase, BatchJob[AutoPROCWorkflowBatchJobConfig]):
     """Runs ``aP_wf_process`` of autoPROC, see :class:`AutoPROCBatchJobBase`."""
 
+    _job_prefix = 'xtl_autoproc_wf'
     _programs = {AutoPROCWorkflowInput.program}
 
 
@@ -196,12 +191,10 @@ class AutoPROCSummaryJob(Job[AutoPROCSummaryJobConfig]):
     autoPROC did: the ``outcome`` of the results tells how far it got.
     """
 
-    _creates_directory = True
-    _keep_files = True
+    _job_prefix = 'xtl_autoproc_summary'
+    _directory_mode = DirectoryMode.PERMANENT
 
     async def _execute(self) -> AutoPROCResults:
-        if self.config is None or self.directory is None:
-            raise ValueError(f'{type(self).__name__} requires a config object with a `job_directory`')
         # In a thread, since the files can be on a slow disk
         results = await asyncio.to_thread(self._summarize, self.config, self.directory / RESULTS_NAME)
         if results.outcome == 'failed':
@@ -235,13 +228,6 @@ class AutoPROCSummaryJob(Job[AutoPROCSummaryJobConfig]):
 
 class AutoPROCProcessJobConfigBase(AutoPROCInputBase, SteppedJobConfig):
     """What the configurations of the stepped jobs have in common."""
-
-    # NB: Without a directory the results of the process step would be nowhere to be found
-    job_directory: JobDirectoryType = Option(
-        default_factory=lambda: cast_as_job_directory(None, prefix='xtl_autoproc_'),
-        desc='Directory for job execution and results',
-        cast_as=lambda x: cast_as_job_directory(x, prefix='xtl_autoproc_'),
-    )
 
 
 class AutoPROCProcessJobConfig(AutoPROCInput, AutoPROCProcessJobConfigBase):
@@ -299,7 +285,7 @@ class AutoPROCProcessJobBase(SteppedJob[AutoPROCProcessJobConfigBase]):
     <xtl.diffraction.jobs.gphl.autoproc.results.AutoPROCResults>`, also after it failed.
     """
 
-    _keep_files = True
+    _job_prefix = 'xtl_process'
     _provenance = True
 
     async def _execute(self) -> tuple[dict[str, JobResults | None], dict[str, Any]]:
@@ -353,6 +339,7 @@ class AutoPROCProcessWFJob(AutoPROCProcessJobBase, SteppedJob[AutoPROCProcessWFJ
     ``1_process_wf``, see :class:`AutoPROCProcessJobBase`.
     """
 
+    _job_prefix = 'xtl_process_wf'
     _steps = process_steps('process_wf', AutoPROCWorkflowBatchJob)
 
 

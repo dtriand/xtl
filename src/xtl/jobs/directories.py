@@ -100,7 +100,7 @@ def temporary_directory(prefix: str) -> Path:
 class RunDirectory(Options):
     """
     A numbered directory for one run of a job, next to those of other runs: ``<parent>/<prefix>_run<NN>[_<label>]``,
-    e.g. ``xtl_autoproc_run02_p21``. The prefix is that of the job that claims it (``_job_prefix``). It has no path
+    e.g. ``xtl_process_run02_p21``. The prefix is that of the job that claims it (``_job_prefix``). It has no path
     until :meth:`claim` creates it, so it isn't a path itself.
     """
 
