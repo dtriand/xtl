@@ -14,6 +14,7 @@ import re
 from typing import Any
 
 from pydantic import field_validator
+from pydantic.fields import FieldInfo
 
 from xtl.diffraction.images.sweeps import ImageSweep
 from xtl.diffraction.jobs.gphl.autoproc.jobs import AutoPROCProcessJobConfig, AutoPROCProcessWFJobConfig
@@ -39,6 +40,9 @@ LIST_COLUMNS = (
     'xds_correct_refine_params',
 )
 """Columns of a CSV file with several values, separated by semicolons."""
+
+IMAGE_COLUMNS = ('first_image', 'dataset_dir', 'dataset_name')
+"""Columns of a CSV file that say where images are, which for workflows the namelist files do."""
 
 
 class DatasetPaths(Options):
@@ -126,7 +130,7 @@ class DatasetRow(Options):
     source: str = Option(desc='Where the dataset is listed, for error messages, e.g. `line 3`')
     paths: DatasetPaths = Option(default_factory=DatasetPaths, desc='Where the images are, and where the results go')
     nml_file: Path | None = Option(default=None, desc='Path to the namelist file of a workflow, instead of images')
-    group_id: str | None = Option(default=None, desc='Datasets with the same ID are processed together')
+    group_id: str | None = Option(default=None, desc='Datasets with the same ID are merged together')
     label: str | None = Option(default=None, desc='Label at the end of the name of the run directory')
     h5_path: str | None = Option(default=None, desc='Path of the images within the HDF5 master file')
     options: dict[str, Any] = Option(
@@ -257,13 +261,28 @@ class AutoPROCRun(Options):
         )
 
 
+def dataset_columns(*, workflow: bool = False) -> dict[str, FieldInfo]:
+    """
+    The columns of a CSV file that are about the datasets themselves, and the fields behind them: those of
+    :class:`DatasetPaths` and some of :class:`DatasetRow`. The other columns are the options of autoPROC,
+    :meth:`AutoPROCOptions.flat_fields <xtl.diffraction.jobs.gphl.options.GPhLOptions.flat_fields>`.
+
+    :param workflow: The columns of a list of workflows: ``nml_file`` instead of those of the images and groups.
+    """
+    paths, row = DatasetPaths.model_fields, DatasetRow.model_fields
+    if workflow:
+        paths = {name: field for name, field in paths.items() if name not in IMAGE_COLUMNS}
+        return {'nml_file': row['nml_file'], **paths, 'label': row['label'], 'h5_path': row['h5_path']}
+    return {**paths, 'group_id': row['group_id'], 'label': row['label'], 'h5_path': row['h5_path']}
+
+
 def read_csv(file: str | Path, defaults: DatasetPaths | None = None, *, workflow: bool = False) -> DatasetList:
     """
     Read the datasets from a CSV file. Its first line has the names of the columns, after a ``#``:
-    those of :class:`DatasetPaths`, ``group_id``, ``label``, ``h5_path``, and the options of
-    autoPROC by their names without nesting (:meth:`AutoPROCOptions.flat_names
-    <xtl.diffraction.jobs.gphl.options.GPhLOptions.flat_names>`). Values with several items have
-    semicolons between them. Other lines that start with ``#``, and empty ones, are skipped.
+    those of :func:`dataset_columns`, and the options of autoPROC by their names without nesting
+    (:meth:`AutoPROCOptions.flat_names <xtl.diffraction.jobs.gphl.options.GPhLOptions.flat_names>`).
+    Values with several items have semicolons between them. Other lines that start with ``#``, and
+    empty ones, are skipped.
 
     :param file: The path to the file.
     :param defaults: Paths for the datasets that don't have their own.
@@ -284,13 +303,8 @@ def read_csv(file: str | Path, defaults: DatasetPaths | None = None, *, workflow
     columns = [name.strip() for name in table.headers]
     columns.remove('__line__')
 
-    path_columns = set(DatasetPaths.model_fields)
-    row_columns = {'label', 'h5_path'}
-    if workflow:
-        path_columns -= {'first_image', 'dataset_dir', 'dataset_name'}
-        row_columns |= {'nml_file'}
-    else:
-        row_columns |= {'group_id'}
+    path_columns = dataset_columns(workflow=workflow).keys() & DatasetPaths.model_fields.keys()
+    row_columns = dataset_columns(workflow=workflow).keys() - path_columns
     options = AutoPROCOptions.flat_names()
     known = [name for name in columns if name in path_columns or name in row_columns or name in options]
     if 'beamline' in columns:

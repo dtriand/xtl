@@ -4,9 +4,10 @@ all sweeps of a crystal and how they belong together. Each file is processed in 
 where the file says, *e.g.* because they were copied from the synchrotron, update it with :cli:`xtl.autoproc v1 fixnml`
 first.
 
-The files are given as they are, or in a CSV file with the column ``nml_file``. All images are looked for first, and
-nothing starts if there is a problem with any file. The runs are then shown with their directories, and start after a
-question, unless ``--yes`` is given. Without a terminal, *e.g.* in a batch job, ``--yes`` is needed.
+The files are given as they are, or in a CSV file with the column ``nml_file`` (:cli:`xtl.autoproc options` lists the
+others that it can have). All images are looked for first, and nothing starts if there is a problem with any file. The
+runs are then shown with their directories, and start after a question, unless ``--yes`` is given. Without a terminal,
+*e.g.* in a batch job, ``--yes`` is needed.
 
 Each run gets a new directory, ``xtl_process_wf_run01`` and so on, so earlier results are never replaced. It is in a
 directory named after the images of the first sweep, within ``--out-dir``. With ``--raw-dir``, the results are in the same

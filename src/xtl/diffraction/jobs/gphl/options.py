@@ -242,7 +242,7 @@ class GPhLOptions(Options):
     """The groups of the macro file, in order, and their headings."""
 
     extra_params: dict[str, MacroValue] = Option(
-        default_factory=dict, desc='Other keywords of the program and their values'
+        default_factory=dict, desc='Any other parameters of the program and their values'
     )
 
     @classmethod
@@ -273,6 +273,11 @@ class GPhLOptions(Options):
         ``xds.njobs``. The columns of CSV files and the like use these names.
         """
         return {name.replace('.', '_'): name for name in cls._fields()}
+
+    @classmethod
+    def flat_fields(cls) -> dict[str, FieldInfo]:
+        """The fields of all options, by their names without nesting, see :meth:`flat_names`."""
+        return {name.replace('.', '_'): field for name, field in cls._fields().items()}
 
     @classmethod
     def from_flat(cls, options: Mapping[str, Any]) -> Self:

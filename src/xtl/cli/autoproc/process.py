@@ -7,7 +7,7 @@ Each run gets a new directory, ``xtl_process_run01`` and so on, so earlier resul
 directory named after the images, within ``--out-dir``. With ``--raw-dir``, the results are in the same folders below
 ``--out-dir`` as the images are below ``--raw-dir``.
 
-Flags are for all datasets; what the CSV file has for a dataset is used instead. :cli:`xtl.autoproc v1 options` lists
+Flags are for all datasets; what the CSV file has for a dataset is used instead. :cli:`xtl.autoproc options` lists
 the columns that it can have. The finished runs are listed in another CSV file, whose path is printed at the end.
 
 ``--dry`` only shows the runs, and asks whether to print their macro files too; with ``--yes`` they are printed without
