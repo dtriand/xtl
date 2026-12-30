@@ -34,7 +34,12 @@ app = typer.Typer()
             'datasets, or one for each)',
             'Several results would have the same file name, *e.g.* for datasets with the same name in different '
             'directories (subtract them one by one, each with its own ``--output``)',
-        ]
+            'A result would replace one of the given datasets or backgrounds (use another ``--output``)',
+        ],
+        ExitCode.OUTPUT: [
+            'The output directory already has some of the results (use ``--force`` to replace them)',
+            'The old results could not be deleted',
+        ],
     }
 )
 @attach_console(jobs=True, requires=['atsas'])
@@ -53,6 +58,7 @@ async def cli_saxs_subtract(
     output_directory: Path = typer.Option(
         Path.cwd(), '--output', '-o', show_default='cwd', help='Directory for subtracted datasets'
     ),
+    force: bool = typer.Option(False, '--force', '-f', help='Replace the results of an earlier subtraction'),
     *,
     console: ConsoleIO,
 ):
@@ -83,6 +89,28 @@ async def cli_saxs_subtract(
         for config in clashing:
             console.print_plain(f'- {config.input} -> {config.output.name}', style='red', stderr=True)
         raise typer.Exit(ExitCode.USAGE)
+
+    given = {path.resolve() for path in (*datafiles, *backgrounds)}
+    if replaced := [config.output for config in configs if config.output.resolve() in given]:
+        console.print_plain('Error: These input files would be replaced by a result:', style='red', stderr=True)
+        for path in replaced:
+            console.print_plain(f'- {path.absolute()}', style='red', stderr=True)
+        raise typer.Exit(ExitCode.USAGE)
+
+    existing = [config.output for config in configs if config.output.exists()]
+    if existing and not force:
+        console.print_plain('Error: These results already exist:', style='red', stderr=True)
+        for path in existing:
+            console.print_plain(f'- {path.absolute()}', style='red', stderr=True)
+        console.print_plain('Use --force to replace them.', style='red', stderr=True)
+        raise typer.Exit(ExitCode.OUTPUT)
+    try:
+        # Otherwise, an old result could be taken for that of a failed job
+        for path in existing:
+            path.unlink()
+    except OSError as e:
+        console.print_plain(f'Error: Could not delete an old result: {e}', style='red', stderr=True)
+        raise typer.Exit(ExitCode.OUTPUT) from e
 
     # Spawn one batch job per available core
     async with console.get_pool('async', max_jobs=settings.jobs.resources.max_processes) as pool:

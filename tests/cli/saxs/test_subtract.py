@@ -46,6 +46,54 @@ def test_results_with_the_same_name(files, tmp_path, monkeypatch):
     assert datasets == [f'- {file} -> subtracted_a_minus_c.dat' for file in (files[0], other)]
 
 
+class TestExistingResults:
+    @pytest.fixture
+    def submitted(self, monkeypatch):
+        """Whether each result existed when its job was submitted."""
+        submitted = []
+
+        async def launch(self, mode):
+            return [SimpleNamespace(success=True) for _ in submitted]
+
+        def submit(self, job, configs):
+            submitted.extend(config.output.exists() for config in configs)
+
+        monkeypatch.setattr(LivePool, 'submit', submit)
+        monkeypatch.setattr(LivePool, 'launch', launch)
+        return submitted
+
+    @pytest.fixture
+    def result(self, tmp_path):
+        result = tmp_path / 'out' / 'subtracted_a_minus_c.dat'
+        result.parent.mkdir()
+        result.write_text('old')
+        return result
+
+    def test_stops(self, files, result, submitted):
+        run = invoke(app, 'subtract', *files[:2], '-b', files[2], '-o', result.parent)
+        assert run.exit_code == ExitCode.OUTPUT
+        assert run.output.splitlines() == [
+            'Error: These results already exist:',
+            f'- {result}',
+            'Use --force to replace them.',
+        ]
+        assert not submitted and result.read_text() == 'old'
+
+    def test_force(self, files, result, submitted):
+        other = result.with_name('other.dat')
+        other.touch()
+        run = invoke(app, 'subtract', *files[:2], '-b', files[2], '-o', result.parent, '--force')
+        assert run.exit_code == 0, run.output
+        assert submitted == [False, False]
+        assert other.exists()
+
+    def test_never_replaces_an_input(self, files, result, submitted):
+        run = invoke(app, 'subtract', files[0], result, '-b', files[2], '-o', result.parent, '--force')
+        assert run.exit_code == ExitCode.USAGE
+        assert run.output.splitlines() == ['Error: These input files would be replaced by a result:', f'- {result}']
+        assert not submitted and result.read_text() == 'old'
+
+
 @pytest.mark.parametrize(
     'successes, end',
     [
