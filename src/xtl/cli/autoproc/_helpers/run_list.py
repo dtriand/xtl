@@ -19,7 +19,7 @@ CSV_COLUMNS = (
 )
 """Columns of the list of runs, which has a line for each sweep."""
 
-RUN_LIST_NAME = 'datasets_output.csv'
+RUN_LIST_NAME = 'runs.csv'
 """What the file name of a list of runs ends with, after the command and the time."""
 
 

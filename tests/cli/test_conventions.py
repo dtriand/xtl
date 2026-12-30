@@ -14,7 +14,9 @@ DIRECTORY = Path(xtl.cli.__file__).parent
 
 # Where the console and its flags are made, the old console, and programs that aren't on `@attach_console()`
 EXEMPT = {'utilities/console.py', 'cliio.py', 'cli.py', 'cli_diffplot.py', 'cli_difftegrate.py', 'cli_h5peek.py'}
-EXEMPT_DIRECTORIES = {'autoproc'}
+# The commands of `xtl.autoproc` that are still the old ones
+EXEMPT |= {'autoproc/fixnml.py', 'autoproc/options.py', 'autoproc/summarize.py'}
+EXEMPT_DIRECTORIES = {'autoproc/v1'}
 
 CONSOLES = {'Console', 'LoggedConsole', 'ConsoleIO', 'CliIO'}
 FLAGS = {'-v', '--verbose', '--debug', '--yes'}
@@ -81,7 +83,7 @@ def test_commands():
     mistakes = {}
     for file in DIRECTORY.rglob('*.py'):
         path = file.relative_to(DIRECTORY)
-        if path.as_posix() in EXEMPT or path.parts[0] in EXEMPT_DIRECTORIES:
+        if path.as_posix() in EXEMPT or path.parent.as_posix() in EXEMPT_DIRECTORIES:
             continue
         if found := find_mistakes(file.read_text(encoding='utf-8')):
             mistakes[path.as_posix()] = found

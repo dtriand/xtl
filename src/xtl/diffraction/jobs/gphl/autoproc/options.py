@@ -149,7 +149,11 @@ class AutoPROCOptions(GPhLOptions):
         desc='Target space group for the dataset, e.g. P212121',
     )
     wavelength: Annotated[float | None, CLIFlags('--wavelength', group=CLIGroup.EXPERT)] = GPhLOption(
-        default=None, alias='wave', group='user_params', gt=0, desc='Wavelength of the X-ray beam in Angstroms'
+        default=None,
+        alias='wave',
+        group='user_params',
+        gt=0,
+        desc='Wavelength of the X-ray beam in Angstroms [default: (read from the images)]',
     )
     resolution_low: float | None = GPhLOption(
         default=None,

@@ -1,7 +1,10 @@
 """
-The flags for the options of autoPROC, which ``process`` and ``process_wf`` share.
+The flags that ``process`` and ``process_wf`` share: those for the options of autoPROC, and those for the runs.
 """
 
+from dataclasses import dataclass
+import inspect
+from pathlib import Path
 import re
 from typing import Any
 
@@ -9,9 +12,12 @@ import typer
 
 from xtl.cli.utilities.decorators import attach_hook
 from xtl.cli.utilities.flags import flag_order, flags_from_options
-from xtl.diffraction.jobs.gphl.autoproc.datasets import DEFAULTS, read_extra_params
+from xtl.diffraction.jobs.gphl.autoproc.datasets import DEFAULTS, DatasetPaths, read_extra_params
 from xtl.diffraction.jobs.gphl.autoproc.options import AutoPROCOptions
 from xtl.shared.cli import CLIGroup
+
+FOLDERS_GROUP = 'Folder structure (to mirror the raw data)'
+"""Title of the group of flags that only matter if the results should be in the same folders as the images."""
 
 
 def parse_resolution_range(text: str) -> tuple[float | None, float | None]:
@@ -78,3 +84,113 @@ def get_autoproc_options(
         except ValueError as e:
             raise typer.BadParameter(str(e), param_hint="'-x' / '--extra'") from e
     return options
+
+
+@dataclass(frozen=True)
+class RunFlags:
+    """What the user asks for with the flags that ``process`` and ``process_wf`` share."""
+
+    dry: bool
+    """Only show what would run"""
+
+    options: dict[str, Any]
+    """The options of autoPROC that were given, by their names without nesting"""
+
+    paths: DatasetPaths
+    """Paths for the datasets that don't have their own"""
+
+    label: str | None
+    """Label at the end of the names of the run directories"""
+
+    h5_path: str | None
+    """Path of the images within HDF5 master files"""
+
+    csv_dir: Path | None
+    """Directory for the list of runs"""
+
+    max_jobs: int
+    """How many runs at a time"""
+
+
+# In the help, the flags of XDS come after `--no-jobs`, which more users need
+_OPTIONS = [name for name in inspect.signature(get_autoproc_options).parameters if not name.startswith('xds_')]
+
+
+@flag_order('dry', *_OPTIONS, 'h5_path', 'out_dir', 'label', 'csv_dir', 'raw_dir', 'out_subdir', 'max_jobs')
+@attach_hook(get_autoproc_options, hook_output='options')
+def get_run_flags(
+    options: dict[str, Any],
+    dry: bool = typer.Option(
+        False, '--dry', help='Only show the runs and, if wanted, their macro files. Nothing is started or written'
+    ),
+    h5_path: str = typer.Option(
+        None,
+        '--h5-path',
+        metavar='PATH',
+        rich_help_panel=CLIGroup.EXPERT,
+        help='Path of the images within HDF5 master files, to count and check them, e.g. /entry/data',
+    ),
+    out_dir: Path = typer.Option(
+        None,
+        '-o',
+        '--out-dir',
+        file_okay=False,
+        show_default='cwd',
+        rich_help_panel=CLIGroup.OUTPUT,
+        help='Directory for the results. Each run gets a new directory in it',
+    ),
+    label: str = typer.Option(
+        None,
+        '--label',
+        metavar='TEXT',
+        rich_help_panel=CLIGroup.OUTPUT,
+        help='Text at the end of the names of the run directories, to tell them apart',
+    ),
+    csv_dir: Path = typer.Option(
+        None,
+        '--csv-dir',
+        file_okay=False,
+        show_default="xtl's state directory",
+        rich_help_panel=CLIGroup.OUTPUT,
+        help='Directory for the CSV file with the list of runs',
+    ),
+    raw_dir: Path = typer.Option(
+        None,
+        '-i',
+        '--raw-dir',
+        exists=True,
+        file_okay=False,
+        rich_help_panel=FOLDERS_GROUP,
+        help='Directory of all raw data. The results get the same folders below --out-dir as the images have in it, '
+        'and relative paths of images start here',
+    ),
+    out_subdir: str = typer.Option(
+        None,
+        '--out-subdir',
+        metavar='PATH',
+        rich_help_panel=FOLDERS_GROUP,
+        help='Directory for the runs within the output directory of each dataset',
+    ),
+    max_jobs: int = typer.Option(
+        1,
+        '-n',
+        '--no-jobs',
+        min=1,
+        rich_help_panel=CLIGroup.PARALLELIZATION,
+        help='Number of runs at the same time',
+    ),
+) -> RunFlags:
+    """
+    A hook for :func:`~xtl.cli.utilities.decorators.attach_hook`: all flags that the commands share, also those of
+    :func:`get_autoproc_options`.
+    """
+    paths = {'raw_data_dir': raw_dir, 'processed_data_dir': out_dir, 'output_subdir': out_subdir}
+    return RunFlags(
+        dry=dry,
+        options=options,
+        paths=DatasetPaths(**{name: str(path) for name, path in paths.items() if path is not None}),
+        label=label,
+        h5_path=h5_path,
+        csv_dir=csv_dir,
+        max_jobs=max_jobs,
+    )
