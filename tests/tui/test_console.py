@@ -153,7 +153,8 @@ class TestLoggedConsole:
             with CommandLog(Caller('xtl.test'), [], started) as log:
                 action(console)
             text = log.path.read_text(encoding='utf-8')
-            return text.split('\n\n', maxsplit=1)[1].rsplit('\n# Finished', maxsplit=1)[0]
+            # Without what was typed, and where
+            return text.split('\n\n', maxsplit=2)[2].rsplit('\n# Finished', maxsplit=1)[0]
 
         return _logged
 

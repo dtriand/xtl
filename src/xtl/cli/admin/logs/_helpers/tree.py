@@ -14,6 +14,7 @@ from xtl.cli.admin.logs._helpers.formatting import (
     LEVEL_STYLES,
     POOL_STYLE,
     Part,
+    format_command,
     format_entry,
     join_lines,
     split_name,
@@ -126,7 +127,7 @@ def make_tree(log: LogFile, entries: Iterable[Entry], console: Console, hide: Co
                 style = f'bold {LEVEL_STYLES[child.worst or Level.INFO]}'
             add(child, branch.add(join_lines(console, [Text(child.label, style)])), style)
 
-    title = Text(log.command or str(log.path.absolute()), 'bold')
+    title = format_command(log) if log.is_command else Text(str(log.path.absolute()), 'bold')
     tree = Tree(join_lines(console, [title]), guide_style='dim')
     add(_build(entries, log.steps, hide), tree, '')
     return tree

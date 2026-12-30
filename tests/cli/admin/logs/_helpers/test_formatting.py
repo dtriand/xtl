@@ -3,9 +3,34 @@ from rich.console import Console
 from rich.style import Style
 from rich.text import Text
 
-from tests.cli.admin.logs.conftest import TIME, styles
-from xtl.cli.admin.logs._helpers.formatting import LEVEL_STYLES, Part, format_entry
+from tests.cli.admin.logs.conftest import STARTED, TIME, styles, write
+from xtl.cli.admin.logs._helpers.formatting import LEVEL_STYLES, Part, format_command, format_entry, format_header
+from xtl.shared.cli import Caller
 from xtl.shared.cli.log_files import Level, LogFile
+from xtl.shared.cli.logging import CommandLog
+
+
+class TestFormatCommand:
+    def test_colors(self):
+        text = format_command(write('xtl.test fit a.dat -b --no-x=c -5 a-b'))
+        assert text.plain == 'xtl.test fit a.dat -b --no-x=c -5 a-b'
+        assert styles(text) == {'xtl.test fit': 'bold magenta', '-b': 'bold green', '--no-x': 'bold cyan'}
+
+    def test_quotes(self):
+        with CommandLog(Caller('xtl.test'), ['a --b -c', '--d'], STARTED) as log:
+            pass
+        assert styles(format_command(LogFile(log.path))) == {'xtl.test': 'bold magenta', '--d': 'bold cyan'}
+
+    def test_header(self):
+        with CommandLog(Caller('xtl.test', ('fit',)), ['fit', 'a\n\nb', '--c'], STARTED) as log:
+            pass
+        log = LogFile(log.path)
+        lines = format_header(log)
+        assert [line.plain for line in lines] == log.lines[: log.header_size]
+        assert styles(lines[0]) == {'$ ': 'bold magenta', 'xtl.test fit': 'bold magenta'}
+        assert styles(lines[1]) == {'>': 'bold magenta'}
+        assert styles(lines[2]) == {'> ': 'bold magenta', '--c': 'bold cyan'}
+        assert {str(line.style) for line in lines[3:]} == {'dim'}
 
 
 class TestFormatEntry:

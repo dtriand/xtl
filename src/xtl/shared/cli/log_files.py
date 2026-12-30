@@ -211,11 +211,19 @@ class LogFile:
 
     @cached_property
     def _header(self) -> list[str]:
-        """The first lines, up to the one that doesn't start with ``#``."""
-        header = []
+        """
+        The first lines: what was typed, after ``$`` (and ``>`` if it has several lines), an empty line, and those that
+        start with ``#``. In older logs, all of them start with ``#``.
+        """
+        header: list[str] = []
+        is_typed = False
         with self.path.open(encoding='utf-8', errors='replace') as file:
             for line in file:
-                if not line.startswith('#'):
+                if line.startswith('#'):
+                    is_typed = False
+                elif not header and line.startswith('$ '):
+                    is_typed = True
+                elif not (is_typed and line.startswith(('>', '\n'))):
                     break
                 header.append(line.rstrip('\n'))
         return header
@@ -246,8 +254,24 @@ class LogFile:
         """What was typed, *e.g.* ``xtl.saxs compare a.dat b.dat``. None for a job."""
         if self._started_line is None:
             return None
-        # Without the empty line in between
+        # Without the empty line in between (`#` in older logs)
         return '\n'.join(line[2:] for line in self._header[: self._started_line - 1])
+
+    @property
+    def caller(self) -> str | None:
+        """
+        The program and the command in :attr:`command`, without arguments, *e.g.* ``xtl.saxs compare``. This is from the
+        name of the file; if that was changed, it's only the program. None for a job.
+        """
+        if self.command is None:
+            return None
+        words = self.command.split()
+        if match := _FILE_NAME.fullmatch(self.path.name):
+            slug = self.path.name[: match.start(1) - 1]
+            for n in range(2, len(words) + 1):
+                if '_'.join(words[:n]) == slug:
+                    return ' '.join(words[:n])
+        return words[0]
 
     @property
     def started(self) -> datetime | None:

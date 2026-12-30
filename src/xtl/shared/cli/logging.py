@@ -76,8 +76,8 @@ def get_run_name(caller: Caller, started: datetime, number: int = 1) -> str:
 
 class CommandLog:
     """
-    The log of one run of a command, written as the command goes, so that it survives a crash. Lines of the log itself
-    start with ``#``. Without a last line that says how the command ended, it was killed.
+    The log of one run of a command, written as the command goes, so that it survives a crash. It starts with
+    what was typed, after a ``$``; other lines of the log itself start with ``#``. Without a last line that says how the command ended, it was killed.
 
     It can be written to like a file, *e.g.* by rich or a :class:`logging.StreamHandler`, from any thread. Only the
     process that opened it writes to it, not the ones it started.
@@ -255,8 +255,8 @@ class CommandLog:
         ]
 
         lines = [
-            *_comment(_quote([self.caller.program, *self.args])),
-            '#',
+            *_prompt(_quote([self.caller.program, *self.args])),
+            '',
             *_field('Started', [f'{self.started:%Y-%m-%d %H:%M:%S} {_utc_offset(self.started)}']),
             *_field('Directory', [str(Path.cwd())]),
             # Not `platform.node()`, which takes ~50 ms on Windows
@@ -319,8 +319,9 @@ def _quote(words: list[str]) -> str:
     return shlex.join(words)
 
 
-def _comment(text: str) -> list[str]:
-    return [f'# {line}'.rstrip() for line in text.splitlines()]
+def _prompt(command: str) -> list[str]:
+    """The lines of a command as in a shell: after ``$``, and ``>`` if an argument has line breaks."""
+    return [f'{">" if i else "$"} {line}'.rstrip() for i, line in enumerate(command.splitlines())]
 
 
 def _field(name: str, values: Sequence[str]) -> list[str]:

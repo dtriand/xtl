@@ -1,5 +1,5 @@
 """
-In a terminal, the level of each message is in color, and the lines that have warnings and errors are named at the end.
+In a terminal, the command and the level of each message are in color, and the lines that have warnings and errors are named at the end.
 Without the level (``--hide level``), the message itself is in color.
 
 ``--path`` is for other programs, *e.g.* to page through the log:
@@ -38,7 +38,7 @@ from rich.text import Text
 import typer
 
 from xtl.cli.admin.logs._helpers.common import OUTCOME_STYLES, iter_logs
-from xtl.cli.admin.logs._helpers.formatting import LEVEL_STYLES, Part, format_entry, print_lines
+from xtl.cli.admin.logs._helpers.formatting import LEVEL_STYLES, Part, format_entry, format_header, print_lines
 from xtl.cli.admin.logs._helpers.tree import make_tree, print_tree
 from xtl.cli.utilities.console import attach_console
 from xtl.cli.utilities.examples import Example, examples
@@ -212,7 +212,7 @@ def _print_log(log: LogFile, console: ConsoleIO, hidden: set[Part]) -> None:
     if not console.is_terminal and not hidden:
         print_lines(console, [Text(line) for line in log.lines])
         return
-    lines = [Text(line, 'dim') for line in log.lines[: log.header_size]]
+    lines = format_header(log)
     for entry in log.entries:
         lines += format_entry(entry, log.lines[entry.first - 1 : entry.last], hidden)
     lines += [Text(line, 'dim') for line in log.lines[len(log.lines) - log.footer_size :]]

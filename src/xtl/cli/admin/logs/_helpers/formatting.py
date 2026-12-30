@@ -8,7 +8,7 @@ import re
 from rich.console import Console
 from rich.text import Text
 
-from xtl.shared.cli.log_files import Entry, Level
+from xtl.shared.cli.log_files import Entry, Level, LogFile
 from xtl_core.system.compatibility.py310 import StrEnum
 
 LEVEL_STYLES = {
@@ -21,6 +21,14 @@ LEVEL_STYLES = {
 """The same as on live displays, which have those of rich"""
 
 POOL_STYLE = 'magenta'
+
+COMMAND_STYLE = 'bold magenta'
+
+_FLAG_STYLES = {'option': 'bold cyan', 'switch': 'bold green'}
+"""The same as in the help of commands"""
+
+# What is in quotes is an argument, also if it looks like a flag; and so is a negative number
+_FLAGS = re.compile(r'"[^"]*"|\'[^\']*\'|(?<!\S)(?:(?P<option>--[\w-]+)|(?P<switch>-[A-Za-z]\w*))')
 
 
 class Part(StrEnum):
@@ -53,6 +61,30 @@ def split_name(name: str) -> list[tuple[bool, str]]:
         else:
             parts.append((is_pool, part))
     return parts
+
+
+def format_command(log: LogFile) -> Text:
+    """
+    What was typed, with the command and its flags in color. Empty for the log of a job.
+    """
+    text = Text(log.command or '')
+    text.stylize(COMMAND_STYLE, 0, len(log.caller or ''))
+    for match in _FLAGS.finditer(text.plain):
+        if match.lastgroup:
+            text.stylize(_FLAG_STYLES[match.lastgroup], *match.span())
+    return text
+
+
+def format_header(log: LogFile) -> list[Text]:
+    """
+    The first lines of a command's log: what was typed (see :func:`format_command`), and where it ran, dimmed. None for
+    a job.
+    """
+    header = log.lines[: log.header_size]
+    typed = format_command(log).split('\n', allow_blank=True) if header else []
+    # With the `$` in front of it
+    lines = [Text.assemble((line[:2], COMMAND_STYLE), words) for line, words in zip(header, typed)]
+    return lines + [Text(line, 'dim') for line in header[len(typed) :]]
 
 
 def _format_name(name: str, hide: Collection[Part]) -> Text:

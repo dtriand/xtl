@@ -98,9 +98,9 @@ with the whole error if it crashed:
 
 .. code-block:: text
 
-   # xtl.saxs subtract sample.dat -b background.dat
-   #
-   # Started:     2026-12-28 14:30:12 +01:00
+   $ xtl.saxs subtract sample.dat -b background.dat
+
+   # Started:    2026-12-28 14:30:12 +01:00
    # Directory:   /home/user/project
    # Host:        user@node01 (Ubuntu 24.04), process 48211
    # xtl:         0.2.0, Python 3.12.8 in /home/user/xtl/.venv

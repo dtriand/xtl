@@ -52,8 +52,8 @@ class TestContent:
         monkeypatch.setenv('XTL_TEMP_DIR', 'tmp')
         monkeypatch.setenv('SECRET_TOKEN', 'hidden')
         lines = run('plot', '2d', 'a b.dat', '--csv', text='Some output').splitlines()
-        assert re.fullmatch(r'# xtl\.test plot 2d ["\']a b\.dat["\'] --csv', lines[0])
-        assert lines[1] == '#'
+        assert re.fullmatch(r'\$ xtl\.test plot 2d ["\']a b\.dat["\'] --csv', lines[0])
+        assert lines[1] == ''
         assert lines[2] == '# Started:     2026-01-31 15:45:00 +01:00'
         assert lines[3] == f'# Directory:   {locs.local.parent}'
         assert re.fullmatch(rf'# Host:        .+ \(.+\), process {os.getpid()}', lines[4])
@@ -112,7 +112,7 @@ class TestFiles:
         with make_log() as log:
             assert log.path == state_dir / 'xtl.test' / 'xtl.test_plot_2d_20260131-154500.log'
             # Written as it goes
-            assert log.path.read_text(encoding='utf-8').startswith('# xtl.test')
+            assert log.path.read_text(encoding='utf-8').startswith('$ xtl.test')
             assert current_log() is log
         assert current_log() is None
         if OS_POSIX:

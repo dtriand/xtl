@@ -63,8 +63,34 @@ class TestCommand:
         assert log.lines[: log.header_size][-1].startswith('# Config:') or 'Environment' in ''.join(log.lines)
         assert log.lines[log.header_size] == ''
 
+    def test_caller(self, tmp_path):
+        log = run('plot', 'b.dat')
+        assert log.caller == run('plot').caller == 'xtl.test plot'
+        assert run().caller == 'xtl.test'
+        # The name of the file is the only place that says which words are the command
+        path = log.path.rename(tmp_path / 'renamed.log')
+        assert LogFile(path).caller == 'xtl.test'
+
     def test_arguments_with_line_breaks(self):
-        assert run('plot', 'a\nb').command.splitlines()[-1].startswith('b')
+        log = run('plot', 'a\n\n# b\n$ c')
+        assert [line[:3] for line in log.command.splitlines()] == ['xtl', '', '# b', '$ c']
+        assert log.lines[0].startswith('$ xtl.test plot ') and log.lines[1:3] == ['>', '> # b']
+        assert log.started == STARTED
+
+    def test_older_logs(self):
+        """What was typed was also after a ``#``."""
+        new = run('plot', 'b.dat', text='Output\n')
+        command, _, rest = new.path.read_text(encoding='utf-8').partition('\n\n')
+        new.path.write_text(f'# {command[2:]}\n#\n{rest}', encoding='utf-8')
+        old = LogFile(new.path)
+        assert (old.command, old.started, old.outcome) == (new.command, new.started, new.outcome)
+        assert old.header_size == new.header_size
+
+    @pytest.mark.parametrize('text', ['$ ls\n\nOutput\n', '$ ls\n', '# Title\n', ''])
+    def test_other_files(self, tmp_path, text):
+        path = tmp_path / 'other.log'
+        path.write_text(text)
+        assert not LogFile(path).is_command and LogFile(path).header_size == 0
 
     @pytest.mark.parametrize(
         'words, expected',
@@ -306,7 +332,7 @@ class TestProblems:
         path.write_text(stream.getvalue() + 'and more\n', encoding='utf-8')
         log = LogFile(path)
         assert not log.is_command and log.header_size == log.footer_size == 0
-        assert log.command is log.started is log.outcome is log.exit_code is None
+        assert log.command is log.caller is log.started is log.outcome is log.exit_code is None
         assert not log.is_of('xtl.test')
         problems = get_problems(log)
         assert [level for level, *_ in problems] == [Level.WARNING, Level.ERROR, Level.CRITICAL]

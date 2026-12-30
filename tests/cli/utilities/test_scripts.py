@@ -131,7 +131,7 @@ class TestLogs:
         with pytest.raises(SystemExit):
             script()
         (text,) = logs()
-        assert re.match(r'# tool --name ["\']b c["\']\n', text)
+        assert re.match(r'\$ tool --name ["\']b c["\']\n', text)
         assert text.endswith('exit code 3\n')
 
     def test_mistyped_flag(self, make_script, logs):
