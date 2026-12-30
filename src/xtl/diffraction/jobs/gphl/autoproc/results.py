@@ -22,7 +22,7 @@ from xtl.diffraction.jobs.gphl.autoproc.logs import (
 from xtl.diffraction.reflections.merging import AnisotropicData, EllipsoidAxis, MergedData, MergingStatistics
 from xtl_core.options import Option, Options, VersionedOptions
 from xtl_core.system.compatibility.py310 import Self
-from xtl_core.utils.paths import absolute_path
+from xtl_core.utils.paths import absolute_path, directory_size
 
 RESULTS_NAME = 'xtl_autoPROC_results.json'
 """File name of the results of a run."""
@@ -122,6 +122,7 @@ class AutoPROCResults(VersionedOptions):
     files: dict[str, PurePosixPath] = Option(
         default_factory=dict, desc='The files that exist, by their role, relative to the output directory'
     )
+    disk_space: int | None = Option(default=None, desc='Size of all files in the output directory, in bytes')
     problems: list[Problem] = Option(default_factory=list, desc='What could not be read')
 
     @classmethod
@@ -162,6 +163,7 @@ class AutoPROCResults(VersionedOptions):
             else None,
             sweeps=[_sweep(id_, logs.imginfo[id_], logs.correct[id_]) for id_ in logs.imginfo],
             files=files,
+            disk_space=directory_size(logs.directory),
             problems=[
                 Problem(file=_relative(log.file, logs.directory), message=message)
                 for log in logs.all

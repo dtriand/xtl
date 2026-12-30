@@ -70,6 +70,12 @@ class TestContents:
             'isa': 30.5,
         }
 
+    def test_disk_space(self, tmp_path):
+        run = Run(tmp_path, ['tests01', 'tests02'])
+        before = read(run).disk_space
+        (run.autoproc / 'tests01' / 'more').write_bytes(b'12345')
+        assert before > 0 and read(run).disk_space == before + 5
+
     def test_processed_images(self, tmp_path):
         # Those that XDS processed; without its file, those of the headers
         run = Run(tmp_path, ['test'])
