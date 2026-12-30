@@ -132,7 +132,7 @@ def test_examples(name, tmp_path, monkeypatch):
     mistakes = []
     for words, command in walk_commands(app, SCRIPTS[name].name):
         found = get_examples(command.callback)
-        for args, _ in [line for example in found.items for line in example.lines] if found else []:
+        for args, _ in found.lines if found else []:
             if mistake := find_mistake(app, words, args):
                 mistakes.append(f'{" ".join(words)} {args}: {mistake}')
     assert mistakes == []

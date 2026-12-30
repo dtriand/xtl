@@ -6,7 +6,7 @@ import typer
 from tests.cli.helpers import find_mistake, invoke
 from xtl.cli.utilities import scripts
 from xtl.cli.utilities.console import attach_console
-from xtl.cli.utilities.examples import Example, examples, get_examples
+from xtl.cli.utilities.examples import CsvFile, Example, TextFile, examples, get_examples
 from xtl.cli.utilities.scripts import Script
 
 
@@ -26,6 +26,29 @@ class TestExample:
             Example(desc='Nothing')
         with pytest.raises(ValueError, match='at least one example'):
             examples(notes='Nothing')
+        with pytest.raises(ValueError, match='at least one line'):
+            TextFile('a.txt')
+
+    def test_only_commands_are_command_lines(self):
+        file = CsvFile('a.csv', '# x,y', '1,2')
+
+        @examples(Example('a.csv'), file, Example('b.csv', 'c.csv'))
+        def command(): ...
+
+        found = get_examples(command)
+        assert [args for args, _ in found.lines] == ['a.csv', 'b.csv', 'c.csv']
+        assert found.files == [file]
+        assert file.text == '# x,y\n1,2\n'
+
+    def test_colors_of_a_csv_file(self):
+        file = CsvFile('a.csv', '# x,y', '# more', '1,[2]', desc='A file')
+        assert file.to_markup('tool').splitlines() == [
+            '[i]A file[/i]',
+            '[cyan]a.csv[/]',
+            '  [bold]# x,y[/]',
+            '  [dim]# more[/]',
+            '  1[dim],[/][2]',
+        ]
 
 
 class TestHelp:
@@ -71,6 +94,31 @@ class TestHelp:
         ) in page
         assert page.count('EXAMPLES') == 1
         assert 'Not in the help' not in page
+
+    def test_layout_of_files_and_notes(self, monkeypatch):
+        app = typer.Typer()
+
+        @app.command()
+        @examples(
+            Example('a.csv', desc='Read a file', notes='Reads:   [b]a.csv[/b]\nWrites:  b.csv'),
+            CsvFile('a.csv', '# x', '[red]1', desc='The file'),
+        )
+        def command(file: str): ...
+
+        monkeypatch.setattr(scripts, 'import_object', lambda path: app)
+        page = invoke(Script('tool', 'package.app').load(), '--help').output
+        page = '\n'.join(line[1:].rstrip() for line in page.splitlines())
+        assert (
+            'EXAMPLES\n'
+            'Read a file\n'
+            '> tool a.csv\n'
+            '  Reads:   a.csv\n'
+            '  Writes:  b.csv\n\n'
+            'The file\n'
+            'a.csv\n'
+            '  # x\n'
+            '  [red]1\n'
+        ) in page
 
     @pytest.mark.parametrize('desc', [None, 'Given to typer.'])
     def test_without_a_docstring(self, monkeypatch, desc):
