@@ -1,6 +1,6 @@
 from contextlib import contextmanager
 from dataclasses import dataclass
-from functools import cache
+from functools import cache, partial
 import os
 import random
 from pathlib import Path
@@ -80,13 +80,18 @@ def pytest_runtest_call(item):
     return (yield from _skip_network_outages(item))
 
 
+def _fake_user_dir(directory: str, appname: str, **kwargs) -> str:
+    return os.path.join(directory, appname)
+
+
 @pytest.fixture(autouse=True, scope='session')
 def _temp_dirs(tmp_path_factory):
     """
     Temporary directories that the code under test creates and leaves behind (e.g. the
     default job directory of a batch job config, or the CLIs' job directories) go under
     one directory for the session, removed at its end. The environment variables are for
-    subprocesses, e.g. the workers of a pool.
+    subprocesses, e.g. the workers of a pool. The user's directories (`platformdirs`) go
+    there too, so that tests never read or write the real ones.
 
     The directory is short and directly in the system's temporary directory, not under
     pytest's: `multiprocessing` makes its sockets in it, and macOS limits their paths to
@@ -102,6 +107,15 @@ def _temp_dirs(tmp_path_factory):
         with pytest.MonkeyPatch.context() as mp:
             for name in ('TMPDIR', 'TEMP', 'TMP'):
                 mp.setenv(name, directory)
+            mp.delenv('XTL_TEMP_DIR', raising=False)
+            for name in ('CONFIG', 'STATE', 'CACHE'):
+                mp.setenv(f'XDG_{name}_HOME', os.path.join(directory, name.lower()))
+            # The same for Windows, where all of them are in one directory
+            mp.setenv('WIN_PD_OVERRIDE_LOCAL_APPDATA', os.path.join(directory, 'appdata'))
+            # Older versions of `platformdirs` don't read these variables on macOS and Windows
+            for name in ('config', 'state', 'cache'):
+                user_dir = partial(_fake_user_dir, os.path.join(directory, name))
+                mp.setattr(f'platformdirs.user_{name}_dir', user_dir)
             yield
     finally:
         tempfile.tempdir = original
@@ -228,13 +242,11 @@ def locs(tmp_path, monkeypatch) -> Locations:
     user = root / 'user'
     cwd.mkdir()
 
-    from xtl.config.settings import XTLSettings
-
     monkeypatch.delenv('XTL_CONFIG', raising=False)
     monkeypatch.chdir(cwd)
-    # Imported inside XTLSettings.locations(), so patch it at the source
+    # Looked up on every access (see xtl.shared.directories), so patch it at the source
     monkeypatch.setattr('platformdirs.user_config_dir', lambda *args, **kwargs: str(user))
-    monkeypatch.setattr(XTLSettings, 'global_config', root / 'global' / 'xtl.toml')
+    monkeypatch.setattr('xtl.config.files.GLOBAL_CONFIG', root / 'global' / 'xtl.toml')
 
     return Locations(
         root=root,

@@ -3,70 +3,69 @@ from pathlib import Path
 
 import typer
 
-from xtl.cli.cliio import Console, epilog
 from xtl.cli.diffraction.cli_utils import ZScale
+from xtl.cli.utilities.console import attach_console
+from xtl.cli.utilities.exit_codes import exit_codes
+from xtl.shared.cli import CLIGroup, ExitCode
+from xtl.tui.console import ConsoleIO
 
 
 app = typer.Typer()
 
 
-@app.command('2d', help='Plot diffraction images', epilog=epilog)
+@app.command('2d', help='Plot diffraction images')
+@exit_codes(
+    {
+        ExitCode.INPUT: 'One of the images could not be read',
+        ExitCode.OUTPUT: 'One of the output files already exists (use ``--force`` to overwrite it)',
+    }
+)
+@attach_console(highlight=False)
 def cli_diffraction_plot_2d(
     images: list[str] = typer.Argument(..., help='Images to integrate'),
     # Plotting parameters
     zscale: ZScale = typer.Option(
-        ZScale.LINEAR.value, '-z', '--zscale', help='Intensity scale', rich_help_panel='Plotting parameters'
+        ZScale.LINEAR.value, '-z', '--zscale', help='Intensity scale', rich_help_panel=CLIGroup.PLOTTING
     ),
-    zmin: float = typer.Option(
-        None, '--zmin', help='Minimum value for intensities', rich_help_panel='Plotting parameters'
-    ),
-    zmax: float = typer.Option(
-        None, '--zmax', help='Maximum value for intensities', rich_help_panel='Plotting parameters'
-    ),
+    zmin: float = typer.Option(None, '--zmin', help='Minimum value for intensities', rich_help_panel=CLIGroup.PLOTTING),
+    zmax: float = typer.Option(None, '--zmax', help='Maximum value for intensities', rich_help_panel=CLIGroup.PLOTTING),
     normalize: bool = typer.Option(
-        False, '-n', '--normalize', help='Normalize the intensities', rich_help_panel='Plotting parameters'
+        False, '-n', '--normalize', help='Normalize the intensities', rich_help_panel=CLIGroup.PLOTTING
     ),
     nstd: float = typer.Option(
         4.0,
         '-N',
         '--nstd',
         help='Number of standard deviations for normalization',
-        rich_help_panel='Plotting parameters',
+        rich_help_panel=CLIGroup.PLOTTING,
     ),
     hot_pixels: float = typer.Option(
         None,
         '-hp',
         '--hot-pixels',
         help='Mask pixels with value greater than this',
-        rich_help_panel='Plotting parameters',
+        rich_help_panel=CLIGroup.PLOTTING,
     ),
     # Output parameters
     save: bool = typer.Option(
-        False, '-s', '--save', help='Export images to files', rich_help_panel='Output parameters', is_flag=True
+        False, '-s', '--save', help='Export images to files', rich_help_panel=CLIGroup.OUTPUT, is_flag=True
     ),
     save_only: bool = typer.Option(
         False,
         '-S',
         '--save-only',
         help='Only save the resulting images',
-        rich_help_panel='Output parameters',
+        rich_help_panel=CLIGroup.OUTPUT,
         is_flag=True,
     ),
-    output_dir: Path = typer.Option(
-        '.', '-o', '--output', help='Output directory', rich_help_panel='Output parameters'
-    ),
+    output_dir: Path = typer.Option('.', '-o', '--output', help='Output directory', rich_help_panel=CLIGroup.OUTPUT),
     overwrite: bool = typer.Option(
-        False, '-f', '--force', help='Overwrite existing files', rich_help_panel='Output parameters', is_flag=True
+        False, '-f', '--force', help='Overwrite existing files', rich_help_panel=CLIGroup.OUTPUT, is_flag=True
     ),
-    # Debugging
-    verbose: int = typer.Option(
-        0, '-v', '--verbose', count=True, help='Print additional information', rich_help_panel='Debugging'
-    ),
-    debug: bool = typer.Option(
-        False, '--debug', hidden=True, help='Print debug information', rich_help_panel='Debugging'
-    ),
+    *,
+    console: ConsoleIO,
 ):
-    cli = Console(verbose=verbose, debug=debug)
+    verbose = console.verbose
     input_images = images
 
     try:
@@ -74,9 +73,9 @@ def cli_diffraction_plot_2d(
 
         images = get_image_frames(input_images)
     except ValueError as e:
-        cli.print_traceback(e)
-        cli.print('Error: Failed to read all images', style='red')
-        raise typer.Abort()
+        console.print_traceback(e)
+        console.print('Error: Failed to read all images', style='red')
+        raise typer.Exit(ExitCode.INPUT)
 
     # Imports
     import matplotlib.pyplot as plt
@@ -107,20 +106,20 @@ def cli_diffraction_plot_2d(
         if hot_pixels:
             image.mask.mask_intensity_greater_than(hot_pixels)
             if verbose:
-                cli.print(f'Masked hot pixels with intensity >= {hot_pixels}', style='cyan')
+                console.print(f'Masked hot pixels with intensity >= {hot_pixels}', style='cyan')
         if normalize:
             mean = np.nanmean(image.data_masked)
             std = np.nanstd(image.data_masked)
             if zmin is not None and verbose:
-                cli.print('Skipping zmin normalization: already set', style='yellow')
+                console.print('Skipping zmin normalization: already set', style='yellow')
             else:
                 vmin = mean - nstd * std
             if zmax is not None and verbose:
-                cli.print('Skipping zmax normalization: already set', style='yellow')
+                console.print('Skipping zmax normalization: already set', style='yellow')
             else:
                 vmax = mean + nstd * std
             if verbose:
-                cli.print(
+                console.print(
                     f'Normalization: mean={mean:.4e}, std={std:.4e}, zmin={vmin:.4e}, zmax={vmax:.4e}', style='cyan'
                 )
         else:
@@ -147,19 +146,19 @@ def cli_diffraction_plot_2d(
             if i == nimages - 1:
                 ax.cax.colorbar(m)
                 if verbose:
-                    cli.print(f'Colorbar: zmin={vmin:.4e}, zmax={vmax:.4e}', style='cyan')
+                    console.print(f'Colorbar: zmin={vmin:.4e}, zmax={vmax:.4e}', style='cyan')
         else:
             ax.set_title(f'{image.file.name}:{image.frame}')
             ax.cax.colorbar(m)
             if verbose:
-                cli.print(f'Colorbar: zmin={vmin:.4e}, zmax={vmax:.4e}', style='cyan')
+                console.print(f'Colorbar: zmin={vmin:.4e}, zmax={vmax:.4e}', style='cyan')
 
         # Save image
-        if save:
+        if save or save_only:
             output_image = output_dir.expanduser().resolve() / f'{image.file.stem}.png'
             if output_image.exists() and not overwrite:
-                cli.print(f'Error: File {output_image} already exists, use --force to overwrite', style='red')
-                raise typer.Abort()
+                console.print(f'Error: File {output_image} already exists, use --force to overwrite', style='red')
+                raise typer.Exit(ExitCode.OUTPUT)
 
             output_image.parent.mkdir(parents=True, exist_ok=True)
             fig.savefig(output_image, dpi=300)

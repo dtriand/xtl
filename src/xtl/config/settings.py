@@ -6,12 +6,12 @@ settings is :class:`XTLSettings`.
 
 from __future__ import annotations
 import logging
-from dataclasses import dataclass
 from pathlib import Path
 import threading
-from typing import Any, ClassVar, Iterable, Optional, Literal, get_origin, TYPE_CHECKING
+from typing import Any, ClassVar, Iterable, Optional, get_origin, TYPE_CHECKING
 
 from pydantic import PrivateAttr, model_validator
+import tomlkit
 
 from xtl import version as current_version
 from xtl.automate import ComputeSite
@@ -20,7 +20,7 @@ from xtl.jobs.sites import ComputeSite as ComputeSite2
 from xtl.jobs.shells import Shell
 from xtl.jobs.policies import CommandPolicy
 from xtl_core.version_info import VersionInfo
-from xtl.shared.environment import XTL_CONFIG
+from xtl.config.files import CONFIG_NAME, ConfigFileInfo, get_active, get_locations
 from xtl_core.system.os import CPU_CORES
 from xtl_core.system.os.permissions import FilePermissions
 from xtl_core.options import Option, Options, VersionedOptions
@@ -106,7 +106,7 @@ class UnitsSettings(Settings):
 
 class AutomatePermissionsSettings(Settings):
     """
-    Permission handling when using :mod:xtl.automate
+    Permission handling when using :mod:`xtl.automate`
     """
 
     # Model attributes
@@ -160,7 +160,7 @@ class JobsSettings(Settings):
     """
 
     # Model attributes
-    job_digits: int = Option(default=5, desc='Number of digits to use for generation of random job IDs')
+    job_digits: int = Option(default=5, ge=2, desc='Number of digits to use for generation of random job IDs')
 
     compute_site: ComputeSite2 = Option(default=ComputeSite2.LOCAL, desc='Default compute site for job execution')
 
@@ -301,7 +301,7 @@ _checks_lock = threading.Lock()
 
 class AtsasSettings(DependencySettings):
     """
-    Settings for `ATSAS <https://biosaxs.com/software.html>`_
+    Settings for :ext:`atsas`
     """
 
     _provides = frozenset({'datcmp', 'datop'})
@@ -309,7 +309,7 @@ class AtsasSettings(DependencySettings):
 
 class AutoprocSettings(DependencySettings):
     """
-    Settings for `autoPROC <https://www.globalphasing.com/autoproc/>`_
+    Settings for :ext:`autoproc`
     """
 
     _provides = frozenset({'process', 'aP_wf_process'})
@@ -317,7 +317,7 @@ class AutoprocSettings(DependencySettings):
 
 class EasyBraggSettings(DependencySettings):
     """
-    Settings for `easyBragg <https://github.com/pixel-modelers/easyBragg>`_
+    Settings for :ext:`easybragg`
     """
 
     _provides = frozenset({'easyBragg.python'})
@@ -470,8 +470,12 @@ class CLIConsoleFormatSettings(Settings):
     """
 
     # Model attributes
-    rich: bool = Option(default=True, desc='Enable rich formatted output')
+    # NB: `xtl.cli.utilities.console` reads these from the file itself, without loading the settings
+    rich: bool = Option(default=True, desc='Colors and styles in what commands print')
     striped_tables: bool = Option(default=True, desc='Alternating row colors in tables')
+    fancy_progress: bool = Option(
+        default=True, desc='Successful, failed and running jobs in different colors in progress bars'
+    )
 
 
 class CLISettings(Settings):
@@ -485,22 +489,14 @@ class CLISettings(Settings):
 
     max_fps: int = Option(default=10, gt=1, lt=60, desc='Maximum refreshes (per s) for live console elements')
 
-    job_log_files: bool = Option(default=True, desc='Write a log file (xtl.log) in the directory of each job')
-
-
-@dataclass(frozen=True)
-class ConfigFileInfo:
-    """
-    A candidate location for the ``xtl.toml`` configuration file.
-    """
-
-    name: Literal['env', 'local', 'user', 'global']
-    path: Path
-    creatable: bool
-
-    @property
-    def exists(self) -> bool:
-        return self.path.is_file()
+    # NB: `xtl.shared.cli.logging` reads this one from the file itself, before the settings are loaded
+    cmd_logs: bool = Option(
+        default=True, desc="Write a log file for each command, in the user's state directory (the latest 100 are kept)"
+    )
+    job_logs: bool = Option(default=True, desc='Write a log file (xtl.log) in the directory of each job')
+    job_failure_code: bool = Option(
+        default=False, desc='End a command with exit code 6 if any of its jobs failed, instead of 0'
+    )
 
 
 class XTLSettings(Settings, VersionedOptions):
@@ -514,16 +510,6 @@ class XTLSettings(Settings, VersionedOptions):
     #  releases that change it
     _version_path: ClassVar[str] = 'version'
     _current_version: ClassVar[VersionInfo] = current_version
-
-    # Class variables are ignored by Pydantic validation/serialization
-    _toml: ClassVar[str] = 'xtl.toml'
-    global_config: ClassVar[Path] = (Path(__file__).parent.parent / _toml).absolute()
-    """
-    Path to the global configuration file, typically located in the XTL installation
-    directory.
-
-    :meta hide-value:
-    """
 
     # Private attributes are also ignored by Pydantic
     _parse_env: bool = PrivateAttr(default=False)
@@ -617,16 +603,20 @@ class XTLSettings(Settings, VersionedOptions):
         return _settings
 
     @classmethod
-    def _read(cls, path: Path) -> tuple[Optional['XTLSettings'], list[str], list[str]]:
+    def _read(cls, source: Path | str) -> tuple[Optional['XTLSettings'], list[str], list[str]]:
         """
         Read a configuration file without logging.
 
-        :param path: Path to the configuration file to read.
+        :param source: Path to the configuration file to read, or its text.
         :return: A tuple of the loaded settings (``None`` if the file cannot be read),
                  a list of errors and a list of warnings.
         """
         try:
-            _settings = cls.from_toml(path)
+            if isinstance(source, str):
+                # Not `from_toml()`, which could take it for a path
+                _settings = cls.from_dict(tomlkit.parse(source).unwrap())
+            else:
+                _settings = cls.from_toml(source)
         except OptionsValidationError as e:
             # One error per invalid value, located without the model name
             #  (e.g. 'units.temperature' instead of 'XTLSettings.units.temperature')
@@ -686,6 +676,17 @@ class XTLSettings(Settings, VersionedOptions):
         return errors, warnings
 
     @classmethod
+    def check_text(cls, text: str) -> tuple[list[str], list[str]]:
+        """
+        Check the text of a configuration file, as :meth:`check_file` does for a file.
+
+        :param text: The text, as TOML.
+        :return: A list of errors and a list of warnings.
+        """
+        _, errors, warnings = cls._read(text)
+        return errors, warnings
+
+    @classmethod
     def initialize(cls, create: bool = True) -> 'XTLSettings':
         """
         Initialize from the first existing ``xtl.toml`` in :meth:`locations`, in
@@ -712,7 +713,7 @@ class XTLSettings(Settings, VersionedOptions):
         # If no config file exists, initialize with defaults
         _settings = cls()
         if not create:
-            logger.info('No %(toml)s found, initializing with default settings', {'toml': cls._toml})
+            logger.info('No %(toml)s found, initializing with default settings', {'toml': CONFIG_NAME})
             return _settings
 
         # Save config to the first creatable location
@@ -750,9 +751,7 @@ class XTLSettings(Settings, VersionedOptions):
             by :meth:`locations` (default: computed now)
         :return: A :class:`ConfigFileInfo`, or ``None`` if no config file exists
         """
-        if locations is None:
-            locations = cls.locations()
-        return next((loc for loc in locations if loc.exists), None)
+        return get_active(cls.locations() if locations is None else locations)
 
     @classmethod
     def locations(cls) -> list[ConfigFileInfo]:
@@ -763,27 +762,4 @@ class XTLSettings(Settings, VersionedOptions):
 
         :return: A list of :class:`ConfigFileInfo`, whether the files exist or not
         """
-        from platformdirs import user_config_dir
-
-        locations = []
-
-        # Environment variable (if set)
-        env_path = XTL_CONFIG.value
-        if env_path is not None:
-            if env_path.is_dir():
-                logger.warning('Ignoring XTL_CONFIG, it points to a directory: %(path)s', {'path': env_path})
-            else:
-                locations.append(ConfigFileInfo(name='env', path=env_path, creatable=True))
-
-        # Local config (never create automatically)
-        locations.append(ConfigFileInfo(name='local', path=Path.cwd() / cls._toml, creatable=False))
-
-        # User config (platform-dependent)
-        locations.append(
-            ConfigFileInfo(name='user', path=Path(user_config_dir('xtl', appauthor=False)) / cls._toml, creatable=True)
-        )
-
-        # Global config (installation directory)
-        locations.append(ConfigFileInfo(name='global', path=cls.global_config, creatable=True))
-
-        return locations
+        return get_locations()

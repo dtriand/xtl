@@ -16,10 +16,10 @@ from typer.testing import CliRunner
 
 from tests.jobs.helpers import POOLS
 from xtl import settings
-from xtl.cli.utilities.common import ConsoleOptions, JobOptions, get_console_options, get_job_options
-from xtl.cli.utilities.decorators import attach_hook, typer_async
+from xtl.cli.utilities.console import attach_console
 from xtl.config.settings import XTLSettings
 from xtl.jobs.config import BatchJobConfig, JobConfig, SteppedJobConfig
+from xtl.jobs.directories import DirectoryMode
 from xtl.jobs.exceptions import SubprocessError
 from xtl.jobs.jobs import BatchJob, Job, SteppedJob
 from xtl.jobs.logging import FileHandlerConfig, JobFileHandlerConfig, LoggerConfig, LoggingFormat
@@ -122,7 +122,7 @@ class Pipeline(SteppedJob[SteppedJobConfig]):
 
 
 class KeptPipeline(Pipeline):
-    _keep_files = True
+    _directory_mode = DirectoryMode.PERMANENT
 
 
 def logging_to(log: Path, level: int = logging.INFO) -> LoggerConfig:
@@ -251,23 +251,19 @@ class TestTimeouts:
         assert elapsed < 15
 
 
-# A command line tool, written like xtl's: options from the hooks, a live pool from the console
+# A command line tool, written like xtl's: options with the console, a live pool from it
 
 app = typer.Typer()
 
 
 @app.command()
-@attach_hook(func=get_console_options, hook_output='console_options')
-@attach_hook(func=get_job_options, hook_output='job_options')
-@typer_async
+@attach_console(jobs=True)
 async def greet(
     names: list[str] = typer.Argument(..., help='Who to greet; `fail` makes a job fail'),
     root: Path = typer.Option(..., '--root', help='Where the jobs work'),
-    job_options: JobOptions = typer.Option(),
-    console_options: ConsoleOptions = typer.Option(),
+    *,
+    console: ConsoleIO,
 ):
-    console = ConsoleIO(verbose=console_options.verbose, debug=console_options.debug)
-    console.apply_job_options(job_options)
     configs = [GreetConfig(job_directory=root / name, name=name, code=3 if name == 'fail' else 0) for name in names]
     async with console.get_pool('async', max_jobs=2) as pool:
         pool.submit(Greet, configs=configs, job_ids=names)
@@ -308,7 +304,7 @@ class TestCommandLine:
         result = run(['a', 'fail', '--root', str(tmp_path)])
         assert result.exit_code == 1
         assert 'a: hello a' in text(result)
-        assert 'An error occurred while executing jobs' in text(result)
+        assert '1 of 2 jobs failed' in text(result)
         assert 'failed with return code 3' in text(result)
         assert [p.name for p in tmp_path.iterdir()] == ['fail']
 

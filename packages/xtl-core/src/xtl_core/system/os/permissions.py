@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 import re
 import stat
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Iterable, Optional
 
 from xtl_core.system.compatibility.py310 import StrEnum
 from xtl_core.utils.strings import shorten
@@ -433,6 +433,7 @@ def chmod_recursively(
     path: str | Path,
     files_permissions: Optional[int | str | FilePermissions] = None,
     directories_permissions: Optional[int | str | FilePermissions] = None,
+    skip_files: Iterable[str | Path] = (),
 ):
     """
     Change the permissions of a directory and of all files and subdirectories within it,
@@ -443,6 +444,8 @@ def chmod_recursively(
         unchanged
     :param directories_permissions: The desired permissions for directories; ``None``
         leaves them unchanged
+    :param skip_files: Files to leave unchanged, as paths that start with ``path``, as
+        it is given
     :raises ValueError: If neither permissions are given, or one isn't valid.
     :raises FileNotFoundError: If the path doesn't exist.
     :raises OSError: If a permission can't be changed, or a directory can't be listed.
@@ -452,13 +455,14 @@ def chmod_recursively(
     files_mode = None if files_permissions is None else get_permissions_in_decimal(files_permissions)
     directories_mode = None if directories_permissions is None else get_permissions_in_decimal(directories_permissions)
 
+    skipped = {Path(file) for file in skip_files}
     path = Path(path)
     if path.is_symlink():
         return
     if not path.exists():
         raise FileNotFoundError(f"'{path}' does not exist")
     if not path.is_dir():
-        if files_mode is not None:
+        if files_mode is not None and path not in skipped:
             path.chmod(files_mode)
         return
 
@@ -473,12 +477,12 @@ def chmod_recursively(
     if top_down and directories_mode is not None:
         path.chmod(directories_mode)
     for root, dirs, files in os.walk(path, topdown=top_down, onerror=_raise):
-        for names, mode in ((files, files_mode), (dirs, directories_mode)):
+        for names, mode, skip in ((files, files_mode, skipped), (dirs, directories_mode, ())):
             if mode is None:
                 continue
             for name in names:
                 p = Path(root) / name
-                if not p.is_symlink():
+                if p not in skip and not p.is_symlink():
                     p.chmod(mode)
     if not top_down and directories_mode is not None:  # never None when bottom-up
         path.chmod(directories_mode)

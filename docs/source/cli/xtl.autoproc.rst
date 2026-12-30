@@ -1,6 +1,6 @@
 ``xtl.autoproc``
 ================
-The ``xtl.autoproc`` command is a wrapper around `autoPROC <https://www.globalphasing.com/autoproc/>`_ from Global
+The ``xtl.autoproc`` command is a wrapper around :ext:`autoproc` from Global
 Phasing Ltd. This command helps in processing several datasets with autoPROC in batch mode, either with the same or
 different parameters. In addition, it can also take care of loading the dependencies, setting up file permissions and
 parsing the results, with minimum user intervention.
@@ -12,7 +12,7 @@ Prerequisites
     ``xtl.autoproc`` is currently only tested and officially supported on Linux systems.
 
 In order for ``xtl.autoproc`` to run, a working installation of autoPROC is required (instructions can be found
-`here <https://www.globalphasing.com/autoproc/manual/installation/>`_). This implies that all autoPROC dependencies are
+:ext:`here <autoproc:installation>`). This implies that all autoPROC dependencies are
 also installed.
 
 Once installed, the autoPROC ``process`` command should be discoverable in the system's PATH. You can check this by
@@ -26,7 +26,7 @@ If the above command returns a path, then you are good to go.
 
 .. hint::
     If autoPROC is not available on the system PATH, then ``xtl.autoproc`` can also leverage modules (*e.g.*
-    `Environment Modules <https://github.com/envmodules/modules>`_) to load the required dependencies. Detailed
+    :ext:`modules`) to load the required dependencies. Detailed
     documentation will be provided in the future.
 
 ``process`` command
@@ -151,8 +151,7 @@ a ``group_id`` column in the CSV file, *e.g.*:
 
 In the above example, ``dataset2_00001.cbf.gz`` and ``dataset3_00002.cbf.gz`` will be merged into the same dataset,
 since they have they same ``group_id``. This option essentially passes multiple ``-Id`` flags to the autoPROC
-``process`` command (see `Multi-sweep dataset processing
-<http://www.globalphasing.com/autoproc/manual/autoPROC7.html#step5>`_).
+``process`` command (see :ext:`autoproc:multi-sweep`).
 
 .. seealso::
 
@@ -553,4 +552,8 @@ Internally, the provided arguments will be converted into a ``{parameter: value}
 character, and then try to apply proper character escaping to the value, *e.g.* padding with double quotes if it
 contains any spaces, before passing it to the autoPROC command. However, do note that no checks will be performed on the
 parameter names to ensure that they are valid autoPROC parameters. This responsibility falls on the user. A list of all
-the supported autoPROC parameters can be found `here <https://www.globalphasing.com/autoproc/manual/appendix1.html>`_.
+the supported autoPROC parameters can be found :ext:`here <autoproc:parameters>`.
+
+All options
+-----------
+.. cli-help:: xtl.autoproc

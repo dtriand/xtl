@@ -28,10 +28,10 @@ def test_console_script_help(name):
     # Windows when stdout is redirected and the console encoding is not UTF-8
     env = os.environ | {'PYTHONUTF8': '1'}
     result = subprocess.run([script, '--help'], capture_output=True, text=True, encoding='utf-8', env=env, timeout=120)
-    if not ALL_INSTALLED and result.returncode == 1 and 'pip install "xtl[' in result.stderr:
+    if not ALL_INSTALLED and result.returncode == 5 and 'pip install "xtl[' in result.stderr:
         # The command can't start without its extra, and says so
         assert result.stderr.startswith(f'{name} needs ')
         assert 'Traceback' not in result.stderr
         return
     assert result.returncode == 0, f'{name} --help failed:\n{result.stderr}'
-    assert 'Usage' in result.stdout
+    assert 'usage' in result.stdout.lower()  # as `xtl-python` has it, whose help is Python's

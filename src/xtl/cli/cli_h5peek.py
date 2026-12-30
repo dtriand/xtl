@@ -125,7 +125,7 @@ def cli_h5peek(
                         entry_type = f'{dtype}'
                 else:
                     entry_type = type(obj)
-                    print(entry_type)
+                    cli.echo(entry_type)
                 tree.append([entry, f'[{entry_type}]'])
 
             attrs = f[path].attrs

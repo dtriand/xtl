@@ -4,7 +4,6 @@ from typing import Optional
 
 
 from xtl_core.options import Option
-from xtl_core.options.validators import cast_as_temp_dir_if_none
 from xtl.jobs.jobs import BatchJob
 from xtl.jobs.config import BatchJobConfig
 from xtl.jobs.shells import Shell
@@ -16,21 +15,16 @@ class ATSASBatchJobConfig(BatchJobConfig, abc.ABC):
     Base configuration for ATSAS batch jobs.
     """
 
-    job_directory: Optional[Path] = Option(
-        default_factory=lambda: cast_as_temp_dir_if_none(None, prefix='xtl_atsas_'),
-        desc='Directory for job execution and results',
-        cast_as=lambda x: cast_as_temp_dir_if_none(x, prefix='xtl_atsas_'),
-    )
     filename: str = 'atsas'
     name: Optional[str] = 'xtl.ATSASBatchJob'
     description: Optional[str] = 'ATSAS batch job'
     templates: dict[Shell, str] = Option(
         default_factory=lambda: {
-            Shell.BASH: '__XTL_COMMENT__ __XTL_DOCSTRING____XTL_NL__'
+            Shell.BASH: '__XTL_COMMENT__ Run __ATSAS_EXEC____XTL_NL__'
             '__ATSAS_EXEC__ __INPUT_FILES__ __ATSAS_KWARGS____XTL_NL__',
-            Shell.CMD: '__XTL_COMMENT__ __XTL_DOCSTRING____XTL_NL__'
+            Shell.CMD: '__XTL_COMMENT__ Run __ATSAS_EXEC____XTL_NL__'
             '__ATSAS_EXEC__ __INPUT_FILES__ __ATSAS_KWARGS____XTL_NL__',
-            Shell.POWERSHELL: '__XTL_COMMENT__ __XTL_DOCSTRING____XTL_NL__'
+            Shell.POWERSHELL: '__XTL_COMMENT__ Run __ATSAS_EXEC____XTL_NL__'
             '__ATSAS_EXEC__ __INPUT_FILES__ __ATSAS_KWARGS____XTL_NL__',
         },
         desc='Templates for the content of the batch file for different shells',
@@ -64,6 +58,7 @@ class DatcmpBatchJob(BatchJob[DatcmpBatchJobConfig]):
     Job to compare SAXS datasets using ATSAS `datcmp`.
     """
 
+    _job_prefix = 'xtl_atsas'
     _dependencies = {'atsas'}
 
 
@@ -73,11 +68,11 @@ class DatopBatchJobConfig(ATSASBatchJobConfig):
     description: Optional[str] = 'DATOP batch job'
     templates: dict[Shell, str] = Option(
         default_factory=lambda: {
-            Shell.BASH: '__XTL_COMMENT__ __XTL_DOCSTRING____XTL_NL__'
+            Shell.BASH: '__XTL_COMMENT__ Run __ATSAS_EXEC____XTL_NL__'
             '__ATSAS_EXEC__ __OPERATOR__ __INPUT_FILE__ __OP_VALUE__ __ATSAS_KWARGS____XTL_NL__',
-            Shell.CMD: '__XTL_COMMENT__ __XTL_DOCSTRING____XTL_NL__'
+            Shell.CMD: '__XTL_COMMENT__ Run __ATSAS_EXEC____XTL_NL__'
             '__ATSAS_EXEC__ __OPERATOR__ __INPUT_FILE__ __OP_VALUE__ __ATSAS_KWARGS____XTL_NL__',
-            Shell.POWERSHELL: '__XTL_COMMENT__ __XTL_DOCSTRING____XTL_NL__'
+            Shell.POWERSHELL: '__XTL_COMMENT__ Run __ATSAS_EXEC____XTL_NL__'
             '__ATSAS_EXEC__ __OPERATOR__ __INPUT_FILE__ __OP_VALUE__ __ATSAS_KWARGS____XTL_NL__',
         },
         desc='Templates for the content of the batch file for different shells',
@@ -103,4 +98,5 @@ class DatopBatchJob(BatchJob[DatopBatchJobConfig]):
     Job to compare SAXS datasets using ATSAS `datop`.
     """
 
+    _job_prefix = 'xtl_atsas'
     _dependencies = {'atsas'}

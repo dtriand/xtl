@@ -1,6 +1,7 @@
 """
 Central location for various compatibility checks. Stand-ins for what older Python versions lack are in a module per
-version, *e.g.* :mod:`xtl_core.system.compatibility.py310`, which goes once that version is no longer supported.
+version, *e.g.* :mod:`xtl_core.system.compatibility.py310`, which goes once that version is no longer supported. What
+they all lack on Windows is in ``_windows``, for the functions of :mod:`xtl_core.system.os`.
 """
 
 import sys

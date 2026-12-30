@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from xtl.config.settings import DependencySettings
 from xtl_core.system.compatibility import OS_POSIX, OS_WINDOWS, PY310_OR_LESS
 from xtl_core.system.compatibility.py310 import StrEnum
+from xtl.shared.directories import create_temp_dir
 from xtl.shared.environment import XTL_COMPUTE_SITE
 from xtl.jobs.batchfiles import BatchFile, BatchFileStatus
 from xtl.jobs.dependencies import DependencyCheck, dependency_name
@@ -73,7 +74,7 @@ class BaseComputeSite(ABC):
         self,
         default_shell: Optional[Shell | ShellType] = None,
         shells: Optional[Iterable[Shell | ShellType]] = None,
-        policy: Optional[CommandPolicy | CommandPolicyType] = None,
+        policy: Optional[CommandPolicy | str | CommandPolicyType] = None,
     ):
         """
         :param default_shell: The shell to prefer, instead of the site's own default
@@ -88,7 +89,8 @@ class BaseComputeSite(ABC):
             if not self.is_valid_shell(self._default_shell):
                 raise ValueError(f'Shell {self._default_shell!r} is not one of the shells that the site supports')
         if policy is not None:
-            self._policy = policy.get() if isinstance(policy, CommandPolicy) else policy
+            # NB: Settings hold the value of an enum member, a string
+            self._policy = CommandPolicy(policy).get() if isinstance(policy, str) else policy
 
     @staticmethod
     def _as_shell(shell: Shell | ShellType) -> Shell:
@@ -133,7 +135,11 @@ class BaseComputeSite(ABC):
 
     @abstractmethod
     def prepare_preamble(
-        self, dependencies: Iterable[DependencySettings | str] | DependencySettings | str | None, shell: ShellType
+        self,
+        dependencies: Iterable[DependencySettings | str] | DependencySettings | str | None,
+        shell: ShellType,
+        docstring: str | None = None,
+        programs: Iterable[str] | None = None,
     ) -> str: ...
 
     @abstractmethod
@@ -245,22 +251,37 @@ class LocalSite(BaseComputeSite):
         lines = self._setup_lines(self.resolve_dependencies(dependencies), shell)
         return ''.join(line + shell.new_line_char for line in lines)
 
-    def _setup_lines(self, dependencies: list[DependencySettings], shell: ShellType, report: bool = False) -> list[str]:
+    def _setup_sections(
+        self, dependencies: list[DependencySettings], shell: ShellType, report: bool = False
+    ) -> list[tuple[str, list[str]]]:
         """
-        The lines of :meth:`prepare_setup`; with ``report``, as a check runs them, reporting what didn't work.
+        The lines of :meth:`prepare_setup` in sections, each with a comment that says what its lines do; with
+        ``report``, as a check runs them, reporting what didn't work.
         """
         from xtl import settings
 
         directories = [settings.dependencies.path, *(dep.path for dep in dependencies)]
-        return [shell.get_path_command(directory) for directory in directories if directory is not None]
+        lines = [shell.get_path_command(directory) for directory in directories if directory is not None]
+        return [('Add programs to PATH', lines)]
+
+    def _setup_lines(self, dependencies: list[DependencySettings], shell: ShellType, report: bool = False) -> list[str]:
+        """
+        The lines of :meth:`_setup_sections`, without the comments.
+        """
+        return [line for _, lines in self._setup_sections(dependencies, shell, report=report) for line in lines]
 
     @staticmethod
-    def _guard_lines(dependencies: list[DependencySettings], shell: ShellType) -> list[str]:
+    def _guard_lines(
+        dependencies: list[DependencySettings], shell: ShellType, programs: Iterable[str] | None = None
+    ) -> list[str]:
         """
-        One line per executable of the dependencies, which ends the batch file if the executable isn't found.
+        One line per executable of the dependencies, or only those in ``programs`` if given, which ends the batch
+        file if the executable isn't found.
         """
-        executables = sorted({exe for dep in dependencies for exe in dep.provides})
-        return [shell.get_guard_command(exe) for exe in executables]
+        executables = {exe for dep in dependencies for exe in dep.provides}
+        if programs is not None:
+            executables &= set(programs)
+        return [shell.get_guard_command(exe) for exe in sorted(executables)]
 
     def _prepare_directives(self, shell: ShellType, **kwargs) -> str:
         """
@@ -272,22 +293,36 @@ class LocalSite(BaseComputeSite):
         self,
         dependencies: Iterable[DependencySettings | str] | DependencySettings | str | None,
         shell: ShellType,
+        docstring: str | None = None,
+        programs: Iterable[str] | None = None,
         **kwargs,
     ) -> str:
         """
-        The preamble of a batch file: the shebang, the site's directives (if any), the setup of the dependencies
-        (see :meth:`prepare_setup`), and a guard line for each executable they provide, which ends the batch file with
-        exit code 127 if the executable isn't found, before any command runs. Then passed through the policy, if any.
+        The preamble of a batch file: the shebang, the docstring, the site's directives (if any), the setup of the
+        dependencies (see :meth:`prepare_setup`), and a guard line for each executable they provide, which ends the
+        batch file with exit code 127 if the executable isn't found, before any command runs. The setup and the guards
+        are in sections, each after a blank line and with a comment. Then passed through the policy, if any.
 
         :param dependencies: Dependency names or settings, or None.
         :param shell: The shell to write the preamble for.
+        :param docstring: A line about the batch file, written as a comment.
+        :param programs: The executables to guard, if not all that the dependencies provide.
         :param kwargs: Passed to the site's directives, e.g. ``config`` on a Slurm site.
         :raises ValueError: If a name or a directory can't be written safely in the shell.
         """
+        nl, comment = shell.new_line_char, shell.comment_char
         resolved = self.resolve_dependencies(dependencies)
-        lines = [*self._setup_lines(resolved, shell), *self._guard_lines(resolved, shell)]
-        preamble = self._prepare_shebang(shell) + self._prepare_directives(shell, **kwargs)
-        preamble += ''.join(line + shell.new_line_char for line in lines)
+        preamble = self._prepare_shebang(shell)
+        if docstring:
+            preamble += f'{comment} {docstring}{nl}'
+        preamble += self._prepare_directives(shell, **kwargs)
+        for title, lines in (
+            *self._setup_sections(resolved, shell),
+            ('Check that the programs exist', self._guard_lines(resolved, shell, programs)),
+        ):
+            if lines:
+                preamble += nl if preamble else ''
+                preamble += ''.join(line + nl for line in (f'{comment} {title}', *lines))
         return self.policy.intercept_preamble(preamble) if self.policy else preamble
 
     def prepare_command(self, command: str) -> str:
@@ -335,7 +370,11 @@ class LocalSite(BaseComputeSite):
             return DependencyCheck(dependency=name, found=False, error=str(e))
 
         script = self._prepare_shebang(shell) + ''.join(line + shell.new_line_char for line in lines)
-        result = self._run_script(script, shell)
+        try:
+            result = self._run_script(script, shell)
+        except OSError as e:
+            # The script can't be written, e.g. because the temporary directory isn't safe to use
+            return DependencyCheck(dependency=name, found=False, error=str(e))
         if result is None:
             return DependencyCheck(
                 dependency=name,
@@ -379,7 +418,7 @@ class LocalSite(BaseComputeSite):
         """
         Run a script in a shell, as a batch file would run, from a temporary file.
         """
-        fd, file = tempfile.mkstemp(prefix='xtl-check-', suffix=shell.batch_extension)
+        fd, file = tempfile.mkstemp(prefix='xtl-check-', suffix=shell.batch_extension, dir=create_temp_dir())
         try:
             with os.fdopen(fd, 'w', encoding=shell.file_encoding, newline='') as f:
                 f.write(script)
@@ -521,7 +560,8 @@ class LocalSite(BaseComputeSite):
             batch.logger.debug(
                 'Sending %(signal)s to the processes of batch file %(file)s', {'signal': sig.name, 'file': batch.file}
             )
-            with contextlib.suppress(ProcessLookupError):
+            # macOS also refuses it for processes that have just ended. What still runs is found out below.
+            with contextlib.suppress(ProcessLookupError, PermissionError):
                 os.killpg(pgid, sig)
             deadline = asyncio.get_running_loop().time() + LocalSite._TERMINATE_GRACE
             while LocalSite._group_alive(pgid) and asyncio.get_running_loop().time() < deadline:
@@ -586,12 +626,12 @@ class LocalSite(BaseComputeSite):
 
 class ModulesSite(LocalSite):
     """
-    A compute site that uses
-    `Environment Modules <https://modules.readthedocs.io/en/latest/>`_ to manage
-    software dependencies.
+    A compute site that uses :ext:`modules` to manage software dependencies.
     """
 
-    def _setup_lines(self, dependencies: list[DependencySettings], shell: ShellType, report: bool = False) -> list[str]:
+    def _setup_sections(
+        self, dependencies: list[DependencySettings], shell: ShellType, report: bool = False
+    ) -> list[tuple[str, list[str]]]:
         """
         On this site: the module command made available if the shell needs it, ``module purge``, the common modules
         and then each dependency's, in their order (one line per dependency, or per module with ``report``), then the
@@ -599,12 +639,12 @@ class ModulesSite(LocalSite):
         """
         from xtl import settings
 
-        lines = [shell.module_setup] if shell.module_setup else []
+        command = [shell.module_setup] if shell.module_setup else []
         groups = [settings.dependencies.modules, *(dep.modules for dep in dependencies)]
         if report and any(groups):
             # Whether the shell has the module command, so that a missing one is told apart from missing modules
-            lines.append(shell.get_found_report_command(shell.module_command, kind='command'))
-        lines.append(shell.get_module_command('purge'))
+            command.append(shell.get_found_report_command(shell.module_command, kind='command'))
+        lines = [shell.get_module_command('purge')]
         for modules in groups:
             if not modules:
                 continue
@@ -612,7 +652,11 @@ class ModulesSite(LocalSite):
                 lines.extend(shell.get_load_report_command(module) for module in modules)
             else:
                 lines.append(shell.get_load_command(modules))
-        return lines + super()._setup_lines(dependencies, shell, report=report)
+        return [
+            ('Make the module command available', command),
+            ('Load modules', lines),
+            *super()._setup_sections(dependencies, shell, report=report),
+        ]
 
 
 class SchedulerSite(BaseComputeSite):
@@ -632,8 +676,7 @@ class SchedulerSite(BaseComputeSite):
 
 class SlurmSite(SchedulerSite, ABC):
     """
-    Abstract base class for compute sites that utilize the
-    `SLURM <https://slurm.schedmd.com/>`_ job scheduler.
+    Abstract base class for compute sites that utilize the :ext:`slurm` job scheduler.
     """
 
     _default_shell = Shell.BASH
@@ -678,17 +721,15 @@ class SlurmSite(SchedulerSite, ABC):
 
 class SlurmLocalSite(SlurmSite, LocalSite):
     """
-    A compute site that utilizes the `SLURM <https://slurm.schedmd.com/>`_ job scheduler
-    and finds executables on PATH, as :class:`LocalSite` does. Dependencies are checked on
-    the submit host, and the guard lines of the batch file check them again on the
-    compute node, where the job runs.
+    A compute site that utilizes the :ext:`slurm` job scheduler and finds executables on
+    PATH, as :class:`LocalSite` does. Dependencies are checked on the submit host, and the
+    guard lines of the batch file check them again on the compute node, where the job runs.
     """
 
 
 class SlurmModulesSite(SlurmSite, ModulesSite):
     """
-    A compute site that utilizes the `SLURM <https://slurm.schedmd.com/>`_ job scheduler
-    and `Environment Modules <https://modules.readthedocs.io/en/latest/>`_ to manage
+    A compute site that utilizes the :ext:`slurm` job scheduler and :ext:`modules` to manage
     software dependencies, as :class:`ModulesSite` does. Dependencies are checked on the
     submit host, and the guard lines of the batch file check them again on the compute
     node, where the job runs.

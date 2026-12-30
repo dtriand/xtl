@@ -1,14 +1,17 @@
 """
 Pools and jobs shared by the tests of :mod:`xtl.jobs`.
 
-Jobs are defined at module level, so that worker processes can import them.
+Jobs are defined at module level, so that worker processes can import them. Don't import ``tests.conftest`` here: it
+recreates a directory when it's imported, which fails when several workers do so at once.
 """
 
 import asyncio
 import time
+from pathlib import Path
 from typing import Callable
 
 from xtl.jobs.config import JobConfig
+from xtl.jobs.directories import DirectoryMode, RunDirectory
 from xtl.jobs.jobs import Job
 from xtl.jobs.pools import AsyncPool, MultiprocessPool, SimplePool, ThreadedPool
 
@@ -22,6 +25,32 @@ async def until(condition: Callable[[], bool], timeout: float = 20) -> None:
     while not condition():
         assert time.monotonic() < deadline, 'timed out'
         await asyncio.sleep(0.02)
+
+
+def claim(run_directory: RunDirectory) -> Path:
+    """Claim a run directory in a worker process."""
+    return run_directory.claim('xtl_test')
+
+
+class KeepsDirectory(Job[JobConfig]):
+    """Writes a file in its directory, which it keeps, and returns the path that its configuration has by then."""
+
+    _job_prefix = 'xtl_test'
+    _directory_mode = DirectoryMode.PERMANENT
+
+    async def _execute(self):
+        (self.directory / 'output.txt').write_text(self.job_id)
+        return self.config.job_directory
+
+
+class FailsAfterClaim(KeepsDirectory):
+    """Writes its file, then fails; it wouldn't keep its directory if it succeeded."""
+
+    _directory_mode = DirectoryMode.TEMPORARY
+
+    async def _execute(self):
+        await super()._execute()
+        raise ValueError('boom')
 
 
 class Talker(Job[JobConfig]):
@@ -44,6 +73,19 @@ class Sleeper(Job[JobConfig]):
 
     async def _execute(self):
         await asyncio.sleep(2)
+
+
+class SlowToStop(Job[JobConfig]):
+    """Takes a while to stop when it is cancelled, as external programs do."""
+
+    started = 0
+
+    async def _execute(self):
+        type(self).started += 1
+        try:
+            await asyncio.sleep(20)
+        finally:
+            await asyncio.sleep(0.3)
 
 
 class Naps(Job[JobConfig]):

@@ -1,15 +1,8 @@
-import typer
+"""
+The ``xtl.math`` command has small calculators for crystallography.
+"""
 
-from .spacing import app as spacing_app
+from xtl.cli.math.spacing import app as spacing_app
+from xtl.cli.utilities.apps import make_app
 
-from xtl.cli.cliio import epilog
-
-
-app = typer.Typer(
-    name='xtl.math',
-    help='Various crystallographic calculators',
-    add_completion=False,
-    rich_markup_mode='rich',
-    epilog=epilog,
-)
-app.add_typer(spacing_app)
+app = make_app('xtl.math', spacing_app, help='Various crystallographic calculators')

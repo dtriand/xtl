@@ -11,7 +11,7 @@ from xtl import settings
 from xtl_core.options import Option, Options
 from xtl_core.system.os.permissions import FilePermissions
 from xtl_core.options.serializers import PermissionOctal
-from xtl_core.options.validators import cast_as_temp_dir_if_none
+from xtl.jobs.directories import JobDirectoryType
 from xtl.jobs.shells import Shell
 from xtl.jobs.sites import ComputeSite
 from xtl.jobs.resources import Resources
@@ -35,7 +35,11 @@ class JobConfig(Options):
     Base class for job configuration, containing fields common to all jobs.
     """
 
-    job_directory: Optional[Path] = Option(default=None, desc='Directory for job execution and results')
+    job_directory: JobDirectoryType = Option(
+        default=None,
+        desc='Directory for job execution and results: a path, or a run directory, which gets its path when the job '
+        'claims it. None for a temporary directory, if the job needs one',
+    )
 
     resources: Optional[Resources] = Option(
         default=None, desc='Resources to allocate for this job. Overrides job-defined resources'
@@ -122,12 +126,6 @@ class SiteResources(Options):
 
 
 class BatchJobConfig(JobConfig):
-    # Batch jobs always require a job directory
-    job_directory: Optional[Path] = Option(
-        default_factory=lambda: cast_as_temp_dir_if_none(None, prefix='xtl_batch_'),
-        desc='Directory for job execution and results',
-        cast_as=lambda x: cast_as_temp_dir_if_none(x, prefix='xtl_batch_'),
-    )
     filename: str = Option(default='batch_job', desc='Batch file name (without extension)')
     name: Optional[str] = Option(default=None, desc='Name of the batch job')  # for slurm --job-name
     description: Optional[str] = Option(default=None, desc='Description of the batch job')  # for slurm --comment
@@ -184,20 +182,36 @@ class BatchJobConfig(JobConfig):
             dependencies, compute_site=self.compute_site, default_shell=self.default_shell, shells=self.templates
         )
 
+    def _get_directory(self) -> Path:
+        """
+        The path of the job directory.
+
+        :raises ValueError: If it has none yet: it's a run directory or a temporary one, and the job hasn't started.
+        """
+        if not isinstance(self.job_directory, Path):
+            raise ValueError('The job directory has no path until the job starts, unless `job_directory` is a path')
+        return self.job_directory
+
     def get_file(self, shell: ShellType) -> Path:
         """
         The path of the batch file in a shell: the job directory, the ``filename`` and the shell's extension.
 
         :param shell: The shell.
+        :raises ValueError: If the job directory has no path yet, as before the start of a job in a run directory or a
+            temporary one.
         """
-        return self.job_directory / f'{self.filename}{shell.batch_extension}'
+        return self._get_directory() / f'{self.filename}{shell.batch_extension}'
 
+    # NB: Computed fields are read whenever the configuration is serialized or printed, so these two mustn't raise
     @computed_field
     @property
-    def stdout(self) -> Path:
+    def stdout(self) -> Optional[Path]:
         """
-        Path to the standard output log file for the batch job.
+        Path to the standard output log file for the batch job. None while the job directory has no path, as before the
+        start of a job in a run directory or a temporary one.
         """
+        if not isinstance(self.job_directory, Path):
+            return None
         f = 'stdout.log'
         if self.filename:
             f = f'{self.filename}.{f}'
@@ -205,10 +219,12 @@ class BatchJobConfig(JobConfig):
 
     @computed_field
     @property
-    def stderr(self) -> Path:
+    def stderr(self) -> Optional[Path]:
         """
-        Path to the standard error log file for the batch job.
+        Path to the standard error log file for the batch job. None like ``stdout``.
         """
+        if not isinstance(self.job_directory, Path):
+            return None
         f = 'stderr.log'
         if self.filename:
             f = f'{self.filename}.{f}'
@@ -220,6 +236,7 @@ class BatchJobConfig(JobConfig):
         dependencies: Iterable[DependencySettings | str] | None = None,
         compute_site: Optional[ComputeSiteType] = None,
         shell: Optional[ShellType] = None,
+        programs: Iterable[str] | None = None,
     ) -> 'BatchFile':
         """
         A batch file for this configuration, with the template of its shell rendered.
@@ -230,13 +247,20 @@ class BatchJobConfig(JobConfig):
         :param compute_site: The compute site, if already chosen; otherwise chosen with the shell (see
             :meth:`select_site_and_shell`).
         :param shell: The shell, if already chosen (together with ``compute_site``).
+        :param programs: The executables of the dependencies that the batch file runs (default: all that they
+            provide).
         """
         from xtl.jobs.batchfiles import BatchFile
 
         if compute_site is None or shell is None:
             compute_site, shell = self.select_site_and_shell(dependencies)
         return BatchFile.from_config(
-            self, context=context, compute_site=compute_site, shell=shell, dependencies=dependencies
+            self,
+            context=context,
+            compute_site=compute_site,
+            shell=shell,
+            dependencies=dependencies,
+            programs=programs,
         )
 
     def get_template(self, shell: Shell | ShellType) -> Optional[str]:
@@ -256,7 +280,10 @@ class BatchJobConfig(JobConfig):
     def to_slurm(self) -> list[str]:
         """
         Convert the batch job configuration to a list of SLURM command-line arguments.
+
+        :raises ValueError: If the job directory has no path yet (see :meth:`get_file`).
         """
+        self._get_directory()
         args = []
         if self.name:
             args.append(f'--job-name={self.name}')

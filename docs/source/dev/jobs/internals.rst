@@ -106,6 +106,12 @@ sleeps and tries again, from 1 ms up to 50 ms between tries (:func:`~xtl.jobs.ip
 stops cleanly. The cost is up to 50 ms of delay for a job that has waited long. The locks are not reentrant: a job
 that takes a lock it already holds waits forever.
 
+Every pool creates two locks when it opens. The default lock is for the code of the jobs. The jobs machinery uses the
+other, ``HOUSEKEEPING_LOCK`` (``__xtl_housekeeping__``), when a job claims its run directory, deletes its job directory
+or updates its permissions. A job can therefore run another one while it holds the default lock. The housekeeping lock
+covers one pool only: runs of other pools, commands or computers are told apart by
+:meth:`RunDirectory.claim() <xtl.jobs.directories.RunDirectory.claim>` itself, since creating a directory is atomic.
+
 When a pool exits
 -----------------
 

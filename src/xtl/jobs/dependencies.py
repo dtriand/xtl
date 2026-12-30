@@ -10,7 +10,7 @@ check, and how a compute site is told apart in the records of checks.
 """
 
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import logging
 from typing import Any, Iterable, Optional, TYPE_CHECKING
 
@@ -24,6 +24,8 @@ __all__ = [
     'DependencyCheck',
     'dependency_name',
     'unknown_dependencies',
+    'parse_requirements',
+    'unknown_programs',
     'site_key',
     'describe_setup',
     'select_site_and_shell',
@@ -65,6 +67,18 @@ class DependencyCheck:
         """Everything that wasn't found: the module command, modules, executables"""
         command = (self.missing_command,) if self.missing_command else ()
         return command + self.missing_modules + self.missing_executables
+
+    def for_programs(self, programs: Iterable[str]) -> DependencyCheck:
+        """
+        The check for a job that runs only some of the executables: missing ones that it doesn't run don't count.
+
+        :param programs: The executables that the job runs.
+        """
+        needed = tuple(exe for exe in self.missing_executables if exe in set(programs))
+        if needed == self.missing_executables:
+            return self
+        found = not (self.error or self.missing_command or self.missing_modules or needed)
+        return replace(self, found=found, missing_executables=needed)
 
     def problems(self) -> list[str]:
         """
@@ -151,6 +165,42 @@ def unknown_dependencies(names: Iterable[str]) -> list[str]:
     from xtl import settings
 
     return sorted({name for name in names if name not in settings.dependencies})
+
+
+def parse_requirements(requirements: Iterable[str]) -> dict[str, Optional[frozenset[str]]]:
+    """
+    What a command needs, from text: ``'atsas'`` for all programs of a dependency, ``'autoproc:process'`` for only one
+    of them. Several of one dependency add up, and all of them if it's named without a program too.
+
+    :param requirements: The dependencies and programs.
+    :return: The programs by the name of their dependency, in the given order; None stands for all that it provides.
+    :raises ValueError: If a dependency or a program has no name, *e.g.* ``'autoproc:'``.
+    """
+    parsed: dict[str, Optional[frozenset[str]]] = {}
+    for requirement in requirements:
+        name, colon, program = requirement.partition(':')
+        if not name or (colon and not program):
+            raise ValueError(f'Expected <dependency> or <dependency>:<program>, not {requirement!r}')
+        programs = parsed.get(name, frozenset())
+        parsed[name] = programs | {program} if colon and programs is not None else None
+    return parsed
+
+
+def unknown_programs(requirements: Iterable[str]) -> list[str]:
+    """
+    The requirements, as in :func:`parse_requirements`, whose program isn't one that the dependency provides, sorted.
+    Those of unknown dependencies are left out (see :func:`unknown_dependencies`).
+
+    :param requirements: The dependencies and programs.
+    """
+    from xtl import settings
+
+    return sorted(
+        f'{name}:{program}'
+        for name, programs in parse_requirements(requirements).items()
+        if programs and (dependency := settings.dependencies.get(name)) is not None
+        for program in programs - dependency.provides
+    )
 
 
 def site_key(site: Any) -> str:
@@ -268,7 +318,10 @@ def select_site_and_shell(
 
 
 def ensure_dependencies(
-    dependencies: Iterable[DependencySettings | str] | None, site: ComputeSiteType, shell: ShellType
+    dependencies: Iterable[DependencySettings | str] | None,
+    site: ComputeSiteType,
+    shell: ShellType,
+    programs: Iterable[str] | None = None,
 ) -> None:
     """
     Make sure that dependencies can be found on a compute site, in a shell, as checked by the site (see
@@ -278,6 +331,7 @@ def ensure_dependencies(
     :param dependencies: Names or settings of the dependencies.
     :param site: The compute site.
     :param shell: The shell.
+    :param programs: The executables that must be found, if not all that the dependencies provide.
     :raises DependencyError: If a dependency is missing, with what the check found.
     """
     from xtl import settings
@@ -285,7 +339,10 @@ def ensure_dependencies(
 
     if not dependencies or not settings.dependencies.check:
         return
-    missing = [check for check in site.check_dependencies(dependencies, shell=shell) if not check.found]
+    checks = site.check_dependencies(dependencies, shell=shell)
+    if programs is not None:
+        checks = [check.for_programs(programs) for check in checks]
+    missing = [check for check in checks if not check.found]
     if not missing:
         return
     lines = [

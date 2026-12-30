@@ -43,8 +43,8 @@ from xtl_core.options.validators import *
 from xtl_core.options.toml import toml_item, with_comment
 from xtl_core.options.typed_vars import TypedIterable
 from xtl_core.options.exceptions import OptionsValidationError
-from xtl_core.system.compatibility.py313 import path_exists
 from xtl_core.system.compatibility.py314 import sentinel
+from xtl_core.utils.paths import path_exists
 
 
 _Validator = Union[BeforeValidator, AfterValidator]

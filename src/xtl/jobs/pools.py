@@ -16,7 +16,7 @@ from typing import Any, AsyncIterator, Literal, overload, Type, Iterable, Protoc
 from xtl import settings
 from xtl_core.system.compatibility.py310 import Self, StrEnum
 from xtl.jobs.config import JobConfig
-from xtl.jobs.jobs import Job
+from xtl.jobs.jobs import HOUSEKEEPING_LOCK, Job
 from xtl.jobs.dependencies import ensure_dependencies
 from xtl.jobs.exceptions import DependencyError, WorkerError
 from xtl.jobs.results import JobResults, JobStatus, SteppedJobResults
@@ -78,7 +78,7 @@ def _dependency_errors(jobs: list[Job]) -> dict[str, Exception]:
             continue
         try:
             site, shell = job._select_site_and_shell()
-            ensure_dependencies(dependencies, site, shell)
+            ensure_dependencies(dependencies, site, shell, programs=job.programs())
         except (DependencyError, ValueError) as error:
             errors[job.job_id] = error
     return errors
@@ -189,7 +189,7 @@ def _picklable_results(results: JobResults | None, logger: logging.Logger) -> Jo
         # E.g. a field added by a subclass of the results
         message = f"The job's results ({type(results).__name__}) can't be sent back from its worker process"
         logger.error(message)
-        fixed = JobResults(job_id=results.job_id, error=WorkerError(message))
+        fixed = JobResults(job_id=results.job_id, error=WorkerError(message), job_directory=results.job_directory)
     return fixed
 
 
@@ -337,6 +337,8 @@ class BasePool(PoolProtocol, abc.ABC):
         self._jobs: dict[str, Job] = {}
         self._status: dict[str, JobStatus] = {}  # Managed by _set_status(); kept after exit
         self._counts: dict[JobStatus, int] = {status: 0 for status in JobStatus}
+        self.missing_dependencies: set[str] = set()
+        """The names of the dependencies that kept jobs of this pool from running. Kept after exit"""
 
         # Task tracking
         self._tasks: dict[str, asyncio.Task] = {}  # Managed by __aexit__ and launchers
@@ -421,6 +423,14 @@ class BasePool(PoolProtocol, abc.ABC):
         How many of this pool's jobs are in each status, with every status present (0 if none).
         """
         return dict(self._counts)
+
+    def active_jobs(self) -> set[str]:
+        """
+        The ids of the jobs that are running, and of those that were cancelled but still run in a worker. Can be called
+        from any thread.
+        """
+        active = {job_id for job_id, status in list(self._status.items()) if status == JobStatus.RUNNING}
+        return active | {job_id for job_id, future in list(self._workers.items()) if not future.done()}
 
     def _set_status(self, job_id: str, status: JobStatus) -> None:
         """
@@ -548,7 +558,9 @@ class BasePool(PoolProtocol, abc.ABC):
         ipc = self._ipc_cls()
         ipc.start()
         self._ipc = ipc
-        self.get_lock(None)  # Jobs in workers can only use what the pool has registered
+        # Jobs in workers can only use what the pool has registered
+        self.get_lock(None)
+        self.get_lock(HOUSEKEEPING_LOCK)
         if self._executor_cls is not None:
             self.get_state(_CANCEL_STATE)
 
@@ -587,9 +599,7 @@ class BasePool(PoolProtocol, abc.ABC):
             # Request cancellation of all running tasks, and say so at once, since stopping takes a while
             #  NB: A cancelled `launch()` has already cancelled the tasks (a `gather()` waits for them), but jobs in
             #  workers may still be stopping
-            stopping = {job_id for job_id, status in self._status.items() if status == JobStatus.RUNNING}
-            stopping |= {job_id for job_id, future in self._workers.items() if not future.done()}
-            running = len(stopping)
+            running = len(self.active_jobs())
             if running and self._executor is not None:
                 self.logger.warning(
                     'Cancelling %d running jobs; waiting up to %g s for them to stop', running, self._CANCEL_GRACE
@@ -1000,6 +1010,8 @@ class BasePool(PoolProtocol, abc.ABC):
         :param error: Why it can't run.
         """
         job_id = submission.data.job_id
+        if isinstance(error, DependencyError):
+            self.missing_dependencies.update(error.dependencies)
         self.logger.error('Job %s not run: %s', job_id, error)
         self._set_status(job_id, JobStatus.FAILED)
         return JobResults(job_id=job_id, data=None, error=error)

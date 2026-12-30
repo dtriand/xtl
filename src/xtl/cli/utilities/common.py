@@ -1,3 +1,7 @@
+"""
+The flags for jobs. Importing this module loads ``xtl.settings``, which has their defaults.
+"""
+
 from dataclasses import dataclass
 
 import typer
@@ -5,36 +9,33 @@ import typer
 from xtl import settings
 from xtl_core.system.os.permissions import FilePermissions
 from xtl.jobs.sites import ComputeSite
-
-
-@dataclass(frozen=True)
-class ConsoleOptions:
-    verbose: int
-    debug: bool
-
-
-console_options_panel = 'Debugging'
-
-
-def get_console_options(
-    verbose: int = typer.Option(
-        0, '--verbose', '-v', count=True, rich_help_panel=console_options_panel, help='Print additional information'
-    ),
-    debug: bool = typer.Option(
-        False, '--debug', show_default=True, rich_help_panel=console_options_panel, help='Print debug information'
-    ),
-):
-    return ConsoleOptions(verbose=verbose, debug=debug)
+from xtl.shared.cli import CLIGroup
 
 
 @dataclass(frozen=True)
 class PermissionsOptions:
+    """
+    The permissions of the files that jobs write, from ``--chmod`` and ``--permissions``.
+    """
+
     update: bool
+    """Whether to change permissions at all"""
+
     files: FilePermissions
+    """Permissions of files"""
+
     directories: FilePermissions
+    """Permissions of directories"""
 
     @staticmethod
     def parse_permissions_pair(value: str) -> tuple[FilePermissions, FilePermissions]:
+        """
+        Permissions from ``--permissions``: those of files and of directories, separated by a comma, *e.g.* ``600,700``.
+
+        :param value: The option's value.
+        :return: The permissions of files, and of directories.
+        :raises typer.BadParameter: If the value isn't valid.
+        """
         parts = [p.strip() for p in value.split(',')]
         if len(parts) != 2 or not all(parts):
             raise typer.BadParameter('Expected format: FILES,DIRS (example: 600,700)')
@@ -49,10 +50,22 @@ class PermissionsOptions:
 
 @dataclass(frozen=True)
 class JobOptions:
+    """
+    The values of the flags for jobs. :meth:`ConsoleIO.apply_job_options()
+    <xtl.tui.console.ConsoleIO.apply_job_options>` puts them into the settings.
+    """
+
     compute_site: ComputeSite
+    """Where and how jobs run"""
+
     permissions: PermissionsOptions
+    """Permissions of the files that jobs write"""
+
     modules: dict[str, list[str]]
+    """Modules to load, as :meth:`parse_module_names` returns them"""
+
     keep_temp: bool
+    """Whether to keep temporary files after a job"""
 
     @staticmethod
     def parse_module_names(value: str | None) -> dict[str, list[str]]:
@@ -62,6 +75,7 @@ class JobOptions:
 
         :param value: The option's value, or None.
         :return: The modules by dependency name, and those of every job under ``'extra'``.
+        :raises typer.BadParameter: If a part of the value isn't valid.
         """
         modules = {'extra': []}
 
@@ -84,48 +98,52 @@ class JobOptions:
 
     @property
     def has_modules(self) -> bool:
+        """Whether any modules were given; otherwise those of the settings apply."""
         return any(self.modules.values())
-
-
-job_options_panel = 'Job execution'
 
 
 def get_job_options(
     compute_site: ComputeSite = typer.Option(
         settings.jobs.compute_site,
         '--compute-site',
-        rich_help_panel=job_options_panel,
+        rich_help_panel=CLIGroup.JOBS,
         help='Compute site for configuring job execution',
     ),
-    modules: str = typer.Option(
+    modules: str | None = typer.Option(
         None,
         '--modules',
         show_default='from xtl.toml',
         metavar='MODULES',
-        rich_help_panel=job_options_panel,
+        rich_help_panel=CLIGroup.JOBS,
         help='Modules to load before job execution, on the `modules` site: <module> for every job, '
         '<dependency>=<module> for a dependency, separated by commas',
     ),
     update_permissions: bool = typer.Option(
         settings.jobs.permissions.update,
         '--chmod/--dont-chmod',
-        rich_help_panel=job_options_panel,
+        rich_help_panel=CLIGroup.JOBS,
         help='Update permissions of output files',
     ),
     permissions: str = typer.Option(
         f'{settings.jobs.permissions.files}, {settings.jobs.permissions.directories}',
         '--permissions',
-        rich_help_panel=job_options_panel,
+        rich_help_panel=CLIGroup.JOBS,
         metavar='FILES,DIRS',
         help='Permissions for output files and directories',
     ),
     keep_temp: bool = typer.Option(
         settings.jobs.keep_temp,
         '--keep-temp/--delete-temp',
-        rich_help_panel=job_options_panel,
+        rich_help_panel=CLIGroup.JOBS,
         help='Keep temporary files after job execution',
     ),
-):
+) -> JobOptions:
+    """
+    The flags for jobs, whose defaults are the settings. Commands get them, and the settings their values, with
+    ``@attach_console(jobs=True)`` (see :func:`~xtl.cli.utilities.console.attach_console`).
+
+    :raises typer.BadParameter: If the permissions or the modules aren't valid.
+    """
     f_permissions, d_permissions = PermissionsOptions.parse_permissions_pair(permissions)
     return JobOptions(
         compute_site=compute_site,

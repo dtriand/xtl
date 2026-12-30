@@ -396,8 +396,7 @@ class BaseShell:
 
     def get_module_command(self, arguments: str) -> str:
         """
-        A line that runs the module command of `Environment Modules <https://modules.readthedocs.io/en/latest/>`_,
-        e.g. ``module purge``.
+        A line that runs the module command of :ext:`modules`, e.g. ``module purge``.
 
         :param arguments: The arguments of the command
         """

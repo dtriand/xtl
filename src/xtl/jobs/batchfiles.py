@@ -75,6 +75,7 @@ class BatchFile:
         dependencies: str | DependencySettings | Iterable[str | DependencySettings] = None,
         permissions: str | FilePermissions = None,
         logger: logging.Logger | None = None,
+        programs: Iterable[str] | None = None,
     ):
         """
         A class for programmatically creating batch/script files. The behavior of the
@@ -90,6 +91,8 @@ class BatchFile:
                             (e.g., '700').
         :param logger: The logger that the compute site reports to while running the
                             batch file, e.g. a job's logger (default: this module's logger).
+        :param programs: The executables of the dependencies that the batch file runs,
+                            and so checks first (default: all that they provide).
         :raises TypeError: If `compute_site` or `shell` are of incorrect types.
         :raises ValueError: If `permissions` do not allow owner execute access.
         """
@@ -116,6 +119,8 @@ class BatchFile:
 
         # Initialize remaining attributes
         self._dependencies = self.compute_site.resolve_dependencies(dependencies)
+        self._programs = frozenset(programs) if programs is not None else None
+        self._docstring = BatchTemplate.__MAGIC_VARS__['XTL_DOCSTRING']()
         self._filename = Path(filename).with_suffix(self.shell.batch_extension)
         self._lines = []
         self._status = BatchFileStatus.IDLE
@@ -224,7 +229,9 @@ class BatchFile:
         """
         Returns the preamble for the batch file.
         """
-        return self.compute_site.prepare_preamble(dependencies=self.dependencies, shell=self.shell)
+        return self.compute_site.prepare_preamble(
+            dependencies=self.dependencies, shell=self.shell, docstring=self._docstring, programs=self._programs
+        )
 
     def get_content(self) -> str:
         """
@@ -345,6 +352,7 @@ class BatchFile:
         compute_site: ComputeSiteType = None,
         shell: ShellType = None,
         dependencies: str | DependencySettings | Iterable[str | DependencySettings] = None,
+        programs: Iterable[str] | None = None,
     ) -> BatchFile:
         """
         Create a pre-configured BatchFile instance from a BatchJobConfig. If the config
@@ -361,6 +369,8 @@ class BatchFile:
             :meth:`~xtl.jobs.config.BatchJobConfig.select_site_and_shell`).
         :param shell: The shell.
         :param dependencies: Names or settings of the job's dependencies.
+        :param programs: The executables of the dependencies that the batch file runs
+            (default: all that they provide).
         :return: A BatchFile instance configured according to the provided config.
         :raises KeyError: If a placeholder in the template is not found in the
             context.
@@ -379,6 +389,7 @@ class BatchFile:
             shell=shell,
             dependencies=dependencies,
             permissions=config.permissions,
+            programs=programs,
         )
 
         # Store the config

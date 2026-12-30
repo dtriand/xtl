@@ -15,7 +15,6 @@ from __future__ import annotations
 from contextvars import ContextVar
 from datetime import datetime, timezone
 from enum import Enum
-import getpass
 import hashlib
 import json
 import os
@@ -26,6 +25,7 @@ import threading
 from typing import Any, Iterable, Literal, Optional
 
 from xtl_core.options import Option, Options
+from xtl_core.system.os import get_username
 
 __all__ = ['RECORD_NAME', 'ArtifactRef', 'ErrorInfo', 'RunRecord', 'artifact', 'load_producers', 'read_record']
 
@@ -107,13 +107,9 @@ def environment() -> dict[str, Any]:
     """Where a run happens: host, user, platform, process ID, Python and xtl versions."""
     from xtl import __version__
 
-    try:
-        user = getpass.getuser()
-    except Exception:
-        user = None
     return {
         'host': platform.node(),
-        'user': user,
+        'user': get_username(),
         'platform': platform.platform(),
         'pid': os.getpid(),
         'python': platform.python_version(),

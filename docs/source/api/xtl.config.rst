@@ -15,5 +15,6 @@ Submodules
 .. toctree::
    :maxdepth: 3
 
+   xtl.config.files
    xtl.config.settings
    xtl.config.version

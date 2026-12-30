@@ -17,6 +17,7 @@ import logging
 import logging.handlers
 from pathlib import Path
 import queue
+import re
 import subprocess
 import sys
 
@@ -28,9 +29,10 @@ import xtl_core
 from xtl.jobs import logging as xtl_logging
 from xtl.jobs.batchfiles import BatchFile
 from xtl.jobs.config import BatchJobConfig, JobConfig, SteppedJobConfig
+from xtl.jobs.directories import DirectoryMode
 from xtl.jobs.jobs import BatchJob, Job, SteppedJob
 from xtl.jobs.pools import BasePool, MultiprocessPool, SimplePool
-from tests.jobs.helpers import POOLS, WORKER_POOLS, Failing, Talker
+from tests.jobs.helpers import POOLS, WORKER_POOLS, Failing, Sleeper, Talker
 from xtl.jobs.sites import LocalSite
 from xtl.jobs.steps import StepSpec
 from xtl.jobs.submissions import JobSubmission
@@ -50,8 +52,8 @@ from xtl.jobs.logging import (
     register_pool_class,
 )
 from xtl.tui.console import ConsoleIO
-from xtl.tui.live_pool import LivePool
-from xtl.tui.renderers import LogRenderer
+from xtl.tui.pools.live_pool import LivePool
+from xtl.tui.pools.logs import LogRenderer
 from xtl_core.options import Option, OptionsValidationError
 
 RECORDS: dict[str, list[logging.LogRecord]] = defaultdict(list)
@@ -117,11 +119,11 @@ class Nesting(Job[JobConfig]):
 
 
 class KeptTalker(Talker):
-    _keep_files = True
+    _directory_mode = DirectoryMode.PERMANENT
 
 
 class KeptStepped(Stepped):
-    _keep_files = True
+    _directory_mode = DirectoryMode.PERMANENT
 
 
 class SteppedRaising(SteppedJob[SteppedJobConfig]):
@@ -1005,11 +1007,99 @@ class TestJobHandlers:
         skipped = [r for r in RECORDS['h5b'] if r.captured.startswith("Skipped log handler 'broken'")]
         assert [r.levelno for r in skipped] == [logging.WARNING], messages('h5b')
 
+    @pytest.mark.parametrize('pool_cls', POOLS)
+    @pytest.mark.asyncio
+    async def test_jobs_say_where_their_log_is(self, pool_cls, tmp_path):
+        key = f'h6_{pool_cls.__name__}'
+        pool = pool_cls(max_jobs=1, logger_config=capture_config(key, level=logging.INFO))
+        pool.add_job_handler(JobFileHandlerConfig(), name='file')
+        existing = tmp_path / 'existing'
+        existing.mkdir()
+        async with pool:
+            for job_cls, directory in [
+                (Talker, tmp_path / 'temporary'),
+                (Talker, existing),
+                (KeptTalker, tmp_path / 'kept'),
+                (Talker, None),
+            ]:
+                name = directory.name if directory else 'none'
+                pool.submit(job_cls, configs=[JobConfig(job_directory=directory)], job_ids=[f'{key}_{name}'])
+            results = await pool.launch()
+        assert all(r.success for r in results), [r.error for r in results]
+
+        found = [r for r in RECORDS[key] if r.captured.startswith('Job log: ')]
+        assert {r.name.rpartition('_')[2]: r.captured for r in found} == {
+            'temporary': f'Job log: {tmp_path / "temporary" / "xtl.log"} (temporary)',
+            'existing': f'Job log: {existing / "xtl.log"} (permanent)',
+            'kept': f'Job log: {tmp_path / "kept" / "xtl.log"} (permanent)',
+            'none': 'Job log: none',
+        }
+        assert len(found) == 4
+        # The mark also comes back from worker processes
+        assert all(r.levelno == logging.INFO and r.not_live for r in found)
+        assert not (tmp_path / 'temporary').exists()
+        assert all((tmp_path / name / 'xtl.log').is_file() for name in ('existing', 'kept'))
+
+    @pytest.mark.asyncio
+    async def test_kept_temporary_directories_have_permanent_logs(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(xtl.settings.jobs, 'keep_temp', True)
+        pool = SimplePool(max_jobs=1, logger_config=capture_config('h7'))
+        pool.add_job_handler(JobFileHandlerConfig(), name='file')
+        await run_pool(pool, Talker, ['h7_job'], JobConfig(job_directory=tmp_path / 'job'))
+        assert f'Job log: {tmp_path / "job" / "xtl.log"} (permanent)' in messages('h7')
+
+    @pytest.mark.asyncio
+    async def test_file_outside_a_temporary_directory_is_permanent(self, tmp_path):
+        pool = SimplePool(max_jobs=1, logger_config=capture_config('h8'))
+        pool.add_job_handler(FileHandlerConfig(filename=str(tmp_path / 'other.log')), name='file')
+        await run_pool(pool, Talker, ['h8_job'], JobConfig(job_directory=tmp_path / 'job'))
+        assert f'Job log: {tmp_path / "other.log"} (permanent)' in messages('h8')
+
+    @pytest.mark.asyncio
+    async def test_steps_do_not_say_where_their_log_is(self, tmp_path):
+        pool = SimplePool(max_jobs=1, logger_config=capture_config('h9'))
+        pool.add_job_handler(JobFileHandlerConfig(), name='file')
+        await run_pool(pool, KeptStepped, ['h9_job'], SteppedJobConfig(job_directory=tmp_path / 'job'))
+        assert len([m for m in messages('h9') if m.startswith('Job log: ')]) == 1
+        assert len([m for m in messages('h9') if m.startswith('Job finished: ')]) == 1
+
+    @pytest.mark.asyncio
+    async def test_no_word_of_a_log_that_was_not_asked_for(self, tmp_path):
+        pool = SimplePool(max_jobs=1, logger_config=capture_config('h10'))
+        await run_pool(pool, Talker, ['h10_job'], JobConfig(job_directory=tmp_path / 'job'))
+        assert messages('h10') and not any(m.startswith(('Job log: ', 'Job finished: ')) for m in messages('h10'))
+
+    @pytest.mark.parametrize('pool_cls', POOLS)
+    @pytest.mark.parametrize('job_cls, outcome', [(Talker, 'completed'), (Failing, 'failed')])
+    @pytest.mark.asyncio
+    async def test_jobs_say_how_they_ended(self, pool_cls, job_cls, outcome, tmp_path):
+        key = f'h11_{pool_cls.__name__}_{outcome}'
+        pool = pool_cls(max_jobs=1, logger_config=capture_config(key, level=logging.INFO))
+        pool.add_job_handler(JobFileHandlerConfig(), name='file')
+        directory = tmp_path / 'job'
+        directory.mkdir()
+        await run_pool(pool, job_cls, [key], JobConfig(job_directory=directory))
+        (record,) = [r for r in RECORDS[key] if r.captured.startswith('Job finished: ')]
+        assert re.fullmatch(rf'Job finished: {outcome} \(\d+\.\d s\)', record.captured)
+        assert record.levelno == logging.INFO and record.not_live
+        assert record.captured in (directory / 'xtl.log').read_text(encoding='utf-8')
+
+    @pytest.mark.asyncio
+    async def test_a_cancelled_job_says_so(self):
+        job = Sleeper(JobConfig(), job_id='h12', logger=Sleeper.get_logger('h12', capture_config('h12')))
+        job._log_handlers = {'file': JobFileHandlerConfig()}
+        task = asyncio.create_task(job.run())
+        await asyncio.sleep(0.05)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        assert messages('h12')[-1].startswith('Job finished: stopped (')
+
     def test_live_pool_adds_the_job_file(self, monkeypatch):
         live = LivePool(console=ConsoleIO(file=io.StringIO(), width=100), pool_type='simple', max_jobs=1)
         assert isinstance(live._pool._job_handlers['file'], JobFileHandlerConfig)
 
-        monkeypatch.setattr(xtl.settings.cli, 'job_log_files', False)
+        monkeypatch.setattr(xtl.settings.cli, 'job_logs', False)
         live = LivePool(console=ConsoleIO(file=io.StringIO(), width=100), pool_type='simple', max_jobs=1)
         assert live._pool._job_handlers == {}
 
@@ -1132,22 +1222,23 @@ class TestTUI:
         live = LivePool(console=ConsoleIO(file=io.StringIO(), width=100), pool_type='simple', max_jobs=1)
         async with live:
             # Only the root logger is swapped during the display
-            assert logging.root.handlers == [live._buffer]
+            display = live._display
+            assert logging.root.handlers == [display.buffer]
             assert logging.getLogger is original_get_logger
             live.submit(Talker, configs=[JobConfig()], job_ids=['e17'])
             await live.launch()
         after = logger_states()
         assert logging.getLogger is original_get_logger
         assert {name: state for name, state in after.items() if name in before} == before
-        assert live._buffer not in live._pool.logger.handlers
-        assert live._buffer.filters == []
+        assert live._pool.logger.handlers == []
+        assert display.buffer.filters == []
 
     @pytest.mark.asyncio
     async def test_live_pool_shows_library_warnings(self):
         live = LivePool(console=ConsoleIO(file=io.StringIO(), width=100), pool_type='simple', max_jobs=1)
         async with live:
             logging.getLogger('e18.library').warning('careful')
-            records = list(live._buffer._records)
+            records = live._display.buffer.tail_records()
         assert [(r.job, r.getMessage()) for r in records] == [('e18.library', 'careful')]
 
     def test_traceback_rendered_once(self):
@@ -1183,7 +1274,7 @@ class TestTUI:
         async with live:
             live.submit(Stepped, configs=[SteppedJobConfig()], job_ids=[key])
             results = await live.launch()
-            records = list(live._buffer._records)
+            records = live._display.buffer.tail_records()
 
         assert all(r.success for r in results)
         assert f'info from {key}.1' in [r.getMessage() for r in records]

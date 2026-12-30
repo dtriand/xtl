@@ -1,24 +1,51 @@
+from collections import Counter
+import os
 from pathlib import Path
 
 import typer
 
-from xtl.cli.utilities.decorators import typer_async, attach_hook, requires
-from xtl.cli.utilities.common import get_console_options, ConsoleOptions, get_job_options, JobOptions
-from xtl.cli.utilities import epilog
+from xtl.cli.utilities.console import attach_console
+from xtl.cli.utilities.examples import Example, examples
+from xtl.cli.utilities.exit_codes import exit_codes
 from xtl.cli.utilities.io import resolve_paths_or_glob
+from xtl.shared.cli import ExitCode
+from xtl.tui.console import ConsoleIO
+from xtl_core.utils.strings import count_noun
 
 
 app = typer.Typer()
 
 
-@app.command('subtract', short_help='Perform background subtractions', epilog=epilog)
-@requires('atsas')
-@attach_hook(func=get_console_options, hook_output='console_options')
-@attach_hook(func=get_job_options, hook_output='job_options')
-@typer_async
+@app.command('subtract', short_help='Perform background subtractions')
+@examples(
+    Example('sample.dat -b background.dat'),
+    Example('sample1.dat sample2.dat -b background.dat', desc='Subtract the same background from multiple datasets'),
+    Example(
+        'sample1.dat -b background1.dat sample2.dat -b background2.dat',
+        'sample1.dat sample2.dat --background="background*.dat"  # keep the quotes',
+        desc='Subtract a different background from each dataset',
+    ),
+    notes='Supply either a single background or one for each dataset.',
+)
+@exit_codes(
+    {
+        ExitCode.USAGE: [
+            'The number of backgrounds does not match the number of datasets (give a single background for all '
+            'datasets, or one for each)',
+            'Several results would have the same file name, *e.g.* for datasets with the same name in different '
+            'directories (subtract them one by one, each with its own ``--output``)',
+            'A result would replace one of the given datasets or backgrounds (use another ``--output``)',
+        ],
+        ExitCode.OUTPUT: [
+            'The output directory already has some of the results (use ``--force`` to replace them)',
+            'The old results could not be deleted',
+        ],
+    }
+)
+@attach_console(jobs=True, requires=['atsas'])
 async def cli_saxs_subtract(
     datafiles: list[Path] = typer.Argument(
-        ..., metavar='FILE(S)', show_default=False, help='Data files to subtract from'
+        ..., metavar='FILE(S)', exists=True, dir_okay=False, show_default=False, help='Data files to subtract from'
     ),
     backgrounds: list[Path] = typer.Option(
         ...,
@@ -31,62 +58,70 @@ async def cli_saxs_subtract(
     output_directory: Path = typer.Option(
         Path.cwd(), '--output', '-o', show_default='cwd', help='Directory for subtracted datasets'
     ),
-    job_options: JobOptions = typer.Option(),
-    console_options: ConsoleOptions = typer.Option(),
+    force: bool = typer.Option(False, '--force', '-f', help='Replace the results of an earlier subtraction'),
+    *,
+    console: ConsoleIO,
 ):
     """
-    Subtract a background from one or more SAXS datasets using
-    [magenta]ATSAS [link=https://biosaxs-com.github.io/atsas/latest/manuals/datop.html]datop[/].
-
-    \b
-    USAGE
-    [green]>[/] xtl.saxs subtract sample.dat -b background.dat
-
-    [i]Subtract the same background from multiple datasets[/i]
-    [green]>[/] xtl.saxs subtract sample1.dat sample2.dat -b background.dat
-
-    [i]Subtract a different background from each dataset[/i]
-    [green]>[/] xtl.saxs subtract sample1.dat -b background1.dat sample2.dat -b background2.dat
-    [green]>[/] xtl.saxs subtract sample1.dat sample2.dat --background="background*.dat"
+    Subtract a background from one or more SAXS datasets using {atsas} {atsas:datop}.
     """
     from xtl import settings
-    from xtl.tui.console import ConsoleIO
-    from xtl_core.options.validators import cast_as_temp_dir_if_none
     from xtl.scattering.jobs.operations import SAXSSubtractJob, SAXSSubtractJobConfig
-
-    console = ConsoleIO(verbose=console_options.verbose, debug=console_options.debug)
-    console.apply_job_options(job_options)
-    console.check_dependencies()
 
     if len(backgrounds) == 1:
         backgrounds = [backgrounds[0]] * len(datafiles)
     elif len(backgrounds) != len(datafiles):
-        console.print('The number of background files does not match the number of datasets', style='red')
-        raise typer.Exit()
+        console.print('The number of background files does not match the number of datasets', style='red', stderr=True)
+        raise typer.Exit(ExitCode.USAGE)
 
     configs = [
         SAXSSubtractJobConfig(
-            # Created by the job, which removes it on success
-            job_directory=cast_as_temp_dir_if_none(None, prefix='xtl_saxs_subtract_'),
             input=datafile.absolute(),
             modifier=background.absolute(),
             output=output_directory / f'subtracted_{datafile.stem}_minus_{background.stem}{datafile.suffix}',
         )
         for datafile, background in zip(datafiles, backgrounds)
     ]
+    # The jobs run at the same time and would overwrite each other's results. Windows ignores the case of names
+    names = Counter(os.path.normcase(config.output.name) for config in configs)
+    if clashing := [config for config in configs if names[os.path.normcase(config.output.name)] > 1]:
+        console.print_plain('Error: These datasets would have the same output file:', style='red', stderr=True)
+        for config in clashing:
+            console.print_plain(f'- {config.input} -> {config.output.name}', style='red', stderr=True)
+        raise typer.Exit(ExitCode.USAGE)
+
+    given = {path.resolve() for path in (*datafiles, *backgrounds)}
+    if replaced := [config.output for config in configs if config.output.resolve() in given]:
+        console.print_plain('Error: These input files would be replaced by a result:', style='red', stderr=True)
+        for path in replaced:
+            console.print_plain(f'- {path.absolute()}', style='red', stderr=True)
+        raise typer.Exit(ExitCode.USAGE)
+
+    existing = [config.output for config in configs if config.output.exists()]
+    if existing and not force:
+        console.print_plain('Error: These results already exist:', style='red', stderr=True)
+        for path in existing:
+            console.print_plain(f'- {path.absolute()}', style='red', stderr=True)
+        console.print_plain('Use --force to replace them.', style='red', stderr=True)
+        raise typer.Exit(ExitCode.OUTPUT)
+    try:
+        # Otherwise, an old result could be taken for that of a failed job
+        for path in existing:
+            path.unlink()
+    except OSError as e:
+        console.print_plain(f'Error: Could not delete an old result: {e}', style='red', stderr=True)
+        raise typer.Exit(ExitCode.OUTPUT) from e
 
     # Spawn one batch job per available core
     async with console.get_pool('async', max_jobs=settings.jobs.resources.max_processes) as pool:
         pool.submit(SAXSSubtractJob, configs=configs)
         results = await pool.launch('all')
 
-    for i, result in enumerate(results):
-        if not result or not result.success:
-            dataset = configs[i].input
-            console.print(f'Subtraction failed for dataset: {dataset}', style='red', highlight=False)
-    else:
+    failed = [config.input for config, result in zip(configs, results) if not result or not result.success]
+    for dataset in failed:
+        console.print_plain(f'Subtraction failed for dataset: {dataset}', style='red', stderr=True)
+    if len(failed) < len(configs):
         console.print(
-            f'Subtracted {len(datafiles)} dataset{"s" if len(datafiles) > 1 else ""} in: {output_directory.absolute()}',
+            f'Subtracted {count_noun(len(configs) - len(failed), "dataset")} in: {output_directory.absolute()}',
             highlight=False,
         )
-    return

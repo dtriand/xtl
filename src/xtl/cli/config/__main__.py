@@ -1,3 +1,5 @@
-from xtl.cli.config import app
+import sys
 
-app()
+from xtl.cli.entry_points import config
+
+sys.exit(config())

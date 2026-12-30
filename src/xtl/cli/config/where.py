@@ -3,7 +3,9 @@ from pathlib import Path
 
 import typer
 
-from xtl.cli.utilities import epilog
+from xtl.cli.utilities.console import attach_console
+from xtl.tui.console import ConsoleIO
+from xtl_core.utils.strings import count_noun
 
 
 app = typer.Typer()
@@ -43,19 +45,20 @@ def _valid_status(valid: bool | None, errors: list, warnings: list) -> str | Non
     elif errors:
         return '[red]No[/]'
     elif warnings:
-        return f'[yellow]{len(warnings)} warning{"s" if len(warnings) > 1 else ""}[/]'
+        return f'[yellow]{count_noun(len(warnings), "warning")}[/]'
     else:
         return '[green]Yes[/]'
 
 
-@app.command(name='where', short_help='Lookup locations of XTL config files', epilog=epilog)
-def cli_config_where(as_json: bool = typer.Option(False, '--json', help='Output as JSON')):
-    from rich.console import Console
-
+@app.command(name='where', short_help='Lookup locations of XTL config files')
+@attach_console(verbose=False, highlight=False)
+def cli_config_where(as_json: bool = typer.Option(False, '--json', help='Output as JSON'), *, console: ConsoleIO):
+    """
+    List the config file locations, which one is active and whether each file is valid.
+    """
     from xtl.config.settings import XTLSettings
     from xtl.shared.environment import XTL_CONFIG
 
-    console = Console()
     locations = XTLSettings.locations()
 
     output = {
@@ -133,7 +136,7 @@ def cli_config_where(as_json: bool = typer.Option(False, '--json', help='Output 
         else:
             import json
 
-            print(json.dumps(output))
+            console.print_plain(json.dumps(output))
         return
 
     # Format results for table output

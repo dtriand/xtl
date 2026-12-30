@@ -2,52 +2,43 @@ from pathlib import Path
 
 import typer
 
-from xtl.cli.utilities.decorators import typer_async, attach_hook, requires
-from xtl.cli.utilities.common import get_console_options, ConsoleOptions, get_job_options, JobOptions
-from xtl.cli.utilities import epilog
+from xtl.cli.utilities.console import attach_console
+from xtl.cli.utilities.examples import Example, examples
+from xtl.cli.utilities.exit_codes import exit_codes
+from xtl.shared.cli import ExitCode
+from xtl.tui.console import ConsoleIO
 
 
 app = typer.Typer()
 
 
-@app.command('compare', short_help='Compare two or more datasets', epilog=epilog)
-@requires('atsas')
-@attach_hook(func=get_console_options, hook_output='console_options')
-@attach_hook(func=get_job_options, hook_output='job_options')
-@typer_async
+@app.command('compare', short_help='Compare two or more datasets')
+@examples(
+    Example('sample1.dat sample2.dat'),
+    Example('sample*.dat -a 0.05', desc='Relax similarity level'),
+    Example('sample*.dat --csv', desc='Print output as CSV'),
+)
+@exit_codes({ExitCode.USAGE: 'Only one dataset was given (at least two are needed)'})
+@attach_console(jobs=True, requires=['atsas'])
 async def cli_saxs_compare(
-    datafiles: list[Path] = typer.Argument(..., metavar='FILE(S)', show_default=False, help='Data files to compare'),
+    datafiles: list[Path] = typer.Argument(
+        ..., metavar='FILE(S)', exists=True, dir_okay=False, show_default=False, help='Data files to compare'
+    ),
     alpha: float = typer.Option(0.01, '--alpha', '-a', min=0, max=1, help='Significance level for clique search'),
     csv_output: bool = typer.Option(False, '--csv', help='Output results as CSV instead of a tree view'),
-    job_options: JobOptions = typer.Option(),
-    console_options: ConsoleOptions = typer.Option(),
+    *,
+    console: ConsoleIO,
 ):
     """
-    Compare two or more SAXS datasets using
-    [magenta]ATSAS [link=https://biosaxs-com.github.io/atsas/latest/manuals/datcmp.html]datcmp[/].
-
-    \b
-    USAGE
-    [green]>[/] xtl.saxs compare sample1.dat sample2.dat ...
-
-    [i]Relax similarity level[/i]
-    [green]>[/] xtl.saxs compare sample*.dat -a 0.05
-
-    [i]Print output as CSV[/i]
-    [green]>[/] xtl.saxs compare sample*.dat --csv
+    Compare two or more SAXS datasets using {atsas} {atsas:datcmp}.
     """
-    from xtl.tui.console import ConsoleIO
-    from xtl_core.options.validators import cast_as_temp_dir_if_none
     from xtl.scattering.jobs.compare import SAXSCompareJob, SAXSCompareJobConfig
 
-    console = ConsoleIO(verbose=console_options.verbose, debug=console_options.debug)
-    console.apply_job_options(job_options)
-    console.check_dependencies()
+    if len(datafiles) < 2:
+        console.print_plain('Error: At least two datasets are needed for a comparison', style='red', stderr=True)
+        raise typer.Exit(ExitCode.USAGE)
 
-    # Created by the job, which removes it on success
-    job_directory = cast_as_temp_dir_if_none(None, prefix='xtl_saxs_compare_')
     config = SAXSCompareJobConfig(
-        job_directory=job_directory,
         files=datafiles,
         steps={
             'datcmp_batch': {
@@ -63,8 +54,12 @@ async def cli_saxs_compare(
 
     results = results[0]
     if not results or not results.success:
-        console.print(f'The job completed unsuccessfully. Inspect job output: {job_directory}', style='bold red')
-        raise typer.Exit(code=1)
+        message = 'The job completed unsuccessfully.'
+        # None if the job failed before it made one
+        if results and results.job_directory:
+            message += f' Inspect job output: {results.job_directory}'
+        console.print_plain(message, style='bold red', stderr=True)
+        return
 
     cliques = results.data['cliques']
     if csv_output:
@@ -77,7 +72,7 @@ async def cli_saxs_compare(
                 clique += [''] * (no_columns - len(clique))
             table.add_row([i + 1] + clique)
 
-        console.print(table.to_csv(header_char='# '), highlight=False)
+        console.print_plain(table.to_csv(header_char='# ').removesuffix('\n'))
     else:
         from rich.tree import Tree
 

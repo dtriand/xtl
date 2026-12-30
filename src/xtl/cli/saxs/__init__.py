@@ -1,12 +1,10 @@
-import typer
+"""
+The ``xtl.saxs`` command works with small-angle scattering data. It runs programs from :ext:`atsas`, which must be
+installed: ``xtl.config deps atsas`` checks whether XTL finds it (see :doc:`/configuration/dependencies`).
+"""
 
-from .compare import app as compare_app
-from .subtract import app as subtract_app
-from xtl.cli.utilities import epilog
+from xtl.cli.saxs.compare import app as compare_app
+from xtl.cli.saxs.subtract import app as subtract_app
+from xtl.cli.utilities.apps import make_app
 
-
-app = typer.Typer(
-    name='xtl.saxs', help='Utilities for scattering data', add_completion=False, rich_markup_mode='rich', epilog=epilog
-)
-app.add_typer(compare_app)
-app.add_typer(subtract_app)
+app = make_app('xtl.saxs', compare_app, subtract_app, help='Utilities for scattering data')

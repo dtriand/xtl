@@ -41,6 +41,7 @@ dependencies = [
     "pydantic>=2.14.0",
     "rich>=15.0.0",
     "tabulate>=0.10.0",
+    "textual>=8.2.8",
     "tomlkit>=0.15.3",
     "typer>=0.26.7",
     "typing-extensions>=4.12.2",
@@ -72,16 +73,18 @@ homepage = "https://github.com/dtriand/xtl"
 
 [project.scripts]
 xtl = "xtl.cli.cli:cli_main"
-pdbapi = "xtl.cli.scripts:pdbapi"
-diffplot = "xtl.cli.scripts:diffplot"
-difftegrate = "xtl.cli.scripts:difftegrate"
-h5peek = "xtl.cli.scripts:h5peek"
-"xtl.autoproc" = "xtl.cli.scripts:autoproc"
-"xtl.config" = "xtl.cli.config:app"
-"xtl.diffraction" = "xtl.cli.scripts:diffraction"
-"xtl.math" = "xtl.cli.math:app"
-"xtl.nanobragg" = "xtl.cli.nanobragg:app"
-"xtl.saxs" = "xtl.cli.saxs:app"
+pdbapi = "xtl.cli.entry_points:pdbapi"
+diffplot = "xtl.cli.entry_points:diffplot"
+difftegrate = "xtl.cli.entry_points:difftegrate"
+h5peek = "xtl.cli.entry_points:h5peek"
+"xtl.admin" = "xtl.cli.entry_points:admin"
+"xtl.autoproc" = "xtl.cli.entry_points:autoproc"
+"xtl.config" = "xtl.cli.entry_points:config"
+"xtl.diffraction" = "xtl.cli.entry_points:diffraction"
+"xtl.math" = "xtl.cli.entry_points:math"
+"xtl.nanobragg" = "xtl.cli.entry_points:nanobragg"
+"xtl.saxs" = "xtl.cli.entry_points:saxs"
+xtl-python = "xtl.cli.python:run_python"  # not xtl.python: pip on Windows would make xtl.exe of it
 
 [dependency-groups]
 test = [

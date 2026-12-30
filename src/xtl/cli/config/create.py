@@ -4,7 +4,11 @@ from typing import Optional
 
 import typer
 
-from xtl.cli.utilities import epilog
+from xtl.cli.utilities.console import attach_console
+from xtl.cli.utilities.examples import Example, examples
+from xtl.cli.utilities.exit_codes import exit_codes
+from xtl.shared.cli import ExitCode
+from xtl.tui.console import ConsoleIO
 
 
 app = typer.Typer()
@@ -34,7 +38,22 @@ def _target_path(name: str) -> Path:
     return next(loc.path for loc in XTLSettings.locations() if loc.name == name)
 
 
-@app.command(name='create', short_help='Create a config file', epilog=epilog)
+@app.command(name='create', short_help='Create a config file')
+@examples(
+    Example('', desc='A copy of the active settings in the current directory'),
+    Example('--user --clean', desc='The default settings, for all your projects'),
+)
+@exit_codes(
+    {
+        ExitCode.INPUT: 'The active config file is invalid, so it could not be copied (use ``--clean`` to write the '
+        'default settings instead)',
+        ExitCode.OUTPUT: [
+            'The config file already exists (use ``--force`` to overwrite it)',
+            'The config file could not be written',
+        ],
+    }
+)
+@attach_console(verbose=False, highlight=False)
 def cli_config_create(
     location: Optional[Location] = typer.Option(
         None, '--location', '-l', case_sensitive=False, help='Location of the new config file'
@@ -48,18 +67,17 @@ def cli_config_create(
     local: bool = typer.Option(False, '--local', rich_help_panel='Aliases', help='Alias for --location local'),
     user: bool = typer.Option(False, '--user', rich_help_panel='Aliases', help='Alias for --location user'),
     global_: bool = typer.Option(False, '--global', rich_help_panel='Aliases', help='Alias for --location global'),
+    *,
+    console: ConsoleIO,
 ):
     """
     Create a config file in the current directory (default) or a different location.
     The new file is a copy of the active config file or the default settings if none
     exists.
     """
-    from rich.console import Console
     from rich.markup import escape
 
     from xtl.config.settings import XTLSettings
-
-    console = Console(highlight=False)
 
     # Resolve the target location (--location and its shortcuts are mutually exclusive)
     chosen = {name for name, flag in (('env', env), ('local', local), ('user', user), ('global', global_)) if flag}
@@ -90,18 +108,18 @@ def cli_config_create(
                 console.print(
                     'Fix it (see [b]xtl.config validate[/b]) or use [b]--clean[/b] to write the default settings.'
                 )
-                raise typer.Exit(1)
+                raise typer.Exit(ExitCode.INPUT)
             origin = f'the {active.name} config ({escape(str(active.path))})'
 
     # Write the new config file
     if target.exists() and not force:
         console.print(f'[red]Error:[/] file already exists: {escape(str(target))}. Use [b]--force[/b] to overwrite it.')
-        raise typer.Exit(1)
+        raise typer.Exit(ExitCode.OUTPUT)
     try:
         settings.to_toml(target, comments=True, overwrite=force, keep_file_ext=True)
     except OSError as e:
         console.print(f'[red]Error:[/] failed to write {escape(str(target))}: {escape(str(e))}')
-        raise typer.Exit(1)
+        raise typer.Exit(ExitCode.OUTPUT)
     console.print(f'Created config at {escape(str(target))} from {origin}')
 
     # Tell whether the new file will actually be used

@@ -179,8 +179,8 @@ Values in a ``MultiprocessPool``'s queues and states cross processes, so they mu
 Pools with a live display: ``LivePool``
 ---------------------------------------
 
-The command line tools use ``xtl.tui.live_pool.LivePool``, which wraps a pool and draws a progress bar and the jobs'
-latest log lines on the console:
+The command line tools use ``xtl.tui.pools.live_pool.LivePool``, which wraps a pool and draws a progress bar and the
+jobs' latest log lines on the console:
 
 .. code-block:: python
 
@@ -191,30 +191,70 @@ latest log lines on the console:
         pool.submit(StatsJob, configs=configs)
         results = await pool.launch()
 
-It has the same ``submit()``, ``launch()`` and shared-state methods. In addition, every job writes ``xtl.log`` in its
-job directory (unless ``cli.job_log_files = false`` in ``xtl.toml``), and if a job fails, it offers to print all the
-jobs' logs once the pool has exited.
+The progress bar shows the jobs that are done in green, those that have failed in red, and those that are running in
+blue, followed by their counts: ``24+3/60`` are 24 jobs done and 3 failed, out of 60. The spinner says what the pool does,
+and with ``verbose`` it is also written out: ``starting``, ``12 running``, ``waiting`` (nothing runs now) or
+``cancelling``. With ``fancy_progress=False``, which the tools get from ``cli.format.fancy_progress`` in ``xtl.toml``, or
+without colors, there is a simple bar of the jobs that have finished.
 
-A command line tool declares the external programs its jobs need with ``@requires``, and checks them once, before it
-starts any jobs, with ``console.check_dependencies()``; its pools and jobs then find the outcome and don't check again.
-If one is missing, the tool prints what's missing (and what the check printed, with ``-v``) and exits with code 1:
+It has the same ``submit()``, ``launch()`` and shared-state methods. In addition, every job writes ``xtl.log`` in its
+job directory (unless ``cli.job_logs = false`` in ``xtl.toml``). If jobs fail, it says how many once the pool has exited,
+with the command that shows their errors in the log of the tool:
+
+.. code-block:: text
+
+    2 of 40 jobs failed
+    To see the errors:
+      xtl.admin logs show ~/.local/state/xtl/xtl.saxs/xtl.saxs_compare_20260131-154500.log --errors
+
+Without such a log (``cli.cmd_logs = false``, or a console that isn't used by one of XTL's tools), it prints the errors
+instead. A tool that reports failed jobs itself turns that off with ``print_job_errors=False``.
+
+Pools that run at the same time with the same console share one display, with a progress bar for each. Give them a
+``label``, which is written at their bars, before their messages and at their number of failed jobs; otherwise their bars
+say ``Running``. The ``title`` of the panel is that of the first pool (default: ``Job logs``). What went wrong is printed
+when the last one has exited:
 
 .. code-block:: python
 
-    from xtl.cli.utilities.decorators import attach_hook, requires, typer_async
+    async with console.get_pool('processes', max_jobs=4, title='Data reduction', label='Plotting') as plots:
+        async with console.get_pool('async', max_jobs=4, label='Merging') as merges:
+            ...
+
+The messages of the jobs, and what the tool prints with its console, are also in the log of the command (see
+:ref:`command-logs`). For output that other programs read, use ``console.print_plain()``: it prints text as it is.
+Its warnings then go to stderr, with ``stderr=True``, which all ``print`` methods have. ``console.print_table()`` prints a
+:class:`~xtl_core.containers.tables.Table`, and ``console.ask()`` asks for text or a number.
+
+A command line tool gets its console from the decorator :func:`~xtl.cli.utilities.console.attach_console`, which adds
+the flags that the tool asks for, and says what the tool needs:
+
+.. code-block:: python
+
+    from xtl.cli.utilities.console import attach_console
+    from xtl.tui.console import ConsoleIO
 
 
     @app.command('compare')
-    @requires('atsas')
-    @attach_hook(func=get_console_options, hook_output='console_options')
-    @attach_hook(func=get_job_options, hook_output='job_options')
-    @typer_async
-    async def cli_saxs_compare(..., job_options: JobOptions = typer.Option(), console_options: ...):
-        console = ConsoleIO(verbose=console_options.verbose, debug=console_options.debug)
-        console.apply_job_options(job_options)  # --compute-site and --modules, into the settings
-        console.check_dependencies()            # after the options, which may change where they're found
+    @attach_console(jobs=True, requires=['atsas'])
+    async def cli_saxs_compare(..., *, console: ConsoleIO):
         async with console.get_pool('async', max_jobs=4) as pool:
             ...
+
+It also runs an ``async`` tool in an event loop. ``--debug`` is always there, and ``--verbose`` unless turned off.
+``jobs=True`` adds the flags for jobs, such as ``--compute-site`` and ``--modules``, which are in the settings when the
+tool starts, and ``yes=True`` adds ``--yes``, for tools that ask with ``console.confirm_or_exit()``. In the help, these
+come after the tool's own flags.
+
+``requires`` names the external programs that the jobs need: ``'atsas'`` for all programs of a dependency, or
+``'atsas:datcmp'`` for only one of them, as for jobs with ``_programs`` (see :doc:`batch-jobs`). ``systems`` names the
+operating systems that the tool runs on (``linux``, ``macos``, ``windows``; all by default). Both are checked once,
+before the tool starts; its pools and jobs then find the outcome and don't check again. A tool that can also do
+something without them, *e.g.* only show what it would run, turns that off with ``check=False`` and calls
+``console.check_requirements()`` when it needs them.
+
+If a program is missing, the tool prints what's missing to stderr (and what the check printed, with ``-v``) and exits
+with code 5 (see :ref:`exit-codes`). The tool's log always has what was checked, and where.
 
 Each problem gets a line of its own, which says what is missing and what needs it, *e.g.*:
 
@@ -227,5 +267,6 @@ Each problem gets a line of its own, which says what is missing and what needs i
 
 Other lines read ``module command `envmodule` not found (required for atsas, to load atsas/4.1.3)``, ``module gcc/12
 not found (loaded for every job)``, ``atsas could not be checked: <reason>`` (*e.g.* the check didn't finish, or an
-unsafe module name) or ``unknown dependency <name>``. A job's :class:`~xtl.jobs.exceptions.DependencyError` uses the
+unsafe module name) or ``unknown dependency <name>``. With one of the last two, the title is ``Problems with
+dependencies:``, since the program may well be there. A job's :class:`~xtl.jobs.exceptions.DependencyError` uses the
 same lines.

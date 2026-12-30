@@ -1,15 +1,41 @@
+"""
+A file from a newer version of XTL is left alone. ``--add-missing`` also works with a file that is up to date. It adds
+settings without a value, *e.g.* optional paths, as commented-out lines (``# path = ...``) to fill in.
+"""
+
 from pathlib import Path
 from typing import Optional
 
 import typer
 
-from xtl.cli.utilities import epilog
+from xtl.cli.utilities.console import attach_console
+from xtl.cli.utilities.examples import Example, examples
+from xtl.cli.utilities.exit_codes import exit_codes
+from xtl.shared.cli import ExitCode
+from xtl.tui.console import ConsoleIO
 
 
 app = typer.Typer()
 
 
-@app.command(name='upgrade', short_help='Upgrade a config file to the current version of XTL', epilog=epilog)
+@app.command(name='upgrade', short_help='Upgrade a config file to the current version of XTL')
+@examples(
+    Example('', desc='The active config file'),
+    Example('--diff', desc='Only show what would change'),
+    Example('--add-missing', desc='Also add the new settings'),
+    Example('path/to/xtl.toml --clean', desc='Write another file afresh'),
+)
+@exit_codes(
+    {
+        ExitCode.INPUT: [
+            'The config file needs to be upgraded (only with ``--check``)',
+            'The config file is invalid, or could not be read',
+            'The config file was written by a newer version of XTL',
+        ],
+        ExitCode.OUTPUT: 'The upgraded config file or the backup of the old one could not be written',
+    }
+)
+@attach_console(verbose=False, highlight=False)
 def cli_config_upgrade(
     file: Optional[Path] = typer.Argument(
         None,
@@ -17,7 +43,8 @@ def cli_config_upgrade(
         exists=True,
         dir_okay=False,
         resolve_path=True,
-        help='Config file to upgrade (default: the active config file)',
+        show_default='the active config file',
+        help='Config file to upgrade',
     ),
     clean: bool = typer.Option(
         False, '--clean', help="Write the file afresh, with XTL's descriptions and without your own comments"
@@ -29,11 +56,13 @@ def cli_config_upgrade(
     ),
     diff: bool = typer.Option(False, '--diff', help='Show the changes instead of writing them'),
     check: bool = typer.Option(
-        False, '--check', help='Write nothing, and exit with code 1 if the file needs upgrading'
+        False, '--check', help='Write nothing, and exit with code 3 if the file needs upgrading'
     ),
     backup: bool = typer.Option(
         True, '--backup/--no-backup', help='Keep a copy of the old file next to it, as <name>.bak'
     ),
+    *,
+    console: ConsoleIO,
 ):
     """
     Upgrade a config file written by an older version of XTL, in place: only the
@@ -44,14 +73,12 @@ def cli_config_upgrade(
     import shutil
 
     import tomlkit
-    from rich.console import Console
     from rich.markup import escape
 
+    from xtl.config.files import free_backup_path
     from xtl.config.settings import XTLSettings
     from xtl.config.version import version
     from xtl_core.options.exceptions import OptionsValidationError
-
-    console = Console(highlight=False)
 
     # Default to the active config file
     if file is None:
@@ -64,11 +91,11 @@ def cli_config_upgrade(
     else:
         name = 'config'
 
-    def fail(*errors: str) -> None:
+    def fail(*errors: str, code: ExitCode = ExitCode.INPUT) -> None:
         for error in errors:
             console.print(f'[red]Error:[/] {escape(error)}')
         console.print(f'[red]Failed to upgrade {name}:[/] {escape(str(file))}; the file was left as it was.')
-        raise typer.Exit(1)
+        raise typer.Exit(code)
 
     # NB: Read and written without translating line endings, so that the file keeps its own
     try:
@@ -101,19 +128,19 @@ def cli_config_upgrade(
             console.print(line.rstrip('\r\n'), style=style, markup=False)
     if check:
         console.print(f'The {escape(name)} needs upgrading: {escape(str(file))}')
-        raise typer.Exit(1)
+        raise typer.Exit(ExitCode.INPUT)
     if diff:
         return
 
     old = XTLSettings._get_version(tomlkit.parse(text).unwrap())
-    copy = file.with_name(f'{file.name}.bak')
+    copy = free_backup_path(file)
     try:
         if backup:
             shutil.copy2(file, copy)
         with open(file, 'w', encoding='utf-8', newline='') as f:
             f.write(result)
     except OSError as e:
-        fail(str(e))
+        fail(str(e), code=ExitCode.OUTPUT)
 
     if old is not None and old.tuple_safe == version.tuple_safe:
         what = f'Updated {escape(name)} ({version.pep440})'

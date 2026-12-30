@@ -23,7 +23,7 @@ import uuid
 
 from pydantic import AfterValidator, BeforeValidator
 
-from xtl_core.system.compatibility.py313 import path_exists, path_is_dir, path_is_file
+from xtl_core.utils.paths import path_exists, path_is_dir, path_is_file
 from xtl_core.utils.strings import shorten
 
 

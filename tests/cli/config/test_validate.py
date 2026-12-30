@@ -27,7 +27,7 @@ class TestValidate:
     def test_errors(self, cli, locs):
         locs.write(locs.local, INVALID)
         result = cli('validate')
-        assert result.exit_code == 1
+        assert result.exit_code == 3
         assert 'Error: units.temperature: ' in result.stdout
         assert 'File is invalid' in result.stdout
 
@@ -42,7 +42,7 @@ class TestValidate:
     def test_file_invalid_toml(self, cli, locs):
         path = locs.write(locs.root / 'other.toml', '[units\n')
         result = cli('validate', str(path))
-        assert result.exit_code == 1
+        assert result.exit_code == 3
         assert result.stdout.count('Error:') == 1
 
     @pytest.mark.parametrize('name', ['missing.toml', '.'])

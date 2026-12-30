@@ -1,35 +1,59 @@
+"""
+See :doc:`/configuration/dependencies` for how to tell XTL where the dependencies are.
+"""
+
 from typing import Optional
 
 import typer
 
-from xtl.cli.utilities import epilog
+from xtl.cli.utilities.console import attach_console
+from xtl.cli.utilities.examples import Example, examples
+from xtl.cli.utilities.exit_codes import exit_codes
 from xtl.jobs.shells import Shell
 from xtl.jobs.sites import ComputeSite
+from xtl.shared.cli import ExitCode
+from xtl.tui.console import ConsoleIO
 
 
 app = typer.Typer()
 
 
-@app.command(name='deps', short_help='Check the shells and dependencies that jobs run with', epilog=epilog)
+@app.command(name='deps', short_help='Check the shells and dependencies that jobs run with')
+@examples(
+    Example('', desc='All dependencies'),
+    Example('atsas -v', desc='Only one, with what its check printed'),
+    Example('atsas --compute-site modules --shell powershell', desc='With another compute site and shell'),
+)
+@exit_codes(
+    {
+        ExitCode.REQUIREMENTS: [
+            'At least one of the dependencies was not found',
+            'At least one of the dependencies could not be checked',
+            'One of the given names is not a dependency that XTL knows',
+        ]
+    }
+)
+@attach_console(highlight=False)
 def cli_config_deps(
     names: Optional[list[str]] = typer.Argument(
-        None, metavar='[NAME]...', help='Dependencies to check (default: all of them)', show_default=False
+        None, metavar='[NAME]...', show_default='all of them', help='Dependencies to check'
     ),
     compute_site: Optional[ComputeSite] = typer.Option(
-        None, '--compute-site', help='Compute site to check on (default: as a job would choose)', show_default=False
+        None, '--compute-site', show_default='as a job would choose', help='Compute site to check on'
     ),
     shell: Optional[Shell] = typer.Option(
-        None, '--shell', help='Shell to check in (default: as a job would choose)', show_default=False
+        None, '--shell', show_default='as a job would choose', help='Shell to check in'
     ),
-    verbose: bool = typer.Option(False, '-v', '--verbose', help='Show what each check printed'),
+    *,
+    console: ConsoleIO,
 ):
     """
     Check which shells are installed, and whether each dependency can be found with the compute site and shell that a
-    job needing it would use, after setting it up (its path or modules in xtl.toml).
+    job needing it would use, after setting it up (its path or modules in xtl.toml). With [b]-v[/b], also show what each
+    check printed.
     """
     from pathlib import Path
 
-    from rich.console import Console
     from rich.markup import escape
     from rich.table import Table
 
@@ -37,8 +61,6 @@ def cli_config_deps(
     from xtl.jobs.dependencies import describe_setup, select_site_and_shell, unknown_dependencies
     from xtl.jobs.exceptions import DependencyError
     from xtl.jobs.shells import DefaultShell
-
-    console = Console(highlight=False)
 
     # Shells: whether their executable exists
     system = DefaultShell().name
@@ -111,7 +133,7 @@ def cli_config_deps(
     console.print('Missing dependencies:', style='bold red')
     for problem in problems:
         console.print(f'- {escape(problem)}', style='red')
-    if verbose:
+    if console.verbose:
         for label, text in details:
             console.print(f'What the check of {escape(label)} printed:', style='bold')
             console.print(escape(text), style='dim')
@@ -120,4 +142,4 @@ def cli_config_deps(
     console.print(
         'Check [b]dependencies[/] in xtl.toml (see [b]xtl.config where[/]), or name only the dependencies you use.'
     )
-    raise typer.Exit(1)
+    raise typer.Exit(ExitCode.REQUIREMENTS)

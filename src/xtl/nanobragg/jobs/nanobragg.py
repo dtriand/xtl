@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import Optional
 
 from xtl_core.options import Option
-from xtl_core.options.validators import cast_as_temp_dir_if_none
+from xtl.jobs.directories import DirectoryMode
 from xtl.jobs.jobs import BatchJob, SteppedJob
 from xtl.jobs.steps import StepSpec
 from xtl.jobs.config import BatchJobConfig, SteppedJobConfig
@@ -14,21 +14,16 @@ class NanoBraggBatchJobConfig(BatchJobConfig):
     Configuration for a nanoBragg batch job.
     """
 
-    job_directory: Optional[Path] = Option(
-        default_factory=lambda: cast_as_temp_dir_if_none(None, prefix='xtl_nanobragg_'),
-        desc='Directory for job execution and results',
-        cast_as=lambda x: cast_as_temp_dir_if_none(x, prefix='xtl_nanobragg_'),
-    )
     filename: str = 'nanobragg'
     name: Optional[str] = 'xtl.NanoBraggBatchJob'
     description: Optional[str] = 'nanoBragg batch job'
     templates: dict[Shell, str] = Option(
         default_factory=lambda: {
-            Shell.BASH: '__XTL_COMMENT__ __XTL_DOCSTRING____XTL_NL__'
+            Shell.BASH: '__XTL_COMMENT__ Run nanoBragg__XTL_NL__'
             'easyBragg.python __NANOBRAGG_SCRIPT__ --config=__NANOBRAGG_CONFIG__ '
             '--output=__NANOBRAGG_OUTPUT_DIR__ __NANOBRAGG_EXTRA_ARGS____XTL_NL__',
             # TODO: Remove WINDOWS
-            Shell.CMD: '__XTL_COMMENT__ __XTL_DOCSTRING____XTL_NL__'
+            Shell.CMD: '__XTL_COMMENT__ Run nanoBragg__XTL_NL__'
             'echo __NANOBRAGG_SCRIPT__ --config=__NANOBRAGG_CONFIG__ '
             '--output=__NANOBRAGG_OUTPUT_DIR__ __NANOBRAGG_EXTRA_ARGS____XTL_NL__'
             '@echo off __XTL_NL__'
@@ -67,7 +62,8 @@ class NanoBraggBatchJobConfig(BatchJobConfig):
 
 
 class NanoBraggBatchJob(BatchJob[NanoBraggBatchJobConfig]):
-    _keep_files = True
+    _job_prefix = 'xtl_nanobragg'
+    _directory_mode = DirectoryMode.PERMANENT
     _dependencies = {'easybragg'}
 
 
@@ -75,8 +71,7 @@ class NanoBraggJobConfig(SteppedJobConfig): ...
 
 
 class NanoBraggJob(SteppedJob[NanoBraggJobConfig]):
-    _keep_files = True
-
+    _job_prefix = 'xtl_nanobragg'
     _steps = (
         StepSpec(
             name='nanobragg_batch',

@@ -6,7 +6,7 @@ import f90nml
 import typer
 
 from xtl import settings
-from xtl.cli.cliio import Console, epilog
+from xtl.cli.cliio import Console
 from xtl.cli.utils import parser_permissions
 from xtl_core.system.os.permissions import get_permissions_in_decimal, FilePermissions
 
@@ -14,7 +14,7 @@ from xtl_core.system.os.permissions import get_permissions_in_decimal, FilePermi
 app = typer.Typer()
 
 
-@app.command('fixnml', short_help='Update paths in NML files', epilog=epilog)
+@app.command('fixnml', short_help='Update paths in NML files')
 def cli_autoproc_fixnml(
     nml_files: list[Path] = typer.Argument(metavar='<NML_FILES>'),
     search_str: str = typer.Option(

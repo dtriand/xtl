@@ -5,14 +5,17 @@ import numpy as np
 from rich.progress import Progress, SpinnerColumn, TimeElapsedColumn, MofNCompleteColumn
 import typer
 
-from xtl.cli.cliio import Console, epilog
 from xtl.cli.diffraction.cli_utils import get_image_frames
+from xtl.cli.utilities.console import attach_console
+from xtl.shared.cli import CLIGroup
+from xtl.tui.console import ConsoleIO
 
 
 app = typer.Typer()
 
 
-@app.command('sum', help='Sum or average diffraction images', epilog=epilog)
+@app.command('sum', help='Sum or average diffraction images')
+@attach_console(highlight=False)
 def cli_diffraction_sum(
     images: list[str] = typer.Argument(..., help='Images to integrate'),
     # Summation parameters
@@ -26,39 +29,31 @@ def cli_diffraction_sum(
     ),
     # Plotting parameters
     plot: bool = typer.Option(
-        False, '-P', '--plot', help='Plot the summed image', rich_help_panel='Plotting parameters', is_flag=True
+        False, '-P', '--plot', help='Plot the summed image', rich_help_panel=CLIGroup.PLOTTING, is_flag=True
     ),
     # Output parameters
-    output_dir: Path = typer.Option(
-        '.', '-o', '--output', help='Output directory', rich_help_panel='Output parameters'
-    ),
+    output_dir: Path = typer.Option('.', '-o', '--output', help='Output directory', rich_help_panel=CLIGroup.OUTPUT),
     # include_headers: bool = typer.Option(False, '-H', '--headers', help='Include headers in the output files',
-    #                                      rich_help_panel='Output parameters', is_flag=True),
+    #                                      rich_help_panel=CLIGroup.OUTPUT, is_flag=True),
     overwrite: bool = typer.Option(
-        False, '-f', '--force', help='Overwrite existing files', rich_help_panel='Output parameters', is_flag=True
+        False, '-f', '--force', help='Overwrite existing files', rich_help_panel=CLIGroup.OUTPUT, is_flag=True
     ),
-    # Debugging
-    verbose: int = typer.Option(
-        0, '-v', '--verbose', count=True, help='Print additional information', rich_help_panel='Debugging'
-    ),
-    debug: bool = typer.Option(
-        False, '--debug', hidden=True, help='Print debug information', rich_help_panel='Debugging'
-    ),
+    *,
+    console: ConsoleIO,
 ):
-    cli = Console(verbose=verbose, debug=debug)
     input_images = images
 
     try:
         images = get_image_frames(input_images)
     except ValueError as e:
-        cli.print_traceback(e)
-        cli.print('Error: Failed to read all images', style='red')
+        console.print_traceback(e)
+        console.print('Error: Failed to read all images', style='red')
         raise typer.Abort()
 
     shape = images[0].data.shape
     for i, image in enumerate(images[1:]):
         if image.data.shape != shape:
-            cli.print(f'Error: Image {input_images[i + 1]} has a different shape than the first image', style='red')
+            console.print(f'Error: Image {input_images[i + 1]} has a different shape than the first image', style='red')
             raise typer.Abort()
 
     data = images[0].data
@@ -68,7 +63,7 @@ def cli_diffraction_sum(
         TimeElapsedColumn(),
         MofNCompleteColumn(),
         transient=True,
-        console=cli,
+        console=console,
     ) as progress:
         task = progress.add_task('Summing images...', total=len(images))
         for img in images[1:]:
@@ -84,11 +79,11 @@ def cli_diffraction_sum(
     else:
         output_image = (output_dir / 'summed.npy').resolve()
     if output_image.exists() and not overwrite:
-        cli.print(f'Error: File {output_image} already exists, use --force to overwrite', style='red')
+        console.print(f'Error: File {output_image} already exists, use --force to overwrite', style='red')
         raise typer.Abort()
     output_image.parent.mkdir(parents=True, exist_ok=True)
     np.save(output_image, data)
-    cli.print(f'Saved resulting image to {output_image}')
+    console.print(f'Saved resulting image to {output_image}')
 
     if plot:
         fig, ax = plt.subplots()

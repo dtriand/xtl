@@ -67,7 +67,7 @@ class TestDeps:
     def test_missing(self, cli, monkeypatch):
         checks(monkeypatch, 'autoproc')
         result = cli('deps')
-        assert result.exit_code == 1
+        assert result.exit_code == 5
         assert 'Missing dependencies:' in result.stdout
         assert '- executables aP_wf_process, process not found (required for autoproc)' in result.stdout
         assert 'atsas' not in result.stdout.split('Missing dependencies:')[1]
@@ -77,7 +77,7 @@ class TestDeps:
     def test_missing_with_details(self, cli, monkeypatch):
         checks(monkeypatch, 'autoproc')
         result = cli('deps', '-v')
-        assert result.exit_code == 1
+        assert result.exit_code == 5
         assert f'What the check of autoproc (local, {DefaultShell().name}) printed:' in result.stdout
         assert 'autoproc is not here' in result.stdout
 
@@ -91,7 +91,7 @@ class TestDeps:
     def test_unknown_name(self, cli, monkeypatch):
         scripts = checks(monkeypatch)
         result = cli('deps', 'nope')
-        assert result.exit_code == 1
+        assert result.exit_code == 5
         assert '- unknown dependency nope (not in the [dependencies] of xtl.toml)' in result.stdout
         assert scripts.checked == []
 
@@ -101,7 +101,7 @@ class TestDeps:
         site, shell = LocalSite(), DefaultShell()
         settings.dependencies.atsas.remember_check(site, shell, DependencyCheck(dependency='atsas', found=True))
         result = cli('deps', 'atsas')
-        assert result.exit_code == 1
+        assert result.exit_code == 5
         assert scripts.checked == ['atsas']
 
     def test_switched_off(self, cli, monkeypatch):
@@ -148,7 +148,7 @@ class TestDeps:
 
         monkeypatch.setattr('xtl.jobs.dependencies.select_site_and_shell', refuse)
         result = cli('deps', 'atsas')
-        assert result.exit_code == 1
+        assert result.exit_code == 5
         assert '- atsas could not be checked: Shell bash is not one that the compute site allows' in result.stdout
         assert 'Not checked' in result.stdout
         assert scripts.checked == []
@@ -156,7 +156,7 @@ class TestDeps:
     def test_could_not_run(self, cli, monkeypatch):
         monkeypatch.setattr(LocalSite, '_run_script', lambda site, script, shell: None)
         result = cli('deps', 'atsas')
-        assert result.exit_code == 1
+        assert result.exit_code == 5
         assert '- atsas could not be checked: the check in' in result.stdout
         assert 'Not checked' in result.stdout
         assert 'not found' not in result.stdout

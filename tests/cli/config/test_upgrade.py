@@ -33,6 +33,15 @@ class TestUpgrade:
         assert backup.read_text(encoding='utf-8') == OLD
         assert f'Backup: {backup}' in result.stdout
 
+    def test_older_backups_stay(self, cli, locs):
+        path = locs.write(locs.local, OLD)
+        older = locs.write(path.with_name('xtl.toml.bak'), '# older\n')
+        result = cli('upgrade', writes=True)
+        backup = path.with_name('xtl.toml.bak.1')
+        assert older.read_text(encoding='utf-8') == '# older\n'
+        assert backup.read_text(encoding='utf-8') == OLD
+        assert f'Backup: {backup}' in result.stdout
+
     def test_no_backup(self, cli, locs):
         path = locs.write(locs.local, OLD)
         cli('upgrade', '--no-backup', writes=True)
@@ -47,7 +56,7 @@ class TestUpgrade:
         assert f'+version = "{version.pep440}" # mine' in result.stdout
         assert path.read_text(encoding='utf-8') == OLD
 
-    @pytest.mark.parametrize('text, code', [(OLD, 1), (f'version = "{version.pep440}"\n', 0)], ids=['old', 'current'])
+    @pytest.mark.parametrize('text, code', [(OLD, 3), (f'version = "{version.pep440}"\n', 0)], ids=['old', 'current'])
     def test_check(self, cli, locs, text, code):
         path = locs.write(locs.local, text)
         result = cli('upgrade', '--check')
@@ -58,7 +67,7 @@ class TestUpgrade:
     def test_check_with_diff(self, cli, locs):
         locs.write(locs.local, OLD)
         result = cli('upgrade', '--check', '--diff')
-        assert result.exit_code == 1
+        assert result.exit_code == 3
         assert '+version' in result.stdout
 
     def test_add_missing(self, cli, locs):
@@ -116,7 +125,7 @@ class TestUpgrade:
     def test_errors_leave_the_file(self, cli, locs, text, message):
         path = locs.write(locs.local, text)
         result = cli('upgrade')
-        assert result.exit_code == 1
+        assert result.exit_code == 3
         assert message in result.stdout
         assert path.read_text(encoding='utf-8') == text
 

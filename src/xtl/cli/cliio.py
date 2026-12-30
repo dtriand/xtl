@@ -3,9 +3,7 @@ from pprint import pformat
 import traceback
 from typing import Optional
 
-import typer
 import rich.box
-import rich.console
 from rich.markup import escape
 import rich.pretty
 import rich.prompt
@@ -14,9 +12,7 @@ import rich.text
 
 from xtl_core.system.os.permissions import get_permissions_in_decimal
 from xtl import settings
-
-
-epilog = '</> with [red]<3[/] by [i magenta]_dtriand[/]'
+from xtl.tui.console import ConsoleIO, LoggedConsole
 
 
 class CliIO:
@@ -26,29 +22,26 @@ class CliIO:
         self.verbose = verbose
         self.silent = silent
         self.echo_style = {
-            'info': {},
-            'debug': {'fg': typer.colors.BRIGHT_MAGENTA},
-            'warning': {'fg': typer.colors.YELLOW},
-            'error': {'fg': typer.colors.BRIGHT_RED},
+            'debug': 'bright_magenta',
+            'warning': 'yellow',
+            'error': 'bright_red',
         }
+        self._console = ConsoleIO()
 
-    def echo(self, message: str, level='info', verbose=0, **kwargs):
-        nl = kwargs.get('nl', True)
-        style = self.echo_style.get(level, {}) | kwargs.get('style', {})
-        if self.debug:
-            typer.secho(message, nl=nl, **style)
+    def echo(self, message: object, level='info', verbose=0):
+        if level == 'debug':
+            show = self.debug
+        elif level == 'error':
+            show = True
+        elif level == 'warning':
+            show = self.debug or not self.silent
         else:
-            if level == 'warning' and not self.silent:
-                typer.secho(message, nl=nl, **style)
-            elif level == 'error':
-                typer.secho(message, nl=nl, **style)
-            elif level == 'debug':
-                pass
-            elif self.verbose >= verbose and not self.silent:
-                typer.secho(message, nl=nl, **style)
+            show = self.debug or self.verbose >= verbose and not self.silent
+        if show:
+            self._console.print_plain(str(message), style=self.echo_style.get(level))
 
 
-class Console(rich.console.Console):
+class Console(LoggedConsole):
     def __init__(
         self,
         verbose: int = 0,
@@ -125,7 +118,7 @@ class Console(rich.console.Console):
                 f.write(pformat(obj))
         if kwargs.pop('log_only', False):
             return
-        rich.pretty.pprint(obj, **kwargs)
+        rich.pretty.pprint(obj, **{'console': self, **kwargs})
 
     def print_table(
         self,

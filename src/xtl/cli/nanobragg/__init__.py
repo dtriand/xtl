@@ -1,15 +1,9 @@
-import typer
+"""
+The ``xtl.nanobragg`` command simulates diffraction images with nanoBragg. It runs it through :ext:`easybragg`, which
+must be installed: ``xtl.config deps easybragg`` checks whether XTL finds it (see :doc:`/configuration/dependencies`).
+"""
 
-from .simulate import app as simulate_app
+from xtl.cli.nanobragg.simulate import app as simulate_app
+from xtl.cli.utilities.apps import make_app
 
-from xtl.cli.utilities import epilog
-
-
-app = typer.Typer(
-    name='xtl.nanobragg',
-    help='nanoBragg simulations and utilities',
-    add_completion=False,
-    rich_markup_mode='rich',
-    epilog=epilog,
-)
-app.add_typer(simulate_app)
+app = make_app('xtl.nanobragg', simulate_app, help='nanoBragg simulations and utilities')

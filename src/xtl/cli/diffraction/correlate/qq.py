@@ -2,8 +2,11 @@ from pathlib import Path
 
 import typer
 
-from xtl.cli.cliio import Console, epilog
 from xtl.cli.diffraction.cli_utils import IntegrationErrorModel, IntegrationRadialUnits
+from xtl.cli.utilities.console import attach_console
+from xtl.cli.utilities.exit_codes import exit_codes
+from xtl.shared.cli import CLIGroup, ExitCode
+from xtl.tui.console import ConsoleIO
 
 import warnings
 
@@ -11,7 +14,17 @@ import warnings
 app = typer.Typer()
 
 
-@app.command('qq', help='Calculate CCF within the same Q vector', epilog=epilog)
+@app.command('qq', help='Calculate CCF within the same Q vector')
+@exit_codes(
+    {
+        ExitCode.INPUT: [
+            'One of the images or the geometry file could not be read',
+            'The CCF of an image could not be calculated (the images after it were skipped)',
+        ],
+        ExitCode.OUTPUT: 'One of the output files already exists (use ``--force`` to overwrite it)',
+    }
+)
+@attach_console(highlight=False)
 def cli_diffraction_correlate_qq(
     images: list[str] = typer.Argument(..., help='Images to process'),
     geometry: Path = typer.Option(..., '-g', '--geometry', help='Geometry .PONI file', exists=True),
@@ -50,66 +63,59 @@ def cli_diffraction_correlate_qq(
     ),
     # Plotting parameters
     plot: bool = typer.Option(
-        False, '-P', '--plot', help='Plot the integrated data', rich_help_panel='Plotting parameters', is_flag=True
+        False, '-P', '--plot', help='Plot the integrated data', rich_help_panel=CLIGroup.PLOTTING, is_flag=True
     ),
     xlog: bool = typer.Option(
         False,
         '--xlog',
         help='Use logarithmic scale for the x-axis',
-        rich_help_panel='Plotting parameters',
+        rich_help_panel=CLIGroup.PLOTTING,
         is_flag=True,
     ),
     ylog: bool = typer.Option(
         False,
         '--ylog',
         help='Use logarithmic scale for the y-axis',
-        rich_help_panel='Plotting parameters',
+        rich_help_panel=CLIGroup.PLOTTING,
         is_flag=True,
     ),
     # Output parameters
-    output_dir: Path = typer.Option(
-        '.', '-o', '--output', help='Output directory', rich_help_panel='Output parameters'
-    ),
+    output_dir: Path = typer.Option('.', '-o', '--output', help='Output directory', rich_help_panel=CLIGroup.OUTPUT),
     include_headers: bool = typer.Option(
         False,
         '-H',
         '--headers',
         help='Include headers in the output files',
-        rich_help_panel='Output parameters',
+        rich_help_panel=CLIGroup.OUTPUT,
         is_flag=True,
     ),
     overwrite: bool = typer.Option(
-        False, '-f', '--force', help='Overwrite existing files', rich_help_panel='Output parameters', is_flag=True
+        False, '-f', '--force', help='Overwrite existing files', rich_help_panel=CLIGroup.OUTPUT, is_flag=True
     ),
-    # Debugging
-    verbose: int = typer.Option(
-        0, '-v', '--verbose', count=True, help='Print additional information', rich_help_panel='Debugging'
-    ),
-    debug: bool = typer.Option(
-        False, '--debug', hidden=True, help='Print debug information', rich_help_panel='Debugging'
-    ),
+    *,
+    console: ConsoleIO,
 ):
-    cli = Console(verbose=verbose, debug=debug)
+    verbose = console.verbose
     input_images = images
 
     from xtl.cli.utils import Catcher
 
-    with Catcher(echo_func=cli.print, traceback_func=cli.print_traceback) as catcher:
+    with Catcher(echo_func=console.print, traceback_func=console.print_traceback) as catcher:
         from xtl.cli.diffraction.cli_utils import get_image_frames
 
         images = get_image_frames(input_images)
     if catcher.raised:
-        cli.print('Error: Failed to read all images', style='red')
-        raise typer.Abort()
+        console.print('Error: Failed to read all images', style='red')
+        raise typer.Exit(ExitCode.INPUT)
 
-    with Catcher(echo_func=cli.print, traceback_func=cli.print_traceback) as catcher:
+    with Catcher(echo_func=console.print, traceback_func=console.print_traceback) as catcher:
         for i, image in enumerate(images):
             image.load_geometry(geometry)
     if catcher.raised:
-        cli.print(f'Error: Failed to load geometry file {geometry} for image {input_images[i]}', style='red')
-        raise typer.Abort()
+        console.print(f'Error: Failed to load geometry file {geometry} for image {input_images[i]}', style='red')
+        raise typer.Exit(ExitCode.INPUT)
     g = images[0].geometry
-    cli.print(f'Wavelength read from geometry file: {g.get_wavelength() * 1e10:.6f} \u212b')
+    console.print(f'Wavelength read from geometry file: {g.get_wavelength() * 1e10:.6f} \u212b')
 
     ### Copied from xcca.py, minor modifications to make it work
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -129,16 +135,17 @@ def cli_diffraction_correlate_qq(
     from rich.progress import Progress, SpinnerColumn, TimeElapsedColumn, MofNCompleteColumn
 
     with (
-        Catcher(echo_func=cli.print, traceback_func=cli.print_traceback),
+        Catcher(echo_func=console.print, traceback_func=console.print_traceback) as catcher,
         Progress(
             SpinnerColumn(),
             *Progress.get_default_columns(),
             TimeElapsedColumn(),
             MofNCompleteColumn(),
             transient=True,
-            console=cli,
+            console=console,
         ) as progress,
     ):
+        # NB: What is caught here ends the command below
         task = progress.add_task('Calculating CCFs...', total=len(images))
         for img in images:
             dataset_name = img.file.stem.replace('_master', '')
@@ -261,3 +268,9 @@ def cli_diffraction_correlate_qq(
             del img
 
             progress.advance(task)
+    if catcher.raised:
+        if issubclass(catcher.errors[0][0], FileExistsError):
+            console.print('Error: Output file already exists', style='red')
+            raise typer.Exit(ExitCode.OUTPUT)
+        console.print('Error: Failed to calculate all CCFs', style='red')
+        raise typer.Exit(ExitCode.INPUT)
