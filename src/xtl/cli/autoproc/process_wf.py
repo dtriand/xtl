@@ -1,7 +1,8 @@
 """
 For data that were collected with the Global Phasing workflow, which writes a namelist file, ``stratcal_gen.nml``, with
 all sweeps of a crystal and how they belong together. Each file is processed in a run of its own. If the images are not
-where the file says, *e.g.* because they were copied from the synchrotron, update it with ``xtl.autoproc fixnml`` first.
+where the file says, *e.g.* because they were copied from the synchrotron, update it with :cli:`xtl.autoproc v1 fixnml`
+first.
 
 The files are given as they are, or in a CSV file with the column ``nml_file``. All images are looked for first, and
 nothing starts if there is a problem with any file. The runs are then shown with their directories, and start after a

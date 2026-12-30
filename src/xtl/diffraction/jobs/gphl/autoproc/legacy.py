@@ -1,6 +1,6 @@
 """
 The previous layout of autoPROC's results, ``xtl_autoPROC.json``. It is written for what still
-reads it: ``xtl.autoproc summarize``, and scripts of users.
+reads it: ``xtl.autoproc v1 summarize``, and scripts of users.
 """
 
 from datetime import date

@@ -29,7 +29,7 @@ from xtl.math import si_units
 app = typer.Typer()
 
 
-@app.command('process_v1', short_help='Old version of process')
+@app.command('process', short_help='Old version of process')
 @typer_async
 async def cli_autoproc_process(
     input_files: list[Path] = typer.Argument(
@@ -167,13 +167,13 @@ async def cli_autoproc_process(
 
     EXAMPLES
         Simplest possible usage:
-        xtl.autoproc process_v1 datasets.csv
+        xtl.autoproc v1 process datasets.csv
 
         Provide starting unit-cell parameters and space group:
-        xtl.autoproc process_v1 datasets.csv -u "78 78 37 90 90 90" -s "P 43 21 2"
+        xtl.autoproc v1 process datasets.csv -u "78 78 37 90 90 90" -s "P 43 21 2"
 
         Provide reference MTZ file:
-        xtl.autoproc process_v1 datasets.csv -R reference.mtz
+        xtl.autoproc v1 process datasets.csv -R reference.mtz
 
     DATASETS.CSV EXAMPLE
         # first_image

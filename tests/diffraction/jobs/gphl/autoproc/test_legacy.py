@@ -5,7 +5,7 @@ import json
 import pytest
 from typer.testing import CliRunner
 
-from xtl.cli.autoproc.summarize import app as summarize
+from xtl.cli.autoproc.v1.summarize import app as summarize
 from xtl.diffraction.jobs.gphl.autoproc.legacy import LEGACY_NAME, to_legacy_json
 from xtl.diffraction.jobs.gphl.autoproc.logs import AutoPROCLogs
 

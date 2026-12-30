@@ -279,14 +279,11 @@ def command():
     assert wrong == ['typer.Exit(3)', 'typer.Exit(code=4)', 'typer.Abort()']
 
 
-# TODO: These are about to be replaced
-OLD_COMMANDS = {('xtl.autoproc', name) for name in ('options', 'fixnml', 'summarize', 'process_v1', 'process_wf_v1')}
-
-
 @pytest.mark.parametrize('program', PROGRAMS)
 def test_exit_codes_are_explained(program):
     for words, command in walk_commands(load(PROGRAMS[program]), program):
-        if words in OLD_COMMANDS:
+        # TODO: The old commands, which will be removed
+        if words[:2] == ('xtl.autoproc', 'v1'):
             continue
         codes, wrong = find_exits(inspect.getsource(sys.modules[command.callback.__module__]))
         assert wrong == [], ' '.join(words)

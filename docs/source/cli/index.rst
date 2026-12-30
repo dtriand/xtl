@@ -9,6 +9,7 @@ A few handy CLIs for frequent tasks.
 
    xtl.admin.rst
    xtl.autoproc.rst
+   xtl.autoproc-v1.rst
    xtl.config.rst
    xtl.diffraction.rst
    xtl.math.rst

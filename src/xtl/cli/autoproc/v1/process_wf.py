@@ -27,7 +27,7 @@ from xtl.math import si_units
 app = typer.Typer()
 
 
-@app.command('process_wf_v1', short_help='Old version of process_wf')
+@app.command('process_wf', short_help='Old version of process_wf')
 @typer_async
 async def cli_autoproc_process_wf(
     input_files: list[Path] = typer.Argument(
