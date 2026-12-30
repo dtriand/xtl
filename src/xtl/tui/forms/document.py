@@ -19,7 +19,7 @@ import tomlkit
 from xtl.shared.links import LINKS
 from xtl.tui.forms.toml import align, is_same, to_inline, update_text
 from xtl_core.options import Options, VersionedOptions
-from xtl_core.options.base import _TOML_SKIP, _schema_extra
+from xtl_core.options.base import _TOML_SKIP, VALIDATORS_TAG, _schema_extra
 from xtl_core.options.exceptions import OptionsValidationError
 from xtl_core.options.toml import toml_item
 from xtl_core.options.validators import validate_choices
@@ -809,7 +809,7 @@ def _describe_type(info: FieldInfo) -> tuple[FieldKind, Any, list[Any]]:
         return FieldKind.CHOICE, type_, list(args)
     if not _is_class(type_) or issubclass(type_, (dict, list, set, frozenset, tuple)):
         return FieldKind.OTHER, type_, []
-    for validator in _schema_extra(info).get('validators', []):
+    for validator in _schema_extra(info).get(VALIDATORS_TAG, []):
         if getattr(validator.func, 'func', None) is validate_choices:
             choices = validator.func.keywords['choices']
             # Sets have no order of their own
