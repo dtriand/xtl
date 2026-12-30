@@ -1,4 +1,5 @@
 from datetime import datetime
+import glob
 from pathlib import Path
 import re
 
@@ -12,6 +13,27 @@ from xtl_core.system.os.permissions import get_permissions_in_decimal, FilePermi
 
 
 app = typer.Typer()
+
+
+def _template_to_glob(filename: str) -> str:
+    """
+    Convert a sweep NAME_TEMPLATE filename into a glob pattern.
+
+    Runs of ``?`` or ``#`` frame-number placeholders become ``*``; all other
+    characters are escaped so literal glob metacharacters match themselves.
+    """
+    parts = re.split(r'([?#]+)', filename)
+    return ''.join('*' if re.fullmatch(r'[?#]+', part) else glob.escape(part) for part in parts)
+
+
+def _has_matching_files(template: Path) -> bool:
+    """
+    Return whether ``template`` matches at least one existing file in its parent directory.
+    """
+    if not template.name or template.name in ('.', '..'):
+        return False
+    pattern = _template_to_glob(template.name)
+    return any(path.is_file() for path in template.parent.glob(pattern))
 
 
 @app.command('fixnml', short_help='Update paths in NML files', epilog=epilog)
@@ -73,7 +95,14 @@ def cli_autoproc_fixnml(
             cli.print(f'Failed to read file: {nml_file}', style='red')
             raise typer.Abort()
 
-        no_sweeps = len(nml['simcal_sweep_list']) if 'simcal_sweep_list' in nml else 0
+        raw_sweeps = nml.get('simcal_sweep_list')
+        if raw_sweeps is None:
+            sweeps = []
+        elif isinstance(raw_sweeps, list):
+            sweeps = raw_sweeps
+        else:
+            sweeps = [raw_sweeps]
+        no_sweeps = len(sweeps)
         cli.print(f'Read file: {nml_file}')
         cli.print(f'Found {no_sweeps} sweeps')
 
@@ -84,7 +113,7 @@ def cli_autoproc_fixnml(
 
         # Iterate over the sweeps
         sweeps_updated = [False for i in range(no_sweeps)]
-        for i, sweep in enumerate(nml['simcal_sweep_list']):
+        for i, sweep in enumerate(sweeps):
             t = '├─' if i + 1 < no_sweeps else '└─'
             # Skip if sweep doesn't contain name_template
             if 'name_template' not in sweep:
@@ -108,16 +137,16 @@ def cli_autoproc_fixnml(
             if check:
                 template = Path(new_name_template)
                 directory = template.parent
-                if not directory.exists():
+                if not directory.is_dir():
                     cli.print(f'{t} [red]{i + 1}: Directory does not exist: {directory}[/]')
                     continue
 
-                files = directory.glob(re.sub(r'\?+', '*', template.name))
-                if not files:
+                if not _has_matching_files(template):
                     cli.print(f'{t} [red]{m}[/]')
-                else:
-                    cli.print(f'{t} [green]{m}[/]')
-                    sweeps_updated[i] = True
+                    continue
+
+                cli.print(f'{t} [green]{m}[/]')
+                sweeps_updated[i] = True
             else:
                 cli.print(f'{t} {m}')
                 sweeps_updated[i] = True
