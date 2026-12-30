@@ -1,6 +1,6 @@
 """
 The ``xtl.saxs`` command works with small-angle scattering data. It runs programs from :ext:`atsas`, which must be
-installed: ``xtl.config deps atsas`` checks whether XTL finds it (see :doc:`/configuration/dependencies`).
+installed: :cli:`xtl.config deps atsas` checks whether XTL finds it (see :doc:`/configuration/dependencies`).
 """
 
 from xtl.cli.saxs.compare import app as compare_app

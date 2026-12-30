@@ -115,7 +115,7 @@ Messages of jobs start with their time. The output is plain text, without progre
 
 A log without the last line is that of a command that still runs, or that was killed.
 
-:doc:`xtl.admin` finds and shows the logs, and those of the jobs:
+:cli:`xtl.admin logs` finds and shows the logs, and those of the jobs:
 
 .. code-block:: console
 

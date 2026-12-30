@@ -33,7 +33,7 @@ XTL reads the first ``xtl.toml`` that exists in the following locations:
 
 The settings are loaded the first time they are used. If no config file exists, one is
 created with the default settings in the first location that can be written to. Run
-``xtl.config where`` to see which file is in use.
+:cli:`xtl.config where` to see which file is in use.
 
 ``XTL_CONFIG`` takes precedence over all other locations, which is useful for using a
 different configuration per project, job or test run:
@@ -103,14 +103,14 @@ You can change the file in any text editor, or in a form with all settings and t
 
    $ xtl.config edit
 
-It only saves valid settings, and keeps a backup of the old file. ``xtl.config edit --editor`` does the same for your own
+It only saves valid settings, and keeps a backup of the old file. :cli:`xtl.config edit --editor` does the same for your own
 text editor (see :ref:`env-editor` for how to choose it).
 
 Invalid files
 -------------
 A config file that cannot be read (invalid TOML or invalid values) is reported, and XTL
 runs with the default settings instead; the file is left unchanged. Unknown keys and a
-version mismatch are only reported as warnings. ``xtl.config validate`` checks a file
+version mismatch are only reported as warnings. :cli:`xtl.config validate` checks a file
 and lists all of its problems.
 
 Versions
@@ -137,7 +137,7 @@ A file only needs the settings you change. To see all the others in your file, w
 Starting over
 -------------
 To start over from the default settings, overwrite the file with a clean one, *e.g.* for
-the ``user`` location (see :doc:`../cli/xtl.config`):
+the ``user`` location (see :cli:`xtl.config create`):
 
 .. code-block:: console
 

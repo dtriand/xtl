@@ -3,6 +3,13 @@ Sphinx directive for the reference of XTL's programs, taken from their code::
 
     .. cli-help:: xtl.saxs
 
+A group of commands can have a page of its own, and be left out of that of the program::
+
+    .. cli-help:: xtl.autoproc v1
+
+    .. cli-help:: xtl.autoproc
+       :without: v1
+
 The program's commands and groups of commands get a section each, and the commands of a group are in sections within
 that of the group. A section has:
 
@@ -11,7 +18,14 @@ that of the group. A section has:
 - the help of the command, as it looks in a terminal;
 - its exit codes, from the decorator ``@exit_codes``.
 
-Refer to a command with ``:ref:`xtl.saxs compare```. The styles are in ``_static/css/cli-help.css``.
+In the address of a page, a section is what is typed after the program or group that the page is about, *e.g.*
+``xtl.saxs.html#compare`` or ``xtl.admin.html#logs-show``. The styles are in ``_static/css/cli-help.css``.
+
+There is also a role to refer to a program, a group or a command, which links to where it is described::
+
+    :cli:`xtl.saxs compare`, :cli:`xtl.admin logs show --latest`, :cli:`its log <xtl.admin logs show>`
+
+It has the text as it is typed, also with arguments and flags. If there is no such command, the build has a warning.
 """
 
 from collections.abc import Callable
@@ -22,11 +36,17 @@ import io
 from unittest import mock
 
 from docutils import nodes
+from docutils.parsers.rst import directives
 from rich.console import Console
 from rich.segment import Segment
 from rich.style import Style
 from rich.text import Text
-from sphinx.util.docutils import SphinxDirective
+from sphinx import addnodes
+from sphinx.util import logging
+from sphinx.util.docutils import ReferenceRole, SphinxDirective
+from sphinx.util.nodes import make_refnode
+
+logger = logging.getLogger(__name__)
 
 WIDTH = 100
 """The width of the terminal, in characters: what fits next to the table of contents"""
@@ -62,6 +82,25 @@ def get_commands(program: str) -> dict[Words, Callable]:
     from xtl.cli.utilities.scripts import walk_commands
 
     return {words: command.callback for words, command in walk_commands(_load_app(program), program)}
+
+
+def find_command(text: str) -> Words:
+    """
+    The program, group or command that a text calls, without its arguments and flags.
+
+    :param text: What is typed, *e.g.* ``xtl.admin logs show --latest``.
+    :raises ValueError: There is no such program or command.
+    """
+    words = tuple(text.split())
+    if not words:
+        raise ValueError('No command given')
+    commands = get_commands(words[0])
+    length = max(n for n in range(1, len(words) + 1) if any(_is_in(command, words[:n]) for command in commands))
+    found, others = words[:length], words[length:]
+    # A group has no arguments, so this is a mistyped command
+    if found not in commands and others and not others[0].startswith('-'):
+        raise ValueError(f'Unknown command: {" ".join(words[: length + 1])}')
+    return found
 
 
 def get_package(commands: dict[Words, Callable], group: Words) -> str:
@@ -191,25 +230,44 @@ def write_exit_codes(codes: dict[int, tuple[str, ...]], has_jobs: bool = False) 
     return '\n'.join(lines)
 
 
+def _is_in(words: Words, group: Words) -> bool:
+    """
+    Whether a command is in a group, or is what the group's words call.
+    """
+    return words[: len(group)] == group
+
+
 class CliHelpDirective(SphinxDirective):
     """
-    A section for each command and group of a program.
+    A section for each command and group of a program, or of one of its groups.
     """
 
     required_arguments = 1
+    final_argument_whitespace = True
+    option_spec = {'without': directives.unchanged_required}
 
     def run(self) -> list[nodes.Node]:
-        program = self.arguments[0]
+        self._root = tuple(self.arguments[0].split())
         try:
-            self._commands = get_commands(program)
+            commands = get_commands(self._root[0])
         except ValueError as e:
             raise self.error(str(e)) from e
+        self._commands = {words: command for words, command in commands.items() if _is_in(words, self._root)}
+        if not self._commands:
+            raise self.error(f'Unknown command: {" ".join(self._root)}')
 
-        # The page has the title already
-        content = self._parse_docstring(get_package(self._commands, (program,)))
-        if (program,) in self._commands:
-            return [*content, *self._make_reference((program,))]
-        return [*content, *self._make_sections((program,))]
+        # The page has the title already. Links to the program or group go to its top
+        self.env.domains['std'].note_hyperlink_target(' '.join(self._root), self.env.docname, '')
+        content = self._parse_docstring(get_package(self._commands, self._root))
+        if without := self.options.get('without'):
+            group = (*self._root, *without.split())
+            shown = {words: command for words, command in self._commands.items() if not _is_in(words, group)}
+            if len(shown) == len(self._commands):
+                raise self.error(f'Unknown command: {" ".join(group)}')
+            self._commands = shown
+        if self._root in self._commands:
+            return [*content, *self._make_reference(self._root)]
+        return [*content, *self._make_sections(self._root)]
 
     def _make_sections(self, group: Words) -> list[nodes.Node]:
         """
@@ -218,10 +276,12 @@ class CliHelpDirective(SphinxDirective):
         depth = len(group) + 1
         sections = []
         for words in dict.fromkeys(words[:depth] for words in self._commands if words[: len(group)] == group):
-            title = ' '.join(words)
-            section = nodes.section(names=[nodes.fully_normalize_name(title)])
+            # The program is in the title of the page
+            name = ' '.join(words[len(self._root) :])
+            kind = 'command' if words in self._commands else 'commands'
+            section = nodes.section(ids=[name.replace(' ', '-')], names=[nodes.fully_normalize_name(' '.join(words))])
             self.state.document.note_explicit_target(section, section)
-            section += nodes.title('', '', nodes.literal(title, title))
+            section += nodes.title('', '', nodes.literal(name, name), nodes.Text(f' {kind}'))
             if words in self._commands:
                 section += self._parse_docstring(self._commands[words].__module__)
                 section += self._make_reference(words)
@@ -252,7 +312,36 @@ class CliHelpDirective(SphinxDirective):
         return [make_block(render_help(words)), *self.parse_text_to_nodes(codes)]
 
 
+class CliRole(ReferenceRole):
+    """
+    A link to a program, a group or a command.
+    """
+
+    def run(self) -> tuple[list[nodes.Node], list[nodes.system_message]]:
+        # Another text than the command isn't code
+        text = nodes.inline if self.has_explicit_title else nodes.literal
+        node = text(self.rawtext, self.title)
+        try:
+            words = find_command(self.target)
+        except ValueError as e:
+            logger.warning('%s', e, location=self.get_location())
+            return [node], []
+        target = nodes.fully_normalize_name(' '.join(words))
+        # Its page may not have been read yet, see `resolve_link()`
+        return [addnodes.pending_xref(self.rawtext, node, reftype='cli', reftarget=target, refwarn=True)], []
+
+
+def resolve_link(app, env, node: addnodes.pending_xref, content: nodes.Element) -> nodes.reference | None:
+    """
+    The link for a :class:`CliRole`, once all pages were read. None if no page describes the command.
+    """
+    target = env.domains['std'].anonlabels.get(node['reftarget']) if node['reftype'] == 'cli' else None
+    return make_refnode(app.builder, node['refdoc'], *target, content) if target else None
+
+
 def setup(app):
     app.add_directive('cli-help', CliHelpDirective)
+    app.add_role('cli', CliRole())
+    app.connect('missing-reference', resolve_link)
     app.add_css_file('css/cli-help.css')
     return {'parallel_read_safe': True, 'parallel_write_safe': True}

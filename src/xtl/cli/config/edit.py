@@ -33,7 +33,7 @@ settings that aren't in the file are dimmed. Nothing is written until you save: 
 are any, and else what will change in the file. The comments in the file stay. The old file is kept as ``xtl.toml.bak``,
 or ``xtl.toml.bak.1`` and so on if there already is one.
 
-A file from an older version of XTL is upgraded first, as with ``xtl.config upgrade``. This is also only written if you
+A file from an older version of XTL is upgraded first, as with :cli:`xtl.config upgrade`. This is also only written if you
 save.
 
 With ``--editor``, the file is opened in your own text editor instead. The same happens if it isn't valid TOML, since it
@@ -86,7 +86,7 @@ app = typer.Typer()
     {
         ExitCode.USAGE: [
             'More than one location was given',
-            'There is no config file to edit (use ``xtl.config create`` to make one)',
+            'There is no config file to edit (use :cli:`xtl.config create` to make one)',
             'The command does not run in an interactive terminal',
         ],
         ExitCode.INPUT: 'The config file could not be read',

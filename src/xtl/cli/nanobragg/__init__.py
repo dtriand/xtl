@@ -1,6 +1,6 @@
 """
 The ``xtl.nanobragg`` command simulates diffraction images with nanoBragg. It runs it through :ext:`easybragg`, which
-must be installed: ``xtl.config deps easybragg`` checks whether XTL finds it (see :doc:`/configuration/dependencies`).
+must be installed: :cli:`xtl.config deps easybragg` checks whether XTL finds it (see :doc:`/configuration/dependencies`).
 """
 
 from xtl.cli.nanobragg.simulate import app as simulate_app

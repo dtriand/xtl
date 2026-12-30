@@ -15,7 +15,7 @@ Checks can be switched off with:
 
 Checking your setup
 -------------------
-``xtl.config deps`` checks your setup without running a job: which shells are installed, and, for each dependency (or
+:cli:`xtl.config deps` checks your setup without running a job: which shells are installed, and, for each dependency (or
 only those you name), whether it is found with the compute site and shell that a job needing it would use. Each check
 runs afresh, also when ``check = false``. ``--compute-site`` and ``--shell`` try others:
 
