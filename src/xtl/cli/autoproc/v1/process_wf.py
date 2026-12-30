@@ -16,7 +16,7 @@ from xtl import settings
 from xtl.automate import ComputeSite
 from xtl.cli.cliio import Console
 from xtl.cli.utils import Catcher, typer_async, parser_permissions
-import xtl.cli.autoproc.cli_utils as apu
+import xtl.cli.autoproc.v1.cli_utils as apu
 from xtl_core.system.os import get_username
 from xtl_core.system.os.permissions import get_permissions_in_decimal, FilePermissions
 from xtl.diffraction.automate.autoproc import AutoPROCWorkflowJob
@@ -27,7 +27,7 @@ from xtl.math import si_units
 app = typer.Typer()
 
 
-@app.command('process_wf', short_help='Run multiple GPhL workflow jobs')
+@app.command('process_wf_v1', short_help='Old version of process_wf')
 @typer_async
 async def cli_autoproc_process_wf(
     input_files: list[Path] = typer.Argument(
@@ -160,7 +160,7 @@ async def cli_autoproc_process_wf(
     do_only: int = typer.Option(0, '--only', hidden=True, help='Do only X jobs', rich_help_panel='Debugging'),
 ):
     """
-    Execute multiple aP_wf_process jobs in parallel.
+    Execute multiple aP_wf_process jobs in parallel (old version, which will be removed).
     """
     if log_file is None and settings.cli.autoproc.collect_logs:
         log_file = Path(settings.cli.autoproc.logs_dir)

@@ -2,7 +2,7 @@ import rich.box
 import typer
 
 from xtl.cli.cliio import Console
-import xtl.cli.autoproc.cli_utils as apu
+import xtl.cli.autoproc.v1.cli_utils as apu
 from xtl.shared.links import LINKS
 
 

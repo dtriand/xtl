@@ -14,10 +14,10 @@ import typer
 
 from xtl import settings
 from xtl.automate import ComputeSite
-from xtl.cli.autoproc.cli_utils import stringify
+from xtl.cli.autoproc.v1.cli_utils import stringify
 from xtl.cli.cliio import Console
 from xtl.cli.utils import Catcher, typer_async, parser_permissions
-import xtl.cli.autoproc.cli_utils as apu
+import xtl.cli.autoproc.v1.cli_utils as apu
 from xtl_core.system.os import get_username
 from xtl_core.system.os.permissions import get_permissions_in_decimal, FilePermissions
 from xtl.diffraction.automate.autoproc import AutoPROCJob
@@ -29,7 +29,7 @@ from xtl.math import si_units
 app = typer.Typer()
 
 
-@app.command('process', short_help='Run multiple autoPROC jobs')
+@app.command('process_v1', short_help='Old version of process')
 @typer_async
 async def cli_autoproc_process(
     input_files: list[Path] = typer.Argument(
@@ -161,19 +161,19 @@ async def cli_autoproc_process(
     do_only: int = typer.Option(0, '--only', hidden=True, help='Do only X jobs', rich_help_panel='Debugging'),
 ):
     """
-    Execute multiple autoPROC jobs in parallel.
+    Execute multiple autoPROC jobs in parallel (old version, which will be removed).
 
 
 
     EXAMPLES
         Simplest possible usage:
-        xtl.autoproc process datasets.csv
+        xtl.autoproc process_v1 datasets.csv
 
         Provide starting unit-cell parameters and space group:
-        xtl.autoproc process datasets.csv -u "78 78 37 90 90 90" -s "P 43 21 2"
+        xtl.autoproc process_v1 datasets.csv -u "78 78 37 90 90 90" -s "P 43 21 2"
 
         Provide reference MTZ file:
-        xtl.autoproc process datasets.csv -R reference.mtz
+        xtl.autoproc process_v1 datasets.csv -R reference.mtz
 
     DATASETS.CSV EXAMPLE
         # first_image
