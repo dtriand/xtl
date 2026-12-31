@@ -31,7 +31,8 @@ def invoke(app: typer.Typer, *args: object) -> Run:
 def find_mistake(app: typer.Typer, words: Sequence[str], args: str) -> str | None:
     """
     Parse a command line as typer does, with its checks of the values, but don't run the command. The paths in it are
-    created in the current directory, so call it in a temporary one.
+    created in the current directory, so call it in a temporary one. Absolute paths are taken as
+    relative to it.
 
     :param words: What calls the command, from ``walk_commands()``.
     :param args: The rest of the command line, as typed in a shell.
@@ -55,18 +56,34 @@ def parse(app: typer.Typer, words: Sequence[str], args: str) -> None:
 
     # First only which value belongs to which argument, to find the paths
     parser = command.make_parser(typer.Context(command, info_name=words[-1], parent=parent))
-    values, _, _ = parser.parse_args(shlex.split(args))
+    typed = shlex.split(args)
+    values, _, _ = parser.parse_args(list(typed))
     # From the signature, since typer's own types aren't the same in all of its versions
     for name, param in inspect.signature(command.callback, eval_str=True).parameters.items():
         if has_path(param.annotation):
             value = values.get(name)
             for path in value if isinstance(value, (list, tuple)) else [value]:
                 if isinstance(path, str):
-                    create_path(path, is_file=getattr(param.default, 'file_okay', True))
+                    local = to_local(path)
+                    create_path(local, is_file=getattr(param.default, 'file_okay', True))
+                    typed = [replace_value(word, path, local) for word in typed]
 
     # A shell replaces patterns with the files, on Windows typer does
-    expanded = [name for word in shlex.split(args) for name in sorted(glob.glob(word)) or [word]]
+    expanded = [name for word in typed for name in sorted(glob.glob(word)) or [word]]
     command.make_context(words[-1], expanded, parent=parent)
+
+
+def to_local(path: str) -> str:
+    """An absolute path as one in the current directory, e.g. ``home/me`` for ``/home/me``. Others stay the same."""
+    # NB: Not `is_absolute()`: on Windows, `/home/me` isn't, since it has no drive
+    anchor = Path(path).anchor
+    return Path(path).relative_to(anchor).as_posix() if anchor else path
+
+
+def replace_value(word: str, old: str, new: str) -> str:
+    """A word of a command line with another value, which can follow a flag, e.g. ``--output=/data``."""
+    flag = word.removesuffix(old)
+    return flag + new if word.endswith(old) and (not flag or flag.startswith('-')) else word
 
 
 def has_path(annotation: Any) -> bool:
@@ -76,7 +93,7 @@ def has_path(annotation: Any) -> bool:
 
 def create_path(path: str, is_file: bool) -> None:
     created = Path(path.replace('*', '1'))
-    assert not created.is_absolute() and '..' not in created.parts, f'Not in the current directory: {path}'
+    assert not created.anchor and '..' not in created.parts, f'Not in the current directory: {path}'
     created.parent.mkdir(parents=True, exist_ok=True)
     if is_file and not created.is_dir():
         created.touch()

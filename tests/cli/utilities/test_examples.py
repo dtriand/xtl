@@ -183,3 +183,11 @@ class TestFindMistake:
     )
     def test_mistakes(self, app, args, message):
         assert message in find_mistake(app, ('tool', 'plot', '2d'), args)
+
+    @pytest.mark.parametrize('flag', ['-o ', '-o', '--output ', '--output='])
+    def test_absolute_paths(self, app, tmp_path, flag):
+        """They are created in the current directory, and nothing outside of it."""
+        args = f'/xtl_test_in/a.dat {flag}/xtl_test_out/plots'
+        assert find_mistake(app, ('tool', 'plot', '2d'), args) is None
+        assert (tmp_path / 'xtl_test_in/a.dat').is_file() and (tmp_path / 'xtl_test_out/plots').is_dir()
+        assert not Path('/xtl_test_in').exists() and not Path('/xtl_test_out').exists()
