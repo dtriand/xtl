@@ -12,12 +12,15 @@ import sys
 from click import unstyle
 import pytest
 import tomlkit
+import typer.main
 
 from tests.cli.helpers import find_mistake, invoke
 from xtl.cli import entry_points
 from xtl.cli.utilities import scripts
 from xtl.cli.utilities.examples import get_examples
+from xtl.cli.utilities.help import HELP_TEXT
 from xtl.cli.utilities.scripts import Script, find_command, walk_commands
+from xtl.shared.cli import CLIGroup
 
 
 SCRIPTS = {name: script for name, script in vars(entry_points).items() if isinstance(script, Script)}
@@ -88,8 +91,38 @@ def test_short_option_for_help(name):
         short, long = invoke(app, *words[1:], '-h'), invoke(app, *words[1:], '--help')
         assert short.exit_code == 0, short.output
         assert 'Usage:' in short.output and short.output == long.output
+        assert f"{' '.join(words)} --help' for help" in invoke(app, *words[1:], '--no-such-option').output
         # Only a command that runs has a log
         assert find_command(app, script.name, [*words[1:], '-h']) is None
+
+
+@pytest.mark.parametrize('name', sorted(SCRIPTS.keys() - {'pdbapi'}))
+def test_texts_of_options_have_no_dot(name):
+    """Also those that typer adds."""
+
+    def walk(command, words):
+        context = command.context_class(command, info_name=words[-1], **command.context_settings)
+        for option in command.get_params(context):
+            # NB: Click gives the names of the option for the help in any order
+            yield ' '.join([*words, max(option.opts, key=len)]), getattr(option, 'help', None) or ''
+        for word, other in getattr(command, 'commands', {}).items():
+            yield from walk(other, [*words, word])
+
+    script = SCRIPTS[name]
+    texts = dict(walk(typer.main.get_command(load(script)), [script.name]))
+    assert texts[f'{script.name} --help'] == HELP_TEXT
+    assert [option for option, text in texts.items() if text.endswith('.')] == []
+
+
+@pytest.mark.parametrize('name', sorted(SCRIPTS.keys() - {'pdbapi'}))
+def test_last_groups_of_options(name):
+    """The flags for debugging and ``--help`` are at the end, where they are easy to find."""
+    script = SCRIPTS[name]
+    app = load(script)
+    for words, _ in walk_commands(app, script.name):
+        titles = re.findall(r'^[╭┌]─ (.+?) ─', invoke(app, *words[1:], '--help').output, re.MULTILINE)
+        assert titles[-1] == CLIGroup.HELP, words
+        assert CLIGroup.DEBUGGING not in titles[:-2], words
 
 
 PACKAGES = {

@@ -36,14 +36,6 @@ def cli_math_spacing(
     value: float = typer.Argument(..., help='Value to convert', min=0.0),
     quantity: str = typer.Argument(..., case_sensitive=False, help='Units for provided value'),
     to_quantity: str = typer.Option(None, '-t', '--to', help='Units to convert to'),
-    # X-ray parameters
-    wavelength: float = typer.Option(
-        None, '-w', '--wavelength', help='Wavelength in \u212b', min=0.001, rich_help_panel='X-ray parameters'
-    ),
-    energy: float = typer.Option(
-        None, '-e', '--energy', help='Energy in keV', min=0.001, rich_help_panel='X-ray parameters'
-    ),
-    # Additional help
     explain_ids: bool = typer.Option(
         False,
         '--ids',
@@ -51,7 +43,13 @@ def cli_math_spacing(
         is_flag=True,
         is_eager=True,
         callback=print_radial_ids,
-        rich_help_panel='Help',
+    ),
+    # Radiation parameters
+    wavelength: float = typer.Option(
+        None, '-w', '--wavelength', help='Wavelength in \u212b', min=0.001, rich_help_panel='Radiation parameters'
+    ),
+    energy: float = typer.Option(
+        None, '-e', '--energy', help='Energy in keV', min=0.001, rich_help_panel='Radiation parameters'
     ),
     *,
     console: ConsoleIO,

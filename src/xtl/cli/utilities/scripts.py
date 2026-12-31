@@ -22,6 +22,7 @@ if TYPE_CHECKING:
 
 from xtl.cli.utilities import epilog
 from xtl.cli.utilities.examples import get_examples
+from xtl.cli.utilities.help import set_help_option
 from xtl.shared.cli import Caller, ExitCode
 from xtl.shared.cli.logging import CommandLog
 from xtl.shared.dependencies import MissingDependencyError, missing_dependency_message
@@ -33,8 +34,9 @@ from xtl_core.utils.imports import import_object
 # Import names of the optional packages that differ from their names on PyPI
 _IMPORT_NAMES = {'python-dateutil': ['dateutil'], 'matplotlib': ['matplotlib', 'mpl_toolkits'], 'pyfai': ['pyFAI']}
 
-HELP_OPTIONS = ('-h', '--help')
-"""What prints the help of any command. No command may have another option with one of these names"""
+HELP_OPTIONS = ('--help', '-h')
+"""What prints the help of any command. No command may have another option with one of these names. Usage errors suggest
+the first one"""
 
 
 def _optional_packages() -> set[str]:
@@ -207,6 +209,7 @@ class Script:
             _add_epilog(app)
             _finish_help(app, self.name)
             _add_short_help(app)
+            set_help_option(app)
         return app
 
     def __call__(self) -> Any:

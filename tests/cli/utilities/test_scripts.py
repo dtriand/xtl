@@ -314,7 +314,7 @@ def test_own_settings_are_kept(monkeypatch):
     monkeypatch.setattr(scripts, 'import_object', lambda path: app)
     for _ in range(2):  # the same if the program is loaded again
         Script('tool', 'package.app').load()
-        names = {'help_option_names': ['-h', '--help']}
+        names = {'help_option_names': ['--help', '-h']}
         assert app.info.context_settings == {'max_content_width': 60, **names}
         assert app.registered_commands[0].context_settings == {'ignore_unknown_options': True, **names}
 

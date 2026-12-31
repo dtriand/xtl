@@ -15,7 +15,7 @@ from xtl.diffraction.images.masks import detector_masks
 from xtl.math import si_units
 
 
-app = typer.Typer(name='diffplot', help='Plot diffraction data')
+app = typer.Typer(name='diffplot', help='Plot diffraction data', add_completion=False)
 
 
 @app.command('frames', help='Plot multiple 2D images', deprecated=True)
