@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../_static/favicon-32x32.png" sizes="32x32" rel="icon" type="image/png">
     <link href="../_static/favicon-16x16.png" sizes="16x16" rel="icon" type="image/png">
-    <title>Command line utilities &#8212; xtl 0.2.0dev0 documentation</title>
+    <title>Tools &#8212; xtl 0.2.0dev0 documentation</title>
   
   
   
@@ -34,6 +34,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
     <link rel="stylesheet" type="text/css" href="../_static/autodoc_pydantic.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/cli-help.css?v=b7af7412" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/checklist.css?v=95d8aad2" />
   
@@ -54,8 +55,8 @@
     <script src="../_static/js/checklist.js?v=1566aa6d"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="xtl.autoproc" href="xtl.autoproc.html" />
-    <link rel="prev" title="Environment variables" href="../configuration/environment.html" />
+    <link rel="next" title="xtl.admin" href="xtl.admin.html" />
+    <link rel="prev" title="Directories" href="../configuration/directories.html" />
     
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -164,6 +165,10 @@
   
 
   
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
 </div>
 
     </header>
@@ -224,11 +229,18 @@
 <li class="toctree-l2"><a class="reference internal" href="../configuration/xtl.toml.html"><code class="docutils literal notranslate"><span class="pre">xtl.toml</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../configuration/dependencies.html">Shells, compute sites and dependencies</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../configuration/environment.html">Environment variables</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/directories.html">Directories</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 current active has-children"><a class="current reference internal" href="#">Command line utilities</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l1 current active has-children"><a class="current reference internal" href="#">Tools</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="xtl.admin.html"><code class="docutils literal notranslate"><span class="pre">xtl.admin</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="xtl.autoproc.html"><code class="docutils literal notranslate"><span class="pre">xtl.autoproc</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="xtl.config.html"><code class="docutils literal notranslate"><span class="pre">xtl.config</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.diffraction.html"><code class="docutils literal notranslate"><span class="pre">xtl.diffraction</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.math.html"><code class="docutils literal notranslate"><span class="pre">xtl.math</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.nanobragg.html"><code class="docutils literal notranslate"><span class="pre">xtl.nanobragg</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.saxs.html"><code class="docutils literal notranslate"><span class="pre">xtl.saxs</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl-python.html"><code class="docutils literal notranslate"><span class="pre">xtl-python</span></code></a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../dev/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -246,11 +258,19 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/xtl.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../api/xtl.shared.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../api/xtl.shared.cli.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api/xtl.shared.cli.log_files.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli.log_files</span></code> module</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api/xtl.shared.cli.logging.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli.logging</span></code> module</a></li>
+</ul>
+</details></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/xtl.shared.dependencies.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.dependencies</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.shared.directories.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.directories</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/xtl.shared.environment.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.environment</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.shared.links.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.links</span></code> module</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../api/xtl.config.html"><code class="docutils literal notranslate"><span class="pre">xtl.config</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.config.files.html"><code class="docutils literal notranslate"><span class="pre">xtl.config.files</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/xtl.config.settings.html"><code class="docutils literal notranslate"><span class="pre">xtl.config.settings</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/xtl.config.version.html"><code class="docutils literal notranslate"><span class="pre">xtl.config.version</span></code> module</a></li>
 </ul>
@@ -258,6 +278,7 @@
 <li class="toctree-l2 has-children"><a class="reference internal" href="../api/xtl.jobs.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.jobs.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.jobs</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.config.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.config</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.directories.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.directories</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.results.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.results</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.steps.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.steps</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.pools.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.pools</span></code> module</a></li>
@@ -430,7 +451,9 @@
 <button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
     <i class="fa-solid fa-magnifying-glass fa-lg"></i>
 </button>
-
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
 </div></div>
       
     </div>
@@ -441,11 +464,23 @@
               
 
 <div id="jb-print-docs-body" class="onlyprint">
-    <h1>Command line utilities</h1>
+    <h1>Tools</h1>
     <!-- Table of contents -->
     <div id="print-main-content">
         <div id="jb-print-toc">
             
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exit-codes">Exit codes</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#commands-with-jobs">Commands with jobs</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#cli-logging">CLI logging</a></li>
+</ul>
+            </nav>
         </div>
     </div>
 </div>
@@ -455,16 +490,143 @@
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section id="command-line-utilities">
-<h1>Command line utilities<a class="headerlink" href="#command-line-utilities" title="Link to this heading">#</a></h1>
+  <section id="tools">
+<h1>Tools<a class="headerlink" href="#tools" title="Link to this heading">#</a></h1>
 <p>A few handy CLIs for frequent tasks.</p>
 <div class="toctree-wrapper compound">
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Contents:</span></p>
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="xtl.admin.html"><code class="docutils literal notranslate"><span class="pre">xtl.admin</span></code></a></li>
 <li class="toctree-l1"><a class="reference internal" href="xtl.autoproc.html"><code class="docutils literal notranslate"><span class="pre">xtl.autoproc</span></code></a></li>
 <li class="toctree-l1"><a class="reference internal" href="xtl.config.html"><code class="docutils literal notranslate"><span class="pre">xtl.config</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="xtl.diffraction.html"><code class="docutils literal notranslate"><span class="pre">xtl.diffraction</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="xtl.math.html"><code class="docutils literal notranslate"><span class="pre">xtl.math</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="xtl.nanobragg.html"><code class="docutils literal notranslate"><span class="pre">xtl.nanobragg</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="xtl.saxs.html"><code class="docutils literal notranslate"><span class="pre">xtl.saxs</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="xtl-python.html"><code class="docutils literal notranslate"><span class="pre">xtl-python</span></code></a></li>
 </ul>
 </div>
+<section id="exit-codes">
+<span id="id1"></span><h2>Exit codes<a class="headerlink" href="#exit-codes" title="Link to this heading">#</a></h2>
+<p>The exit codes mean the same for all commands. The page of each program lists the reasons that are special to a command.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Code</p></th>
+<th class="head"><p>Meaning</p></th>
+<th class="head"><p>For example</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td><p>Success</p></td>
+<td><p>The command finished, even if some of its jobs failed</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">1</span></code></p></td>
+<td><p>Unexpected error</p></td>
+<td><p>The command crashed because of a bug</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">2</span></code></p></td>
+<td><p>Invalid usage</p></td>
+<td><p>A flag is unknown, or a given file does not exist</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">3</span></code></p></td>
+<td><p>Invalid input</p></td>
+<td><p>An image could not be read, or <code class="docutils literal notranslate"><span class="pre">xtl.toml</span></code> has errors</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">4</span></code></p></td>
+<td><p>Output error</p></td>
+<td><p>An output file already exists, or could not be written</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">5</span></code></p></td>
+<td><p>Missing requirement</p></td>
+<td><p>An external program, a module or a Python package was not found, or the operating system is not supported</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">6</span></code></p></td>
+<td><p>Failed job</p></td>
+<td><p>At least one job failed (only if switched on, see below)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">130</span></code></p></td>
+<td><p>Stopped by the user</p></td>
+<td><p>You pressed <kbd class="kbd docutils literal notranslate">Ctrl</kbd>+<kbd class="kbd docutils literal notranslate">C</kbd>, or answered “no” when asked for a confirmation</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="commands-with-jobs">
+<span id="job-exit-codes"></span><h3>Commands with jobs<a class="headerlink" href="#commands-with-jobs" title="Link to this heading">#</a></h3>
+<p>All commands that run jobs have these exit codes, besides those that are listed at the command itself:</p>
+<div class="pst-scrollable-table-container"><table class="cli-exit-codes table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Exit code</p></th>
+<th class="head"><p>Reason</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">5</span></code></p></td>
+<td><p>A program that the jobs need was not found (see <a class="reference internal" href="../configuration/dependencies.html"><span class="doc">Shells, compute sites and dependencies</span></a>)</p>
+<p>A module that the jobs need could not be loaded, or the <code class="docutils literal notranslate"><span class="pre">module</span></code> command is missing</p>
+<p>The operating system is not supported by the command</p>
+</td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">6</span></code></p></td>
+<td><p>At least one job failed (only if <code class="docutils literal notranslate"><span class="pre">job_failure_code</span></code> is on)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>If a job fails, the command reports it on stderr, but its exit code is still <code class="docutils literal notranslate"><span class="pre">0</span></code>. A script, or a job scheduler such as
+<a class="reference external" href="https://slurm.schedmd.com/">SLURM</a>, then continues as if everything had worked. To get exit code <code class="docutils literal notranslate"><span class="pre">6</span></code> instead, switch it on:</p>
+<div class="literal-block-wrapper docutils container" id="id2">
+<div class="code-block-caption"><span class="caption-text"><code class="docutils literal notranslate"><span class="pre">xtl.toml</span></code></span><a class="headerlink" href="#id2" title="Link to this code">#</a></div>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[cli]</span>
+<span class="n">job_failure_code</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+</pre></div>
+</div>
+</div>
+<p>One failed job is enough, even if all others worked. If the command also ends with another error, <em>e.g.</em> <code class="docutils literal notranslate"><span class="pre">4</span></code>, that code
+is used.</p>
+</section>
+</section>
+<section id="cli-logging">
+<span id="command-logs"></span><h2>CLI logging<a class="headerlink" href="#cli-logging" title="Link to this heading">#</a></h2>
+<p>Every command (except <code class="docutils literal notranslate"><span class="pre">xtl-python</span></code>) writes a log in XTL’s state directory (see <a class="reference internal" href="../configuration/directories.html"><span class="doc">Directories</span></a>), named
+after the command and the time it started, <em>e.g.</em> <code class="docutils literal notranslate"><span class="pre">xtl.saxs/xtl.saxs_subtract_20261228-143012.log</span></code>. It has what was
+typed, where it ran, which <code class="docutils literal notranslate"><span class="pre">xtl.toml</span></code> was used, what the command printed, the messages of its jobs, and how it ended,
+with the whole error if it crashed:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span># xtl.saxs subtract sample.dat -b background.dat
+#
+# Started:     2026-12-28 14:30:12 +01:00
+# Directory:   /home/user/project
+# Host:        user@node01 (Ubuntu 24.04), process 48211
+# xtl:         0.2.0, Python 3.12.8 in /home/user/xtl/.venv
+# Config:      /home/user/.config/xtl/xtl.toml (user)
+# Environment: SLURM_JOB_ID=123456
+
+(output and messages)
+
+# Finished:    2026-12-28 14:30:15 (2.9 s), exit code 0
+</pre></div>
+</div>
+<p>Messages of jobs start with their time. The output is plain text, without progress bars, or other formatting.</p>
+<p>A log without the last line is that of a command that still runs, or that was killed.</p>
+<p><a class="reference internal" href="xtl.admin.html"><span class="doc">xtl.admin</span></a> finds and shows the logs, and those of the jobs:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>xtl.admin<span class="w"> </span>logs<span class="w"> </span>list
+<span class="gp">$ </span>xtl.admin<span class="w"> </span>logs<span class="w"> </span>show<span class="w"> </span>--latest
+</pre></div>
+</div>
+<p>For scripts, the file <code class="docutils literal notranslate"><span class="pre">last</span></code> in the state directory has the path of the newest log, except those of <code class="docutils literal notranslate"><span class="pre">xtl.admin</span></code>.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">--debug</span></code>, a command prints the path of its log when it starts, to stderr.</p>
+<p>The latest 100 logs of each command are kept. On Linux and macOS, only you can read them. The logs also report a few
+environment variables: XTL’s own and <a class="reference internal" href="../api/xtl.shared.environment.html#xtl.shared.environment.LOGGED_VARIABLES" title="xtl.shared.environment.LOGGED_VARIABLES"><code class="xref py py-data docutils literal notranslate"><span class="pre">a</span> <span class="pre">few</span> <span class="pre">known</span> <span class="pre">ones</span></code></a>.</p>
+<p>To switch the CLI logs off:</p>
+<div class="literal-block-wrapper docutils container" id="id3">
+<div class="code-block-caption"><span class="caption-text"><code class="docutils literal notranslate"><span class="pre">xtl.toml</span></code></span><a class="headerlink" href="#id3" title="Link to this code">#</a></div>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[cli]</span>
+<span class="n">cmd_logs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+</pre></div>
+</div>
+</div>
+</section>
 </section>
 
 
@@ -479,20 +641,20 @@
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="../configuration/environment.html"
+       href="../configuration/directories.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Environment variables</p>
+        <p class="prev-next-title">Directories</p>
       </div>
     </a>
     <a class="right-next"
-       href="xtl.autoproc.html"
+       href="xtl.admin.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title"><code class="docutils literal notranslate"><span class="pre">xtl.autoproc</span></code></p>
+        <p class="prev-next-title"><code class="docutils literal notranslate"><span class="pre">xtl.admin</span></code></p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -502,6 +664,27 @@
             </div>
             
             
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exit-codes">Exit codes</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#commands-with-jobs">Commands with jobs</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#cli-logging">CLI logging</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
               
             
           </div>

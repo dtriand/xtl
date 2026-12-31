@@ -37,7 +37,7 @@ runs afresh, also when ``check = false``. ``--compute-site`` and ``--shell`` try
    - executables aP_wf_process, process not found (required for autoproc)
    Check dependencies in xtl.toml (see xtl.config where), or name only the dependencies you use.
 
-The command exits with code 1 if a dependency is missing; ``-v`` shows what each check printed, *e.g.* the error of a
+The command exits with code 5 if a dependency is missing; ``-v`` shows what each check printed, *e.g.* the error of a
 module that didn't load.
 
 Shells
@@ -60,8 +60,8 @@ one).
 ``modules``
 ^^^^^^^^^^^
 Runs jobs on this machine, after loading the modules of their dependencies with
-`Environment Modules <https://modules.readthedocs.io/>`_. Each batch file starts with ``module purge``, then loads ``dependencies.modules`` (for every job), then each dependency's ``modules``,
-in their order. The module command must be available in the shell the job runs in:
+:ext:`modules`. Each batch file starts with ``module purge``, then loads ``dependencies.modules`` (for every job), then
+each dependency's ``modules``, in their order. The module command must be available in the shell the job runs in:
 
 .. tab-set::
    :sync-group: shell

@@ -1,0 +1,56 @@
+/* The help of commands, made by the `cli-help` directive (cli_help.py): the colors of a terminal, for both themes */
+
+pre.cli-help {
+    --cli-red: #c4262e;
+    --cli-green: #1a7f37;
+    --cli-yellow: #8a6100;
+    --cli-blue: #0b5fc2;
+    --cli-magenta: #a0309c;
+    --cli-cyan: #04738a;
+
+    /* The lines of the frames only meet without space between the rows */
+    line-height: 1.25;
+    font-size: 0.78em;
+    font-variant-ligatures: none;
+    overflow-x: auto;
+    white-space: pre;
+}
+
+html[data-theme="dark"] pre.cli-help {
+    --cli-red: #ff7b72;
+    --cli-green: #56d364;
+    --cli-yellow: #e3b341;
+    --cli-blue: #79b8ff;
+    --cli-magenta: #e29bea;
+    --cli-cyan: #56d4dd;
+}
+
+pre.cli-help .cli-bold { font-weight: bold; }
+pre.cli-help .cli-italic { font-style: italic; }
+pre.cli-help .cli-underline { text-decoration: underline; }
+pre.cli-help .cli-dim { opacity: 0.75; }
+
+pre.cli-help .cli-red { color: var(--cli-red); }
+pre.cli-help .cli-green { color: var(--cli-green); }
+pre.cli-help .cli-yellow { color: var(--cli-yellow); }
+pre.cli-help .cli-blue { color: var(--cli-blue); }
+pre.cli-help .cli-magenta { color: var(--cli-magenta); }
+pre.cli-help .cli-cyan { color: var(--cli-cyan); }
+
+/* The exit codes of a command: as wide as its help, and only the reasons wrap */
+
+table.cli-exit-codes { width: 100%; }
+
+table.cli-exit-codes th:first-child,
+table.cli-exit-codes td:first-child {
+    width: 1%;
+    white-space: nowrap;
+}
+
+/* A code can have several reasons, each in a paragraph with a hanging indent, so that they are easy to tell apart */
+table.cli-exit-codes td p { margin: 0; }
+table.cli-exit-codes td p + p { margin-top: 0.5rem; }
+table.cli-exit-codes td:last-child p {
+    padding-left: 1.5rem;
+    text-indent: -1.5rem;
+}

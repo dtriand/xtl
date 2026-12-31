@@ -34,6 +34,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
     <link rel="stylesheet" type="text/css" href="../_static/autodoc_pydantic.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/cli-help.css?v=b7af7412" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/checklist.css?v=95d8aad2" />
   
@@ -54,8 +55,8 @@
     <script src="../_static/js/checklist.js?v=1566aa6d"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="xtl.config package" href="xtl.config.html" />
-    <link rel="prev" title="xtl.shared.dependencies module" href="xtl.shared.dependencies.html" />
+    <link rel="next" title="xtl.shared.links module" href="xtl.shared.links.html" />
+    <link rel="prev" title="xtl.shared.directories module" href="xtl.shared.directories.html" />
     
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -228,11 +229,18 @@
 <li class="toctree-l2"><a class="reference internal" href="../configuration/xtl.toml.html"><code class="docutils literal notranslate"><span class="pre">xtl.toml</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../configuration/dependencies.html">Shells, compute sites and dependencies</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../configuration/environment.html">Environment variables</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/directories.html">Directories</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../cli/index.html">Command line utilities</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../cli/index.html">Tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../cli/xtl.admin.html"><code class="docutils literal notranslate"><span class="pre">xtl.admin</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../cli/xtl.autoproc.html"><code class="docutils literal notranslate"><span class="pre">xtl.autoproc</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../cli/xtl.config.html"><code class="docutils literal notranslate"><span class="pre">xtl.config</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cli/xtl.diffraction.html"><code class="docutils literal notranslate"><span class="pre">xtl.diffraction</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cli/xtl.math.html"><code class="docutils literal notranslate"><span class="pre">xtl.math</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cli/xtl.nanobragg.html"><code class="docutils literal notranslate"><span class="pre">xtl.nanobragg</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cli/xtl.saxs.html"><code class="docutils literal notranslate"><span class="pre">xtl.saxs</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cli/xtl-python.html"><code class="docutils literal notranslate"><span class="pre">xtl-python</span></code></a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../dev/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -250,11 +258,19 @@
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="xtl.html">API reference</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2 current active has-children"><a class="reference internal" href="xtl.shared.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared</span></code> package</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3 has-children"><a class="reference internal" href="xtl.shared.cli.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l4"><a class="reference internal" href="xtl.shared.cli.log_files.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli.log_files</span></code> module</a></li>
+<li class="toctree-l4"><a class="reference internal" href="xtl.shared.cli.logging.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli.logging</span></code> module</a></li>
+</ul>
+</details></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.shared.dependencies.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.dependencies</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.directories.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.directories</span></code> module</a></li>
 <li class="toctree-l3 current active"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">xtl.shared.environment</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.links.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.links</span></code> module</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="xtl.config.html"><code class="docutils literal notranslate"><span class="pre">xtl.config</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="xtl.config.files.html"><code class="docutils literal notranslate"><span class="pre">xtl.config.files</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.config.settings.html"><code class="docutils literal notranslate"><span class="pre">xtl.config.settings</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.config.version.html"><code class="docutils literal notranslate"><span class="pre">xtl.config.version</span></code> module</a></li>
 </ul>
@@ -262,6 +278,7 @@
 <li class="toctree-l2 has-children"><a class="reference internal" href="xtl.jobs.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.jobs.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.jobs</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.config.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.config</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.directories.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.directories</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.results.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.results</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.steps.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.steps</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.pools.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.pools</span></code> module</a></li>
@@ -457,9 +474,11 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.shared.environment.LOGGED_VARIABLES"><code class="docutils literal notranslate"><span class="pre">LOGGED_VARIABLES</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.shared.environment.XTL_COMPUTE_SITE"><code class="docutils literal notranslate"><span class="pre">XTL_COMPUTE_SITE</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.shared.environment.XTL_CONFIG"><code class="docutils literal notranslate"><span class="pre">XTL_CONFIG</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.shared.environment.XTL_FONTS_DIR"><code class="docutils literal notranslate"><span class="pre">XTL_FONTS_DIR</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.shared.environment.XTL_TEMP_DIR"><code class="docutils literal notranslate"><span class="pre">XTL_TEMP_DIR</span></code></a></li>
 </ul>
             </nav>
         </div>
@@ -475,6 +494,13 @@
 <span id="xtl-shared-environment-module"></span><h1><code class="docutils literal notranslate"><span class="pre">xtl.shared.environment</span></code> module<a class="headerlink" href="#module-xtl.shared.environment" title="Link to this heading">#</a></h1>
 <p>xtl’s environment variables (see <a class="reference internal" href="xtl_core.system.environment.html#xtl_core.system.environment.EnvVar" title="xtl_core.system.environment.EnvVar"><code class="xref py py-class docutils literal notranslate"><span class="pre">EnvVar</span></code></a>).</p>
 <dl class="py data">
+<dt class="sig sig-object py" id="xtl.shared.environment.LOGGED_VARIABLES">
+<span class="sig-prename descclassname"><span class="pre">xtl.shared.environment.</span></span><span class="sig-name descname"><span class="pre">LOGGED_VARIABLES</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('SLURM_JOB_ID',</span> <span class="pre">'SLURM_ARRAY_TASK_ID',</span> <span class="pre">'PBS_JOBID',</span> <span class="pre">'LSB_JOBID',</span> <span class="pre">'LOADEDMODULES',</span> <span class="pre">'MODULESHOME',</span> <span class="pre">'CONDA_DEFAULT_ENV',</span> <span class="pre">'OMP_NUM_THREADS',</span> <span class="pre">'CUDA_VISIBLE_DEVICES',</span> <span class="pre">'TMPDIR')</span></span><a class="headerlink" href="#xtl.shared.environment.LOGGED_VARIABLES" title="Link to this definition">#</a></dt>
+<dd><p>The variables that the log of a command has if they are set, besides all of xtl’s own. Only these, since any other may
+hold a password.</p>
+</dd></dl>
+
+<dl class="py data">
 <dt class="sig sig-object py" id="xtl.shared.environment.XTL_COMPUTE_SITE">
 <span class="sig-prename descclassname"><span class="pre">xtl.shared.environment.</span></span><span class="sig-name descname"><span class="pre">XTL_COMPUTE_SITE</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="xtl_core.system.environment.html#xtl_core.system.environment.EnvVar" title="xtl_core.system.environment.EnvVar"><span class="pre">EnvVar</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">EnvVar(name='XTL_COMPUTE_SITE',</span> <span class="pre">parser=&lt;class</span> <span class="pre">'str'&gt;,</span> <span class="pre">default=None)</span></span><a class="headerlink" href="#xtl.shared.environment.XTL_COMPUTE_SITE" title="Link to this definition">#</a></dt>
 <dd><p>Enables compute sites (see <a class="reference internal" href="xtl.jobs.sites.html#xtl.jobs.sites.ComputeSite" title="xtl.jobs.sites.ComputeSite"><code class="xref py py-class docutils literal notranslate"><span class="pre">xtl.jobs.sites.ComputeSite</span></code></a>) for specific facilities.
@@ -488,7 +514,7 @@ Read when <a class="reference internal" href="xtl.jobs.sites.html#module-xtl.job
 <dt class="sig sig-object py" id="xtl.shared.environment.XTL_CONFIG">
 <span class="sig-prename descclassname"><span class="pre">xtl.shared.environment.</span></span><span class="sig-name descname"><span class="pre">XTL_CONFIG</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="xtl_core.system.environment.html#xtl_core.system.environment.EnvVar" title="xtl_core.system.environment.EnvVar"><span class="pre">EnvVar</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">Path</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">EnvVar(name='XTL_CONFIG',</span> <span class="pre">parser=&lt;function</span> <span class="pre">expand_path&gt;,</span> <span class="pre">default=None)</span></span><a class="headerlink" href="#xtl.shared.environment.XTL_CONFIG" title="Link to this definition">#</a></dt>
 <dd><p>Path to the config file, which takes precedence over all other config file locations
-(see <a class="reference internal" href="xtl.config.settings.html#xtl.config.settings.XTLSettings.locations" title="xtl.config.settings.XTLSettings.locations"><code class="xref py py-meth docutils literal notranslate"><span class="pre">XTLSettings.locations()</span></code></a>).</p>
+(see <a class="reference internal" href="xtl.config.files.html#xtl.config.files.get_locations" title="xtl.config.files.get_locations"><code class="xref py py-func docutils literal notranslate"><span class="pre">xtl.config.files.get_locations()</span></code></a>).</p>
 </dd></dl>
 
 <dl class="py data">
@@ -496,6 +522,14 @@ Read when <a class="reference internal" href="xtl.jobs.sites.html#module-xtl.job
 <span class="sig-prename descclassname"><span class="pre">xtl.shared.environment.</span></span><span class="sig-name descname"><span class="pre">XTL_FONTS_DIR</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="xtl_core.system.environment.html#xtl_core.system.environment.EnvVar" title="xtl_core.system.environment.EnvVar"><span class="pre">EnvVar</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">Path</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">EnvVar(name='XTL_FONTS_DIR',</span> <span class="pre">parser=&lt;function</span> <span class="pre">expand_path&gt;,</span> <span class="pre">default=None)</span></span><a class="headerlink" href="#xtl.shared.environment.XTL_FONTS_DIR" title="Link to this definition">#</a></dt>
 <dd><p>Directory with additional fonts for plots. Reserved for the plotting backends, which
 are still in development; it has no effect yet.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="xtl.shared.environment.XTL_TEMP_DIR">
+<span class="sig-prename descclassname"><span class="pre">xtl.shared.environment.</span></span><span class="sig-name descname"><span class="pre">XTL_TEMP_DIR</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="xtl_core.system.environment.html#xtl_core.system.environment.EnvVar" title="xtl_core.system.environment.EnvVar"><span class="pre">EnvVar</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">Path</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">EnvVar(name='XTL_TEMP_DIR',</span> <span class="pre">parser=&lt;function</span> <span class="pre">expand_path&gt;,</span> <span class="pre">default=None)</span></span><a class="headerlink" href="#xtl.shared.environment.XTL_TEMP_DIR" title="Link to this definition">#</a></dt>
+<dd><p>Directory for xtl’s temporary files, instead of the one that xtl makes in the system’s temporary directory (see
+<a class="reference internal" href="xtl.shared.directories.html#xtl.shared.directories.XTL_TEMP_DIR" title="xtl.shared.directories.XTL_TEMP_DIR"><code class="xref py py-data docutils literal notranslate"><span class="pre">xtl.shared.directories.XTL_TEMP_DIR</span></code></a>). It’s created when needed, and used as it is, so each user of a computer
+should have their own.</p>
 </dd></dl>
 
 </section>
@@ -512,20 +546,20 @@ are still in development; it has no effect yet.</p>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="xtl.shared.dependencies.html"
+       href="xtl.shared.directories.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title"><code class="docutils literal notranslate"><span class="pre">xtl.shared.dependencies</span></code> module</p>
+        <p class="prev-next-title"><code class="docutils literal notranslate"><span class="pre">xtl.shared.directories</span></code> module</p>
       </div>
     </a>
     <a class="right-next"
-       href="xtl.config.html"
+       href="xtl.shared.links.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title"><code class="docutils literal notranslate"><span class="pre">xtl.config</span></code> package</p>
+        <p class="prev-next-title"><code class="docutils literal notranslate"><span class="pre">xtl.shared.links</span></code> module</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -547,9 +581,11 @@ are still in development; it has no effect yet.</p>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.shared.environment.LOGGED_VARIABLES"><code class="docutils literal notranslate"><span class="pre">LOGGED_VARIABLES</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.shared.environment.XTL_COMPUTE_SITE"><code class="docutils literal notranslate"><span class="pre">XTL_COMPUTE_SITE</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.shared.environment.XTL_CONFIG"><code class="docutils literal notranslate"><span class="pre">XTL_CONFIG</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.shared.environment.XTL_FONTS_DIR"><code class="docutils literal notranslate"><span class="pre">XTL_FONTS_DIR</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.shared.environment.XTL_TEMP_DIR"><code class="docutils literal notranslate"><span class="pre">XTL_TEMP_DIR</span></code></a></li>
 </ul>
   </nav></div>
 

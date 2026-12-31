@@ -114,7 +114,11 @@ A step's configuration is built just before it runs, each layer over the one bef
 #. ``dynamic_defaults(ctx)``;
 #. the options the caller gave for that step, in the parent's ``SteppedJobConfig.steps``.
 
-If the parent has a ``job_directory``, each step works in ``<job_directory>/<i>_<name>`` (e.g. ``1_whoami``).
+Each step works in ``<job directory>/<i>_<name>`` (e.g. ``1_whoami``), if the stepped job has a directory. Its
+``_directory_mode`` (:doc:`jobs`) is the most demanding of its steps': without a ``job_directory``, it has none if no
+step needs one, and a temporary one if a step does, as batch jobs do. If a step's directory is permanent, the stepped
+job needs a ``job_directory`` too. A class can set a mode of its own instead, e.g. ``PERMANENT`` to keep what its steps
+leave.
 
 The context
 -----------
@@ -148,8 +152,10 @@ If one of a step's functions raises, or the options for a step are invalid, the 
 Either way, ``steps`` and ``data`` keep what the steps before it produced.
 
 Each step deletes its directory as soon as it succeeds, like any job (:doc:`jobs`). If a later step may need its files
-to debug a failure, set ``_keep_files = True`` on the step's job class. A stepped job that keeps its files
-(``_keep_files``) or records its runs (``_provenance``, see :doc:`jobs`) passes that on to its steps.
+to debug a failure, set ``_directory_mode = DirectoryMode.PERMANENT`` on the step's job class and
+``DirectoryMode.TEMPORARY`` on the stepped job: the step's directory then stays until the stepped job succeeds. A
+stepped job whose own directory is permanent, or that records its runs (``_provenance``, see :doc:`jobs`), passes that
+on to its steps.
 
 A stepped job's ``dependencies()`` are its own and those of its steps' job classes, and of their steps. The job checks
 them all before its first step, so that a missing program fails it before any step runs. Since a step's options are

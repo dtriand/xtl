@@ -1,0 +1,850 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link href="../_static/favicon-32x32.png" sizes="32x32" rel="icon" type="image/png">
+    <link href="../_static/favicon-16x16.png" sizes="16x16" rel="icon" type="image/png">
+    <title>xtl.admin &#8212; xtl 0.2.0dev0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../_static/autodoc_pydantic.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/cli-help.css?v=b7af7412" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/checklist.css?v=95d8aad2" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../_static/documentation_options.js?v=36b89599"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'cli/xtl.admin';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="../_static/js/version-selector.js?v=b659abb7"></script>
+    <script src="../_static/js/checklist.js?v=1566aa6d"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="xtl.autoproc" href="xtl.autoproc.html" />
+    <link rel="prev" title="Tools" href="index.html" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.2.0" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+    <style>
+        /* Version selector styles */
+        .version-selector-nav {
+            display: inline-flex;
+            align-items: center;
+            margin: 0 6px 0 8px;
+        }
+        .version-selector-nav select {
+            width: 80px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            border: 1px solid var(--pst-color-border, #ccc);
+            background-color: var(--pst-color-background, #fff);
+            color: var(--pst-color-text-base, #000);
+            font-size: 14px;
+        }
+    </style>
+    <script src="../_static/js/version-selector.js"></script>
+
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+    
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/icon.png" class="logo__image only-light" alt="xtl 0.2.0dev0 documentation - Home"/>
+    <img src="../_static/icon.png" class="logo__image only-dark pst-js-only" alt="xtl 0.2.0dev0 documentation - Home"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">xtl</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../configuration/index.html">Configuration</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/xtl.toml.html"><code class="docutils literal notranslate"><span class="pre">xtl.toml</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/dependencies.html">Shells, compute sites and dependencies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/environment.html">Environment variables</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/directories.html">Directories</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Tools</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2 current active"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">xtl.admin</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.autoproc.html"><code class="docutils literal notranslate"><span class="pre">xtl.autoproc</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.config.html"><code class="docutils literal notranslate"><span class="pre">xtl.config</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.diffraction.html"><code class="docutils literal notranslate"><span class="pre">xtl.diffraction</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.math.html"><code class="docutils literal notranslate"><span class="pre">xtl.math</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.nanobragg.html"><code class="docutils literal notranslate"><span class="pre">xtl.nanobragg</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.saxs.html"><code class="docutils literal notranslate"><span class="pre">xtl.saxs</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl-python.html"><code class="docutils literal notranslate"><span class="pre">xtl-python</span></code></a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../dev/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../dev/jobs/index.html">Jobs and pools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../dev/jobs/jobs.html">Writing jobs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../dev/jobs/batch-jobs.html">Batch jobs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../dev/jobs/stepped-jobs.html">Stepped jobs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../dev/jobs/pools.html">Pools</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../dev/jobs/logging.html">Logging</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../dev/jobs/internals.html">Under the hood</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../dev/jobs/checklist.html">Checklist for a new job</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../api/xtl.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/xtl.shared.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../api/xtl.shared.cli.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api/xtl.shared.cli.log_files.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli.log_files</span></code> module</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api/xtl.shared.cli.logging.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli.logging</span></code> module</a></li>
+</ul>
+</details></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.shared.dependencies.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.dependencies</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.shared.directories.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.directories</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.shared.environment.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.environment</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.shared.links.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.links</span></code> module</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/xtl.config.html"><code class="docutils literal notranslate"><span class="pre">xtl.config</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.config.files.html"><code class="docutils literal notranslate"><span class="pre">xtl.config.files</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.config.settings.html"><code class="docutils literal notranslate"><span class="pre">xtl.config.settings</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.config.version.html"><code class="docutils literal notranslate"><span class="pre">xtl.config.version</span></code> module</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/xtl.jobs.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.jobs.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.jobs</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.config.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.config</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.directories.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.directories</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.results.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.results</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.steps.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.steps</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.pools.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.pools</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.resources.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.resources</span></code> module</a></li>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../api/xtl.jobs.ipc.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.ipc</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api/xtl.jobs.ipc.base.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.ipc.base</span></code> module</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api/xtl.jobs.ipc.async_.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.ipc.async_</span></code> module</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api/xtl.jobs.ipc.threads.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.ipc.threads</span></code> module</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api/xtl.jobs.ipc.processes.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.ipc.processes</span></code> module</a></li>
+</ul>
+</details></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.submissions.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.submissions</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.logging.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.logging</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.provenance.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.provenance</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.batchfiles.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.batchfiles</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.shells.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.shells</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.sites.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.sites</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.policies.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.policies</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.exceptions.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.exceptions</span></code> module</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/xtl.exceptions.html"><code class="docutils literal notranslate"><span class="pre">xtl.exceptions</span></code> module</a></li>
+</ul>
+</details></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">xtl-core</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../core/index.html">Using <code class="docutils literal notranslate"><span class="pre">xtl-core</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../core/options.html">Options</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../core/tables.html">Tables</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../api/xtl_core.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/xtl_core.errors.html"><code class="docutils literal notranslate"><span class="pre">xtl_core.errors</span></code> module</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/xtl_core.system.html"><code class="docutils literal notranslate"><span class="pre">xtl_core.system</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../api/xtl_core.system.compatibility.html"><code class="docutils literal notranslate"><span class="pre">xtl_core.system.compatibility</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api/xtl_core.system.compatibility.py310.html"><code class="docutils literal notranslate"><span class="pre">xtl_core.system.compatibility.py310</span></code> module</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api/xtl_core.system.compatibility.py313.html"><code class="docutils literal notranslate"><span class="pre">xtl_core.system.compatibility.py313</span></code> module</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api/xtl_core.system.compatibility.py314.html"><code class="docutils literal notranslate"><span class="pre">xtl_core.system.compatibility.py314</span></code> module</a></li>
+</ul>
+</details></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl_core.system.environment.html"><code class="docutils literal notranslate"><span class="pre">xtl_core.system.environment</span></code> module</a></li>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../api/xtl_core.system.os.html"><code class="docutils literal notranslate"><span class="pre">xtl_core.system.os</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api/xtl_core.system.os.permissions.html"><code class="docutils literal notranslate"><span class="pre">xtl_core.system.os.permissions</span></code> module</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/xtl_core.options.html"><code class="docutils literal notranslate"><span class="pre">xtl_core.options</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl_core.options.base.html"><code class="docutils literal notranslate"><span class="pre">xtl_core.options.base</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl_core.options.serializers.html"><code class="docutils literal notranslate"><span class="pre">xtl_core.options.serializers</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl_core.options.validators.html"><code class="docutils literal notranslate"><span class="pre">xtl_core.options.validators</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl_core.options.versioned.html"><code class="docutils literal notranslate"><span class="pre">xtl_core.options.versioned</span></code> module</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/xtl_core.containers.html"><code class="docutils literal notranslate"><span class="pre">xtl_core.containers</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl_core.containers.tables.html"><code class="docutils literal notranslate"><span class="pre">xtl_core.containers.tables</span></code> module</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/xtl_core.version_info.html"><code class="docutils literal notranslate"><span class="pre">xtl_core.version_info</span></code> module</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/dtriand/xtl" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/dtriand/xtl/issues/new?title=Issue%20on%20page%20%2Fcli/xtl.admin.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>xtl.admin</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-admin-logs"><code class="docutils literal notranslate"><span class="pre">xtl.admin</span> <span class="pre">logs</span></code></a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-admin-logs-list"><code class="docutils literal notranslate"><span class="pre">xtl.admin</span> <span class="pre">logs</span> <span class="pre">list</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-admin-logs-show"><code class="docutils literal notranslate"><span class="pre">xtl.admin</span> <span class="pre">logs</span> <span class="pre">show</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-admin-clean"><code class="docutils literal notranslate"><span class="pre">xtl.admin</span> <span class="pre">clean</span></code></a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="xtl-admin">
+<h1><code class="docutils literal notranslate"><span class="pre">xtl.admin</span></code><a class="headerlink" href="#xtl-admin" title="Link to this heading">#</a></h1>
+<p>The <code class="docutils literal notranslate"><span class="pre">xtl.admin</span></code> command looks after XTL’s own files, such as the <a class="reference internal" href="index.html#command-logs"><span class="std std-ref">logs of the commands</span></a>.</p>
+<section id="xtl-admin-logs">
+<h2><code class="docutils literal notranslate"><span class="pre">xtl.admin</span> <span class="pre">logs</span></code><a class="headerlink" href="#xtl-admin-logs" title="Link to this heading">#</a></h2>
+<p>Find and read the <a class="reference internal" href="index.html#command-logs"><span class="std std-ref">logs of commands</span></a>, and those of their jobs.</p>
+<section id="xtl-admin-logs-list">
+<h3><code class="docutils literal notranslate"><span class="pre">xtl.admin</span> <span class="pre">logs</span> <span class="pre">list</span></code><a class="headerlink" href="#xtl-admin-logs-list" title="Link to this heading">#</a></h3>
+<p>For each command, the list has when it started, how it ended, how long it ran, and what was typed. The outcome is
+<code class="docutils literal notranslate"><span class="pre">completed</span></code>, <code class="docutils literal notranslate"><span class="pre">failed</span></code>, <code class="docutils literal notranslate"><span class="pre">stopped</span></code> (<em>e.g.</em> with <kbd class="kbd docutils literal notranslate">Ctrl</kbd>+<kbd class="kbd docutils literal notranslate">C</kbd>), or <code class="docutils literal notranslate"><span class="pre">unfinished</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">--csv</span></code> and <code class="docutils literal notranslate"><span class="pre">--json</span></code> also have the exit codes and the paths of the logs.</p>
+<p>Looking at logs doesn’t change their numbers, but every other command adds a new number 1. The logs of <code class="docutils literal notranslate"><span class="pre">xtl.admin</span></code>
+itself are listed with <code class="docutils literal notranslate"><span class="pre">xtl.admin</span> <span class="pre">logs</span> <span class="pre">list</span> <span class="pre">xtl.admin</span></code>, without numbers.</p>
+<pre class="cli-help literal-block"><span class="cli-bold"> </span><span class="cli-bold cli-yellow">Usage: </span><span class="cli-bold">xtl.admin logs list [OPTIONS] [[PROGRAM [COMMAND]]]...</span>
+
+ List the logs of commands, the newest first. The numbers are for <span class="cli-bold">xtl.admin logs show</span>.
+
+ <span class="cli-dim">An </span><span class="cli-dim cli-italic">unfinished</span><span class="cli-dim"> command still runs, or was killed. The logs of </span><span class="cli-bold cli-dim">xtl.admin</span><span class="cli-dim"> are only listed if asked</span>
+ <span class="cli-dim">for.</span>
+
+ <span class="cli-dim">EXAMPLES</span>
+ <span class="cli-dim cli-italic">The latest logs</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.admin logs list</span>
+
+ <span class="cli-dim cli-italic">Only those of a program or a command</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.admin logs list xtl.saxs</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.admin logs list xtl.saxs compare</span>
+
+ <span class="cli-dim cli-italic">The last five commands that failed</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.admin logs list </span><span class="cli-bold cli-dim cli-cyan">--failed</span><span class="cli-dim"> </span><span class="cli-bold cli-dim cli-green">-n</span><span class="cli-dim"> 5</span>
+
+ <span class="cli-dim cli-italic">A table for other programs, also with the paths of the logs</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.admin logs list </span><span class="cli-bold cli-dim cli-cyan">--csv</span><span class="cli-dim"> </span><span class="cli-bold cli-dim cli-green">-n</span><span class="cli-dim"> 100</span>
+
+<span class="cli-dim">╭─ Arguments ──────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span>   [PROGRAM [COMMAND]]      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">list[str]</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Only the logs of this program or command                 <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--number</span>  <span class="cli-bold cli-green">-n</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">int range&gt; [x&gt;=1</span><span class="cli-bold cli-dim cli-yellow">]</span>  How many logs to list <span class="cli-dim">[default: 20]</span>                        <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--failed</span>          <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow">            </span>  Only commands that failed                                  <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--json</span>            <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow">            </span>  Output as JSON                                             <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--csv</span>             <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow">            </span>  Output as CSV                                              <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>            <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow">            </span>  Show this message and exit.                                <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                                   <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
+</section>
+<section id="xtl-admin-logs-show">
+<h3><code class="docutils literal notranslate"><span class="pre">xtl.admin</span> <span class="pre">logs</span> <span class="pre">show</span></code><a class="headerlink" href="#xtl-admin-logs-show" title="Link to this heading">#</a></h3>
+<p>In a terminal, the level of each message is in color, and the lines that have warnings and errors are named at the end.
+Without the level (<code class="docutils literal notranslate"><span class="pre">--hide</span> <span class="pre">level</span></code>), the message itself is in color.</p>
+<p><code class="docutils literal notranslate"><span class="pre">--path</span></code> is for other programs, <em>e.g.</em> to page through the log:</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-0-content" class="sd-tab-label" data-sync-group="shell" data-sync-id="bash" for="sd-tab-item-0">
+Bash</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>less<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>xtl.admin<span class="w"> </span>logs<span class="w"> </span>show<span class="w"> </span><span class="m">3</span><span class="w"> </span>--path<span class="k">)</span><span class="s2">"</span>
+</pre></div>
+</div>
+</div>
+<input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-1-content" class="sd-tab-label" data-sync-group="shell" data-sync-id="pwsh" for="sd-tab-item-1">
+PowerShell</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
+<div class="highlight-ps1con notranslate"><div class="highlight"><pre><span></span><span class="gp">PS&gt; </span><span class="nb">Get-Content</span> <span class="p">(</span><span class="n">xtl</span><span class="p">.</span><span class="n">admin</span> <span class="n">logs</span> <span class="n">show</span> <span class="n">3</span> <span class="p">-</span><span class="n">-path</span><span class="p">)</span> <span class="p">|</span> <span class="n">more</span>
+</pre></div>
+</div>
+</div>
+<input id="sd-tab-item-2" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" data-sync-group="shell" data-sync-id="cmd" for="sd-tab-item-2">
+cmd</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
+<div class="highlight-doscon notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;</span> <span class="k">for</span> <span class="k">/f</span> <span class="s2">"delims="</span> <span class="nv">%p in ('xtl.admin logs show 3 --path') do more "%</span>p<span class="s2">"</span>
+</pre></div>
+</div>
+</div>
+</div>
+<p>When jobs run at the same time, their messages are mixed. <code class="docutils literal notranslate"><span class="pre">--tree</span></code> sorts them, also together with <code class="docutils literal notranslate"><span class="pre">--level</span></code>,
+<code class="docutils literal notranslate"><span class="pre">--errors</span></code> or <code class="docutils literal notranslate"><span class="pre">--hide</span></code>. The names of a job and its steps have the color of the worst message in the job. What the
+command printed is at the top:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>xtl.saxs compare a.dat b.dat
+├── Comparing 2 files
+└── AsyncPool#Xa3f9
+    ├── DatcmpJob|1
+    │   ├── 15:45:00,123 INFO     Launching job
+    │   └── 15:45:02,456 INFO     Job finished: completed (2.3 s)
+    └── DatcmpJob|2
+        ├── 15:45:00,125 INFO     Launching job
+        └── 15:45:01,789 ERROR    Job failed due to an exception: no such file
+</pre></div>
+</div>
+<p>The jobs of a command have logs of their own, with more detail, which <code class="docutils literal notranslate"><span class="pre">--jobs</span></code> and <code class="docutils literal notranslate"><span class="pre">--job</span></code> find. The log of a job
+with a temporary directory is <code class="docutils literal notranslate"><span class="pre">deleted</span></code> once the job succeeds, so only those of failed jobs are left. One that was in
+another directory and isn’t there anymore is <code class="docutils literal notranslate"><span class="pre">missing</span></code>.</p>
+<pre class="cli-help literal-block"><span class="cli-bold"> </span><span class="cli-bold cli-yellow">Usage: </span><span class="cli-bold">xtl.admin logs show [OPTIONS] [[NUMBER | PATH | PROGRAM [COMMAND]]]...</span>
+
+ Show the log of a command, or that of one of its jobs. If another program reads the output, it
+ gets the log as it is.
+
+ <span class="cli-dim">EXAMPLES</span>
+ <span class="cli-dim cli-italic">Choose a log</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.admin logs show </span><span class="cli-bold cli-dim cli-cyan">--latest</span><span class="cli-dim">  # the last command</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.admin logs show 3  # number 3 of xtl.admin logs list</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.admin logs show xtl.saxs compare  # the last xtl.saxs compare</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.admin logs show path/to/xtl.log</span>
+
+ <span class="cli-dim cli-italic">Only the warnings and errors, or all but debug messages</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.admin logs show </span><span class="cli-bold cli-dim cli-cyan">--latest</span><span class="cli-dim"> </span><span class="cli-bold cli-dim cli-cyan">--errors</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.admin logs show </span><span class="cli-bold cli-dim cli-cyan">--latest</span><span class="cli-dim"> </span><span class="cli-bold cli-dim cli-cyan">--level</span><span class="cli-dim"> info</span>
+
+ <span class="cli-dim cli-italic">Make the messages shorter</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.admin logs show 3 </span><span class="cli-bold cli-dim cli-cyan">--hide</span><span class="cli-dim"> time,pool</span>
+
+ <span class="cli-dim cli-italic">Sort the messages by pool and job</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.admin logs show 3 </span><span class="cli-bold cli-dim cli-cyan">--tree</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.admin logs show 3 </span><span class="cli-bold cli-dim cli-cyan">--tree</span><span class="cli-dim"> </span><span class="cli-bold cli-dim cli-cyan">--errors</span>
+
+ <span class="cli-dim cli-italic">Find the logs of its jobs, and see what went wrong in one</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.admin logs show 3 </span><span class="cli-bold cli-dim cli-cyan">--jobs</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.admin logs show 3 </span><span class="cli-bold cli-dim cli-cyan">--job</span><span class="cli-dim"> 2 </span><span class="cli-bold cli-dim cli-cyan">--errors</span>
+
+<span class="cli-dim">╭─ Arguments ──────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span>   [NUMBER | PATH | PROGRAM [COMMAND]]      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">list[str]</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  The number of a log in <span class="cli-bold">xtl.admin logs </span>   <span class="cli-dim">│</span>
+<span class="cli-dim">│</span>                                                         <span class="cli-bold">list</span>, its path, or the command that      <span class="cli-dim">│</span>
+<span class="cli-dim">│</span>                                                         wrote it                                 <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--latest</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow">                             </span>  The log of the last command                 <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--job</span>           <span class="cli-bold cli-yellow">NUMBER </span><span class="cli-bold cli-dim cli-yellow">|</span><span class="cli-bold cli-yellow"> ID                        </span>  The log of one of its jobs instead          <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--jobs</span>          <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow">                             </span>  Only list its jobs and where their logs are <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--path</span>          <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow">                             </span>  Only the path of the log                    <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--level</span>         <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">debug</span><span class="cli-bold cli-dim cli-yellow">|</span><span class="cli-bold cli-yellow">info</span><span class="cli-bold cli-dim cli-yellow">|</span><span class="cli-bold cli-yellow">warning</span><span class="cli-bold cli-dim cli-yellow">|</span><span class="cli-bold cli-yellow">error</span><span class="cli-bold cli-dim cli-yellow">|</span><span class="cli-bold cli-yellow">critical</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Only messages of this level and above, with <span class="cli-dim">│</span>
+<span class="cli-dim">│</span>                                                      their line numbers                          <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--errors</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow">                             </span>  Only warnings and errors, the same as       <span class="cli-dim">│</span>
+<span class="cli-dim">│</span>                                                      <span class="cli-bold cli-cyan">--level</span> warning                             <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--hide</span>          <span class="cli-bold cli-yellow">PART,...                           </span>  Leave out parts of the messages: date,      <span class="cli-dim">│</span>
+<span class="cli-dim">│</span>                                                      time, level, pool, job. <span class="cli-bold">time</span> also leaves    <span class="cli-dim">│</span>
+<span class="cli-dim">│</span>                                                      out the date                                <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--tree</span>          <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow">                             </span>  Sort the messages by pool, job and step,    <span class="cli-dim">│</span>
+<span class="cli-dim">│</span>                                                      then by time                                <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>          <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow">                             </span>  Show this message and exit.                 <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                                   <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
+<div class="pst-scrollable-table-container"><table class="cli-exit-codes table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Exit code</p></th>
+<th class="head"><p>Reason</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">2</span></code></p></td>
+<td><p>No log was found for the given number or command</p>
+<p>The log does not mention the job given with <code class="docutils literal notranslate"><span class="pre">--job</span></code> (use <code class="docutils literal notranslate"><span class="pre">--jobs</span></code> to list all of them)</p>
+</td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">3</span></code></p></td>
+<td><p>The job given with <code class="docutils literal notranslate"><span class="pre">--job</span></code> did not write a log, or its log was deleted</p>
+<p>The log file could not be read</p>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</section>
+<section id="xtl-admin-clean">
+<h2><code class="docutils literal notranslate"><span class="pre">xtl.admin</span> <span class="pre">clean</span></code><a class="headerlink" href="#xtl-admin-clean" title="Link to this heading">#</a></h2>
+<p>With one or more names, it asks before it deletes anything, unless <code class="docutils literal notranslate"><span class="pre">--yes</span></code> is given.</p>
+<p>Temporary files and logs are only deleted if they weren’t changed for a day, so that those of running commands and of
+today’s problems stay. <code class="docutils literal notranslate"><span class="pre">--older-than</span></code> changes that, also for the cache, <em>e.g.</em> <code class="docutils literal notranslate"><span class="pre">30min</span></code>, <code class="docutils literal notranslate"><span class="pre">12h</span></code>, <code class="docutils literal notranslate"><span class="pre">7d</span></code> or <code class="docutils literal notranslate"><span class="pre">2w</span></code>. A
+directory is as new as the newest file in it. Don’t use <code class="docutils literal notranslate"><span class="pre">--all</span></code> while other XTL commands are running, since it also
+deletes their logs and temporary files.</p>
+<p>Nothing in a directory from <code class="docutils literal notranslate"><span class="pre">XTL_TEMP_DIR</span></code> that isn’t from XTL is deleted. See <a class="reference internal" href="../configuration/directories.html"><span class="doc">Directories</span></a> for
+where all of these are.</p>
+<pre class="cli-help literal-block"><span class="cli-bold"> </span><span class="cli-bold cli-yellow">Usage: </span><span class="cli-bold">xtl.admin clean [OPTIONS] [[cache|temp|logs]...]...</span>
+
+ Clean up XTL's cache, temporary files and logs. It shows how much space they take up, and asks
+ before it deletes anything. With <span class="cli-bold cli-cyan">--all</span>, it deletes everything, even files (like logs) that may be
+ still in use.
+
+ <span class="cli-dim">Settings (</span><span class="cli-bold cli-dim">xtl.toml</span><span class="cli-dim">) and job directories outside XTL's temporary directory are never deleted.</span>
+
+ <span class="cli-dim">EXAMPLES</span>
+ <span class="cli-dim cli-italic">Show what can be deleted</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.admin clean</span>
+
+ <span class="cli-dim cli-italic">Delete it, after a question</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.admin clean temp</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.admin clean cache temp logs</span>
+
+ <span class="cli-dim cli-italic">Keep the logs of the last week, without a question</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.admin clean logs </span><span class="cli-bold cli-dim cli-cyan">--older-than</span><span class="cli-dim"> 7d </span><span class="cli-bold cli-dim cli-cyan">--yes</span>
+
+ <span class="cli-dim cli-italic">Delete all temporary files, also those of today</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.admin clean temp </span><span class="cli-bold cli-dim cli-cyan">--all</span>
+
+<span class="cli-dim">╭─ Arguments ──────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span>   [cache|temp|logs]...      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">list[cache</span><span class="cli-bold cli-dim cli-yellow">|</span><span class="cli-bold cli-yellow">temp</span><span class="cli-bold cli-dim cli-yellow">|</span><span class="cli-bold cli-yellow">logs]</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  What to delete. Without it, nothing is      <span class="cli-dim">│</span>
+<span class="cli-dim">│</span>                                                      deleted                                     <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--older-than</span>          <span class="cli-bold cli-yellow">AGE   </span>  Only what was not changed for this long, e.g. <span class="cli-bold">12h</span> or <span class="cli-bold">7d</span>            <span class="cli-dim">│</span>
+<span class="cli-dim">│</span>                               <span class="cli-dim">[default: (0s for cache, 1d for temp, 1d for logs)]    </span>            <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--all</span>                 <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Also what may still be in use, the same as <span class="cli-bold cli-cyan">--older-than</span><span class="cli-bold"> 0s</span>         <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--yes</span>         <span class="cli-bold cli-green">-y</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Confirm all prompts automatically                                  <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>                <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit.                                        <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--verbose</span>  <span class="cli-bold cli-green">-v</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">int</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow"> </span>  Print additional information <span class="cli-dim">[default: 0]</span>                             <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>            <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                               <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
+<div class="pst-scrollable-table-container"><table class="cli-exit-codes table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Exit code</p></th>
+<th class="head"><p>Reason</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">2</span></code></p></td>
+<td><p>The command needs a confirmation, but does not run in an interactive terminal (use <code class="docutils literal notranslate"><span class="pre">--yes</span></code> to confirm)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">4</span></code></p></td>
+<td><p>Some files or directories could not be deleted (all others were)</p>
+<p>Nothing was deleted, because the settings or logs are in the same directory as the cache or temporary files</p>
+<p>Nothing was deleted, because other users have access to the directory with the temporary files</p>
+</td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">130</span></code></p></td>
+<td><p>You answered “no” when asked for a confirmation</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="index.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Tools</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="xtl.autoproc.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title"><code class="docutils literal notranslate"><span class="pre">xtl.autoproc</span></code></p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-admin-logs"><code class="docutils literal notranslate"><span class="pre">xtl.admin</span> <span class="pre">logs</span></code></a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-admin-logs-list"><code class="docutils literal notranslate"><span class="pre">xtl.admin</span> <span class="pre">logs</span> <span class="pre">list</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-admin-logs-show"><code class="docutils literal notranslate"><span class="pre">xtl.admin</span> <span class="pre">logs</span> <span class="pre">show</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-admin-clean"><code class="docutils literal notranslate"><span class="pre">xtl.admin</span> <span class="pre">clean</span></code></a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Dimitris P. Triandafillidis
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2020-2026, Dimitris P. Triandafillidis.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+<div class="extra_footer">
+  XTL v0.2.0dev0 (Jun 01, 2025)
+</div>
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+
+    
+  <footer class="bd-footer">
+  </footer>
+    <script>
+        // Initialize the version selector on document load
+        document.addEventListener('DOMContentLoaded', function() {
+            addVersionSelectorToNav();
+        });
+    </script>
+
+  </body>
+</html>

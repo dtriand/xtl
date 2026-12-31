@@ -32,6 +32,7 @@
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=4418a689" />
     <link rel="stylesheet" type="text/css" href="_static/autodoc_pydantic.css" />
+    <link rel="stylesheet" type="text/css" href="_static/css/cli-help.css?v=b7af7412" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="_static/css/checklist.css?v=95d8aad2" />
   
@@ -222,11 +223,18 @@
 <li class="toctree-l2"><a class="reference internal" href="configuration/xtl.toml.html"><code class="docutils literal notranslate"><span class="pre">xtl.toml</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="configuration/dependencies.html">Shells, compute sites and dependencies</a></li>
 <li class="toctree-l2"><a class="reference internal" href="configuration/environment.html">Environment variables</a></li>
+<li class="toctree-l2"><a class="reference internal" href="configuration/directories.html">Directories</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="cli/index.html">Command line utilities</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="cli/index.html">Tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="cli/xtl.admin.html"><code class="docutils literal notranslate"><span class="pre">xtl.admin</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="cli/xtl.autoproc.html"><code class="docutils literal notranslate"><span class="pre">xtl.autoproc</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="cli/xtl.config.html"><code class="docutils literal notranslate"><span class="pre">xtl.config</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="cli/xtl.diffraction.html"><code class="docutils literal notranslate"><span class="pre">xtl.diffraction</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="cli/xtl.math.html"><code class="docutils literal notranslate"><span class="pre">xtl.math</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="cli/xtl.nanobragg.html"><code class="docutils literal notranslate"><span class="pre">xtl.nanobragg</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="cli/xtl.saxs.html"><code class="docutils literal notranslate"><span class="pre">xtl.saxs</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="cli/xtl-python.html"><code class="docutils literal notranslate"><span class="pre">xtl-python</span></code></a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="dev/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -244,11 +252,19 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="api/xtl.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="api/xtl.shared.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3 has-children"><a class="reference internal" href="api/xtl.shared.cli.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l4"><a class="reference internal" href="api/xtl.shared.cli.log_files.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli.log_files</span></code> module</a></li>
+<li class="toctree-l4"><a class="reference internal" href="api/xtl.shared.cli.logging.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli.logging</span></code> module</a></li>
+</ul>
+</details></li>
 <li class="toctree-l3"><a class="reference internal" href="api/xtl.shared.dependencies.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.dependencies</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/xtl.shared.directories.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.directories</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/xtl.shared.environment.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.environment</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/xtl.shared.links.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.links</span></code> module</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="api/xtl.config.html"><code class="docutils literal notranslate"><span class="pre">xtl.config</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="api/xtl.config.files.html"><code class="docutils literal notranslate"><span class="pre">xtl.config.files</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/xtl.config.settings.html"><code class="docutils literal notranslate"><span class="pre">xtl.config.settings</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/xtl.config.version.html"><code class="docutils literal notranslate"><span class="pre">xtl.config.version</span></code> module</a></li>
 </ul>
@@ -256,6 +272,7 @@
 <li class="toctree-l2 has-children"><a class="reference internal" href="api/xtl.jobs.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="api/xtl.jobs.jobs.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.jobs</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/xtl.jobs.config.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.config</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/xtl.jobs.directories.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.directories</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/xtl.jobs.results.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.results</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/xtl.jobs.steps.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.steps</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/xtl.jobs.pools.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.pools</span></code> module</a></li>
@@ -487,7 +504,7 @@
 <h2 id="_">_</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/xtl.config.settings.html#xtl.config.settings.ConfigFileInfo.__init__">__init__() (xtl.config.settings.ConfigFileInfo method)</a>
+      <li><a href="api/xtl.config.files.html#xtl.config.files.ConfigFileInfo.__init__">__init__() (xtl.config.files.ConfigFileInfo method)</a>
 
       <ul>
         <li><a href="api/xtl.jobs.batchfiles.html#xtl.jobs.batchfiles.BatchFile.__init__">(xtl.jobs.batchfiles.BatchFile method)</a>
@@ -556,9 +573,23 @@
 </li>
         <li><a href="api/xtl.jobs.sites.html#xtl.jobs.sites.BaseComputeSite.__init__">(xtl.jobs.sites.BaseComputeSite method)</a>
 </li>
+        <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.Caller.__init__">(xtl.shared.cli.Caller method)</a>
+</li>
+        <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.CLIFlags.__init__">(xtl.shared.cli.CLIFlags method)</a>
+</li>
+        <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Entry.__init__">(xtl.shared.cli.log_files.Entry method)</a>
+</li>
+        <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.LogFile.__init__">(xtl.shared.cli.log_files.LogFile method)</a>
+</li>
+        <li><a href="api/xtl.shared.cli.logging.html#xtl.shared.cli.logging.CommandLog.__init__">(xtl.shared.cli.logging.CommandLog method)</a>
+</li>
         <li><a href="api/xtl.shared.dependencies.html#xtl.shared.dependencies.MissingDependencyError.__init__">(xtl.shared.dependencies.MissingDependencyError method)</a>
 </li>
         <li><a href="api/xtl.shared.dependencies.html#xtl.shared.dependencies.requires_extra.__init__">(xtl.shared.dependencies.requires_extra method)</a>
+</li>
+        <li><a href="api/xtl.shared.directories.html#xtl.shared.directories.AppDir.__init__">(xtl.shared.directories.AppDir method)</a>
+</li>
+        <li><a href="api/xtl.shared.links.html#xtl.shared.links.Link.__init__">(xtl.shared.links.Link method)</a>
 </li>
         <li><a href="api/xtl_core.containers.tables.html#xtl_core.containers.tables.MissingValue.__init__">(xtl_core.containers.tables.MissingValue method)</a>
 </li>
@@ -586,13 +617,25 @@
       <li><a href="api/xtl.jobs.batchfiles.html#xtl.jobs.batchfiles.BatchFileStatus.__new__">__new__() (xtl.jobs.batchfiles.BatchFileStatus method)</a>
 
       <ul>
+        <li><a href="api/xtl.jobs.directories.html#xtl.jobs.directories.DirectoryMode.__new__">(xtl.jobs.directories.DirectoryMode method)</a>
+</li>
         <li><a href="api/xtl.jobs.pools.html#xtl.jobs.pools.JobPool.__new__">(xtl.jobs.pools.JobPool method)</a>
 </li>
         <li><a href="api/xtl.jobs.results.html#xtl.jobs.results.JobStatus.__new__">(xtl.jobs.results.JobStatus method)</a>
 </li>
         <li><a href="api/xtl.jobs.sites.html#xtl.jobs.sites.ComputeSite.__new__">(xtl.jobs.sites.ComputeSite method)</a>
 </li>
+        <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.ExitCode.__new__">(xtl.shared.cli.ExitCode method)</a>
+</li>
+        <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.JobLog.__new__">(xtl.shared.cli.log_files.JobLog static method)</a>
+</li>
+        <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Level.__new__">(xtl.shared.cli.log_files.Level method)</a>
+</li>
+        <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Outcome.__new__">(xtl.shared.cli.log_files.Outcome method)</a>
+</li>
         <li><a href="api/xtl_core.system.compatibility.py310.html#xtl_core.system.compatibility.py310.StrEnum.__new__">(xtl_core.system.compatibility.py310.StrEnum method)</a>
+</li>
+        <li><a href="api/xtl_core.system.os.html#xtl_core.system.os.OSInfo.__new__">(xtl_core.system.os.OSInfo static method)</a>
 </li>
         <li><a href="api/xtl_core.system.os.permissions.html#xtl_core.system.os.permissions.FileType.__new__">(xtl_core.system.os.permissions.FileType method)</a>
 </li>
@@ -621,6 +664,8 @@
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.XTLSettings.active">active() (xtl.config.settings.XTLSettings class method)</a>
 </li>
+      <li><a href="api/xtl.jobs.pools.html#xtl.jobs.pools.BasePool.active_jobs">active_jobs() (xtl.jobs.pools.BasePool method)</a>
+</li>
       <li><a href="api/xtl_core.containers.tables.html#xtl_core.containers.tables.Table.add_col">add_col() (xtl_core.containers.tables.Table method)</a>
 </li>
       <li><a href="api/xtl.jobs.batchfiles.html#xtl.jobs.batchfiles.BatchFile.add_comment">add_comment() (xtl.jobs.batchfiles.BatchFile method)</a>
@@ -637,12 +682,14 @@
 </li>
       <li><a href="api/xtl_core.version_info.html#xtl_core.version_info.ReleaseLevel.ALPHA">ALPHA (xtl_core.version_info.ReleaseLevel attribute)</a>
 </li>
-      <li><a href="api/xtl.jobs.submissions.html#xtl.jobs.submissions.JobSubmission.apply_settings">apply_settings() (xtl.jobs.submissions.JobSubmission method)</a>
+      <li><a href="api/xtl.shared.directories.html#xtl.shared.directories.AppDir">AppDir (class in xtl.shared.directories)</a>
 </li>
-      <li><a href="api/xtl.jobs.config.html#xtl.jobs.config.BatchJobConfig.arguments">arguments (xtl.jobs.config.BatchJobConfig attribute)</a>
+      <li><a href="api/xtl.jobs.submissions.html#xtl.jobs.submissions.JobSubmission.apply_settings">apply_settings() (xtl.jobs.submissions.JobSubmission method)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/xtl.jobs.config.html#xtl.jobs.config.BatchJobConfig.arguments">arguments (xtl.jobs.config.BatchJobConfig attribute)</a>
+</li>
       <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.artifact">artifact() (in module xtl.jobs.provenance)</a>
 </li>
       <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef">ArtifactRef (class in xtl.jobs.provenance)</a>
@@ -739,6 +786,8 @@
 <h2 id="C">C</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.Caller">Caller (class in xtl.shared.cli)</a>
+</li>
       <li><a href="api/xtl_core.system.os.permissions.html#xtl_core.system.os.permissions.FilePermissionsBit.can_execute">can_execute (xtl_core.system.os.permissions.FilePermissionsBit property)</a>
 </li>
       <li><a href="api/xtl_core.system.os.permissions.html#xtl_core.system.os.permissions.FilePermissionsBit.can_read">can_read (xtl_core.system.os.permissions.FilePermissionsBit property)</a>
@@ -781,6 +830,10 @@
 </li>
       <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.Job.check_job_id">check_job_id() (xtl.jobs.jobs.Job static method)</a>
 </li>
+      <li><a href="api/xtl.jobs.directories.html#xtl.jobs.directories.check_job_prefix">check_job_prefix() (in module xtl.jobs.directories)</a>
+</li>
+      <li><a href="api/xtl.config.settings.html#xtl.config.settings.XTLSettings.check_text">check_text() (xtl.config.settings.XTLSettings class method)</a>
+</li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.DependenciesSettings.checks_to_dict">checks_to_dict() (xtl.config.settings.DependenciesSettings method)</a>
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.DependencySettings.checks_to_list">checks_to_list() (xtl.config.settings.DependencySettings method)</a>
@@ -788,6 +841,10 @@
       <li><a href="api/xtl_core.system.os.permissions.html#xtl_core.system.os.permissions.chmod_recursively">chmod_recursively() (in module xtl_core.system.os.permissions)</a>
 </li>
       <li><a href="api/xtl_core.options.validators.html#xtl_core.options.validators.ChoicesValidator">ChoicesValidator() (in module xtl_core.options.validators)</a>
+</li>
+      <li><a href="api/xtl.jobs.directories.html#xtl.jobs.directories.RunDirectory.claim">claim() (xtl.jobs.directories.RunDirectory method)</a>
+</li>
+      <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.Job.claim_directory">claim_directory() (xtl.jobs.jobs.Job method)</a>
 </li>
       <li><a href="api/xtl.jobs.resources.html#xtl.jobs.resources.Resources.clamp_min">clamp_min() (xtl.jobs.resources.Resources method)</a>
 </li>
@@ -805,15 +862,29 @@
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.CLIConsoleFormatSettings">CLIConsoleFormatSettings (class in xtl.config.settings)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.CLIFlags">CLIFlags (class in xtl.shared.cli)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.CLIGroup">CLIGroup (class in xtl.shared.cli)</a>
+</li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.CLISettings">CLISettings (class in xtl.config.settings)</a>
 </li>
       <li><a href="api/xtl.jobs.shells.html#xtl.jobs.shells.Shell.CMD">CMD (xtl.jobs.shells.Shell attribute)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/xtl.config.settings.html#xtl.config.settings.CLISettings.cmd_logs">cmd_logs (xtl.config.settings.CLISettings attribute)</a>
+</li>
       <li><a href="api/xtl.jobs.shells.html#xtl.jobs.shells.CmdShell">CmdShell (class in xtl.jobs.shells)</a>
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.CLIAutoprocSettings.collect_logs">collect_logs (xtl.config.settings.CLIAutoprocSettings attribute)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.Caller.command">command (xtl.shared.cli.Caller attribute)</a>
+
+      <ul>
+        <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.LogFile.command">(xtl.shared.cli.log_files.LogFile property)</a>
+</li>
+      </ul></li>
+      <li><a href="api/xtl.shared.cli.logging.html#xtl.shared.cli.logging.CommandLog">CommandLog (class in xtl.shared.cli.logging)</a>
 </li>
       <li><a href="api/xtl.jobs.policies.html#xtl.jobs.policies.CommandPolicy">CommandPolicy (class in xtl.jobs.policies)</a>
 </li>
@@ -832,7 +903,11 @@
       <li><a href="api/xtl.jobs.config.html#xtl.jobs.config.BatchJobConfig.compatible_shells">compatible_shells (xtl.jobs.config.BatchJobConfig property)</a>
 </li>
       <li><a href="api/xtl.jobs.batchfiles.html#xtl.jobs.batchfiles.BatchFileStatus.COMPLETED">COMPLETED (xtl.jobs.batchfiles.BatchFileStatus attribute)</a>
+
+      <ul>
+        <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Outcome.COMPLETED">(xtl.shared.cli.log_files.Outcome attribute)</a>
 </li>
+      </ul></li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.AutomateSettings.compute_site">compute_site (xtl.config.settings.AutomateSettings attribute)</a>
 
       <ul>
@@ -859,7 +934,9 @@
       </ul></li>
       <li><a href="api/xtl.jobs.steps.html#xtl.jobs.steps.StepSpec.config_cls">config_cls (xtl.jobs.steps.StepSpec attribute)</a>
 </li>
-      <li><a href="api/xtl.config.settings.html#xtl.config.settings.ConfigFileInfo">ConfigFileInfo (class in xtl.config.settings)</a>
+      <li><a href="api/xtl.config.files.html#xtl.config.files.CONFIG_NAME">CONFIG_NAME (in module xtl.config.files)</a>
+</li>
+      <li><a href="api/xtl.config.files.html#xtl.config.files.ConfigFileInfo">ConfigFileInfo (class in xtl.config.files)</a>
 </li>
       <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.Job.configure">configure() (xtl.jobs.jobs.Job method)</a>
 
@@ -869,13 +946,23 @@
         <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.LoggerConfig.configure">(xtl.jobs.logging.LoggerConfig method)</a>
 </li>
       </ul></li>
+      <li><a href="api/xtl.shared.directories.html#xtl.shared.directories.AppDir.contents">contents() (xtl.shared.directories.AppDir method)</a>
+</li>
       <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.BatchJob.context">context (xtl.jobs.jobs.BatchJob property)</a>
 </li>
       <li><a href="api/xtl.jobs.pools.html#xtl.jobs.pools.BasePool.counts">counts() (xtl.jobs.pools.BasePool method)</a>
 </li>
       <li><a href="api/xtl_core.system.os.html#xtl_core.system.os.CPU_CORES">CPU_CORES (in module xtl_core.system.os)</a>
 </li>
-      <li><a href="api/xtl.config.settings.html#xtl.config.settings.ConfigFileInfo.creatable">creatable (xtl.config.settings.ConfigFileInfo attribute)</a>
+      <li><a href="api/xtl.config.files.html#xtl.config.files.ConfigFileInfo.creatable">creatable (xtl.config.files.ConfigFileInfo attribute)</a>
+</li>
+      <li><a href="api/xtl_core.system.os.html#xtl_core.system.os.create_private_directory">create_private_directory() (in module xtl_core.system.os)</a>
+</li>
+      <li><a href="api/xtl.shared.directories.html#xtl.shared.directories.create_temp_dir">create_temp_dir() (in module xtl.shared.directories)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Level.CRITICAL">CRITICAL (xtl.shared.cli.log_files.Level attribute)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.logging.html#xtl.shared.cli.logging.current_log">current_log() (in module xtl.shared.cli.logging)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -893,9 +980,17 @@
         <li><a href="api/xtl_core.containers.tables.html#xtl_core.containers.tables.Table.data">(xtl_core.containers.tables.Table property)</a>
 </li>
       </ul></li>
-      <li><a href="api/xtl_core.version_info.html#xtl_core.version_info.VersionInfo.date">date (xtl_core.version_info.VersionInfo attribute)</a>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Entry.date">date (xtl.shared.cli.log_files.Entry attribute)</a>
+
+      <ul>
+        <li><a href="api/xtl_core.version_info.html#xtl_core.version_info.VersionInfo.date">(xtl_core.version_info.VersionInfo attribute)</a>
 </li>
+      </ul></li>
       <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.LoggingFormat.datefmt">datefmt (xtl.jobs.logging.LoggingFormat attribute)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Level.DEBUG">DEBUG (xtl.shared.cli.log_files.Level attribute)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.CLIGroup.DEBUGGING">DEBUGGING (xtl.shared.cli.CLIGroup attribute)</a>
 </li>
       <li><a href="api/xtl_core.system.os.permissions.html#xtl_core.system.os.permissions.FilePermissions.decimal">decimal (xtl_core.system.os.permissions.FilePermissions property)</a>
 
@@ -910,6 +1005,8 @@
 </li>
       </ul></li>
       <li><a href="api/xtl_core.system.environment.html#xtl_core.system.environment.EnvVar.default">default (xtl_core.system.environment.EnvVar attribute)</a>
+</li>
+      <li><a href="api/xtl.jobs.directories.html#xtl.jobs.directories.default_job_prefix">default_job_prefix() (in module xtl.jobs.directories)</a>
 </li>
       <li><a href="api/xtl_core.containers.tables.html#xtl_core.containers.tables.Table.default_missing_value">default_missing_value (xtl_core.containers.tables.Table attribute)</a>
 </li>
@@ -962,6 +1059,12 @@
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.DependencySettings">DependencySettings (class in xtl.config.settings)</a>
 </li>
       <li><a href="api/xtl.jobs.steps.html#xtl.jobs.steps.StepSpec.desc">desc (xtl.jobs.steps.StepSpec attribute)</a>
+
+      <ul>
+        <li><a href="api/xtl.shared.directories.html#xtl.shared.directories.AppDir.desc">(xtl.shared.directories.AppDir attribute)</a>
+</li>
+      </ul></li>
+      <li><a href="api/xtl_core.errors.html#xtl_core.errors.describe_error">describe_error() (in module xtl_core.errors)</a>
 </li>
       <li><a href="api/xtl.jobs.config.html#xtl.jobs.config.BatchJobConfig.description">description (xtl.jobs.config.BatchJobConfig attribute)</a>
 </li>
@@ -969,14 +1072,26 @@
 </li>
       <li><a href="api/xtl_core.version_info.html#xtl_core.version_info.ReleaseLevel.DEV">DEV (xtl_core.version_info.ReleaseLevel attribute)</a>
 </li>
+      <li><a href="api/xtl.shared.directories.html#xtl.shared.directories.DIRECTORIES">DIRECTORIES (in module xtl.shared.directories)</a>
+</li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.AutomatePermissionsSettings.directories">directories (xtl.config.settings.AutomatePermissionsSettings attribute)</a>
 </li>
+      <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.Job.directory">directory (xtl.jobs.jobs.Job property)</a>
+</li>
       <li><a href="api/xtl_core.system.os.permissions.html#xtl_core.system.os.permissions.FileType.DIRECTORY">DIRECTORY (xtl_core.system.os.permissions.FileType attribute)</a>
+</li>
+      <li><a href="api/xtl.jobs.directories.html#xtl.jobs.directories.DirectoryMode">DirectoryMode (class in xtl.jobs.directories)</a>
 </li>
       <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.JobNameFilter.display_name">display_name() (xtl.jobs.logging.JobNameFilter method)</a>
 </li>
       <li><a href="api/xtl.jobs.results.html#xtl.jobs.results.JobStatus.DONE">DONE (xtl.jobs.results.JobStatus attribute)</a>
 </li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.JobLog.duration">duration (xtl.shared.cli.log_files.JobLog attribute)</a>
+
+      <ul>
+        <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.LogFile.duration">(xtl.shared.cli.log_files.LogFile property)</a>
+</li>
+      </ul></li>
       <li><a href="api/xtl.jobs.steps.html#xtl.jobs.steps.StepSpec.dynamic_defaults">dynamic_defaults (xtl.jobs.steps.StepSpec attribute)</a>
 </li>
   </ul></td>
@@ -1001,6 +1116,10 @@
       </ul></li>
       <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.FileHandlerConfig.encoding">encoding (xtl.jobs.logging.FileHandlerConfig attribute)</a>
 </li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.LogFile.entries">entries (xtl.shared.cli.log_files.LogFile property)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Entry">Entry (class in xtl.shared.cli.log_files)</a>
+</li>
       <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.env">env (xtl.jobs.provenance.RunRecord attribute)</a>
 </li>
       <li><a href="api/xtl_core.system.environment.html#xtl_core.system.environment.EnvVar">EnvVar (class in xtl_core.system.environment)</a>
@@ -1009,6 +1128,12 @@
 
       <ul>
         <li><a href="api/xtl.jobs.results.html#xtl.jobs.results.JobResults.error">(xtl.jobs.results.JobResults attribute)</a>
+</li>
+      </ul></li>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.ExitCode.ERROR">ERROR (xtl.shared.cli.ExitCode attribute)</a>
+
+      <ul>
+        <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Level.ERROR">(xtl.shared.cli.log_files.Level attribute)</a>
 </li>
       </ul></li>
       <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.ErrorInfo">ErrorInfo (class in xtl.jobs.provenance)</a>
@@ -1045,9 +1170,21 @@
       </ul></li>
       <li><a href="api/xtl.jobs.sites.html#xtl.jobs.sites.BaseComputeSite.execute_command">execute_command() (xtl.jobs.sites.BaseComputeSite static method)</a>
 </li>
-      <li><a href="api/xtl.config.settings.html#xtl.config.settings.ConfigFileInfo.exists">exists (xtl.config.settings.ConfigFileInfo property)</a>
+      <li><a href="api/xtl.config.files.html#xtl.config.files.ConfigFileInfo.exists">exists (xtl.config.files.ConfigFileInfo property)</a>
+
+      <ul>
+        <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.JobLog.exists">(xtl.shared.cli.log_files.JobLog property)</a>
 </li>
-      <li><a href="api/xtl_core.system.environment.html#xtl_core.system.environment.expand_path">expand_path() (in module xtl_core.system.environment)</a>
+      </ul></li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.LogFile.exit_code">exit_code (xtl.shared.cli.log_files.LogFile property)</a>
+
+      <ul>
+        <li><a href="api/xtl.shared.cli.logging.html#xtl.shared.cli.logging.CommandLog.exit_code">(xtl.shared.cli.logging.CommandLog attribute)</a>
+</li>
+      </ul></li>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.ExitCode">ExitCode (class in xtl.shared.cli)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.CLIGroup.EXPERT">EXPERT (xtl.shared.cli.CLIGroup attribute)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -1060,7 +1197,11 @@
       <ul>
         <li><a href="api/xtl.jobs.results.html#xtl.jobs.results.JobStatus.FAILED">(xtl.jobs.results.JobStatus attribute)</a>
 </li>
+        <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Outcome.FAILED">(xtl.shared.cli.log_files.Outcome attribute)</a>
+</li>
       </ul></li>
+      <li><a href="api/xtl.config.settings.html#xtl.config.settings.CLIConsoleFormatSettings.fancy_progress">fancy_progress (xtl.config.settings.CLIConsoleFormatSettings attribute)</a>
+</li>
       <li><a href="api/xtl_core.system.os.permissions.html#xtl_core.system.os.permissions.FileType.FIFO">FIFO (xtl_core.system.os.permissions.FileType attribute)</a>
 </li>
       <li><a href="api/xtl.jobs.batchfiles.html#xtl.jobs.batchfiles.BatchFile.file">file (xtl.jobs.batchfiles.BatchFile property)</a>
@@ -1099,9 +1240,19 @@
 </li>
       <li><a href="api/xtl_core.version_info.html#xtl_core.version_info.ReleaseLevel.FINAL">FINAL (xtl_core.version_info.ReleaseLevel attribute)</a>
 </li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.find_logs">find_logs() (in module xtl.shared.cli.log_files)</a>
+</li>
       <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.finished">finished (xtl.jobs.provenance.RunRecord attribute)</a>
 </li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Entry.first">first (xtl.shared.cli.log_files.Entry attribute)</a>
+</li>
       <li><a href="api/xtl.jobs.resources.html#xtl.jobs.resources.Resources.fits_in">fits_in() (xtl.jobs.resources.Resources method)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.CLIFlags.flags">flags (xtl.shared.cli.CLIFlags attribute)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.logging.html#xtl.shared.cli.logging.CommandLog.flush">flush() (xtl.shared.cli.logging.CommandLog method)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.LogFile.footer_size">footer_size (xtl.shared.cli.log_files.LogFile property)</a>
 </li>
       <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.JobNameFilter.for_logger">for_logger() (xtl.jobs.logging.JobNameFilter class method)</a>
 </li>
@@ -1118,6 +1269,8 @@
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/xtl_core.containers.tables.html#xtl_core.containers.tables.Table.formats">formats (xtl_core.containers.tables.Table property)</a>
+</li>
+      <li><a href="api/xtl.config.files.html#xtl.config.files.free_backup_path">free_backup_path() (in module xtl.config.files)</a>
 </li>
       <li><a href="api/xtl.jobs.batchfiles.html#xtl.jobs.batchfiles.BatchFile.from_config">from_config() (xtl.jobs.batchfiles.BatchFile class method)</a>
 </li>
@@ -1209,9 +1362,13 @@
         <li><a href="api/xtl.jobs.sites.html#xtl.jobs.sites.ComputeSite.get">(xtl.jobs.sites.ComputeSite method)</a>
 </li>
       </ul></li>
+      <li><a href="api/xtl.config.files.html#xtl.config.files.get_active">get_active() (in module xtl.config.files)</a>
+</li>
       <li><a href="api/xtl.jobs.config.html#xtl.jobs.config.BatchJobConfig.get_batch">get_batch() (xtl.jobs.config.BatchJobConfig method)</a>
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.DependencySettings.get_check">get_check() (xtl.config.settings.DependencySettings method)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.get_cli_flags">get_cli_flags() (in module xtl.shared.cli)</a>
 </li>
       <li><a href="api/xtl_core.containers.tables.html#xtl_core.containers.tables.Table.get_col">get_col() (xtl_core.containers.tables.Table method)</a>
 </li>
@@ -1226,6 +1383,8 @@
       <li><a href="api/xtl.jobs.shells.html#xtl.jobs.shells.BaseShell.get_execute_command">get_execute_command() (xtl.jobs.shells.BaseShell method)</a>
 </li>
       <li><a href="api/xtl.jobs.config.html#xtl.jobs.config.BatchJobConfig.get_file">get_file() (xtl.jobs.config.BatchJobConfig method)</a>
+</li>
+      <li><a href="api/xtl.config.files.html#xtl.config.files.get_flag">get_flag() (in module xtl.config.files)</a>
 </li>
       <li><a href="api/xtl_core.containers.tables.html#xtl_core.containers.tables.Table.get_format">get_format() (xtl_core.containers.tables.Table method)</a>
 </li>
@@ -1275,6 +1434,8 @@
         <li><a href="api/xtl.jobs.shells.html#xtl.jobs.shells.PowerShell.get_load_report_command">(xtl.jobs.shells.PowerShell method)</a>
 </li>
       </ul></li>
+      <li><a href="api/xtl.config.files.html#xtl.config.files.get_locations">get_locations() (in module xtl.config.files)</a>
+</li>
       <li><a href="api/xtl.jobs.ipc.async_.html#xtl.jobs.ipc.async_.AsyncIPCBackend.get_lock">get_lock() (xtl.jobs.ipc.async_.AsyncIPCBackend method)</a>
 
       <ul>
@@ -1311,7 +1472,7 @@
         <li><a href="api/xtl.jobs.shells.html#xtl.jobs.shells.PowerShell.get_module_command">(xtl.jobs.shells.PowerShell method)</a>
 </li>
       </ul></li>
-      <li><a href="api/xtl_core.system.os.html#xtl_core.system.os.get_os_name_and_version">get_os_name_and_version() (in module xtl_core.system.os)</a>
+      <li><a href="api/xtl_core.system.os.html#xtl_core.system.os.get_os_info">get_os_info() (in module xtl_core.system.os)</a>
 </li>
       <li><a href="api/xtl.jobs.shells.html#xtl.jobs.shells.BaseShell.get_path_command">get_path_command() (xtl.jobs.shells.BaseShell method)</a>
 
@@ -1353,6 +1514,8 @@
 </li>
       <li><a href="api/xtl_core.containers.tables.html#xtl_core.containers.tables.Table.get_row">get_row() (xtl_core.containers.tables.Table method)</a>
 </li>
+      <li><a href="api/xtl.shared.cli.logging.html#xtl.shared.cli.logging.get_run_name">get_run_name() (in module xtl.shared.cli.logging)</a>
+</li>
       <li><a href="api/xtl.jobs.ipc.async_.html#xtl.jobs.ipc.async_.AsyncIPCBackend.get_state">get_state() (xtl.jobs.ipc.async_.AsyncIPCBackend method)</a>
 
       <ul>
@@ -1369,18 +1532,22 @@
         <li><a href="api/xtl.jobs.pools.html#xtl.jobs.pools.PoolProtocol.get_state">(xtl.jobs.pools.PoolProtocol method)</a>
 </li>
       </ul></li>
-      <li><a href="api/xtl_core.system.os.html#xtl_core.system.os.get_temp_location">get_temp_location() (in module xtl_core.system.os)</a>
-</li>
       <li><a href="api/xtl.jobs.config.html#xtl.jobs.config.BatchJobConfig.get_template">get_template() (xtl.jobs.config.BatchJobConfig method)</a>
 </li>
       <li><a href="api/xtl.jobs.resources.html#xtl.jobs.resources.get_total_resources">get_total_resources() (in module xtl.jobs.resources)</a>
 </li>
+      <li><a href="api/xtl_core.system.os.html#xtl_core.system.os.get_user_id">get_user_id() (in module xtl_core.system.os)</a>
+</li>
       <li><a href="api/xtl_core.system.os.html#xtl_core.system.os.get_username">get_username() (in module xtl_core.system.os)</a>
 </li>
-      <li><a href="api/xtl.config.settings.html#xtl.config.settings.XTLSettings.global_config">global_config (xtl.config.settings.XTLSettings attribute)</a>
+      <li><a href="api/xtl.config.files.html#xtl.config.files.GLOBAL_CONFIG">GLOBAL_CONFIG (in module xtl.config.files)</a>
 </li>
-      <li><a href="api/xtl_core.system.os.permissions.html#xtl_core.system.os.permissions.FilePermissions.group">group (xtl_core.system.os.permissions.FilePermissions attribute)</a>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.CLIFlags.group">group (xtl.shared.cli.CLIFlags attribute)</a>
+
+      <ul>
+        <li><a href="api/xtl_core.system.os.permissions.html#xtl_core.system.os.permissions.FilePermissions.group">(xtl_core.system.os.permissions.FilePermissions attribute)</a>
 </li>
+      </ul></li>
   </ul></td>
 </tr></table>
 
@@ -1403,6 +1570,8 @@
 </li>
       <li><a href="api/xtl_core.containers.tables.html#xtl_core.containers.tables.Table.has_missing">has_missing (xtl_core.containers.tables.Table property)</a>
 </li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.LogFile.header_size">header_size (xtl.shared.cli.log_files.LogFile property)</a>
+</li>
       <li><a href="api/xtl_core.containers.tables.html#xtl_core.containers.tables.Table.headers">headers (xtl_core.containers.tables.Table property)</a>
 </li>
       <li><a href="api/xtl_core.version_info.html#xtl_core.version_info.VersionInfo.hex">hex (xtl_core.version_info.VersionInfo property)</a>
@@ -1417,7 +1586,11 @@
 </li>
       <li><a href="api/xtl.jobs.ipc.processes.html#xtl.jobs.ipc.processes.ignore_interrupts">ignore_interrupts() (in module xtl.jobs.ipc.processes)</a>
 </li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Level.INFO">INFO (xtl.shared.cli.log_files.Level attribute)</a>
+</li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.XTLSettings.initialize">initialize() (xtl.config.settings.XTLSettings class method)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.ExitCode.INPUT">INPUT (xtl.shared.cli.ExitCode attribute)</a>
 </li>
       <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.inputs">inputs (xtl.jobs.provenance.RunRecord attribute)</a>
 </li>
@@ -1459,19 +1632,27 @@
 </li>
       <li><a href="api/xtl.jobs.ipc.base.html#xtl.jobs.ipc.base.IPCHandle">IPCHandle (class in xtl.jobs.ipc.base)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/xtl.jobs.ipc.base.html#xtl.jobs.ipc.base.IPCHandleNames">IPCHandleNames (class in xtl.jobs.ipc.base)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/xtl.jobs.ipc.base.html#xtl.jobs.ipc.base.IPCLock">IPCLock (class in xtl.jobs.ipc.base)</a>
 </li>
       <li><a href="api/xtl.jobs.ipc.base.html#xtl.jobs.ipc.base.IPCQueue">IPCQueue (class in xtl.jobs.ipc.base)</a>
 </li>
       <li><a href="api/xtl.jobs.ipc.base.html#xtl.jobs.ipc.base.IPCState">IPCState (class in xtl.jobs.ipc.base)</a>
 </li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.LogFile.is_command">is_command (xtl.shared.cli.log_files.LogFile property)</a>
+</li>
       <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.Job.is_complete">is_complete (xtl.jobs.jobs.Job property)</a>
 </li>
       <li><a href="api/xtl.jobs.results.html#xtl.jobs.results.JobStatus.is_finished">is_finished (xtl.jobs.results.JobStatus property)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.LogFile.is_of">is_of() (xtl.shared.cli.log_files.LogFile method)</a>
+</li>
+      <li><a href="api/xtl.shared.directories.html#xtl.shared.directories.AppDir.is_own">is_own() (xtl.shared.directories.AppDir method)</a>
+</li>
+      <li><a href="api/xtl_core.system.os.html#xtl_core.system.os.is_owned_by_user">is_owned_by_user() (in module xtl_core.system.os)</a>
 </li>
       <li><a href="api/xtl.jobs.shells.html#xtl.jobs.shells.BaseShell.is_posix">is_posix (xtl.jobs.shells.BaseShell attribute)</a>
 
@@ -1483,11 +1664,13 @@
         <li><a href="api/xtl.jobs.shells.html#xtl.jobs.shells.PowerShell.is_posix">(xtl.jobs.shells.PowerShell attribute)</a>
 </li>
       </ul></li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Entry.is_problem">is_problem (xtl.shared.cli.log_files.Entry property)</a>
+</li>
       <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.Job.is_running">is_running (xtl.jobs.jobs.Job property)</a>
 </li>
       <li><a href="api/xtl_core.system.environment.html#xtl_core.system.environment.EnvVar.is_set">is_set (xtl_core.system.environment.EnvVar property)</a>
 </li>
-      <li><a href="api/xtl_core.system.os.html#xtl_core.system.os.is_temp">is_temp() (in module xtl_core.system.os)</a>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.JobLog.is_temporary">is_temporary (xtl.shared.cli.log_files.JobLog attribute)</a>
 </li>
       <li><a href="api/xtl.jobs.sites.html#xtl.jobs.sites.BaseComputeSite.is_valid_shell">is_valid_shell() (xtl.jobs.sites.BaseComputeSite method)</a>
 </li>
@@ -1525,12 +1708,16 @@
         <li><a href="api/xtl.config.settings.html#xtl.config.settings.JobsSettings.job_digits">(xtl.config.settings.JobsSettings attribute)</a>
 </li>
       </ul></li>
-      <li><a href="api/xtl.jobs.config.html#xtl.jobs.config.BatchJobConfig.job_directory">job_directory (xtl.jobs.config.BatchJobConfig attribute)</a>
+      <li><a href="api/xtl.jobs.config.html#xtl.jobs.config.JobConfig.job_directory">job_directory (xtl.jobs.config.JobConfig attribute)</a>
 
       <ul>
-        <li><a href="api/xtl.jobs.config.html#xtl.jobs.config.JobConfig.job_directory">(xtl.jobs.config.JobConfig attribute)</a>
+        <li><a href="api/xtl.jobs.results.html#xtl.jobs.results.JobResults.job_directory">(xtl.jobs.results.JobResults attribute)</a>
 </li>
       </ul></li>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.ExitCode.JOB_FAILED">JOB_FAILED (xtl.shared.cli.ExitCode attribute)</a>
+</li>
+      <li><a href="api/xtl.config.settings.html#xtl.config.settings.CLISettings.job_failure_code">job_failure_code (xtl.config.settings.CLISettings attribute)</a>
+</li>
       <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.Job.job_id">job_id (xtl.jobs.jobs.Job property)</a>
 
       <ul>
@@ -1538,10 +1725,12 @@
 </li>
         <li><a href="api/xtl.jobs.results.html#xtl.jobs.results.JobResults.job_id">(xtl.jobs.results.JobResults attribute)</a>
 </li>
-      </ul></li>
-      <li><a href="api/xtl.config.settings.html#xtl.config.settings.CLISettings.job_log_files">job_log_files (xtl.config.settings.CLISettings attribute)</a>
+        <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.JobLog.job_id">(xtl.shared.cli.log_files.JobLog attribute)</a>
 </li>
+      </ul></li>
       <li><a href="api/xtl.jobs.submissions.html#xtl.jobs.submissions.JobSubmission.job_logger_name">job_logger_name (xtl.jobs.submissions.JobSubmission property)</a>
+</li>
+      <li><a href="api/xtl.config.settings.html#xtl.config.settings.CLISettings.job_logs">job_logs (xtl.config.settings.CLISettings attribute)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
@@ -1551,7 +1740,11 @@
 </li>
       <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.JobData">JobData (class in xtl.jobs.jobs)</a>
 </li>
+      <li><a href="api/xtl.jobs.directories.html#xtl.jobs.directories.JobDirectoryType">JobDirectoryType (in module xtl.jobs.directories)</a>
+</li>
       <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.JobFileHandlerConfig">JobFileHandlerConfig (class in xtl.jobs.logging)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.JobLog">JobLog (class in xtl.shared.cli.log_files)</a>
 </li>
       <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.JobNameFilter">JobNameFilter (class in xtl.jobs.logging)</a>
 </li>
@@ -1565,6 +1758,10 @@
         <li><a href="api/xtl.jobs.resources.html#xtl.jobs.resources.Resources.jobs">(xtl.jobs.resources.Resources attribute)</a>
 </li>
       </ul></li>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.CLIGroup.JOBS">JOBS (xtl.shared.cli.CLIGroup attribute)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.LogFile.jobs">jobs (xtl.shared.cli.log_files.LogFile property)</a>
+</li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.JobsSettings">JobsSettings (class in xtl.config.settings)</a>
 </li>
       <li><a href="api/xtl.jobs.results.html#xtl.jobs.results.JobStatus">JobStatus (class in xtl.jobs.results)</a>
@@ -1597,23 +1794,33 @@
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.kind">kind (xtl.jobs.provenance.RunRecord attribute)</a>
 </li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.KNOWN_PROBLEMS">KNOWN_PROBLEMS (in module xtl.shared.cli.log_files)</a>
+</li>
   </ul></td>
 </tr></table>
 
 <h2 id="L">L</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.Job.label">label (xtl.jobs.jobs.Job property)</a>
+      <li><a href="api/xtl.jobs.directories.html#xtl.jobs.directories.RunDirectory.label">label (xtl.jobs.directories.RunDirectory attribute)</a>
 
       <ul>
+        <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.Job.label">(xtl.jobs.jobs.Job property)</a>
+</li>
         <li><a href="api/xtl.jobs.pools.html#xtl.jobs.pools.BasePool.label">(xtl.jobs.pools.BasePool property)</a>
 </li>
       </ul></li>
       <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.Job.label_of">label_of() (xtl.jobs.jobs.Job class method)</a>
 </li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Entry.last">last (xtl.shared.cli.log_files.Entry attribute)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.logging.html#xtl.shared.cli.logging.LAST_LOG">LAST_LOG (in module xtl.shared.cli.logging)</a>
+</li>
       <li><a href="api/xtl.jobs.pools.html#xtl.jobs.pools.BasePool.launch">launch() (xtl.jobs.pools.BasePool method)</a>
 </li>
       <li><a href="api/xtl_core.options.validators.html#xtl_core.options.validators.LengthValidator">LengthValidator() (in module xtl_core.options.validators)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Level">Level (class in xtl.shared.cli.log_files)</a>
 </li>
       <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.HandlerConfig.level">level (xtl.jobs.logging.HandlerConfig attribute)</a>
 
@@ -1622,19 +1829,29 @@
 </li>
         <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.LoggerConfig.level">(xtl.jobs.logging.LoggerConfig attribute)</a>
 </li>
+        <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Entry.level">(xtl.shared.cli.log_files.Entry attribute)</a>
+</li>
         <li><a href="api/xtl_core.version_info.html#xtl_core.version_info.VersionInfo.level">(xtl_core.version_info.VersionInfo attribute)</a>
 </li>
       </ul></li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.LogFile.lines">lines (xtl.shared.cli.log_files.LogFile property)</a>
+</li>
+      <li><a href="api/xtl.shared.links.html#xtl.shared.links.Link">Link (class in xtl.shared.links)</a>
+</li>
+      <li><a href="api/xtl.shared.links.html#xtl.shared.links.LINKS">LINKS (in module xtl.shared.links)</a>
+</li>
       <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.load_producers">load_producers() (in module xtl.jobs.provenance)</a>
 </li>
       <li><a href="api/xtl.jobs.sites.html#xtl.jobs.sites.ComputeSite.LOCAL">LOCAL (xtl.jobs.sites.ComputeSite attribute)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/xtl.jobs.sites.html#xtl.jobs.sites.LocalSite">LocalSite (class in xtl.jobs.sites)</a>
+</li>
+      <li><a href="api/xtl.shared.directories.html#xtl.shared.directories.AppDir.locate">locate (xtl.shared.directories.AppDir attribute)</a>
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.XTLSettings.locations">locations() (xtl.config.settings.XTLSettings class method)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.Job.lock">lock() (xtl.jobs.jobs.Job method)</a>
 </li>
       <li><a href="api/xtl.jobs.ipc.base.html#xtl.jobs.ipc.base.IPCHandle.locks">locks (xtl.jobs.ipc.base.IPCHandle property)</a>
@@ -1650,6 +1867,10 @@
 </li>
       </ul></li>
       <li><a href="api/xtl.jobs.submissions.html#xtl.jobs.submissions.JobSubmission.log_level">log_level (xtl.jobs.submissions.JobSubmission attribute)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.LogFile">LogFile (class in xtl.shared.cli.log_files)</a>
+</li>
+      <li><a href="api/xtl.shared.environment.html#xtl.shared.environment.LOGGED_VARIABLES">LOGGED_VARIABLES (in module xtl.shared.environment)</a>
 </li>
       <li><a href="api/xtl.jobs.batchfiles.html#xtl.jobs.batchfiles.BatchFile.logger">logger (xtl.jobs.batchfiles.BatchFile property)</a>
 
@@ -1669,12 +1890,16 @@
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.CLIAutoprocSettings.logs_dir">logs_dir (xtl.config.settings.CLIAutoprocSettings attribute)</a>
 </li>
+      <li><a href="api/xtl.shared.cli.logging.html#xtl.shared.cli.logging.logs_enabled">logs_enabled() (in module xtl.shared.cli.logging)</a>
+</li>
   </ul></td>
 </tr></table>
 
 <h2 id="M">M</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.CLIGroup.MAIN">MAIN (xtl.shared.cli.CLIGroup attribute)</a>
+</li>
       <li><a href="api/xtl_core.version_info.html#xtl_core.version_info.VersionInfo.major">major (xtl_core.version_info.VersionInfo attribute)</a>
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.CLISettings.max_fps">max_fps (xtl.config.settings.CLISettings attribute)</a>
@@ -1685,13 +1910,21 @@
         <li><a href="api/xtl.jobs.pools.html#xtl.jobs.pools.BasePool.max_jobs">(xtl.jobs.pools.BasePool property)</a>
 </li>
       </ul></li>
+      <li><a href="api/xtl.shared.cli.logging.html#xtl.shared.cli.logging.MAX_LOGS">MAX_LOGS (in module xtl.shared.cli.logging)</a>
+</li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.ResourcesSettings.max_processes">max_processes (xtl.config.settings.ResourcesSettings attribute)</a>
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.ResourcesSettings.max_threads">max_threads (xtl.config.settings.ResourcesSettings attribute)</a>
 </li>
       <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.ErrorInfo.message">message (xtl.jobs.provenance.ErrorInfo attribute)</a>
+
+      <ul>
+        <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Entry.message">(xtl.shared.cli.log_files.Entry attribute)</a>
 </li>
+      </ul></li>
       <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef.meta">meta (xtl.jobs.provenance.ArtifactRef attribute)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.CLIFlags.metavar">metavar (xtl.shared.cli.CLIFlags attribute)</a>
 </li>
       <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.metrics">metrics (xtl.jobs.provenance.RunRecord attribute)</a>
 </li>
@@ -1700,6 +1933,8 @@
       <li><a href="api/xtl_core.version_info.html#xtl_core.version_info.VersionInfo.minor">minor (xtl_core.version_info.VersionInfo attribute)</a>
 </li>
       <li><a href="api/xtl_core.containers.tables.html#xtl_core.containers.tables.Table.missing">missing (xtl_core.containers.tables.Table property)</a>
+</li>
+      <li><a href="api/xtl.jobs.pools.html#xtl.jobs.pools.BasePool.missing_dependencies">missing_dependencies (xtl.jobs.pools.BasePool attribute)</a>
 </li>
       <li><a href="api/xtl.shared.dependencies.html#xtl.shared.dependencies.missing_dependency_message">missing_dependency_message() (in module xtl.shared.dependencies)</a>
 </li>
@@ -1725,6 +1960,8 @@
         <li><a href="api/xtl.jobs.config.html#xtl.jobs.config.JobConfig.model_config">(xtl.jobs.config.JobConfig attribute)</a>
 </li>
         <li><a href="api/xtl.jobs.config.html#xtl.jobs.config.SteppedJobConfig.model_config">(xtl.jobs.config.SteppedJobConfig attribute)</a>
+</li>
+        <li><a href="api/xtl.jobs.directories.html#xtl.jobs.directories.RunDirectory.model_config">(xtl.jobs.directories.RunDirectory attribute)</a>
 </li>
         <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.JobData.model_config">(xtl.jobs.jobs.JobData attribute)</a>
 </li>
@@ -1759,6 +1996,8 @@
         <li><a href="api/xtl.jobs.config.html#xtl.jobs.config.JobConfig.model_post_init">(xtl.jobs.config.JobConfig method)</a>
 </li>
         <li><a href="api/xtl.jobs.config.html#xtl.jobs.config.SteppedJobConfig.model_post_init">(xtl.jobs.config.SteppedJobConfig method)</a>
+</li>
+        <li><a href="api/xtl.jobs.directories.html#xtl.jobs.directories.RunDirectory.model_post_init">(xtl.jobs.directories.RunDirectory method)</a>
 </li>
         <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.JobData.model_post_init">(xtl.jobs.jobs.JobData method)</a>
 </li>
@@ -1797,6 +2036,8 @@
 </li>
         <li><a href="api/xtl.config.html#module-xtl.config">xtl.config</a>
 </li>
+        <li><a href="api/xtl.config.files.html#module-xtl.config.files">xtl.config.files</a>
+</li>
         <li><a href="api/xtl.config.settings.html#module-xtl.config.settings">xtl.config.settings</a>
 </li>
         <li><a href="api/xtl.config.version.html#module-xtl.config.version">xtl.config.version</a>
@@ -1808,6 +2049,8 @@
         <li><a href="api/xtl.jobs.batchfiles.html#module-xtl.jobs.batchfiles">xtl.jobs.batchfiles</a>
 </li>
         <li><a href="api/xtl.jobs.config.html#module-xtl.jobs.config">xtl.jobs.config</a>
+</li>
+        <li><a href="api/xtl.jobs.directories.html#module-xtl.jobs.directories">xtl.jobs.directories</a>
 </li>
         <li><a href="api/xtl.jobs.exceptions.html#module-xtl.jobs.exceptions">xtl.jobs.exceptions</a>
 </li>
@@ -1845,9 +2088,19 @@
 </li>
         <li><a href="api/xtl.shared.html#module-xtl.shared">xtl.shared</a>
 </li>
+        <li><a href="api/xtl.shared.cli.html#module-xtl.shared.cli">xtl.shared.cli</a>
+</li>
+        <li><a href="api/xtl.shared.cli.log_files.html#module-xtl.shared.cli.log_files">xtl.shared.cli.log_files</a>
+</li>
+        <li><a href="api/xtl.shared.cli.logging.html#module-xtl.shared.cli.logging">xtl.shared.cli.logging</a>
+</li>
         <li><a href="api/xtl.shared.dependencies.html#module-xtl.shared.dependencies">xtl.shared.dependencies</a>
 </li>
+        <li><a href="api/xtl.shared.directories.html#module-xtl.shared.directories">xtl.shared.directories</a>
+</li>
         <li><a href="api/xtl.shared.environment.html#module-xtl.shared.environment">xtl.shared.environment</a>
+</li>
+        <li><a href="api/xtl.shared.links.html#module-xtl.shared.links">xtl.shared.links</a>
 </li>
         <li><a href="api/xtl_core.html#module-xtl_core">xtl_core</a>
 </li>
@@ -1918,7 +2171,7 @@
 <h2 id="N">N</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/xtl.config.settings.html#xtl.config.settings.ConfigFileInfo.name">name (xtl.config.settings.ConfigFileInfo attribute)</a>
+      <li><a href="api/xtl.config.files.html#xtl.config.files.ConfigFileInfo.name">name (xtl.config.files.ConfigFileInfo attribute)</a>
 
       <ul>
         <li><a href="api/xtl.jobs.config.html#xtl.jobs.config.BatchJobConfig.name">(xtl.jobs.config.BatchJobConfig attribute)</a>
@@ -1943,7 +2196,13 @@
 </li>
         <li><a href="api/xtl.jobs.steps.html#xtl.jobs.steps.StepSpec.name">(xtl.jobs.steps.StepSpec attribute)</a>
 </li>
+        <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Entry.name">(xtl.shared.cli.log_files.Entry attribute)</a>
+</li>
+        <li><a href="api/xtl.shared.directories.html#xtl.shared.directories.AppDir.name">(xtl.shared.directories.AppDir attribute)</a>
+</li>
         <li><a href="api/xtl_core.system.environment.html#xtl_core.system.environment.EnvVar.name">(xtl_core.system.environment.EnvVar attribute)</a>
+</li>
+        <li><a href="api/xtl_core.system.os.html#xtl_core.system.os.OSInfo.name">(xtl_core.system.os.OSInfo attribute)</a>
 </li>
       </ul></li>
   </ul></td>
@@ -1970,7 +2229,13 @@
 </li>
       <li><a href="api/xtl_core.containers.tables.html#xtl_core.containers.tables.Table.no_rows">no_rows (xtl_core.containers.tables.Table property)</a>
 </li>
+      <li><a href="api/xtl.jobs.directories.html#xtl.jobs.directories.DirectoryMode.NONE">NONE (xtl.jobs.directories.DirectoryMode attribute)</a>
+</li>
+      <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.NOT_LIVE">NOT_LIVE (in module xtl.jobs.logging)</a>
+</li>
       <li><a href="api/xtl.jobs.ipc.base.html#xtl.jobs.ipc.base.NOT_YET">NOT_YET (in module xtl.jobs.ipc.base)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.logging.html#xtl.shared.cli.logging.CommandLog.number">number (xtl.shared.cli.logging.CommandLog attribute)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -1988,12 +2253,28 @@
 </li>
       <li><a href="api/xtl_core.options.base.html#xtl_core.options.base.Options">Options (class in xtl_core.options.base)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.HandlerConfig.options">options (xtl.jobs.logging.HandlerConfig attribute)</a>
+</li>
+      <li><a href="api/xtl_core.system.os.html#xtl_core.system.os.OSInfo">OSInfo (class in xtl_core.system.os)</a>
 </li>
       <li><a href="api/xtl_core.system.os.permissions.html#xtl_core.system.os.permissions.FilePermissions.other">other (xtl_core.system.os.permissions.FilePermissions attribute)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Outcome">Outcome (class in xtl.shared.cli.log_files)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.JobLog.outcome">outcome (xtl.shared.cli.log_files.JobLog attribute)</a>
+
+      <ul>
+        <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.LogFile.outcome">(xtl.shared.cli.log_files.LogFile property)</a>
+</li>
+      </ul></li>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.CLIGroup.OUTPUT">OUTPUT (xtl.shared.cli.CLIGroup attribute)</a>
+
+      <ul>
+        <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.ExitCode.OUTPUT">(xtl.shared.cli.ExitCode attribute)</a>
+</li>
+      </ul></li>
       <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.outputs">outputs (xtl.jobs.provenance.RunRecord attribute)</a>
 </li>
       <li><a href="api/xtl_core.system.os.permissions.html#xtl_core.system.os.permissions.FilePermissions.owner">owner (xtl_core.system.os.permissions.FilePermissions attribute)</a>
@@ -2004,15 +2285,21 @@
 <h2 id="P">P</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/xtl.jobs.steps.html#xtl.jobs.steps.JobContext.parent">parent (xtl.jobs.steps.JobContext attribute)</a>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.CLIGroup.PARALLELIZATION">PARALLELIZATION (xtl.shared.cli.CLIGroup attribute)</a>
 </li>
+      <li><a href="api/xtl.jobs.directories.html#xtl.jobs.directories.RunDirectory.parent">parent (xtl.jobs.directories.RunDirectory attribute)</a>
+
+      <ul>
+        <li><a href="api/xtl.jobs.steps.html#xtl.jobs.steps.JobContext.parent">(xtl.jobs.steps.JobContext attribute)</a>
+</li>
+      </ul></li>
       <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.parent_id">parent_id (xtl.jobs.provenance.RunRecord attribute)</a>
 </li>
       <li><a href="api/xtl_core.system.environment.html#xtl_core.system.environment.EnvVar.parser">parser (xtl_core.system.environment.EnvVar attribute)</a>
 </li>
       <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.pass_through">pass_through() (in module xtl.jobs.logging)</a>
 </li>
-      <li><a href="api/xtl.config.settings.html#xtl.config.settings.ConfigFileInfo.path">path (xtl.config.settings.ConfigFileInfo attribute)</a>
+      <li><a href="api/xtl.config.files.html#xtl.config.files.ConfigFileInfo.path">path (xtl.config.files.ConfigFileInfo attribute)</a>
 
       <ul>
         <li><a href="api/xtl.config.settings.html#xtl.config.settings.DependenciesSettings.path">(xtl.config.settings.DependenciesSettings attribute)</a>
@@ -2020,6 +2307,12 @@
         <li><a href="api/xtl.config.settings.html#xtl.config.settings.DependencySettings.path">(xtl.config.settings.DependencySettings attribute)</a>
 </li>
         <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef.path">(xtl.jobs.provenance.ArtifactRef attribute)</a>
+</li>
+        <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.JobLog.path">(xtl.shared.cli.log_files.JobLog attribute)</a>
+</li>
+        <li><a href="api/xtl.shared.cli.logging.html#xtl.shared.cli.logging.CommandLog.path">(xtl.shared.cli.logging.CommandLog attribute)</a>
+</li>
+        <li><a href="api/xtl.shared.directories.html#xtl.shared.directories.AppDir.path">(xtl.shared.directories.AppDir property)</a>
 </li>
       </ul></li>
       <li><a href="api/xtl_core.system.compatibility.py313.html#xtl_core.system.compatibility.py313.path_exists">path_exists() (in module xtl_core.system.compatibility.py313)</a>
@@ -2038,6 +2331,8 @@
 </li>
       <li><a href="api/xtl_core.version_info.html#xtl_core.version_info.VersionInfo.pep440">pep440 (xtl_core.version_info.VersionInfo property)</a>
 </li>
+      <li><a href="api/xtl.jobs.directories.html#xtl.jobs.directories.DirectoryMode.PERMANENT">PERMANENT (xtl.jobs.directories.DirectoryMode attribute)</a>
+</li>
       <li><a href="api/xtl_core.options.serializers.html#xtl_core.options.serializers.PermissionOctal">PermissionOctal() (in module xtl_core.options.serializers)</a>
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.AutomateSettings.permissions">permissions (xtl.config.settings.AutomateSettings attribute)</a>
@@ -2051,6 +2346,8 @@
 </li>
       </ul></li>
       <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.HandlerConfig.PLACEHOLDERS">PLACEHOLDERS (xtl.jobs.logging.HandlerConfig attribute)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.CLIGroup.PLOTTING">PLOTTING (xtl.shared.cli.CLIGroup attribute)</a>
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.DependencySettings.policy">policy (xtl.config.settings.DependencySettings attribute)</a>
 
@@ -2072,12 +2369,12 @@
         <li><a href="api/xtl.jobs.pools.html#xtl.jobs.pools.PoolProtocol.pool_id">(xtl.jobs.pools.PoolProtocol property)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.JobData.pool_label">pool_label (xtl.jobs.jobs.JobData attribute)</a>
 </li>
       <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.pool_label">pool_label() (in module xtl.jobs.logging)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/xtl.jobs.pools.html#xtl.jobs.pools.PoolProtocol">PoolProtocol (class in xtl.jobs.pools)</a>
 </li>
       <li><a href="api/xtl.jobs.pools.html#xtl.jobs.pools.PoolType">PoolType (in module xtl.jobs.pools)</a>
@@ -2116,6 +2413,8 @@
       </ul></li>
       <li><a href="api/xtl.jobs.sites.html#xtl.jobs.sites.LocalSite.prepare_setup">prepare_setup() (xtl.jobs.sites.LocalSite method)</a>
 </li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.LogFile.problems">problems (xtl.shared.cli.log_files.LogFile property)</a>
+</li>
       <li><a href="api/xtl.jobs.batchfiles.html#xtl.jobs.batchfiles.BatchFile.process">process (xtl.jobs.batchfiles.BatchFile property)</a>
 </li>
       <li><a href="api/xtl.jobs.pools.html#xtl.jobs.pools.JobPool.PROCESSES">PROCESSES (xtl.jobs.pools.JobPool attribute)</a>
@@ -2132,6 +2431,14 @@
 </li>
       <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.ArtifactRef.produced_by">produced_by (xtl.jobs.provenance.ArtifactRef attribute)</a>
 </li>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.Caller.program">program (xtl.shared.cli.Caller attribute)</a>
+</li>
+      <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.Job.programs">programs() (xtl.jobs.jobs.Job class method)</a>
+
+      <ul>
+        <li><a href="api/xtl.jobs.jobs.html#xtl.jobs.jobs.SteppedJob.programs">(xtl.jobs.jobs.SteppedJob class method)</a>
+</li>
+      </ul></li>
       <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.LoggerConfig.propagate">propagate (xtl.jobs.logging.LoggerConfig attribute)</a>
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.DependencySettings.provides">provides (xtl.config.settings.DependencySettings property)</a>
@@ -2187,11 +2494,17 @@
 <h2 id="R">R</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Level.rank">rank (xtl.shared.cli.log_files.Level property)</a>
+</li>
       <li><a href="api/xtl_core.system.environment.html#xtl_core.system.environment.EnvVar.raw">raw (xtl_core.system.environment.EnvVar property)</a>
 </li>
       <li><a href="api/xtl_core.version_info.html#xtl_core.version_info.ReleaseLevel.RC">RC (xtl_core.version_info.ReleaseLevel attribute)</a>
 </li>
+      <li><a href="api/xtl.config.files.html#xtl.config.files.read_active_values">read_active_values() (in module xtl.config.files)</a>
+</li>
       <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.read_record">read_record() (in module xtl.jobs.provenance)</a>
+</li>
+      <li><a href="api/xtl.config.files.html#xtl.config.files.read_values">read_values() (in module xtl.config.files)</a>
 </li>
       <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RECORD_NAME">RECORD_NAME (in module xtl.jobs.provenance)</a>
 </li>
@@ -2225,12 +2538,14 @@
 </li>
       <li><a href="api/xtl.jobs.pools.html#xtl.jobs.pools.BasePool.remove_job_handler">remove_job_handler() (xtl.jobs.pools.BasePool method)</a>
 </li>
-      <li><a href="api/xtl.shared.dependencies.html#xtl.shared.dependencies.requires_extra">requires_extra (class in xtl.shared.dependencies)</a>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.ExitCode.REQUIREMENTS">REQUIREMENTS (xtl.shared.cli.ExitCode attribute)</a>
 </li>
-      <li><a href="api/xtl.config.settings.html#xtl.config.settings.DependenciesSettings.resolution">resolution (xtl.config.settings.DependenciesSettings attribute)</a>
+      <li><a href="api/xtl.shared.dependencies.html#xtl.shared.dependencies.requires_extra">requires_extra (class in xtl.shared.dependencies)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/xtl.config.settings.html#xtl.config.settings.DependenciesSettings.resolution">resolution (xtl.config.settings.DependenciesSettings attribute)</a>
+</li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.DependenciesSettings.resolve">resolve() (xtl.config.settings.DependenciesSettings method)</a>
 </li>
       <li><a href="api/xtl.jobs.sites.html#xtl.jobs.sites.BaseComputeSite.resolve_dependencies">resolve_dependencies() (xtl.jobs.sites.BaseComputeSite static method)</a>
@@ -2268,6 +2583,10 @@
 </li>
       </ul></li>
       <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.run_id">run_id (xtl.jobs.provenance.RunRecord attribute)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.logging.html#xtl.shared.cli.logging.CommandLog.run_name">run_name (xtl.shared.cli.logging.CommandLog property)</a>
+</li>
+      <li><a href="api/xtl.jobs.directories.html#xtl.jobs.directories.RunDirectory">RunDirectory (class in xtl.jobs.directories)</a>
 </li>
       <li><a href="api/xtl.jobs.batchfiles.html#xtl.jobs.batchfiles.BatchFileStatus.RUNNING">RUNNING (xtl.jobs.batchfiles.BatchFileStatus attribute)</a>
 
@@ -2339,6 +2658,8 @@
 </li>
       <li><a href="api/xtl.jobs.ipc.processes.html#xtl.jobs.ipc.processes.shielded_context">shielded_context() (in module xtl.jobs.ipc.processes)</a>
 </li>
+      <li><a href="api/xtl.shared.cli.logging.html#xtl.shared.cli.logging.CommandLog.show_command">show_command() (xtl.shared.cli.logging.CommandLog method)</a>
+</li>
       <li><a href="api/xtl.jobs.pools.html#xtl.jobs.pools.JobPool.SIMPLE">SIMPLE (xtl.jobs.pools.JobPool attribute)</a>
 </li>
       <li><a href="api/xtl.jobs.pools.html#xtl.jobs.pools.SimplePool">SimplePool (class in xtl.jobs.pools)</a>
@@ -2351,8 +2672,14 @@
         <li><a href="api/xtl_core.containers.tables.html#xtl_core.containers.tables.Table.size">(xtl_core.containers.tables.Table property)</a>
 </li>
       </ul></li>
-      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.slug">slug (xtl.jobs.provenance.RunRecord attribute)</a>
+      <li><a href="api/xtl.shared.directories.html#xtl.shared.directories.AppDir.size">size() (xtl.shared.directories.AppDir method)</a>
 </li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.slug">slug (xtl.jobs.provenance.RunRecord attribute)</a>
+
+      <ul>
+        <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.Caller.slug">(xtl.shared.cli.Caller property)</a>
+</li>
+      </ul></li>
       <li><a href="api/xtl_core.system.os.permissions.html#xtl_core.system.os.permissions.FileType.SOCKET">SOCKET (xtl_core.system.os.permissions.FileType attribute)</a>
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.XTLSettings.source">source (xtl.config.settings.XTLSettings property)</a>
@@ -2369,10 +2696,14 @@
         <li><a href="api/xtl.jobs.ipc.threads.html#xtl.jobs.ipc.threads.ThreadedIPCBackend.start">(xtl.jobs.ipc.threads.ThreadedIPCBackend method)</a>
 </li>
       </ul></li>
+      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.started">started (xtl.jobs.provenance.RunRecord attribute)</a>
+
+      <ul>
+        <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.LogFile.started">(xtl.shared.cli.log_files.LogFile property)</a>
+</li>
+      </ul></li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/xtl.jobs.provenance.html#xtl.jobs.provenance.RunRecord.started">started (xtl.jobs.provenance.RunRecord attribute)</a>
-</li>
       <li><a href="api/xtl.jobs.ipc.base.html#xtl.jobs.ipc.base.IPCHandle.state">state (xtl.jobs.ipc.base.IPCHandle property)</a>
 </li>
       <li><a href="api/xtl.jobs.ipc.base.html#xtl.jobs.ipc.base.IPCHandleNames.states">states (xtl.jobs.ipc.base.IPCHandleNames attribute)</a>
@@ -2410,6 +2741,8 @@
       <ul>
         <li><a href="api/xtl.jobs.results.html#xtl.jobs.results.SteppedJobResults.steps">(xtl.jobs.results.SteppedJobResults attribute)</a>
 </li>
+        <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.LogFile.steps">(xtl.shared.cli.log_files.LogFile property)</a>
+</li>
       </ul></li>
       <li><a href="api/xtl.jobs.steps.html#xtl.jobs.steps.StepSpec">StepSpec (class in xtl.jobs.steps)</a>
 </li>
@@ -2425,6 +2758,14 @@
         <li><a href="api/xtl.jobs.ipc.threads.html#xtl.jobs.ipc.threads.ThreadedIPCBackend.stop">(xtl.jobs.ipc.threads.ThreadedIPCBackend method)</a>
 </li>
       </ul></li>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.ExitCode.STOPPED">STOPPED (xtl.shared.cli.ExitCode attribute)</a>
+
+      <ul>
+        <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Outcome.STOPPED">(xtl.shared.cli.log_files.Outcome attribute)</a>
+</li>
+      </ul></li>
+      <li><a href="api/xtl.shared.cli.logging.html#xtl.shared.cli.logging.CommandLog.stopped">stopped (xtl.shared.cli.logging.CommandLog attribute)</a>
+</li>
       <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.StreamHandlerConfig.stream">stream (xtl.jobs.logging.StreamHandlerConfig attribute)</a>
 </li>
       <li><a href="api/xtl.jobs.logging.html#xtl.jobs.logging.StreamHandlerConfig">StreamHandlerConfig (class in xtl.jobs.logging)</a>
@@ -2445,6 +2786,8 @@
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.CLIConsoleFormatSettings.striped_tables">striped_tables (xtl.config.settings.CLIConsoleFormatSettings attribute)</a>
 </li>
+      <li><a href="api/xtl.shared.directories.html#xtl.shared.directories.AppDir.subdir">subdir() (xtl.shared.directories.AppDir method)</a>
+</li>
       <li><a href="api/xtl.jobs.submissions.html#xtl.jobs.submissions.JobSubmission.submission_id">submission_id (xtl.jobs.submissions.JobSubmission attribute)</a>
 </li>
       <li><a href="api/xtl.jobs.pools.html#xtl.jobs.pools.BasePool.submit">submit() (xtl.jobs.pools.BasePool method)</a>
@@ -2454,6 +2797,8 @@
       <li><a href="api/xtl.jobs.exceptions.html#xtl.jobs.exceptions.SubprocessError">SubprocessError</a>
 </li>
       <li><a href="api/xtl.jobs.results.html#xtl.jobs.results.JobResults.success">success (xtl.jobs.results.JobResults property)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.ExitCode.SUCCESS">SUCCESS (xtl.shared.cli.ExitCode attribute)</a>
 </li>
       <li><a href="api/xtl.jobs.sites.html#xtl.jobs.sites.BaseComputeSite.supported_shells">supported_shells (xtl.jobs.sites.BaseComputeSite property)</a>
 </li>
@@ -2471,6 +2816,12 @@
 </li>
       <li><a href="api/xtl.jobs.config.html#xtl.jobs.config.BatchJobConfig.templates">templates (xtl.jobs.config.BatchJobConfig attribute)</a>
 </li>
+      <li><a href="api/xtl.jobs.directories.html#xtl.jobs.directories.DirectoryMode.TEMPORARY">TEMPORARY (xtl.jobs.directories.DirectoryMode attribute)</a>
+</li>
+      <li><a href="api/xtl.jobs.directories.html#xtl.jobs.directories.temporary_directory">temporary_directory() (in module xtl.jobs.directories)</a>
+</li>
+      <li><a href="api/xtl.shared.links.html#xtl.shared.links.Link.text">text (xtl.shared.links.Link attribute)</a>
+</li>
       <li><a href="api/xtl.jobs.ipc.threads.html#xtl.jobs.ipc.threads.ThreadedIPCBackend">ThreadedIPCBackend (class in xtl.jobs.ipc.threads)</a>
 </li>
       <li><a href="api/xtl.jobs.ipc.threads.html#xtl.jobs.ipc.threads.ThreadedLock">ThreadedLock (class in xtl.jobs.ipc.threads)</a>
@@ -2487,6 +2838,8 @@
 </li>
       <li><a href="api/xtl.jobs.resources.html#xtl.jobs.resources.Resources.threads">threads (xtl.jobs.resources.Resources attribute)</a>
 </li>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Entry.time">time (xtl.shared.cli.log_files.Entry attribute)</a>
+</li>
       <li><a href="api/xtl_core.options.versioned.html#xtl_core.options.versioned.UpgradeStep.to">to (xtl_core.options.versioned.UpgradeStep attribute)</a>
 </li>
       <li><a href="api/xtl_core.containers.tables.html#xtl_core.containers.tables.Table.to_csv">to_csv() (xtl_core.containers.tables.Table method)</a>
@@ -2497,10 +2850,12 @@
         <li><a href="api/xtl_core.options.base.html#xtl_core.options.base.Options.to_dict">(xtl_core.options.base.Options method)</a>
 </li>
       </ul></li>
-      <li><a href="api/xtl.jobs.ipc.base.html#xtl.jobs.ipc.base.IPCBackend.to_handle">to_handle() (xtl.jobs.ipc.base.IPCBackend method)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/xtl.jobs.ipc.base.html#xtl.jobs.ipc.base.IPCBackend.to_handle">to_handle() (xtl.jobs.ipc.base.IPCBackend method)</a>
+</li>
+      <li><a href="api/xtl.shared.links.html#xtl.shared.links.Link.to_html">to_html() (xtl.shared.links.Link method)</a>
+</li>
       <li><a href="api/xtl.jobs.submissions.html#xtl.jobs.submissions.JobSubmission.to_job">to_job() (xtl.jobs.submissions.JobSubmission method)</a>
 </li>
       <li><a href="api/xtl_core.options.base.html#xtl_core.options.base.Options.to_json">to_json() (xtl_core.options.base.Options method)</a>
@@ -2513,7 +2868,13 @@
 </li>
       <li><a href="api/xtl_core.containers.tables.html#xtl_core.containers.tables.MissingValueConfig.to_repr">to_repr() (xtl_core.containers.tables.MissingValueConfig method)</a>
 </li>
-      <li><a href="api/xtl_core.containers.tables.html#xtl_core.containers.tables.Table.to_rich">to_rich() (xtl_core.containers.tables.Table method)</a>
+      <li><a href="api/xtl.shared.links.html#xtl.shared.links.Link.to_rich">to_rich() (xtl.shared.links.Link method)</a>
+
+      <ul>
+        <li><a href="api/xtl_core.containers.tables.html#xtl_core.containers.tables.Table.to_rich">(xtl_core.containers.tables.Table method)</a>
+</li>
+      </ul></li>
+      <li><a href="api/xtl.shared.links.html#xtl.shared.links.Link.to_rst">to_rst() (xtl.shared.links.Link method)</a>
 </li>
       <li><a href="api/xtl.jobs.config.html#xtl.jobs.config.BatchJobConfig.to_slurm">to_slurm() (xtl.jobs.config.BatchJobConfig method)</a>
 </li>
@@ -2541,6 +2902,8 @@
 <h2 id="U">U</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Outcome.UNFINISHED">UNFINISHED (xtl.shared.cli.log_files.Outcome attribute)</a>
+</li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.XTLSettings.units">units (xtl.config.settings.XTLSettings attribute)</a>
 </li>
       <li><a href="api/xtl.config.settings.html#xtl.config.settings.UnitsSettings">UnitsSettings (class in xtl.config.settings)</a>
@@ -2568,6 +2931,10 @@
       <li><a href="api/xtl_core.options.versioned.html#xtl_core.options.versioned.VersionedOptions.upgrade_toml">upgrade_toml() (xtl_core.options.versioned.VersionedOptions class method)</a>
 </li>
       <li><a href="api/xtl_core.options.versioned.html#xtl_core.options.versioned.UpgradeStep">UpgradeStep (class in xtl_core.options.versioned)</a>
+</li>
+      <li><a href="api/xtl.shared.links.html#xtl.shared.links.Link.url">url (xtl.shared.links.Link attribute)</a>
+</li>
+      <li><a href="api/xtl.shared.cli.html#xtl.shared.cli.ExitCode.USAGE">USAGE (xtl.shared.cli.ExitCode attribute)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -2597,6 +2964,8 @@
       </ul></li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/xtl.shared.directories.html#xtl.shared.directories.AppDir.variable">variable (xtl.shared.directories.AppDir attribute)</a>
+</li>
       <li><a href="api/xtl.html#xtl.version">version (in module xtl)</a>
 
       <ul>
@@ -2605,6 +2974,8 @@
         <li><a href="api/xtl_core.html#xtl_core.version">(in module xtl_core)</a>
 </li>
         <li><a href="api/xtl.config.settings.html#xtl.config.settings.XTLSettings.version">(xtl.config.settings.XTLSettings attribute)</a>
+</li>
+        <li><a href="api/xtl_core.system.os.html#xtl_core.system.os.OSInfo.version">(xtl_core.system.os.OSInfo attribute)</a>
 </li>
       </ul></li>
       <li><a href="api/xtl_core.options.versioned.html#xtl_core.options.versioned.VersionedOptions">VersionedOptions (class in xtl_core.options.versioned)</a>
@@ -2617,7 +2988,13 @@
 <h2 id="W">W</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/xtl.shared.cli.log_files.html#xtl.shared.cli.log_files.Level.WARNING">WARNING (xtl.shared.cli.log_files.Level attribute)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/xtl.jobs.exceptions.html#xtl.jobs.exceptions.WorkerError">WorkerError</a>
+</li>
+      <li><a href="api/xtl.shared.cli.logging.html#xtl.shared.cli.logging.CommandLog.write">write() (xtl.shared.cli.logging.CommandLog method)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -2637,6 +3014,13 @@
 
       <ul>
         <li><a href="api/xtl.config.html#module-xtl.config">module</a>
+</li>
+      </ul></li>
+      <li>
+    xtl.config.files
+
+      <ul>
+        <li><a href="api/xtl.config.files.html#module-xtl.config.files">module</a>
 </li>
       </ul></li>
       <li>
@@ -2679,6 +3063,13 @@
 
       <ul>
         <li><a href="api/xtl.jobs.config.html#module-xtl.jobs.config">module</a>
+</li>
+      </ul></li>
+      <li>
+    xtl.jobs.directories
+
+      <ul>
+        <li><a href="api/xtl.jobs.directories.html#module-xtl.jobs.directories">module</a>
 </li>
       </ul></li>
       <li>
@@ -2800,13 +3191,34 @@
         <li><a href="api/xtl.jobs.submissions.html#module-xtl.jobs.submissions">module</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     xtl.shared
 
       <ul>
         <li><a href="api/xtl.shared.html#module-xtl.shared">module</a>
+</li>
+      </ul></li>
+      <li>
+    xtl.shared.cli
+
+      <ul>
+        <li><a href="api/xtl.shared.cli.html#module-xtl.shared.cli">module</a>
+</li>
+      </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li>
+    xtl.shared.cli.log_files
+
+      <ul>
+        <li><a href="api/xtl.shared.cli.log_files.html#module-xtl.shared.cli.log_files">module</a>
+</li>
+      </ul></li>
+      <li>
+    xtl.shared.cli.logging
+
+      <ul>
+        <li><a href="api/xtl.shared.cli.logging.html#module-xtl.shared.cli.logging">module</a>
 </li>
       </ul></li>
       <li>
@@ -2817,15 +3229,33 @@
 </li>
       </ul></li>
       <li>
+    xtl.shared.directories
+
+      <ul>
+        <li><a href="api/xtl.shared.directories.html#module-xtl.shared.directories">module</a>
+</li>
+      </ul></li>
+      <li>
     xtl.shared.environment
 
       <ul>
         <li><a href="api/xtl.shared.environment.html#module-xtl.shared.environment">module</a>
 </li>
       </ul></li>
+      <li>
+    xtl.shared.links
+
+      <ul>
+        <li><a href="api/xtl.shared.links.html#module-xtl.shared.links">module</a>
+</li>
+      </ul></li>
+      <li><a href="api/xtl.shared.directories.html#xtl.shared.directories.XTL_CACHE_DIR">XTL_CACHE_DIR (in module xtl.shared.directories)</a>
+</li>
       <li><a href="api/xtl.shared.environment.html#xtl.shared.environment.XTL_COMPUTE_SITE">XTL_COMPUTE_SITE (in module xtl.shared.environment)</a>
 </li>
       <li><a href="api/xtl.shared.environment.html#xtl.shared.environment.XTL_CONFIG">XTL_CONFIG (in module xtl.shared.environment)</a>
+</li>
+      <li><a href="api/xtl.shared.directories.html#xtl.shared.directories.XTL_CONFIG_DIR">XTL_CONFIG_DIR (in module xtl.shared.directories)</a>
 </li>
       <li>
     xtl_core
@@ -2950,6 +3380,14 @@
 </li>
       <li><a href="api/xtl.jobs.submissions.html#xtl.jobs.submissions.JobSubmission.xtl_settings">xtl_settings (xtl.jobs.submissions.JobSubmission attribute)</a>
 </li>
+      <li><a href="api/xtl.shared.directories.html#xtl.shared.directories.XTL_STATE_DIR">XTL_STATE_DIR (in module xtl.shared.directories)</a>
+</li>
+      <li><a href="api/xtl.shared.directories.html#xtl.shared.directories.XTL_TEMP_DIR">XTL_TEMP_DIR (in module xtl.shared.directories)</a>
+
+      <ul>
+        <li><a href="api/xtl.shared.environment.html#xtl.shared.environment.XTL_TEMP_DIR">(in module xtl.shared.environment)</a>
+</li>
+      </ul></li>
       <li><a href="api/xtl_core.errors.html#xtl_core.errors.XTLCoreError">XTLCoreError</a>
 </li>
       <li><a href="api/xtl.exceptions.html#xtl.exceptions.XTLError">XTLError</a>

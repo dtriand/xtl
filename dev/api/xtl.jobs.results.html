@@ -34,6 +34,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
     <link rel="stylesheet" type="text/css" href="../_static/autodoc_pydantic.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/cli-help.css?v=b7af7412" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/checklist.css?v=95d8aad2" />
   
@@ -55,7 +56,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="xtl.jobs.steps module" href="xtl.jobs.steps.html" />
-    <link rel="prev" title="xtl.jobs.config module" href="xtl.jobs.config.html" />
+    <link rel="prev" title="xtl.jobs.directories module" href="xtl.jobs.directories.html" />
     
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -228,11 +229,18 @@
 <li class="toctree-l2"><a class="reference internal" href="../configuration/xtl.toml.html"><code class="docutils literal notranslate"><span class="pre">xtl.toml</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../configuration/dependencies.html">Shells, compute sites and dependencies</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../configuration/environment.html">Environment variables</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/directories.html">Directories</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../cli/index.html">Command line utilities</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../cli/index.html">Tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../cli/xtl.admin.html"><code class="docutils literal notranslate"><span class="pre">xtl.admin</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../cli/xtl.autoproc.html"><code class="docutils literal notranslate"><span class="pre">xtl.autoproc</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../cli/xtl.config.html"><code class="docutils literal notranslate"><span class="pre">xtl.config</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cli/xtl.diffraction.html"><code class="docutils literal notranslate"><span class="pre">xtl.diffraction</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cli/xtl.math.html"><code class="docutils literal notranslate"><span class="pre">xtl.math</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cli/xtl.nanobragg.html"><code class="docutils literal notranslate"><span class="pre">xtl.nanobragg</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cli/xtl.saxs.html"><code class="docutils literal notranslate"><span class="pre">xtl.saxs</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cli/xtl-python.html"><code class="docutils literal notranslate"><span class="pre">xtl-python</span></code></a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../dev/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -250,11 +258,19 @@
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="xtl.html">API reference</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2 has-children"><a class="reference internal" href="xtl.shared.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3 has-children"><a class="reference internal" href="xtl.shared.cli.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l4"><a class="reference internal" href="xtl.shared.cli.log_files.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli.log_files</span></code> module</a></li>
+<li class="toctree-l4"><a class="reference internal" href="xtl.shared.cli.logging.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli.logging</span></code> module</a></li>
+</ul>
+</details></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.shared.dependencies.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.dependencies</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.directories.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.directories</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.shared.environment.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.environment</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.links.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.links</span></code> module</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="xtl.config.html"><code class="docutils literal notranslate"><span class="pre">xtl.config</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="xtl.config.files.html"><code class="docutils literal notranslate"><span class="pre">xtl.config.files</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.config.settings.html"><code class="docutils literal notranslate"><span class="pre">xtl.config.settings</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.config.version.html"><code class="docutils literal notranslate"><span class="pre">xtl.config.version</span></code> module</a></li>
 </ul>
@@ -262,6 +278,7 @@
 <li class="toctree-l2 current active has-children"><a class="reference internal" href="xtl.jobs.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs</span></code> package</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.jobs.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.jobs</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.config.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.config</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.directories.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.directories</span></code> module</a></li>
 <li class="toctree-l3 current active"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.results</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.steps.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.steps</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.pools.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.pools</span></code> module</a></li>
@@ -468,6 +485,7 @@
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.jobs.results.JobResults.__init__"><code class="docutils literal notranslate"><span class="pre">JobResults.__init__()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.jobs.results.JobResults.data"><code class="docutils literal notranslate"><span class="pre">JobResults.data</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.jobs.results.JobResults.error"><code class="docutils literal notranslate"><span class="pre">JobResults.error</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.jobs.results.JobResults.job_directory"><code class="docutils literal notranslate"><span class="pre">JobResults.job_directory</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.jobs.results.JobResults.job_id"><code class="docutils literal notranslate"><span class="pre">JobResults.job_id</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.jobs.results.JobResults.success"><code class="docutils literal notranslate"><span class="pre">JobResults.success</span></code></a></li>
 </ul>
@@ -503,7 +521,7 @@
 <span id="xtl-jobs-results-module"></span><h1><code class="docutils literal notranslate"><span class="pre">xtl.jobs.results</span></code> module<a class="headerlink" href="#module-xtl.jobs.results" title="Link to this heading">#</a></h1>
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.results.BatchResults">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.results.</span></span><span class="sig-name descname"><span class="pre">BatchResults</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/results.py#L60-L73"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.results.BatchResults" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.results.</span></span><span class="sig-name descname"><span class="pre">BatchResults</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/results.py#L71-L84"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.results.BatchResults" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>Dataclass to hold the results of a batch file execution.</p>
 <dl class="py method">
@@ -545,18 +563,19 @@
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.results.JobResults">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.results.</span></span><span class="sig-name descname"><span class="pre">JobResults</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/results.py#L37-L57"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.results.JobResults" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.results.</span></span><span class="sig-name descname"><span class="pre">JobResults</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/results.py#L39-L68"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.results.JobResults" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>Dataclass to hold the results of a single job.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.results.JobResults.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">job_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">error</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#xtl.jobs.results.JobResults.__init__" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">job_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">error</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">job_directory</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#xtl.jobs.results.JobResults.__init__" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>job_id</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
 <li><p><strong>data</strong> (<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><em>Any</em></a><em> | </em><em>None</em>)</p></li>
 <li><p><strong>error</strong> (<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><em>Any</em></a><em> | </em><em>None</em>)</p></li>
+<li><p><strong>job_directory</strong> (<a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>Path</em></a><em> | </em><em>None</em>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -578,6 +597,13 @@
 </dd></dl>
 
 <dl class="py attribute">
+<dt class="sig sig-object py" id="xtl.jobs.results.JobResults.job_directory">
+<span class="sig-name descname"><span class="pre">job_directory</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#xtl.jobs.results.JobResults.job_directory" title="Link to this definition">#</a></dt>
+<dd><p>The directory of the job after it ran, e.g. the run directory that it claimed. None if there is none: the job had
+no directory, never got to create it, or removed it on success.</p>
+</dd></dl>
+
+<dl class="py attribute">
 <dt class="sig sig-object py" id="xtl.jobs.results.JobResults.job_id">
 <span class="sig-name descname"><span class="pre">job_id</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#xtl.jobs.results.JobResults.job_id" title="Link to this definition">#</a></dt>
 <dd><p>The unique identifier of the job.</p>
@@ -593,7 +619,7 @@
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.results.JobStatus">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.results.</span></span><span class="sig-name descname"><span class="pre">JobStatus</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/results.py#L10-L34"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.results.JobStatus" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.results.</span></span><span class="sig-name descname"><span class="pre">JobStatus</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/results.py#L12-L36"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.results.JobStatus" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="xtl_core.system.compatibility.py310.html#xtl_core.system.compatibility.py310.StrEnum" title="enum.StrEnum"><code class="xref py py-class docutils literal notranslate"><span class="pre">StrEnum</span></code></a></p>
 <p>Where a job submitted to a pool stands. The pool sets it, in the process that opened the pool, the same way in every
 pool type.</p>
@@ -648,18 +674,19 @@ pool type.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.results.SteppedJobResults">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.results.</span></span><span class="sig-name descname"><span class="pre">SteppedJobResults</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/results.py#L76-L83"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.results.SteppedJobResults" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.results.</span></span><span class="sig-name descname"><span class="pre">SteppedJobResults</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/results.py#L87-L101"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.results.SteppedJobResults" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#xtl.jobs.results.JobResults" title="xtl.jobs.results.JobResults"><code class="xref py py-class docutils literal notranslate"><span class="pre">JobResults</span></code></a></p>
 <p>Dataclass to hold the results of a stepped job, which includes results and data from all steps.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.results.SteppedJobResults.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">job_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">error</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">steps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#xtl.jobs.results.SteppedJobResults.__init__" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">job_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">error</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">job_directory</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">steps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#xtl.jobs.results.SteppedJobResults.__init__" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>job_id</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
 <li><p><strong>data</strong> (<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><em>Any</em></a><em> | </em><em>None</em>)</p></li>
 <li><p><strong>error</strong> (<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><em>Any</em></a><em> | </em><em>None</em>)</p></li>
+<li><p><strong>job_directory</strong> (<a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><em>Path</em></a><em> | </em><em>None</em>)</p></li>
 <li><p><strong>steps</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><em>dict</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em>, </em><a class="reference internal" href="#xtl.jobs.results.JobResults" title="xtl.jobs.results.JobResults"><em>JobResults</em></a><em>]</em>)</p></li>
 </ul>
 </dd>
@@ -691,12 +718,12 @@ pool type.</p>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="xtl.jobs.config.html"
+       href="xtl.jobs.directories.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.config</span></code> module</p>
+        <p class="prev-next-title"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.directories</span></code> module</p>
       </div>
     </a>
     <a class="right-next"
@@ -737,6 +764,7 @@ pool type.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.jobs.results.JobResults.__init__"><code class="docutils literal notranslate"><span class="pre">JobResults.__init__()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.jobs.results.JobResults.data"><code class="docutils literal notranslate"><span class="pre">JobResults.data</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.jobs.results.JobResults.error"><code class="docutils literal notranslate"><span class="pre">JobResults.error</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.jobs.results.JobResults.job_directory"><code class="docutils literal notranslate"><span class="pre">JobResults.job_directory</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.jobs.results.JobResults.job_id"><code class="docutils literal notranslate"><span class="pre">JobResults.job_id</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.jobs.results.JobResults.success"><code class="docutils literal notranslate"><span class="pre">JobResults.success</span></code></a></li>
 </ul>

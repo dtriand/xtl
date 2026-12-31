@@ -82,7 +82,11 @@ The main tables are:
   loads first on a ``modules`` compute site (these two can be set together), and ``check``
   whether jobs check that their dependencies can be found before they run (see
   :doc:`dependencies`)
-- ``[cli]``: options for the command line utilities
+- ``[cli]``: options for the command line utilities, *e.g.* ``cmd_logs`` for the logs of the commands (see
+  :ref:`command-logs`), ``job_logs`` for those of their jobs, and ``job_failure_code`` for an exit code of their own if
+  a job fails (see :ref:`exit-codes`). In ``[cli.format]``, ``rich = false`` turns off
+  colors and styles, ``striped_tables = false`` the dimming of every other row in tables, and
+  ``fancy_progress = false`` the different colors for successful, failed and running jobs in progress bars
 
 All settings, with their descriptions and default values, are listed in
 :class:`~xtl.config.settings.XTLSettings`, or can be printed with:
@@ -90,6 +94,17 @@ All settings, with their descriptions and default values, are listed in
 .. code-block:: console
 
    $ xtl.config show
+
+Editing the file
+----------------
+You can change the file in any text editor, or in a form with all settings and their descriptions:
+
+.. code-block:: console
+
+   $ xtl.config edit
+
+It only saves valid settings, and keeps a backup of the old file. ``xtl.config edit --editor`` does the same for your own
+text editor (see :ref:`env-editor` for how to choose it).
 
 Invalid files
 -------------
@@ -108,8 +123,9 @@ settings are upgraded to the current layout as they are read, and a warning sugg
    $ xtl.config upgrade
 
 This edits only what changed (and the version), so your comments and formatting stay; ``--diff`` shows the changes
-first, and the old file is kept as ``xtl.toml.bak``. ``--clean`` writes the file afresh instead. A file from a newer
-version of XTL loads as it is, with a warning, and can't be upgraded.
+first, and the old file is kept as ``xtl.toml.bak``, or ``xtl.toml.bak.1`` and so on if there already is one.
+``--clean`` writes the file afresh instead. A file from a newer version of XTL loads as it is, with a warning, and can't
+be upgraded.
 
 A file only needs the settings you change. To see all the others in your file, with their descriptions, add them
 (settings without a value become commented-out lines to fill in):
@@ -126,3 +142,10 @@ the ``user`` location (see :doc:`../cli/xtl.config`):
 .. code-block:: console
 
    $ xtl.config create --user --clean --force
+
+To stop using a file, *e.g.* so that XTL reads the one in the next location, delete it. A backup is kept as
+``xtl.toml.bak``:
+
+.. code-block:: console
+
+   $ xtl.config delete --user

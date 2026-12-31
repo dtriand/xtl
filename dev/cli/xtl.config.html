@@ -34,6 +34,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
     <link rel="stylesheet" type="text/css" href="../_static/autodoc_pydantic.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/cli-help.css?v=b7af7412" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/checklist.css?v=95d8aad2" />
   
@@ -54,7 +55,7 @@
     <script src="../_static/js/checklist.js?v=1566aa6d"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Developer guide" href="../dev/index.html" />
+    <link rel="next" title="xtl.diffraction" href="xtl.diffraction.html" />
     <link rel="prev" title="xtl.autoproc" href="xtl.autoproc.html" />
     
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -228,11 +229,18 @@
 <li class="toctree-l2"><a class="reference internal" href="../configuration/xtl.toml.html"><code class="docutils literal notranslate"><span class="pre">xtl.toml</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../configuration/dependencies.html">Shells, compute sites and dependencies</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../configuration/environment.html">Environment variables</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/directories.html">Directories</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Command line utilities</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Tools</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="xtl.admin.html"><code class="docutils literal notranslate"><span class="pre">xtl.admin</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="xtl.autoproc.html"><code class="docutils literal notranslate"><span class="pre">xtl.autoproc</span></code></a></li>
 <li class="toctree-l2 current active"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">xtl.config</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.diffraction.html"><code class="docutils literal notranslate"><span class="pre">xtl.diffraction</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.math.html"><code class="docutils literal notranslate"><span class="pre">xtl.math</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.nanobragg.html"><code class="docutils literal notranslate"><span class="pre">xtl.nanobragg</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.saxs.html"><code class="docutils literal notranslate"><span class="pre">xtl.saxs</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl-python.html"><code class="docutils literal notranslate"><span class="pre">xtl-python</span></code></a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../dev/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -250,11 +258,19 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/xtl.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../api/xtl.shared.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../api/xtl.shared.cli.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api/xtl.shared.cli.log_files.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli.log_files</span></code> module</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api/xtl.shared.cli.logging.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli.logging</span></code> module</a></li>
+</ul>
+</details></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/xtl.shared.dependencies.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.dependencies</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.shared.directories.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.directories</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/xtl.shared.environment.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.environment</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.shared.links.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.links</span></code> module</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../api/xtl.config.html"><code class="docutils literal notranslate"><span class="pre">xtl.config</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.config.files.html"><code class="docutils literal notranslate"><span class="pre">xtl.config.files</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/xtl.config.settings.html"><code class="docutils literal notranslate"><span class="pre">xtl.config.settings</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/xtl.config.version.html"><code class="docutils literal notranslate"><span class="pre">xtl.config.version</span></code> module</a></li>
 </ul>
@@ -262,6 +278,7 @@
 <li class="toctree-l2 has-children"><a class="reference internal" href="../api/xtl.jobs.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.jobs.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.jobs</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.config.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.config</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.directories.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.directories</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.results.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.results</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.steps.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.steps</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/xtl.jobs.pools.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.pools</span></code> module</a></li>
@@ -457,8 +474,15 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#config-file-locations">Config file locations</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#commands">Commands</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-config-create"><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">create</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-config-edit"><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">edit</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-config-delete"><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">delete</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-config-validate"><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">validate</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-config-upgrade"><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">upgrade</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-config-where"><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">where</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-config-dirs"><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">dirs</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-config-show"><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">show</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-config-deps"><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">deps</span></code></a></li>
 </ul>
             </nav>
         </div>
@@ -472,74 +496,489 @@
                   
   <section id="xtl-config">
 <h1><code class="docutils literal notranslate"><span class="pre">xtl.config</span></code><a class="headerlink" href="#xtl-config" title="Link to this heading">#</a></h1>
-<p>The <code class="docutils literal notranslate"><span class="pre">xtl.config</span></code> command helps with finding, inspecting and creating the <code class="docutils literal notranslate"><span class="pre">xtl.toml</span></code>
-configuration file.</p>
-<section id="config-file-locations">
-<h2>Config file locations<a class="headerlink" href="#config-file-locations" title="Link to this heading">#</a></h2>
-<p>XTL looks for <code class="docutils literal notranslate"><span class="pre">xtl.toml</span></code> in four locations, named <code class="docutils literal notranslate"><span class="pre">env</span></code>, <code class="docutils literal notranslate"><span class="pre">local</span></code>, <code class="docutils literal notranslate"><span class="pre">user</span></code> and
-<code class="docutils literal notranslate"><span class="pre">global</span></code>, and reads the first one that exists. The commands below refer to them by
-these names. See <a class="reference internal" href="../configuration/xtl.toml.html#config-locations"><span class="std std-ref">Config file locations</span></a> for where each one is.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">xtl.config</span></code> command helps with finding, inspecting, creating, editing and deleting <code class="docutils literal notranslate"><span class="pre">xtl.toml</span></code> configuration
+files.</p>
+<p>XTL looks for <code class="docutils literal notranslate"><span class="pre">xtl.toml</span></code> in four locations, named <code class="docutils literal notranslate"><span class="pre">env</span></code>, <code class="docutils literal notranslate"><span class="pre">local</span></code>, <code class="docutils literal notranslate"><span class="pre">user</span></code> and <code class="docutils literal notranslate"><span class="pre">global</span></code>, and reads the first one
+that exists. The commands below refer to them by these names. See <a class="reference internal" href="../configuration/xtl.toml.html#config-locations"><span class="std std-ref">Config file locations</span></a> for where each one is.</p>
+<section id="xtl-config-create">
+<h2><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">create</span></code><a class="headerlink" href="#xtl-config-create" title="Link to this heading">#</a></h2>
+<pre class="cli-help literal-block"><span class="cli-bold"> </span><span class="cli-bold cli-yellow">Usage: </span><span class="cli-bold">xtl.config create [OPTIONS]</span>
+
+ Create a config file in the current directory (default) or a different location. The new file is a
+ copy of the active config file or the default settings if none exists.
+
+ <span class="cli-dim">EXAMPLES</span>
+ <span class="cli-dim cli-italic">A copy of the active settings in the current directory</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.config create</span>
+
+ <span class="cli-dim cli-italic">The default settings, for all your projects</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.config create </span><span class="cli-bold cli-dim cli-cyan">--user</span><span class="cli-dim"> </span><span class="cli-bold cli-dim cli-cyan">--clean</span>
+
+<span class="cli-dim">╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--location</span>  <span class="cli-bold cli-green">-l</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">env</span><span class="cli-bold cli-dim cli-yellow">|</span><span class="cli-bold cli-yellow">local</span><span class="cli-bold cli-dim cli-yellow">|</span><span class="cli-bold cli-yellow">user</span><span class="cli-bold cli-dim cli-yellow">|</span><span class="cli-bold cli-yellow">global</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Location of the new config file                     <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--path</span>      <span class="cli-bold cli-green">-p</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">file</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow">                 </span>  Create the config file at a custom path             <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--clean</span>             <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow">                 </span>  Write a clean config file with default settings     <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--force</span>     <span class="cli-bold cli-green">-f</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow">                 </span>  Overwrite the file if it already exists             <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>              <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow">                 </span>  Show this message and exit.                         <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Aliases ────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--env</span>           <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Alias for <span class="cli-bold cli-cyan">--location</span> env                                                 <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--local</span>         <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Alias for <span class="cli-bold cli-cyan">--location</span> local                                               <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--user</span>          <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Alias for <span class="cli-bold cli-cyan">--location</span> user                                                <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--global</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Alias for <span class="cli-bold cli-cyan">--location</span> global                                              <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                                   <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
+<div class="pst-scrollable-table-container"><table class="cli-exit-codes table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Exit code</p></th>
+<th class="head"><p>Reason</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">3</span></code></p></td>
+<td><p>The active config file is invalid, so it could not be copied (use <code class="docutils literal notranslate"><span class="pre">--clean</span></code> to write the default settings instead)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">4</span></code></p></td>
+<td><p>The config file already exists (use <code class="docutils literal notranslate"><span class="pre">--force</span></code> to overwrite it)</p>
+<p>The config file could not be written</p>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
 </section>
-<section id="commands">
-<h2>Commands<a class="headerlink" href="#commands" title="Link to this heading">#</a></h2>
-<div class="admonition hint">
-<p class="admonition-title">Hint</p>
-<p>Run <code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">&lt;command&gt;</span> <span class="pre">--help</span></code> for all the options of a command.</p>
+<section id="xtl-config-edit">
+<h2><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">edit</span></code><a class="headerlink" href="#xtl-config-edit" title="Link to this heading">#</a></h2>
+<p>The settings are shown as a tree that can be folded, with the description, type and default of the selected one next to
+it. It works with the keyboard and the mouse:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Key</p></th>
+<th class="head"><p>What it does</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Up</span></code>, <code class="docutils literal notranslate"><span class="pre">Down</span></code></p></td>
+<td><p>Go to another setting</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Left</span></code>, <code class="docutils literal notranslate"><span class="pre">Right</span></code></p></td>
+<td><p>Fold and unfold a section</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Enter</span></code></p></td>
+<td><p>Change the setting, and apply the new value</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Esc</span></code></p></td>
+<td><p>Leave the setting as it was</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Del</span></code></p></td>
+<td><p>Remove the setting, the whole section or the item from the file</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">+</span></code></p></td>
+<td><p>Add an item to the list or dictionary</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Ctrl+R</span></code></p></td>
+<td><p>Write the default of the setting, or of all in the section</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Ctrl+Z</span></code></p></td>
+<td><p>Undo the last change</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Ctrl+Y</span></code></p></td>
+<td><p>Redo the last undone change</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Ctrl+F</span></code>, <code class="docutils literal notranslate"><span class="pre">/</span></code></p></td>
+<td><p>Find a setting by its name, value or description</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Ctrl+S</span></code></p></td>
+<td><p>Save</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Ctrl+Q</span></code></p></td>
+<td><p>Quit</p></td>
+</tr>
+</tbody>
+</table>
 </div>
-<dl>
-<dt><code class="docutils literal notranslate"><span class="pre">where</span></code></dt><dd><p>List the config file locations, which one is active and whether each file is valid.</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>xtl.config<span class="w"> </span>where
+<p>Names can be shortened when searching: <code class="docutils literal notranslate"><span class="pre">depatpath</span></code> finds <code class="docutils literal notranslate"><span class="pre">dependencies.atsas.path</span></code>. If your terminal uses <code class="docutils literal notranslate"><span class="pre">Ctrl+F</span></code>
+itself, press <code class="docutils literal notranslate"><span class="pre">/</span></code> in the tree.</p>
+<p>A setting that isn’t in the file has its default, which may change in a later version of XTL. Write it to the file with
+<code class="docutils literal notranslate"><span class="pre">Ctrl+R</span></code> to keep it.</p>
+<p>A setting can be <code class="docutils literal notranslate"><span class="pre">None</span></code> if its type says so, <em>e.g.</em> <code class="docutils literal notranslate"><span class="pre">Path</span> <span class="pre">|</span> <span class="pre">None</span></code>: type <code class="docutils literal notranslate"><span class="pre">null</span></code> or <code class="docutils literal notranslate"><span class="pre">None</span></code>, or choose it from the
+list. TOML has no such value, so the setting is then removed from the file.</p>
+<p>Changed settings are marked with <code class="docutils literal notranslate"><span class="pre">●</span></code> and invalid ones with <code class="docutils literal notranslate"><span class="pre">✗</span></code>, also at the section that they are in. The names of
+settings that aren’t in the file are dimmed. Nothing is written until you save: this first shows the errors, if there
+are any, and else what will change in the file. The comments in the file stay. The old file is kept as <code class="docutils literal notranslate"><span class="pre">xtl.toml.bak</span></code>,
+or <code class="docutils literal notranslate"><span class="pre">xtl.toml.bak.1</span></code> and so on if there already is one.</p>
+<p>A file from an older version of XTL is upgraded first, as with <code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">upgrade</span></code>. This is also only written if you
+save.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">--editor</span></code>, the file is opened in your own text editor instead. The same happens if it isn’t valid TOML, since it
+has no settings to show then. This is the program from the environment variable <code class="docutils literal notranslate"><span class="pre">VISUAL</span></code> or <code class="docutils literal notranslate"><span class="pre">EDITOR</span></code>, or else Notepad
+on Windows, and the first of <code class="docutils literal notranslate"><span class="pre">nano</span></code>, <code class="docutils literal notranslate"><span class="pre">vim</span></code> and <code class="docutils literal notranslate"><span class="pre">vi</span></code> that is installed on other systems. An editor with a window of
+its own has to be told to wait until the file is closed:</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-0-content" class="sd-tab-label" data-sync-group="shell" data-sync-id="bash" for="sd-tab-item-0">
+Bash</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span><span class="nb">export</span><span class="w"> </span><span class="nv">EDITOR</span><span class="o">=</span><span class="s2">"code --wait"</span>
 </pre></div>
 </div>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">show</span></code></dt><dd><p>Print the settings that XTL runs with, as TOML. Optionally, only a section or a key,
-or only the values that differ from the defaults.</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>xtl.config<span class="w"> </span>show
-<span class="gp">$ </span>xtl.config<span class="w"> </span>show<span class="w"> </span>jobs.resources
-<span class="gp">$ </span>xtl.config<span class="w"> </span>show<span class="w"> </span>--diff
+</div>
+<input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-1-content" class="sd-tab-label" data-sync-group="shell" data-sync-id="pwsh" for="sd-tab-item-1">
+PowerShell</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
+<div class="highlight-ps1con notranslate"><div class="highlight"><pre><span></span><span class="gp">PS&gt; </span><span class="nv">$env:EDITOR</span> <span class="p">=</span> <span class="s2">"code --wait"</span>
 </pre></div>
 </div>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">validate</span></code></dt><dd><p>Check the active config file (or any other file) for errors and warnings.</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>xtl.config<span class="w"> </span>validate
-<span class="gp">$ </span>xtl.config<span class="w"> </span>validate<span class="w"> </span>path/to/xtl.toml
+</div>
+<input id="sd-tab-item-2" name="sd-tab-set-0" type="radio">
+<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" data-sync-group="shell" data-sync-id="cmd" for="sd-tab-item-2">
+cmd</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
+<div class="highlight-doscon notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;</span> <span class="k">set</span> <span class="nv">EDITOR</span><span class="p">=</span>code --wait
 </pre></div>
 </div>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">upgrade</span></code></dt><dd><p>Upgrade the active config file (or any other file) written by an older version of XTL to the current one, in
-place: only the settings that changed are edited, and your comments and formatting stay. <code class="docutils literal notranslate"><span class="pre">--clean</span></code> writes the
-file afresh instead, with XTL’s descriptions as comments and without your own. A file from a newer version is
-left alone. The old file is kept next to it as <code class="docutils literal notranslate"><span class="pre">xtl.toml.bak</span></code> (<code class="docutils literal notranslate"><span class="pre">--no-backup</span></code> to skip it).</p>
-<p><code class="docutils literal notranslate"><span class="pre">--add-missing</span></code> also adds the settings that the file doesn’t have, with their descriptions (also to a file that
-is up to date); settings without a value, <em>e.g.</em> optional paths, are added as commented-out lines
-(<code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">path</span> <span class="pre">=</span> <span class="pre">...</span></code>) to fill in. <code class="docutils literal notranslate"><span class="pre">--diff</span></code> shows the changes without writing them, and <code class="docutils literal notranslate"><span class="pre">--check</span></code> writes nothing
-and exits with code 1 if the file needs upgrading, <em>e.g.</em> in a script.</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>xtl.config<span class="w"> </span>upgrade
-<span class="gp">$ </span>xtl.config<span class="w"> </span>upgrade<span class="w"> </span>--diff
-<span class="gp">$ </span>xtl.config<span class="w"> </span>upgrade<span class="w"> </span>--check
-<span class="gp">$ </span>xtl.config<span class="w"> </span>upgrade<span class="w"> </span>--add-missing
-<span class="gp">$ </span>xtl.config<span class="w"> </span>upgrade<span class="w"> </span>path/to/xtl.toml<span class="w"> </span>--clean
-</pre></div>
 </div>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">deps</span></code></dt><dd><p>Check which shells are installed, and whether each dependency (<em>e.g.</em> ATSAS) can be found with the compute site
-and shell that a job needing it would use. Exits with code 1 if a dependency is missing; <code class="docutils literal notranslate"><span class="pre">-v</span></code> shows what each
-check printed. See <a class="reference internal" href="../configuration/dependencies.html"><span class="doc">Shells, compute sites and dependencies</span></a>.</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>xtl.config<span class="w"> </span>deps
-<span class="gp">$ </span>xtl.config<span class="w"> </span>deps<span class="w"> </span>atsas<span class="w"> </span>-v
-<span class="gp">$ </span>xtl.config<span class="w"> </span>deps<span class="w"> </span>atsas<span class="w"> </span>--compute-site<span class="w"> </span>modules<span class="w"> </span>--shell<span class="w"> </span>powershell
-</pre></div>
 </div>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">create</span></code></dt><dd><p>Create a config file in the current directory (default), or in another location with
-<code class="docutils literal notranslate"><span class="pre">--env</span></code>, <code class="docutils literal notranslate"><span class="pre">--user</span></code>, <code class="docutils literal notranslate"><span class="pre">--global</span></code> or <code class="docutils literal notranslate"><span class="pre">--path</span></code>. The new file is a copy of the active
-settings; use <code class="docutils literal notranslate"><span class="pre">--clean</span></code> for the default settings.</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>xtl.config<span class="w"> </span>create
-<span class="gp">$ </span>xtl.config<span class="w"> </span>create<span class="w"> </span>--user<span class="w"> </span>--clean
-</pre></div>
+<p>See <a class="reference internal" href="../configuration/environment.html#env-editor"><span class="std std-ref">EDITOR and VISUAL</span></a> for the values for other editors, and how to set them permanently.</p>
+<p>The editor gets a copy, so the file itself always stays valid. Once the editor is closed, the copy is checked: if it has
+errors, you can go back to fix them. The command then shows what changed and asks whether to save it.</p>
+<pre class="cli-help literal-block"><span class="cli-bold"> </span><span class="cli-bold cli-yellow">Usage: </span><span class="cli-bold">xtl.config edit [OPTIONS]</span>
+
+ Edit the active config file, or that of a location, in a form or in your text editor. It is
+ checked before it is saved, and a backup of the old one is kept.
+
+ <span class="cli-dim">EXAMPLES</span>
+ <span class="cli-dim cli-italic">The active config file</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.config edit</span>
+
+ <span class="cli-dim cli-italic">Your own config file, for all your projects</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.config edit </span><span class="cli-bold cli-dim cli-cyan">--user</span>
+
+ <span class="cli-dim cli-italic">In your text editor</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.config edit </span><span class="cli-bold cli-dim cli-cyan">--editor</span>
+
+<span class="cli-dim">╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--env</span>           <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Edit the config file that XTL_CONFIG points to                           <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--local</span>         <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Edit the config file in the current directory                            <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--user</span>          <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Edit your own config file, for all your projects                         <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--global</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Edit the config file for all users of this installation                  <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--editor</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Use your text editor instead of the form                                 <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>          <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit.                                              <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                                   <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
+<div class="pst-scrollable-table-container"><table class="cli-exit-codes table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Exit code</p></th>
+<th class="head"><p>Reason</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">2</span></code></p></td>
+<td><p>More than one location was given</p>
+<p>There is no config file to edit (use <code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">create</span></code> to make one)</p>
+<p>The command does not run in an interactive terminal</p>
+</td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">3</span></code></p></td>
+<td><p>The config file could not be read</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">4</span></code></p></td>
+<td><p>The config file could not be written</p>
+<p>Something else changed the config file while you edited it with <code class="docutils literal notranslate"><span class="pre">--editor</span></code></p>
+</td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">5</span></code></p></td>
+<td><p>Your text editor could not be started, or ended with an error</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">130</span></code></p></td>
+<td><p>You discarded the changes</p></td>
+</tr>
+</tbody>
+</table>
 </div>
-</dd>
-</dl>
+</section>
+<section id="xtl-config-delete">
+<h2><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">delete</span></code><a class="headerlink" href="#xtl-config-delete" title="Link to this heading">#</a></h2>
+<p>A backup goes next to the file, as <code class="docutils literal notranslate"><span class="pre">xtl.toml.bak</span></code>, or <code class="docutils literal notranslate"><span class="pre">xtl.toml.bak.1</span></code> and so on if there already is one. To undo the
+command, rename it back to <code class="docutils literal notranslate"><span class="pre">xtl.toml</span></code>. No other files or directories are deleted.</p>
+<p>If no config file is left, XTL creates one with the default settings the next time it needs them (see
+<a class="reference internal" href="../configuration/xtl.toml.html#config-locations"><span class="std std-ref">Config file locations</span></a>).</p>
+<pre class="cli-help literal-block"><span class="cli-bold"> </span><span class="cli-bold cli-yellow">Usage: </span><span class="cli-bold">xtl.config delete [OPTIONS]</span>
+
+ Delete the config files in one or more locations. It shows which files they are, asks before it
+ deletes them, and keeps a backup of each.
+
+ <span class="cli-dim">EXAMPLES</span>
+ <span class="cli-dim cli-italic">The config file in the current directory</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.config delete </span><span class="cli-bold cli-dim cli-cyan">--local</span>
+
+ <span class="cli-dim cli-italic">Several at once, without a question</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.config delete </span><span class="cli-bold cli-dim cli-cyan">--user</span><span class="cli-dim"> </span><span class="cli-bold cli-dim cli-cyan">--global</span><span class="cli-dim"> </span><span class="cli-bold cli-dim cli-cyan">--yes</span>
+
+ <span class="cli-dim cli-italic">All config files that XTL looks for</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.config delete </span><span class="cli-bold cli-dim cli-cyan">--all</span>
+
+<span class="cli-dim">╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--env</span>                        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Delete the config file that XTL_CONFIG points to            <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--local</span>                      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Delete the config file in the current directory             <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--user</span>                       <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Delete your own config file, for all your projects          <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--global</span>                     <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Delete the config file for all users of this installation   <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--all</span>                        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Delete the config files in all of these locations           <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--backup</span>      <span class="cli-bold cli-magenta">--no-backup</span>    <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Keep a copy next to the file, as <span class="cli-bold cli-yellow">&lt;name&gt;</span>.bak                 <span class="cli-dim">│</span>
+<span class="cli-dim">│</span>                                      <span class="cli-dim">[default: backup]                          </span>                 <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--yes</span>     <span class="cli-bold cli-green">-y</span>                 <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Confirm all prompts automatically                           <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>                       <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit.                                 <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                                   <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
+<div class="pst-scrollable-table-container"><table class="cli-exit-codes table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Exit code</p></th>
+<th class="head"><p>Reason</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">2</span></code></p></td>
+<td><p>No location was given (at least one of <code class="docutils literal notranslate"><span class="pre">--env</span></code>, <code class="docutils literal notranslate"><span class="pre">--local</span></code>, <code class="docutils literal notranslate"><span class="pre">--user</span></code> and <code class="docutils literal notranslate"><span class="pre">--global</span></code> is needed, or <code class="docutils literal notranslate"><span class="pre">--all</span></code>)</p>
+<p><code class="docutils literal notranslate"><span class="pre">--env</span></code> was given, but <code class="docutils literal notranslate"><span class="pre">XTL_CONFIG</span></code> is not set or is a directory</p>
+<p>The command needs a confirmation, but does not run in an interactive terminal (use <code class="docutils literal notranslate"><span class="pre">--yes</span></code> to confirm)</p>
+</td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">4</span></code></p></td>
+<td><p>At least one of the config files could not be deleted</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">130</span></code></p></td>
+<td><p>You answered “no” when asked for a confirmation</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="xtl-config-validate">
+<h2><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">validate</span></code><a class="headerlink" href="#xtl-config-validate" title="Link to this heading">#</a></h2>
+<pre class="cli-help literal-block"><span class="cli-bold"> </span><span class="cli-bold cli-yellow">Usage: </span><span class="cli-bold">xtl.config validate [OPTIONS] [[FILE]]</span>
+
+ Check a config file for errors (the file cannot be read, invalid TOML or invalid values) and
+ warnings (version mismatch, unknown keys).
+
+ <span class="cli-dim">EXAMPLES</span>
+ <span class="cli-dim cli-italic">The active config file</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.config validate</span>
+
+ <span class="cli-dim cli-italic">Another file</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.config validate path/to/xtl.toml</span>
+
+<span class="cli-dim">╭─ Arguments ──────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span>   [FILE]      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">file</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Config file to check <span class="cli-dim">[default: (the active config file)]</span>                   <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit.                                                <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                                   <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
+<div class="pst-scrollable-table-container"><table class="cli-exit-codes table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Exit code</p></th>
+<th class="head"><p>Reason</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">3</span></code></p></td>
+<td><p>The config file has errors (if it only has warnings, the exit code is <code class="docutils literal notranslate"><span class="pre">0</span></code>)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="xtl-config-upgrade">
+<h2><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">upgrade</span></code><a class="headerlink" href="#xtl-config-upgrade" title="Link to this heading">#</a></h2>
+<p>A file from a newer version of XTL is left alone. <code class="docutils literal notranslate"><span class="pre">--add-missing</span></code> also works with a file that is up to date. It adds
+settings without a value, <em>e.g.</em> optional paths, as commented-out lines (<code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">path</span> <span class="pre">=</span> <span class="pre">...</span></code>) to fill in.</p>
+<pre class="cli-help literal-block"><span class="cli-bold"> </span><span class="cli-bold cli-yellow">Usage: </span><span class="cli-bold">xtl.config upgrade [OPTIONS] [[FILE]]</span>
+
+ Upgrade a config file written by an older version of XTL, in place: only the settings that changed
+ are edited, and your comments and formatting stay. With <span class="cli-bold cli-cyan">--clean</span>, the file is written afresh
+ instead.
+
+ <span class="cli-dim">EXAMPLES</span>
+ <span class="cli-dim cli-italic">The active config file</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.config upgrade</span>
+
+ <span class="cli-dim cli-italic">Only show what would change</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.config upgrade </span><span class="cli-bold cli-dim cli-cyan">--diff</span>
+
+ <span class="cli-dim cli-italic">Also add the new settings</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.config upgrade </span><span class="cli-bold cli-dim cli-cyan">--add-missing</span>
+
+ <span class="cli-dim cli-italic">Write another file afresh</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.config upgrade path/to/xtl.toml </span><span class="cli-bold cli-dim cli-cyan">--clean</span>
+
+<span class="cli-dim">╭─ Arguments ──────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span>   [FILE]      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">file</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Config file to upgrade <span class="cli-dim">[default: (the active config file)]</span>                 <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--clean</span>                         <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Write the file afresh, with XTL's descriptions and       <span class="cli-dim">│</span>
+<span class="cli-dim">│</span>                                         without your own comments                                <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--add-missing</span>                   <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Also add the settings that the file lacks, with their    <span class="cli-dim">│</span>
+<span class="cli-dim">│</span>                                         descriptions (unset ones commented out)                  <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--diff</span>                          <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show the changes instead of writing them                 <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--check</span>                         <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Write nothing, and exit with code 3 if the file needs    <span class="cli-dim">│</span>
+<span class="cli-dim">│</span>                                         upgrading                                                <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--backup</span>         <span class="cli-bold cli-magenta">--no-backup</span>    <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Keep a copy of the old file next to it, as <span class="cli-bold cli-yellow">&lt;name&gt;</span>.bak    <span class="cli-dim">│</span>
+<span class="cli-dim">│</span>                                         <span class="cli-dim">[default: backup]                                    </span>    <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>                          <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit.                              <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                                   <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
+<div class="pst-scrollable-table-container"><table class="cli-exit-codes table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Exit code</p></th>
+<th class="head"><p>Reason</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">3</span></code></p></td>
+<td><p>The config file needs to be upgraded (only with <code class="docutils literal notranslate"><span class="pre">--check</span></code>)</p>
+<p>The config file is invalid, or could not be read</p>
+<p>The config file was written by a newer version of XTL</p>
+</td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">4</span></code></p></td>
+<td><p>The upgraded config file or the backup of the old one could not be written</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="xtl-config-where">
+<h2><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">where</span></code><a class="headerlink" href="#xtl-config-where" title="Link to this heading">#</a></h2>
+<pre class="cli-help literal-block"><span class="cli-bold"> </span><span class="cli-bold cli-yellow">Usage: </span><span class="cli-bold">xtl.config where [OPTIONS]</span>
+
+ List the config file locations, which one is active and whether each file is valid.
+
+<span class="cli-dim">╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--json</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Output as JSON                                                             <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit.                                                <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                                   <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
+</section>
+<section id="xtl-config-dirs">
+<h2><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">dirs</span></code><a class="headerlink" href="#xtl-config-dirs" title="Link to this heading">#</a></h2>
+<p>See <a class="reference internal" href="../configuration/directories.html"><span class="doc">Directories</span></a> for what is in them, and how to change where they are.</p>
+<pre class="cli-help literal-block"><span class="cli-bold"> </span><span class="cli-bold cli-yellow">Usage: </span><span class="cli-bold">xtl.config dirs [OPTIONS]</span>
+
+ Show the directories where XTL keeps its own files and their size.
+
+<span class="cli-dim">╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--json</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Output as JSON                                                             <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit.                                                <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                                   <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
+</section>
+<section id="xtl-config-show">
+<h2><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">show</span></code><a class="headerlink" href="#xtl-config-show" title="Link to this heading">#</a></h2>
+<pre class="cli-help literal-block"><span class="cli-bold"> </span><span class="cli-bold cli-yellow">Usage: </span><span class="cli-bold">xtl.config show [OPTIONS] [[KEY]]</span>
+
+ Show the settings that XTL runs with, as TOML. These are read from the active config file, or are
+ the default settings if there is none (or if it is invalid).
+
+ <span class="cli-dim">EXAMPLES</span>
+ <span class="cli-dim cli-italic">All settings</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.config show</span>
+
+ <span class="cli-dim cli-italic">Only a section or a key</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.config show jobs.resources</span>
+
+ <span class="cli-dim cli-italic">What you have changed</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.config show </span><span class="cli-bold cli-dim cli-cyan">--diff</span>
+
+<span class="cli-dim">╭─ Arguments ──────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span>   [KEY]      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">str</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Section or key to show, in dotted notation (e.g. jobs.resources)             <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--diff</span>                         <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Only show the values that differ from the defaults        <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--file</span>                         <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">file</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show the settings of this file instead of the active      <span class="cli-dim">│</span>
+<span class="cli-dim">│</span>                                        config file                                               <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--comments</span>    <span class="cli-bold cli-magenta">--no-comments</span>    <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show the field descriptions (or the defaults, with        <span class="cli-dim">│</span>
+<span class="cli-dim">│</span>                                        <span class="cli-bold cli-cyan">--diff</span>) as comments                                       <span class="cli-dim">│</span>
+<span class="cli-dim">│</span>                                        <span class="cli-dim">[default: comments]                                      </span> <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--json</span>                         <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Output as JSON                                            <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>                         <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit.                               <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                                   <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
+<div class="pst-scrollable-table-container"><table class="cli-exit-codes table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Exit code</p></th>
+<th class="head"><p>Reason</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">3</span></code></p></td>
+<td><p>The config file given with <code class="docutils literal notranslate"><span class="pre">--file</span></code> is invalid</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="xtl-config-deps">
+<h2><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">deps</span></code><a class="headerlink" href="#xtl-config-deps" title="Link to this heading">#</a></h2>
+<p>See <a class="reference internal" href="../configuration/dependencies.html"><span class="doc">Shells, compute sites and dependencies</span></a> for how to tell XTL where the dependencies are.</p>
+<pre class="cli-help literal-block"><span class="cli-bold"> </span><span class="cli-bold cli-yellow">Usage: </span><span class="cli-bold">xtl.config deps [OPTIONS] [[NAME]...]...</span>
+
+ Check which shells are installed, and whether each dependency can be found with the compute site
+ and shell that a job needing it would use, after setting it up (its path or modules in xtl.toml).
+ With <span class="cli-bold cli-green">-v</span>, also show what each check printed.
+
+ <span class="cli-dim">EXAMPLES</span>
+ <span class="cli-dim cli-italic">All dependencies</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.config deps</span>
+
+ <span class="cli-dim cli-italic">Only one, with what its check printed</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.config deps atsas </span><span class="cli-bold cli-dim cli-green">-v</span>
+
+ <span class="cli-dim cli-italic">With another compute site and shell</span>
+ <span class="cli-dim cli-green">&gt;</span><span class="cli-dim"> xtl.config deps atsas </span><span class="cli-bold cli-dim cli-cyan">--compute-site</span><span class="cli-dim"> modules </span><span class="cli-bold cli-dim cli-cyan">--shell</span><span class="cli-dim"> powershell</span>
+
+<span class="cli-dim">╭─ Arguments ──────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span>   [NAME]...      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">list[str]</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Dependencies to check <span class="cli-dim">[default: (all of them)]</span>                     <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--compute-site</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">local</span><span class="cli-bold cli-dim cli-yellow">|</span><span class="cli-bold cli-yellow">modules</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow">              </span>  Compute site to check on                    <span class="cli-dim">│</span>
+<span class="cli-dim">│</span>                                                      <span class="cli-dim">[default: (as a job would choose)]</span>          <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--shell</span>               <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">default</span><span class="cli-bold cli-dim cli-yellow">|</span><span class="cli-bold cli-yellow">bash</span><span class="cli-bold cli-dim cli-yellow">|</span><span class="cli-bold cli-yellow">cmd</span><span class="cli-bold cli-dim cli-yellow">|</span><span class="cli-bold cli-yellow">powershell</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Shell to check in                           <span class="cli-dim">│</span>
+<span class="cli-dim">│</span>                                                      <span class="cli-dim">[default: (as a job would choose)]</span>          <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>                <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow">                       </span>  Show this message and exit.                 <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--verbose</span>  <span class="cli-bold cli-green">-v</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">int</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow"> </span>  Print additional information <span class="cli-dim">[default: 0]</span>                             <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>            <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                               <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
+<div class="pst-scrollable-table-container"><table class="cli-exit-codes table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Exit code</p></th>
+<th class="head"><p>Reason</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">5</span></code></p></td>
+<td><p>At least one of the dependencies was not found</p>
+<p>At least one of the dependencies could not be checked</p>
+<p>One of the given names is not a dependency that XTL knows</p>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
 </section>
 </section>
 
@@ -564,11 +1003,11 @@ settings; use <code class="docutils literal notranslate"><span class="pre">--cle
       </div>
     </a>
     <a class="right-next"
-       href="../dev/index.html"
+       href="xtl.diffraction.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Developer guide</p>
+        <p class="prev-next-title"><code class="docutils literal notranslate"><span class="pre">xtl.diffraction</span></code></p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -590,8 +1029,15 @@ settings; use <code class="docutils literal notranslate"><span class="pre">--cle
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#config-file-locations">Config file locations</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#commands">Commands</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-config-create"><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">create</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-config-edit"><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">edit</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-config-delete"><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">delete</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-config-validate"><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">validate</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-config-upgrade"><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">upgrade</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-config-where"><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">where</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-config-dirs"><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">dirs</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-config-show"><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">show</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-config-deps"><code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">deps</span></code></a></li>
 </ul>
   </nav></div>
 

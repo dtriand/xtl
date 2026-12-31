@@ -3,6 +3,7 @@
 .. |JobConfig| replace:: :class:`JobConfig <xtl.jobs.config.JobConfig>`
 .. |JobResults| replace:: :class:`JobResults <xtl.jobs.results.JobResults>`
 .. |Options| replace:: :class:`Options <xtl_core.options.base.Options>`
+.. |RunDirectory| replace:: :class:`RunDirectory <xtl.jobs.directories.RunDirectory>`
 .. |run| replace:: :meth:`run() <xtl.jobs.jobs.Job.run>`
 .. |SteppedJob| replace:: :class:`SteppedJob <xtl.jobs.jobs.SteppedJob>`
 
@@ -58,10 +59,12 @@ A few things to note:
 * Inside ``_execute()``, ``self.config`` is the configuration and ``self.logger`` the job's logger. Log with it
   instead of ``print()``, so that messages carry the job's name and reach the pool's handlers.
 * What ``_execute()`` returns becomes the job's result.
+* A job that works with files does so in ``self.directory``, the path of its `Job directory`_.
 
 Every |JobConfig| also has these fields:
 
-- ``job_directory`` (default: ``None``): where the job works (see `Job directory`_);
+- ``job_directory`` (default: ``None``, a temporary directory if the job needs one): where the job works, a path or a
+  |RunDirectory| (see `Job directory`_);
 - ``resources`` (default: ``None``): the most resources the job may use in a pool (see :doc:`pools`);
 - ``log_handlers`` (default: empty): log handlers of the job's own (see :doc:`logging`).
 
@@ -99,7 +102,9 @@ Either way, each job gives a |JobResults|:
 - ``data``: what ``_execute()`` returned, or ``None`` if it failed;
 - ``error``: the exception that made the job fail (above, a :class:`ZeroDivisionError` for the empty list), or
   ``None``;
-- ``success``: ``True`` if there is no error.
+- ``success``: ``True`` if there is no error;
+- ``job_directory``: the path of the job's directory, or ``None`` if there is none after the run (see
+  `Job directory`_).
 
 A stepped job's results also have the results of each step (see :doc:`stepped-jobs`).
 
@@ -121,22 +126,102 @@ Two errors come from the jobs machinery itself, not from job code:
 Job directory
 -------------
 
-A job works in its ``job_directory``, if its configuration has one. A batch job always has one: a new path in the
-temporary directory unless the configuration gives another. Other jobs have none unless the configuration sets it.
-Building, copying or pickling a configuration never touches the disk. Jobs that work in their directory, batch jobs
-and stepped jobs (for their steps' directories), create it with any missing parents when they run, once their
-dependencies are found (``_creates_directory = True``); on POSIX systems, these directories get
+Whether a job has a directory of its own, and what becomes of it, is up to the job class. It can set two attributes:
+
+.. code-block:: python
+
+    from xtl.jobs import BatchJob, DirectoryMode
+
+
+    class SimulateJob(BatchJob[SimulateConfig]):
+        _job_prefix = 'xtl_simulate'
+        _directory_mode = DirectoryMode.PERMANENT
+
+``_job_prefix`` starts the name of any directory that is made for the job: ``xtl_simulate_<random>`` in the temporary
+directory, or ``xtl_simulate_run01`` for a run directory (see below). A class that sets none, and inherits none that was
+set, gets ``<package>_<name>``: the package it's defined in, and its name in snake case without ``Job`` at the end.
+Hence ``SAXSCompareJob`` in ``xtl`` has ``xtl_saxs_compare``, and the line above could go. Set it when the name of the
+class doesn't read well (``xtl_nanobragg`` rather than ``xtl_nano_bragg``), or when the names of kept directories should
+stay the same if the class is renamed.
+
+``_directory_mode`` says what the job needs the directory for:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 40 40
+
+   * - ``DirectoryMode``
+     - Without a ``job_directory``
+     - After a successful run
+   * - ``NONE`` (default)
+     - The job has no directory.
+     - Deleted, if the run created it.
+   * - ``TEMPORARY`` (batch jobs)
+     - The job works in a new temporary directory.
+     - Deleted, if the run created it.
+   * - ``PERMANENT``
+     - An error, as soon as the job gets its configuration.
+     - Kept.
+
+A stepped job takes the most demanding mode of its steps, unless its class sets another (see :doc:`stepped-jobs`).
+
+Use ``PERMANENT`` for a job whose output is expensive and stays in its directory, so that it can't end up in a temporary
+one by mistake. A job that writes its results elsewhere (*e.g.* to an ``output`` field) needs no more than
+``TEMPORARY``.
+
+The path of a temporary directory is known once the job starts, as ``self.directory``. Building, copying or pickling a
+configuration never touches the disk. Jobs that work in their directory (``TEMPORARY`` and ``PERMANENT``) create it with
+any missing parents when they run, once their dependencies are found; on POSIX systems, these directories get
 ``jobs.permissions.directories`` when ``jobs.permissions.update`` is on. Other jobs create nothing up front, so a step
 that doesn't need its directory doesn't get one; whatever their run does create there (*e.g.* a log file) counts as
 theirs all the same.
 
-When a job succeeds, it **deletes** what it created: its job directory, if the run created it, and then the parents
-that creating it made, as long as they are empty (another job's files next to it keep them). A directory that existed
-before the run stays, with everything in it, so a job never deletes a folder it didn't make. Nothing is deleted if the
-job class sets ``_keep_files = True`` or ``jobs.keep_temp`` is on in ``xtl.toml``. When it fails, everything stays, so
-its inputs and logs can be inspected. A job that writes results the user wants to keep either sets
-``_keep_files = True``, or writes them outside its job directory. The steps of a stepped job that keeps its files keep
-theirs too.
+A job that **deletes** its directory also deletes the parents that creating it made, as long as they are empty (another
+job's files next to it keep them). A directory that existed before the run stays, with everything in it, so a job never
+deletes a folder it didn't make. Nothing is deleted when ``jobs.keep_temp`` is on in ``xtl.toml``, or when the job
+fails, so that its inputs and logs can be inspected. The steps of a stepped job with a permanent directory keep theirs
+too.
+
+On POSIX systems, a job directory that stays, after a success or a failure, gets ``jobs.permissions.files`` and
+``jobs.permissions.directories`` with everything in it, when ``jobs.permissions.update`` is on. Only the batch files of
+the job and its steps keep their own (``jobs.permissions.scripts``), so that they can be executed again. A cancelled run
+leaves the permissions as they are, so that it stops at once.
+
+Run directories
+^^^^^^^^^^^^^^^
+
+Runs whose results are kept next to each other, *e.g.* of one dataset processed with different options, each need a
+directory of their own. Give such a job a |RunDirectory| instead of a path:
+
+.. code-block:: python
+
+    from xtl.jobs import RunDirectory
+
+    config = SimulateConfig(job_directory=RunDirectory(parent='processed', label='p21'))
+
+    job = SimulateJob(config)
+    job.directory               # None
+    results = await job.run()
+    job.directory               # processed/xtl_simulate_run01_p21
+    results.job_directory       # the same; None if the job removed it
+
+The job **claims** the directory when it starts: it creates ``<_job_prefix>_run<NN>[_<label>]``, with a number one above
+the highest that this prefix has in the parent directory, whatever the labels. No two runs get the same directory, even
+if they start at the same time from different commands or computers. The optional label may have letters, digits, ``.``,
+``_`` and ``-``, but no dot at the end.
+
+- **Before the claim there is no path.** A job that waits in a pool, is cancelled before it starts or lacks a dependency
+  creates nothing and uses up no number. Hence its log files are opened after the claim, and an error before it is only
+  in the results and in the log of the pool.
+- **The configuration isn't changed**, so it can be used for several runs. The job works with a copy that has the path:
+  its run record, its steps and its batch files only see that.
+- **Read the path from** ``results.job_directory``. ``job.directory`` has it too, but not for the job objects submitted
+  to a thread or process pool, which aren't updated.
+- **It is a job directory like any other after that**: deleted on success unless the job's mode is ``PERMANENT``, and
+  kept on failure. Only the parents stay in any case, since they are for other runs too.
+
+Which one to use is up to the caller: a run directory for runs to keep and compare, a path for one exact place, and
+nothing for work that leaves no files behind.
 
 Run records
 -----------
@@ -161,12 +246,13 @@ outcome stands. Read one with :func:`~xtl.jobs.provenance.read_record`.
 
 .. code-block:: python
 
+    from xtl.jobs import DirectoryMode, Job
     from xtl.jobs.provenance import artifact
 
 
     class CopyJob(Job[CopyConfig]):
         _provenance = True
-        _keep_files = True  # or the record goes with the directory
+        _directory_mode = DirectoryMode.PERMANENT  # or the record goes with the directory
 
         def _provenance_inputs(self):
             return [artifact(self.config.source, 'text')]
@@ -184,9 +270,14 @@ Class attributes
    * - Attribute
      - Default
      - Meaning
-   * - ``_keep_files``
-     - ``False``
-     - Keep the job directory after a successful run; its steps keep theirs.
+   * - ``_job_prefix``
+     - ``<package>_<name>``
+     - Start of the names of the directories made for the job, *e.g.* ``xtl_saxs_compare`` for ``SAXSCompareJob`` (see
+       `Job directory`_).
+   * - ``_directory_mode``
+     - ``NONE``
+     - What the job needs its directory for (see `Job directory`_); ``TEMPORARY`` for batch jobs, and that of its
+       steps for a stepped job.
    * - ``_provenance``
      - ``False``
      - Write a record of each run in the job directory (see `Run records`_); its steps write theirs.
@@ -198,6 +289,10 @@ Class attributes
      - Names of the external programs the job needs, as in the ``[dependencies]`` section of ``xtl.toml`` (e.g.
        ``{'atsas'}``); ``dependencies()`` returns them. They are checked before the job runs, and a missing one fails
        the job with a :class:`~xtl.jobs.exceptions.DependencyError` (see :doc:`batch-jobs`).
+   * - ``_programs``
+     - ``None``
+     - Names of the programs of its dependencies that the job runs (e.g. ``{'datcmp'}``), if not all that they
+       provide; ``programs()`` returns them. The job doesn't fail if another one is missing.
 
 Jobs and pools
 --------------
@@ -223,7 +318,8 @@ A job meets two kinds of pool:
 The jobs of a pool can share three kinds of objects, by name, through their parent pool:
 
 - **locks**, to let one job at a time do something: ``async with self.lock(name):`` (or the pool's default lock
-  when no name is given); outside a pool, it locks nothing
+  when no name is given); outside a pool, it locks nothing. A job that takes a lock it already holds waits forever, so
+  don't run another job that needs the same lock while holding it
 - **queues**, to pass items between jobs: ``self.pool.get_queue(name)``, with ``await put(item)`` and
   ``await get()``
 - **states**, dicts shared by all jobs: ``self.pool.get_state(name)``. Each read or write is atomic, but a

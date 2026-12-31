@@ -34,6 +34,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
     <link rel="stylesheet" type="text/css" href="../_static/autodoc_pydantic.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/cli-help.css?v=b7af7412" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/checklist.css?v=95d8aad2" />
   
@@ -54,7 +55,7 @@
     <script src="../_static/js/checklist.js?v=1566aa6d"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="xtl.shared.dependencies module" href="xtl.shared.dependencies.html" />
+    <link rel="next" title="xtl.shared.cli package" href="xtl.shared.cli.html" />
     <link rel="prev" title="xtl" href="xtl.html" />
     
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -228,11 +229,18 @@
 <li class="toctree-l2"><a class="reference internal" href="../configuration/xtl.toml.html"><code class="docutils literal notranslate"><span class="pre">xtl.toml</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../configuration/dependencies.html">Shells, compute sites and dependencies</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../configuration/environment.html">Environment variables</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../configuration/directories.html">Directories</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../cli/index.html">Command line utilities</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../cli/index.html">Tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../cli/xtl.admin.html"><code class="docutils literal notranslate"><span class="pre">xtl.admin</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../cli/xtl.autoproc.html"><code class="docutils literal notranslate"><span class="pre">xtl.autoproc</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../cli/xtl.config.html"><code class="docutils literal notranslate"><span class="pre">xtl.config</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cli/xtl.diffraction.html"><code class="docutils literal notranslate"><span class="pre">xtl.diffraction</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cli/xtl.math.html"><code class="docutils literal notranslate"><span class="pre">xtl.math</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cli/xtl.nanobragg.html"><code class="docutils literal notranslate"><span class="pre">xtl.nanobragg</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cli/xtl.saxs.html"><code class="docutils literal notranslate"><span class="pre">xtl.saxs</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cli/xtl-python.html"><code class="docutils literal notranslate"><span class="pre">xtl-python</span></code></a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../dev/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -250,11 +258,19 @@
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="xtl.html">API reference</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2 current active has-children"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">xtl.shared</span></code> package</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3 has-children"><a class="reference internal" href="xtl.shared.cli.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l4"><a class="reference internal" href="xtl.shared.cli.log_files.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli.log_files</span></code> module</a></li>
+<li class="toctree-l4"><a class="reference internal" href="xtl.shared.cli.logging.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli.logging</span></code> module</a></li>
+</ul>
+</details></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.shared.dependencies.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.dependencies</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.directories.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.directories</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.shared.environment.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.environment</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.links.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.links</span></code> module</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="xtl.config.html"><code class="docutils literal notranslate"><span class="pre">xtl.config</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="xtl.config.files.html"><code class="docutils literal notranslate"><span class="pre">xtl.config.files</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.config.settings.html"><code class="docutils literal notranslate"><span class="pre">xtl.config.settings</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.config.version.html"><code class="docutils literal notranslate"><span class="pre">xtl.config.version</span></code> module</a></li>
 </ul>
@@ -262,6 +278,7 @@
 <li class="toctree-l2 has-children"><a class="reference internal" href="xtl.jobs.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs</span></code> package</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.jobs.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.jobs</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.config.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.config</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.jobs.directories.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.directories</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.results.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.results</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.steps.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.steps</span></code> module</a></li>
 <li class="toctree-l3"><a class="reference internal" href="xtl.jobs.pools.html"><code class="docutils literal notranslate"><span class="pre">xtl.jobs.pools</span></code> module</a></li>
@@ -480,6 +497,22 @@
 <h2>Submodules<a class="headerlink" href="#submodules" title="Link to this heading">#</a></h2>
 <div class="toctree-wrapper compound">
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="xtl.shared.cli.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli</span></code> package</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="xtl.shared.cli.html#module-xtl.shared.cli">Module contents</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.cli.html#xtl.shared.cli.CLIFlags"><code class="docutils literal notranslate"><span class="pre">CLIFlags</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.cli.html#xtl.shared.cli.CLIGroup"><code class="docutils literal notranslate"><span class="pre">CLIGroup</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.cli.html#xtl.shared.cli.Caller"><code class="docutils literal notranslate"><span class="pre">Caller</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.cli.html#xtl.shared.cli.ExitCode"><code class="docutils literal notranslate"><span class="pre">ExitCode</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.cli.html#xtl.shared.cli.get_cli_flags"><code class="docutils literal notranslate"><span class="pre">get_cli_flags()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.shared.cli.html#submodules">Submodules</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.cli.log_files.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli.log_files</span></code> module</a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.cli.logging.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli.logging</span></code> module</a></li>
+</ul>
+</li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference internal" href="xtl.shared.dependencies.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.dependencies</span></code> module</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="xtl.shared.dependencies.html#xtl.shared.dependencies.MissingDependencyError"><code class="docutils literal notranslate"><span class="pre">MissingDependencyError</span></code></a><ul>
 <li class="toctree-l3"><a class="reference internal" href="xtl.shared.dependencies.html#xtl.shared.dependencies.MissingDependencyError.__init__"><code class="docutils literal notranslate"><span class="pre">MissingDependencyError.__init__()</span></code></a></li>
@@ -492,10 +525,47 @@
 </li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="xtl.shared.directories.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.directories</span></code> module</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="xtl.shared.directories.html#xtl.shared.directories.AppDir"><code class="docutils literal notranslate"><span class="pre">AppDir</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.directories.html#xtl.shared.directories.AppDir.__init__"><code class="docutils literal notranslate"><span class="pre">AppDir.__init__()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.directories.html#xtl.shared.directories.AppDir.contents"><code class="docutils literal notranslate"><span class="pre">AppDir.contents()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.directories.html#xtl.shared.directories.AppDir.desc"><code class="docutils literal notranslate"><span class="pre">AppDir.desc</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.directories.html#xtl.shared.directories.AppDir.is_own"><code class="docutils literal notranslate"><span class="pre">AppDir.is_own()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.directories.html#xtl.shared.directories.AppDir.locate"><code class="docutils literal notranslate"><span class="pre">AppDir.locate</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.directories.html#xtl.shared.directories.AppDir.name"><code class="docutils literal notranslate"><span class="pre">AppDir.name</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.directories.html#xtl.shared.directories.AppDir.path"><code class="docutils literal notranslate"><span class="pre">AppDir.path</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.directories.html#xtl.shared.directories.AppDir.size"><code class="docutils literal notranslate"><span class="pre">AppDir.size()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.directories.html#xtl.shared.directories.AppDir.subdir"><code class="docutils literal notranslate"><span class="pre">AppDir.subdir()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.directories.html#xtl.shared.directories.AppDir.variable"><code class="docutils literal notranslate"><span class="pre">AppDir.variable</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.shared.directories.html#xtl.shared.directories.DIRECTORIES"><code class="docutils literal notranslate"><span class="pre">DIRECTORIES</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.shared.directories.html#xtl.shared.directories.XTL_CACHE_DIR"><code class="docutils literal notranslate"><span class="pre">XTL_CACHE_DIR</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.shared.directories.html#xtl.shared.directories.XTL_CONFIG_DIR"><code class="docutils literal notranslate"><span class="pre">XTL_CONFIG_DIR</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.shared.directories.html#xtl.shared.directories.XTL_STATE_DIR"><code class="docutils literal notranslate"><span class="pre">XTL_STATE_DIR</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.shared.directories.html#xtl.shared.directories.XTL_TEMP_DIR"><code class="docutils literal notranslate"><span class="pre">XTL_TEMP_DIR</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.shared.directories.html#xtl.shared.directories.create_temp_dir"><code class="docutils literal notranslate"><span class="pre">create_temp_dir()</span></code></a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference internal" href="xtl.shared.environment.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.environment</span></code> module</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="xtl.shared.environment.html#xtl.shared.environment.LOGGED_VARIABLES"><code class="docutils literal notranslate"><span class="pre">LOGGED_VARIABLES</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="xtl.shared.environment.html#xtl.shared.environment.XTL_COMPUTE_SITE"><code class="docutils literal notranslate"><span class="pre">XTL_COMPUTE_SITE</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="xtl.shared.environment.html#xtl.shared.environment.XTL_CONFIG"><code class="docutils literal notranslate"><span class="pre">XTL_CONFIG</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="xtl.shared.environment.html#xtl.shared.environment.XTL_FONTS_DIR"><code class="docutils literal notranslate"><span class="pre">XTL_FONTS_DIR</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.shared.environment.html#xtl.shared.environment.XTL_TEMP_DIR"><code class="docutils literal notranslate"><span class="pre">XTL_TEMP_DIR</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="xtl.shared.links.html"><code class="docutils literal notranslate"><span class="pre">xtl.shared.links</span></code> module</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="xtl.shared.links.html#xtl.shared.links.LINKS"><code class="docutils literal notranslate"><span class="pre">LINKS</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="xtl.shared.links.html#xtl.shared.links.Link"><code class="docutils literal notranslate"><span class="pre">Link</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.links.html#xtl.shared.links.Link.__init__"><code class="docutils literal notranslate"><span class="pre">Link.__init__()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.links.html#xtl.shared.links.Link.text"><code class="docutils literal notranslate"><span class="pre">Link.text</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.links.html#xtl.shared.links.Link.to_html"><code class="docutils literal notranslate"><span class="pre">Link.to_html()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.links.html#xtl.shared.links.Link.to_rich"><code class="docutils literal notranslate"><span class="pre">Link.to_rich()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.links.html#xtl.shared.links.Link.to_rst"><code class="docutils literal notranslate"><span class="pre">Link.to_rst()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="xtl.shared.links.html#xtl.shared.links.Link.url"><code class="docutils literal notranslate"><span class="pre">Link.url</span></code></a></li>
+</ul>
+</li>
 </ul>
 </li>
 </ul>
@@ -524,11 +594,11 @@
       </div>
     </a>
     <a class="right-next"
-       href="xtl.shared.dependencies.html"
+       href="xtl.shared.cli.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title"><code class="docutils literal notranslate"><span class="pre">xtl.shared.dependencies</span></code> module</p>
+        <p class="prev-next-title"><code class="docutils literal notranslate"><span class="pre">xtl.shared.cli</span></code> package</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
