@@ -9,7 +9,6 @@ import logging
 from typing import TYPE_CHECKING
 
 import rich.console
-import rich.highlighter
 import rich.panel
 import rich.segment
 import rich.table
@@ -17,47 +16,14 @@ import rich.text
 import rich.traceback
 from rich._log_render import LogRender
 
+from xtl.jobs.logging import pool_label
+
 if TYPE_CHECKING:
     from xtl.tui.console import ConsoleIO
 
 
-JOB_STYLES: dict[str, str] = {
-    'xtl.jobs.jobs.Job.job_id': 'blue',
-    'xtl.jobs.pool.BasePool.pool_id': 'magenta',
-}
-"""Style for formatting job and pool log messages."""
-
-
-class JobHighlighter(rich.highlighter.RegexHighlighter):
-    """
-    Highlighter for xtl.jobs.job.Job loggers.
-    """
-
-    base_style = 'xtl.jobs.jobs.Job.'
-    highlights = [
-        r'(?P<job_id>\[([^\]]+)\])',
-    ]
-
-    def highlight(self, text: rich.text.Text) -> None:
-        if 'Job' not in text.plain:
-            return
-        super().highlight(text)
-
-
-class PoolHighlighter(rich.highlighter.RegexHighlighter):
-    """
-    Highlighter for xtl.jobs.pools.BasePool loggers.
-    """
-
-    base_style = 'xtl.jobs.pool.BasePool.'
-    highlights = [
-        r'(?P<pool_id>\[([^\]]+)\])',
-    ]
-
-    def highlight(self, text: rich.text.Text) -> None:
-        if 'Pool' not in text.plain:
-            return
-        super().highlight(text)
+JOB_STYLE, POOL_STYLE = 'primary_muted', 'secondary_muted'
+"""The styles of the names of jobs and pools before their messages"""
 
 
 class BufferingHandler(logging.Handler):
@@ -97,16 +63,17 @@ class LogRenderer:
         self,
         console: 'ConsoleIO',
         *,
-        log_fmt: str = '[%(name)s] %(message)s',
-        highlighters: dict[str, rich.highlighter.Highlighter] | None = None,
+        name_fmt: str = '[%(name)s]',
         **kwargs,
     ) -> None:
+        """
+        :param console: The console to render the messages in.
+        :param name_fmt: How to write the name before each message, as in :class:`logging.Formatter`.
+        :param kwargs: Arguments of rich's renderer, *e.g.* ``show_time=False``.
+        """
         self._console = console
-        self._formatter = logging.Formatter(fmt=log_fmt)
-
-        self._highlighters: dict[str, rich.highlighter.Highlighter] = {}
-        if highlighters is not None:
-            self._highlighters.update(highlighters)
+        self._name_fmt = name_fmt
+        self._formatter = logging.Formatter(fmt=f'{name_fmt} %(message)s')
 
         self._render = LogRender(
             show_time=kwargs.get('show_time', True),
@@ -128,16 +95,27 @@ class LogRenderer:
             formatted = self._formatter.format(record)
         message = rich.text.Text(formatted)
 
-        for highlighter in self._highlighters.values():
-            message = highlighter(message)
+        if style := self._get_name_style(record):
+            message.stylize(style, 0, len(self._name_fmt % record.__dict__))
         if pool:
-            message = rich.text.Text.assemble((f'[{pool}]', 'xtl.jobs.pool.BasePool.pool_id'), message)
+            message = rich.text.Text.assemble((f'[{pool}]', POOL_STYLE), message)
 
         renderables: list[rich.console.ConsoleRenderable] = [message]
         if record.exc_info:
             renderables.append(rich.traceback.Traceback.from_exception(*record.exc_info, show_locals=False))
 
         return renderables
+
+    @staticmethod
+    def _get_name_style(record: logging.LogRecord) -> str | None:
+        """
+        The style of the name before a message. None if it's from something else than a pool or its jobs, *e.g.* a
+        library.
+        """
+        if not hasattr(record, 'live_pool'):
+            return None
+        # A pool's own messages have it as the last part of their logger's name
+        return JOB_STYLE if pool_label(record.name.rpartition('.')[2]) is None else POOL_STYLE
 
     def _create_level(self, record: logging.LogRecord) -> rich.text.Text:
         return rich.text.Text(
@@ -222,11 +200,6 @@ class LogPanel:
         """The labels of the pools by their ids, written before their messages"""
         self._renderer = LogRenderer(
             console=console,
-            log_fmt=kwargs.pop('log_fmt', None),
-            highlighters={
-                'job': JobHighlighter(),
-                'pool': PoolHighlighter(),
-            },
             **kwargs,
         )
 
@@ -245,12 +218,12 @@ class LogPanel:
         logs = [self._render(record) for record in self._handler.tail_records()]
 
         if not logs:
-            logs = [rich.text.Text('Waiting for logs...', style='dim italic', justify='center')]
+            logs = [rich.text.Text.from_markup('[muted][italic]Waiting for logs...[/][/]', justify='center')]
 
         return rich.panel.Panel(
             _LastLines(rich.console.Group(*logs), self.max_lines),
             title=self.title,
-            border_style='dim',
+            border_style='muted',
             subtitle=self.subtitle,  # Updated from LivePool.__aenter__
             subtitle_align='right',
         )

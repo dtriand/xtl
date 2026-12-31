@@ -44,9 +44,6 @@ MAY_NAME_COLORS = {
 TUI_MAY_NAME_COLORS = {
     # Where the styles are made
     'styles.py',
-    # The live display
-    'pools/logs.py',
-    'pools/progress.py',
 }
 TUI_DIRECTORIES_MAY_NAME_COLORS = {'forms'}  # They are drawn by textual, which doesn't know our styles
 

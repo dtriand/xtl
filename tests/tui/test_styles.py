@@ -1,4 +1,3 @@
-from dataclasses import asdict, fields
 import io
 
 import pytest
@@ -9,7 +8,7 @@ from rich.style import Style
 from xtl.tui.console import ConsoleIO
 from xtl.tui.styles import TERMINAL, XTL, Styles
 
-NAMES = [field.name for field in fields(Styles)]
+NAMES = list(TERMINAL.by_name())
 
 
 def get_contrast(one: str, other: str) -> float:
@@ -33,12 +32,15 @@ BACKGROUNDS = {
 
 
 @pytest.mark.parametrize('theme', XTL)
-def test_colors_are_readable(theme):
+def test_colors_are_easy_to_see(theme):
+    # What the waves in progress bars fade to is like the background
+    styles = {name: style for name, style in XTL[theme].by_name().items() if name != 'status.fade'}
     assert {
         (name, background)
-        for name, style in asdict(XTL[theme]).items()
+        for name, style in styles.items()
         for background in BACKGROUNDS[theme]
-        if get_contrast(Style.parse(style).color.name, background) < 4.5
+        # Text needs more contrast than bars
+        if get_contrast(Style.parse(style).color.name, background) < (3 if name.startswith('status.') else 4.5)
     } == set()
 
 
@@ -51,8 +53,8 @@ def make_console(styles: Styles = XTL['dark'], **kwargs) -> ConsoleIO:
 @pytest.mark.parametrize('name', NAMES)
 def test_styles_by_name(styles, name):
     expected = Console(file=io.StringIO(), color_system='truecolor', force_terminal=True, legacy_windows=False)
-    expected.print('text', style=getattr(styles, name))
-    expected.print('text', style=getattr(styles, name))
+    expected.print('text', style=styles.by_name()[name])
+    expected.print('text', style=styles.by_name()[name])
     console = make_console(styles)
     console.print(f'[{name}]text[/]')
     console.print_plain('text', style=name)
@@ -88,6 +90,19 @@ def test_styles_of_rich_match():
     assert styles['repr.path'].color.name == XTL['dark'].link
     assert styles['table.caption'].color.name == XTL['dark'].muted
     assert styles['table.caption'].italic
+    assert styles['bar.complete'].color.name == XTL['dark'].primary
+
+
+@pytest.mark.parametrize('theme', XTL)
+def test_rest_of_a_progress_bar_is_close_to_the_background(theme):
+    console = make_console(XTL[theme])
+    rest, bar = (console.get_style(name).color.name for name in ('bar.back', 'bar.complete'))
+    for background in BACKGROUNDS[theme]:
+        assert get_contrast(rest, background) < 2 < get_contrast(rest, bar)
+
+
+def test_waves_fade_to_the_rest_of_the_bar_on_a_light_background():
+    assert make_console(XTL['light']).get_style('bar.back').color.name == XTL['light'].status.fade
 
 
 @pytest.mark.parametrize('name', sorted(COLORS | {'dim', 'bold red'}))

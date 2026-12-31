@@ -43,18 +43,18 @@ class PoolState(StrEnum):
     """It stops its running jobs"""
 
 
-# The spinner of each state, and the color of the spinner and the description
+# The spinner of each state, and the style of the spinner and the description
 _SPINNERS = {
-    PoolState.STARTING: ('bounce', 'magenta'),
-    PoolState.RUNNING: ('dots', 'blue'),
-    PoolState.WAITING: ('dots10', 'magenta'),
-    PoolState.CANCELLING: ('star2', 'yellow'),
+    PoolState.STARTING: ('bounce', 'muted'),
+    PoolState.RUNNING: ('dots', 'primary'),
+    PoolState.WAITING: ('dots10', 'primary'),
+    PoolState.CANCELLING: ('star2', 'warning'),
 }
 
-# The parts that pulse need a color that can be made brighter and darker, so not one of the terminal's own
+# The parts that pulse need a color that can be made brighter and darker. These are for styles that have one of the
+#  terminal's own, which can't
 _RUNNING = ColorTriplet(50, 110, 220)
 _CANCELLING = ColorTriplet(220, 170, 40)
-_DARK, _BRIGHT = ColorTriplet(70, 70, 70), ColorTriplet(255, 255, 255)
 
 
 @dataclass(frozen=True)
@@ -114,27 +114,30 @@ class _Bar:
     def __rich_console__(self, console: Console, options: ConsoleOptions) -> RenderResult:
         width = options.max_width
         char = '-' if options.legacy_windows or options.ascii_only else '━'
+        fade, peak = (console.get_style(name).color.get_truecolor() for name in ('status.fade', 'status.peak'))
         start = 0
         for fraction, style in self._parts:
             end = max(start, min(width, round(width * fraction)))
             if isinstance(style, str):
                 yield Segment(char * (end - start), console.get_style(style))
             else:
-                yield from self._pulse(char, end - start, style)
+                yield from self._pulse(char, end - start, style, fade, peak)
             start = end
         # Without colors, the rest would look like the bar
         has_colors = console.color_system is not None and not console.no_color
         yield Segment((char if has_colors else ' ') * (width - start), console.get_style('bar.back'))
 
     @staticmethod
-    def _pulse(char: str, length: int, color: ColorTriplet) -> Iterable[Segment]:
+    def _pulse(
+        char: str, length: int, color: ColorTriplet, fade: ColorTriplet, peak: ColorTriplet
+    ) -> Iterable[Segment]:
         """
-        Waves that move to the right.
+        Waves that move to the right, between a color close to the background and one far from it.
         """
         now = time.monotonic()
         for i in range(length):
             wave = 0.5 * math.sin(2 * math.pi * (i / 20 - now / 1.5)) - 0.3
-            blended = blend_rgb(color, _BRIGHT if wave > 0 else _DARK, abs(wave))
+            blended = blend_rgb(color, peak if wave > 0 else fade, abs(wave))
             yield Segment(char, Style(color=Color.from_triplet(blended)))
 
     def __rich_measure__(self, console: Console, options: ConsoleOptions) -> Measurement:
@@ -254,19 +257,32 @@ class PoolProgress:
             self._spinners[state] = Spinner(name, style=style)
         return self._spinners[state]
 
+    def _get_color(self, style: str, default: ColorTriplet) -> ColorTriplet:
+        color = self._console.get_style(style).color
+        # Colors of the terminal have none
+        return color.triplet or default if color is not None else default
+
+    @property
+    def _running(self) -> ColorTriplet:
+        return self._get_color('status.primary', _RUNNING)
+
+    @property
+    def _cancelling(self) -> ColorTriplet:
+        return self._get_color('status.warning', _CANCELLING)
+
     def _make_bar(self, counts: PoolCounts, state: PoolState) -> RenderableType:
         total = max(1, counts.total)
         console = self._console
         if console.fancy_progress and console.color_system is not None and not console.no_color:
             ends = (counts.done / total, counts.finished / total, (counts.finished + counts.running) / total)
-            color = _CANCELLING if state is PoolState.CANCELLING else _RUNNING
-            return _Bar(zip(self._glide.move(ends), ('green', 'red', color)))
+            color = self._cancelling if state is PoolState.CANCELLING else self._running
+            return _Bar(zip(self._glide.move(ends), ('status.success', 'status.error', color)))
 
         if self._before_cancel is not None:
             _, running, fraction = self._before_cancel
             left = min(1.0, counts.running / running) if running else 0.0
             # A color that pulses is drawn as it is on a console without colors
-            return _Bar(zip(self._glide.move((fraction * left,)), (_CANCELLING,)))
+            return _Bar(zip(self._glide.move((fraction * left,)), (self._cancelling,)))
         self._glide.move((counts.finished / total,))
         return ProgressBar(total=total, completed=counts.finished, pulse=state is not PoolState.RUNNING)
 
@@ -280,10 +296,10 @@ class PoolProgress:
         """
         ``<done>+<failed>/<total>``, or ``<done>/<total>`` if none has failed.
         """
-        text = Text().append(f'{counts.done:,}', 'green' if counts.done else 'dim')
+        text = Text().append(f'{counts.done:,}', 'success' if counts.done else 'muted')
         if counts.failed:
-            text.append('+', 'dim').append(f'{counts.failed:,}', 'red')
-        return text.append(f'/{counts.total:,}', 'dim')
+            text.append('+', 'muted').append(f'{counts.failed:,}', 'error')
+        return text.append(f'/{counts.total:,}', 'muted')
 
     @property
     def _elapsed(self) -> Text:

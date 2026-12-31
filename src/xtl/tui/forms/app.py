@@ -2,7 +2,6 @@
 A program to edit a TOML file in a form. The file is only written once the model finds nothing wrong with it.
 """
 
-from dataclasses import asdict
 from pathlib import Path
 from typing import ClassVar, Protocol
 
@@ -208,7 +207,7 @@ class FormApp(TerminalApp[list[Path]]):
         for warning in warnings:
             body.append(f'Warning: {warning}\n\n', 'yellow')
         # Only the consoles of commands know the styles by their names
-        styles = asdict(TERMINAL)
+        styles = TERMINAL.by_name()
         diff = style_diff(self._file.diff(text))
         body.append_text(Text('\n').join(Text(line, styles.get(style, style)) for line, style in diff))
         self.push_screen(QuestionScreen('Save these changes?', ['Save', 'Go on editing'], body), answer)

@@ -3,6 +3,7 @@ Tests for the progress of pools: what it says about the jobs, and how it looks.
 """
 
 import io
+import math
 import re
 
 import pytest
@@ -15,6 +16,7 @@ from xtl.jobs.results import JobStatus
 from xtl.tui.console import ConsoleIO
 from xtl.tui.pools import progress
 from xtl.tui.pools.progress import PoolCounts, PoolProgress, PoolState
+from xtl.tui.styles import XTL
 
 GREEN, RED, PINK, BACK = '32', '31', '38;2;249;38;114', '38;5;237'
 D, F, R, Q, C = JobStatus.DONE, JobStatus.FAILED, JobStatus.RUNNING, JobStatus.QUEUED, JobStatus.CANCELLED
@@ -176,6 +178,17 @@ class TestBar:
         assert cells[GREEN] < parts(render(('Merging', progress))[0])[GREEN] < width // 2
         clock[0] += 5
         assert parts(render(('Merging', progress))[0])[GREEN] == pytest.approx(width / 2, abs=1)
+
+    @pytest.mark.parametrize('styles', XTL.values())
+    @pytest.mark.parametrize('is_cancelling, name', [(False, 'status.primary'), (True, 'status.warning')])
+    def test_pulses_in_the_color_of_the_style(self, clock, styles, is_cancelling, name):
+        progress = make(R, styles=styles)
+        if is_cancelling:
+            progress.cancel()
+        # The wave is at its color, neither brighter nor darker, where the sine is 0.6
+        clock[0] = -1.5 * math.asin(0.6) / (2 * math.pi)
+        color = progress._console.get_style(name).color.triplet
+        assert f'\x1b[38;2;{color.red};{color.green};{color.blue}m━' in render(('Merging', progress))[0]
 
     def test_simple(self, clock):
         progress = make(D, F, R, Q, fancy_progress=False)
