@@ -42,6 +42,16 @@ decide for themselves where theirs go, usually by ``TMPDIR`` (``TEMP`` on Window
 .. set-env:: XTL_TEMP_DIR /path/to/scratch
    :windows: C:\path\to\scratch
 
+.. _env-xtl-cli-theme:
+
+``XTL_CLI_THEME``
+-----------------
+The background of this terminal: ``dark``, ``light``, or ``auto``. It is used instead of ``theme`` in ``[cli.terminal]``
+of the config file (see :ref:`config-terminal`), *e.g.* if you have terminals with different backgrounds. Anything else
+is ignored, and so is the variable unless ``style`` is ``xtl``.
+
+.. set-env:: XTL_CLI_THEME light
+
 .. _env-editor:
 
 ``EDITOR`` and ``VISUAL``

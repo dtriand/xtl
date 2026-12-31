@@ -18,6 +18,7 @@ from xtl.jobs.exceptions import DependencyError
 from xtl.shared.cli import Caller, ExitCode
 from xtl.shared.cli.logging import CommandLog
 from xtl.tui import console as console_module
+from xtl.tui.styles import XTL
 from xtl.tui.console import ConsoleIO
 
 
@@ -138,6 +139,32 @@ class TestAttachConsole:
             print(*colors, console.striped_tables, console.fancy_progress)
 
         assert invoke(app) == (0, f'{colors} {colors} {striped} {fancy}\n')
+
+    @pytest.mark.parametrize(
+        'text, color',
+        [
+            ('', 'red'),
+            ('[cli.terminal]\ntheme = "light"', 'red'),
+            ('[cli.terminal]\nstyle = "xtl"', XTL['dark'].error),
+            ('[cli.terminal]\nstyle = "xtl"\ntheme = "light"', XTL['light'].error),
+            ('[cli.terminal]\nstyle = "xtl"\n[cli.format]\nrich = false', 'red'),
+        ],
+    )
+    def test_styles_of_the_config_file(self, monkeypatch, tmp_path, text, color):
+        file = tmp_path / 'xtl.toml'
+        file.write_text(text)
+        monkeypatch.setenv('XTL_CONFIG', str(file))
+        for name in ('COLORFGBG', 'XTL_CLI_THEME'):
+            monkeypatch.delenv(name, raising=False)
+        monkeypatch.setattr('rich.console.Console._detect_color_system', lambda console: ColorSystem.TRUECOLOR)
+        app = typer.Typer()
+
+        @app.command()
+        @attach_console()
+        def show(*, console: ConsoleIO):
+            print(*(output.get_style('error').color.name for output in (console, console._stderr_console)))
+
+        assert invoke(app) == (0, f'{color} {color}\n')
 
     def test_jobs_need_the_verbose_flag(self):
         with pytest.raises(ValueError, match='needs the flag --verbose'):

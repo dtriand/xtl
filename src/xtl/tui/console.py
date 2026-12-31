@@ -18,6 +18,7 @@ import rich.text
 from xtl.shared.cli import ExitCode
 from xtl.shared.cli.logging import current_log, get_run_name
 from xtl.shared.directories import XTL_STATE_DIR
+from xtl.tui.styles import TERMINAL, Styles, make_theme
 from xtl_core.system.compatibility import OS_LINUX, OS_MACOS, OS_WINDOWS
 
 if TYPE_CHECKING:
@@ -81,10 +82,22 @@ class LoggedConsole(rich.console.Console):
     A console that adds all it prints to the log of the command (see :mod:`xtl.shared.cli.logging`), if there is one:
     as plain text, with the answers to questions, but without live displays such as progress bars. Lines of text aren't
     folded there. The log gets it first, so that it is there even if it can't be printed.
+
+    It knows xtl's styles by their names, *e.g.* ``error`` (see :class:`~xtl.tui.styles.Styles`).
     """
 
     _log_writer: _LogWriter | None = None
     _is_logged: bool = True
+
+    def __init__(self, *args: Any, styles: Styles = TERMINAL, **kwargs: Any):
+        """
+        :param args: Arguments of :class:`rich.console.Console`.
+        :param styles: How xtl's styles look (default: in the colors of the terminal). A terminal with only 16 colors
+            always has the default, since the nearest of them can be another color, *e.g.* white for errors.
+        :param kwargs: Keyword arguments of :class:`rich.console.Console`.
+        """
+        super().__init__(*args, **kwargs)
+        self.push_theme(make_theme(styles if self.color_system in ('256', 'truecolor') else TERMINAL))
 
     def print(self, *objects: Any, **kwargs: Any) -> None:
         self._log(objects, kwargs)
@@ -165,7 +178,8 @@ class ConsoleIO(LoggedConsole):
         :param striped_tables: Whether every other row of a table is dimmed (see :meth:`print_table`).
         :param fancy_progress: Whether the progress bars of pools have parts for the jobs that are done, that have
             failed and that are running (see :class:`~xtl.tui.pools.progress.PoolProgress`).
-        :param kwargs: Keyword arguments of :class:`rich.console.Console`, *e.g.* ``stderr=True``.
+        :param kwargs: Keyword arguments of :class:`LoggedConsole` and :class:`rich.console.Console`, *e.g.*
+            ``stderr=True``.
         """
         super().__init__(*args, **kwargs)
         self.striped_tables = striped_tables

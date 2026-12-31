@@ -37,6 +37,11 @@ Directory with additional fonts for plots. Reserved for the plotting backends, w
 are still in development; it has no effect yet.
 """
 
+XTL_CLI_THEME: EnvVar[str] = EnvVar('XTL_CLI_THEME')
+"""
+The background of this terminal, instead of ``cli.terminal.theme`` in ``xtl.toml``: ``auto``, ``dark`` or ``light``.
+"""
+
 #######################
 # Variables of others #
 #######################

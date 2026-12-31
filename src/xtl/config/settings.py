@@ -478,6 +478,26 @@ class CLIConsoleFormatSettings(Settings):
     )
 
 
+class CLITerminalSettings(Settings):
+    """
+    How the CLI tools look in a terminal
+    """
+
+    # Model attributes
+    # NB: `xtl.tui.terminal` reads these from the file itself, without loading the settings
+    style: str = Option(
+        default='default',
+        choices=('default', 'xtl'),
+        desc='Colors of what commands print: those of the terminal, or XTL\'s own with "xtl"',
+    )
+    theme: str = Option(
+        default='auto',
+        choices=('auto', 'dark', 'light'),
+        desc='Background of the terminal, for the colors of the style "xtl". "auto" uses what the terminal says about '
+        'it, or else "dark"',
+    )
+
+
 class CLISettings(Settings):
     """
     Settings for CLI tools
@@ -485,6 +505,7 @@ class CLISettings(Settings):
 
     # Model attributes
     format: CLIConsoleFormatSettings = Option(default=CLIConsoleFormatSettings())
+    terminal: CLITerminalSettings = Option(default=CLITerminalSettings())
     autoproc: CLIAutoprocSettings = Option(default=CLIAutoprocSettings())
 
     max_fps: int = Option(default=10, gt=1, lt=60, desc='Maximum refreshes (per s) for live console elements')

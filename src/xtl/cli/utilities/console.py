@@ -18,6 +18,7 @@ from xtl.config.files import get_flag, read_active_values
 from xtl.shared.cli import Caller, CLIGroup, ExitCode
 from xtl.shared.cli.logging import current_log, logs_enabled
 from xtl.tui.console import SYSTEMS, ConsoleIO
+from xtl.tui.terminal import get_look
 
 
 class _Flag(NamedTuple):
@@ -98,12 +99,17 @@ def get_console(ctx: typer.Context | None, **kwargs: Any) -> ConsoleIO:
 
 def _get_format() -> dict[str, Any]:
     """
-    The arguments of :class:`~xtl.tui.console.ConsoleIO` that are set in ``xtl.toml``, under ``[cli.format]``.
+    The arguments of :class:`~xtl.tui.console.ConsoleIO` that are set in ``xtl.toml``, under ``[cli.format]`` and
+    ``[cli.terminal]``.
     """
     values = read_active_values()
     striped_tables = get_flag(values, lambda settings: settings.cli.format.striped_tables, default=True)
     fancy_progress = get_flag(values, lambda settings: settings.cli.format.fancy_progress, default=True)
-    arguments: dict[str, Any] = {'striped_tables': striped_tables, 'fancy_progress': fancy_progress}
+    arguments: dict[str, Any] = {
+        'styles': get_look(values).styles,
+        'striped_tables': striped_tables,
+        'fancy_progress': fancy_progress,
+    }
     if not get_flag(values, lambda settings: settings.cli.format.rich, default=True):
         arguments['color_system'] = None
     return arguments
@@ -191,8 +197,8 @@ def attach_console(
 
     1. the console is made from the flags. It knows what called the command (``console.caller``), and so where its files
        go (:meth:`ConsoleIO.get_state_file() <xtl.tui.console.ConsoleIO.get_state_file>`). How it prints colors, tables
-       and progress bars is set under ``[cli.format]`` in ``xtl.toml``. With ``--debug``, it prints where the log of the
-       command is, to stderr;
+       and progress bars is set under ``[cli.format]`` and ``[cli.terminal]`` in ``xtl.toml``. With ``--debug``, it
+       prints where the log of the command is, to stderr;
     2. with ``jobs``, the flags for jobs go into the settings;
     3. the operating system is checked, then the programs, where the flags for jobs say. If something is missing, the
        command says what, and ends with :attr:`ExitCode.REQUIREMENTS <xtl.shared.cli.ExitCode.REQUIREMENTS>`.
