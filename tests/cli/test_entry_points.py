@@ -78,6 +78,20 @@ def test_help_pages(name):
         assert re.findall(r'\{[\w:.-]+\}', command.help or '') == [], words
 
 
+@pytest.mark.parametrize('name', sorted(SCRIPTS.keys() - {'pdbapi'}))
+def test_short_option_for_help(name):
+    """``-h`` is the same as ``--help`` everywhere, so no command has another option with that name."""
+    script = SCRIPTS[name]
+    app = load(script)
+    callers = [words for words, _ in walk_commands(app, script.name)]
+    for words in sorted({words[:i] for words in callers for i in range(1, len(words) + 1)}):
+        short, long = invoke(app, *words[1:], '-h'), invoke(app, *words[1:], '--help')
+        assert short.exit_code == 0, short.output
+        assert 'Usage:' in short.output and short.output == long.output
+        # Only a command that runs has a log
+        assert find_command(app, script.name, [*words[1:], '-h']) is None
+
+
 PACKAGES = {
     name: module
     for name, script in SCRIPTS.items()

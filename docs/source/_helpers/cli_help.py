@@ -86,7 +86,8 @@ def _get_context(words: Words):
     import typer.main
 
     command = typer.main.get_command(_load_app(words[0]))
-    context = command.context_class(command, info_name=words[0])
+    # With its settings, e.g. the names of the option for the help, which the groups and commands in it take from it
+    context = command.context_class(command, info_name=words[0], **command.context_settings)
     for word in words[1:]:
         command = command.commands[word]
         context = command.context_class(command, info_name=word, parent=context)

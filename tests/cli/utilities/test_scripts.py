@@ -203,11 +203,15 @@ class TestLogs:
             make_script(command)()
         assert '# Stopped:' not in logs()[0]
 
-    def test_not_for_the_help(self, make_script, monkeypatch, logs):
+    @pytest.mark.parametrize('option', ['-h', '--help'])
+    def test_not_for_the_help(self, make_script, logs, capsys, option):
+        # The program is a single command here
         script = make_script(lambda: None)
-        sys.argv += ['--help']
-        with pytest.raises(SystemExit):
+        sys.argv += [option]
+        with pytest.raises(SystemExit) as e:
             script()
+        assert e.value.code == 0
+        assert 'Usage: tool' in capsys.readouterr().out
         assert logs() == []
 
     @pytest.mark.parametrize(
@@ -224,6 +228,8 @@ class TestLogs:
             ('', None),
             ('plot', None),
             ('top --help', None),
+            ('top -h', None),
+            ('top -- -h', ('top',)),
         ],
     )
     def test_find_command(self, args, expected):
@@ -300,6 +306,17 @@ def test_own_epilog_is_kept(monkeypatch):
     monkeypatch.setattr(scripts, 'import_object', lambda path: app)
     Script('tool', 'package.app').load()
     assert (app.info.epilog, app.registered_commands[0].epilog) == ('mine', 'also mine')
+
+
+def test_own_settings_are_kept(monkeypatch):
+    app = typer.Typer(context_settings={'max_content_width': 60})
+    app.command(context_settings={'ignore_unknown_options': True})(lambda: None)
+    monkeypatch.setattr(scripts, 'import_object', lambda path: app)
+    for _ in range(2):  # the same if the program is loaded again
+        Script('tool', 'package.app').load()
+        names = {'help_option_names': ['-h', '--help']}
+        assert app.info.context_settings == {'max_content_width': 60, **names}
+        assert app.registered_commands[0].context_settings == {'ignore_unknown_options': True, **names}
 
 
 @pytest.mark.parametrize('args', [['--help'], ['spacing', '--help'], []])

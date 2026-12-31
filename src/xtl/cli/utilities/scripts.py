@@ -33,6 +33,9 @@ from xtl_core.utils.imports import import_object
 # Import names of the optional packages that differ from their names on PyPI
 _IMPORT_NAMES = {'python-dateutil': ['dateutil'], 'matplotlib': ['matplotlib', 'mpl_toolkits'], 'pyfai': ['pyFAI']}
 
+HELP_OPTIONS = ('-h', '--help')
+"""What prints the help of any command. No command may have another option with one of these names"""
+
 
 def _optional_packages() -> set[str]:
     """
@@ -94,7 +97,9 @@ def find_command(app: Any, program: str, args: Sequence[str]) -> tuple[str, ...]
         its help or what the shell asks for when it completes a command.
     """
     options = args[: args.index('--')] if '--' in args else args
-    if '--help' in options or any(re.fullmatch(r'_.*_COMPLETE', name) for name in os.environ):
+    if any(option in options for option in HELP_OPTIONS) or any(
+        re.fullmatch(r'_.*_COMPLETE', name) for name in os.environ
+    ):
         return None
 
     commands: set[tuple[str, ...]] = {()}
@@ -133,6 +138,18 @@ def _add_epilog(app: 'Typer') -> None:
         command.epilog = command.epilog or epilog
     for group in app.registered_groups:
         _add_epilog(group.typer_instance)
+
+
+def _add_short_help(app: 'Typer') -> None:
+    """
+    Let all commands of a program print their help with ``-h`` too. Typer only has ``--help``.
+    """
+    # Groups and commands take the names from the program that they are in. If the program is a single command, typer
+    #  leaves out the program, so that the command needs them itself
+    for info in (app.info, *(app.registered_commands if len(app.registered_commands) == 1 else ())):
+        # NB: Settings that aren't set are a placeholder of typer's, with the default in its `value`
+        settings = getattr(info.context_settings, 'value', info.context_settings) or {}
+        info.context_settings = {'help_option_names': list(HELP_OPTIONS), **settings}
 
 
 def _fill_links(text: str) -> str:
@@ -189,6 +206,7 @@ class Script:
         if _is_typer(app):
             _add_epilog(app)
             _finish_help(app, self.name)
+            _add_short_help(app)
         return app
 
     def __call__(self) -> Any:
