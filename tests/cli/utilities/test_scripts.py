@@ -6,6 +6,7 @@ import sys
 import pytest
 import typer
 
+from tests.cli.helpers import to_plain
 from xtl.cli import entry_points
 from xtl.cli.utilities import scripts
 from xtl.cli.utilities.examples import Example, examples
@@ -211,7 +212,7 @@ class TestLogs:
         with pytest.raises(SystemExit) as e:
             script()
         assert e.value.code == 0
-        assert 'Usage: tool' in capsys.readouterr().out
+        assert 'Usage: tool' in to_plain(capsys.readouterr().out)
         assert logs() == []
 
     @pytest.mark.parametrize(

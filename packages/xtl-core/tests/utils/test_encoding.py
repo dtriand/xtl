@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 
@@ -54,7 +55,7 @@ def test_output():
         'import sys; from xtl_core.utils.encoding import replace_missing_characters; replace_missing_characters(); '
         'print("2\\u03b8"); print("\\u2264", file=sys.stderr); sys.stdout = None; replace_missing_characters()'
     )
-    done = subprocess.run(
-        [sys.executable, '-X', 'utf8=0', '-c', code], env={'PYTHONIOENCODING': 'cp1252'}, capture_output=True
-    )
+    # NB: On Windows, Python 3.10 doesn't start without some of the system's variables
+    env = {**os.environ, 'PYTHONIOENCODING': 'cp1252'}
+    done = subprocess.run([sys.executable, '-X', 'utf8=0', '-c', code], env=env, capture_output=True)
     assert (done.returncode, done.stdout.split(), done.stderr.split()) == (0, [b'2theta'], [b'<='])
