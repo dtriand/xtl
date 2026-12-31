@@ -30,6 +30,10 @@ class WorkflowSweep(Options):
     detector_distance: float | None = Option(default=None, desc='Distance of the detector along its normal, in mm')
 
 
+class ImagesNotInDirectoryError(ValueError):
+    """The images of a sweep are not in the directory to replace."""
+
+
 def _groups(nml: Any, name: str) -> list[Any]:
     """All the groups of a name: ``f90nml`` gives a list only if there are several."""
     groups = nml.get(name, [])
@@ -40,7 +44,8 @@ def _read(nml_file: str | Path, replace: tuple[str, str] | None) -> f90nml.Namel
     """
     Read a namelist file, with the directory of the images replaced if wanted.
 
-    :raises ValueError: If the file isn't valid, or images are not in the directory to replace.
+    :raises ImagesNotInDirectoryError: If images are not in the directory to replace.
+    :raises ValueError: If the file isn't valid.
     :raises OSError: If the file can't be opened.
     """
     try:
@@ -61,7 +66,7 @@ def _read(nml_file: str | Path, replace: tuple[str, str] | None) -> f90nml.Namel
             # Whole names of directories only: `/data/raw` is not in `/data/raw2/x`
             sweep['name_template'] = (new / template.relative_to(old)).as_posix()
         except ValueError:
-            raise ValueError(
+            raise ImagesNotInDirectoryError(
                 f'The images of sweep {i} of {nml_file} are not in {old.as_posix()}: {template.as_posix()}'
             ) from None
     return nml
@@ -93,8 +98,9 @@ def read_workflow_sweeps(nml_file: str | Path, replace: tuple[str, str] | None =
     :param nml_file: The path to the namelist file.
     :param replace: The directory in the paths of the images, and the one to replace it with, *e.g.*
         because they were copied. The file itself doesn't change.
-    :raises ValueError: If the file has no sweeps, their images are missing or not in the directory
-        to replace, or they name settings that aren't in the file.
+    :raises ImagesNotInDirectoryError: If images are not in the directory to replace.
+    :raises ValueError: If the file has no sweeps, their images are missing, or they name settings
+        that aren't in the file.
     :raises OSError: If the file can't be opened.
     """
     nml = _read(nml_file, replace)

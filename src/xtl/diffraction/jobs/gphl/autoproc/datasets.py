@@ -316,18 +316,7 @@ def read_csv(file: str | Path, defaults: DatasetPaths | None = None, *, workflow
     :raises OSError: If the file can't be opened.
     :raises ValueError: If the file isn't valid. The message has all lines with a problem.
     """
-    # NB: Excel puts a byte-order mark at the start
-    text = Path(file).read_text(encoding='utf-8-sig')
-    if not text.startswith('#'):
-        raise ValueError(f'The first line of {file} must have the names of the columns, and start with `#`')
-    try:
-        # NB: With the line break, a table never takes the text for the name of a file
-        table = Table.from_csv(f'{text}\n', header_line=0, header_char='#', comment_char='#', line_column='__line__')
-    except ValueError as e:
-        raise ValueError(f'{file} is not valid: {e}') from e
-    columns = [name.strip() for name in table.headers]
-    columns.remove('__line__')
-
+    columns, table = _read_table(file)
     path_columns = dataset_columns(workflow=workflow).keys() & DatasetPaths.model_fields.keys()
     row_columns = dataset_columns(workflow=workflow).keys() - path_columns
     options = AutoPROCOptions.flat_names()
@@ -350,7 +339,7 @@ def read_csv(file: str | Path, defaults: DatasetPaths | None = None, *, workflow
             paths = DatasetPaths(**{name: row[name] for name in path_columns & row.keys()})
             rows.append(
                 _checked_row(
-                    source=f'line {number}',
+                    source=_line_source(number),
                     paths=paths.with_defaults(defaults),
                     options={name: _read_value(name, row[name]) for name in options if name in row},
                     **{name: row[name] for name in row_columns & row.keys()},
@@ -358,12 +347,55 @@ def read_csv(file: str | Path, defaults: DatasetPaths | None = None, *, workflow
                 )
             )
         except ValueError as e:
-            problems.append(f'line {number}: {_message(e)}')
+            problems.append(f'{_line_source(number)}: {_message(e)}')
     if problems:
         raise ValueError(_list_problems(f'{file} is not valid', problems))
     if not rows:
         raise ValueError(f'{file} has no datasets')
     return DatasetList(rows=rows, unknown_columns=[name for name in columns if name and name not in known])
+
+
+def fill_csv(file: str | Path, values: Mapping[str, Mapping[str, str]]) -> Table:
+    """
+    The contents of a CSV file with other values in some of its columns, *e.g.* to write a new file. Columns that the
+    file doesn't have are added at the end. Comments and empty lines are left out.
+
+    :param file: The path to the file, which doesn't change.
+    :param values: The new values by the names of their columns, for each :attr:`DatasetRow.source` to change.
+    :raises OSError: If the file can't be opened.
+    :raises ValueError: If the file isn't valid.
+    """
+    columns, table = _read_table(file)
+    added = [name for name in dict.fromkeys(name for row in values.values() for name in row) if name not in columns]
+    columns += added
+    rows = []
+    for *cells, number in table:
+        cells += [''] * len(added)
+        for name, value in values.get(_line_source(number), {}).items():
+            cells[columns.index(name)] = value
+        rows.append(cells)
+    return Table(rows, headers=columns)
+
+
+def _read_table(file: str | Path) -> tuple[list[str], Table]:
+    """The names of the columns of a CSV file, and its rows, which have the number of their line as a last value."""
+    # NB: Excel puts a byte-order mark at the start
+    text = Path(file).read_text(encoding='utf-8-sig')
+    if not text.startswith('#'):
+        raise ValueError(f'The first line of {file} must have the names of the columns, and start with `#`')
+    try:
+        # NB: With the line break, a table never takes the text for the name of a file
+        table = Table.from_csv(f'{text}\n', header_line=0, header_char='#', comment_char='#', line_column='__line__')
+    except ValueError as e:
+        raise ValueError(f'{file} is not valid: {e}') from e
+    columns = [name.strip() for name in table.headers]
+    columns.remove('__line__')
+    return columns, table
+
+
+def _line_source(number: int) -> str:
+    """The :attr:`DatasetRow.source` of a line of a CSV file."""
+    return f'line {number}'
 
 
 def from_images(
