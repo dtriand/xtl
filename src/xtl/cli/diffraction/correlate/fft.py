@@ -32,7 +32,7 @@ def cli_diffraction_correlate_fft(
         None, '-t', '--2theta', help='2\u03b8 angle to inspect (in \u00b0)', rich_help_panel='Selection parameters'
     ),
     selection_q: float = typer.Option(
-        None, '-q', '--q', help='Q value to inspect (in nm\u207b\u00b9)', rich_help_panel='Selection parameters'
+        None, '-q', '--q', help='Q value to inspect (in 1/nm)', rich_help_panel='Selection parameters'
     ),
     # FFT parameters
     no_coeffs: int = typer.Option(
@@ -136,7 +136,7 @@ def cli_diffraction_correlate_fft(
             u0 = u0 if u0 == '\u00b0' else f' {u0}'
             u1 = u1 if u1 == '\u00b0' else f' {u1}'
             console.print(
-                f'Converted selection from {n0}={v0:.4f}{u0} to {n1}={v1:.4f}{u1} using \u03bb={wavelength:.4f} \u212b'
+                f'Converted selection from {n0}={v0:.4f}{u0} to {n1}={v1:.4f}{u1} using \u03bb={wavelength:.4f} \u00c5'
             )
 
     # Check if selection is within the radial range of the CCF

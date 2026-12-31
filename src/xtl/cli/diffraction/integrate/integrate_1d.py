@@ -104,7 +104,7 @@ def cli_diffraction_integrate_1d(
         console.print(f'Error: Failed to load geometry file {geometry} for image {input_images[i]}', style='error')
         raise typer.Exit(ExitCode.INPUT)
     g = images[0].geometry
-    console.print(f'Wavelength read from geometry file: {g.get_wavelength() * 1e10:.6f} \u212b')
+    console.print(f'Wavelength read from geometry file: {g.get_wavelength() * 1e10:.6f} \u00c5')
 
     try:
         for i, image in enumerate(images):

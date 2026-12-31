@@ -21,6 +21,24 @@ def print_radial_ids(ctx: typer.Context, explain_ids: bool):
         raise typer.Exit()
 
 
+def _align(values: list[RadialValue], given: RadialUnits) -> list[str]:
+    """
+    Values with their units as markup, with their decimal points below each other.
+
+    :param given: The units of the value that was given, which is in italics.
+    """
+    # All have six decimals, so the numbers only need the same width
+    numbers = ['\u221e' if np.isnan(value.value) else f'{value.value:,.6f}' for value in values]
+    width = max(len(number) for number in numbers)
+    texts = []
+    for value, number in zip(values, numbers):
+        space = '' if value.kind is RadialUnits.TWOTHETA_DEG else ' '
+        units = '' if np.isnan(value.value) else f'{space}{value.kind.physical_units.pretty}'
+        text = f'{number:>{width}}{units}'
+        texts.append(f'[i]{text}[/]' if value.kind is given else text)
+    return texts
+
+
 @app.command('spacing', help='Convert between 2\u03b8, d, q and s spacing')
 @exit_codes(
     {
@@ -46,7 +64,7 @@ def cli_math_spacing(
     ),
     # Radiation parameters
     wavelength: float = typer.Option(
-        None, '-w', '--wavelength', help='Wavelength in \u212b', min=0.001, rich_help_panel='Radiation parameters'
+        None, '-w', '--wavelength', help='Wavelength in \u00c5', min=0.001, rich_help_panel='Radiation parameters'
     ),
     energy: float = typer.Option(
         None, '-e', '--energy', help='Energy in keV', min=0.001, rich_help_panel='Radiation parameters'
@@ -79,7 +97,7 @@ def cli_math_spacing(
     if energy:
         wavelength = KEV_PER_A / energy
         if console.verbose:
-            console.print(f'Converted {energy:,.6f} keV to {wavelength:,.6f} \u212b', style='primary')
+            console.print(f'Converted {energy:,.6f} keV to {wavelength:,.6f} \u00c5', style='primary')
 
     if to_type is None and wavelength is None:
         console.print('Wavelength required to calculate all units', style='error')
@@ -108,19 +126,12 @@ def cli_math_spacing(
             s_nm = r.convert_to(RadialUnits.S_NM, wavelength=wavelength)
 
             table = Table(headers=[unit.kind.quantity.pretty for unit in (tth_deg, d_A, q_nm, s_nm)])
-            for line in [[tth_deg, d_A, q_A, s_A], [tth_rad, d_nm, q_nm, s_nm]]:
-                row = []
-                for q in line:
-                    if np.isnan(q.value):
-                        text = '\u221e'
-                    else:
-                        qs = '' if q.kind is RadialUnits.TWOTHETA_DEG else ' '
-                        text = f'{q.value:,.6f}{qs}{q.kind.physical_units.pretty}'
-                    if q.kind == r.kind:
-                        text = f'[i]{text}[/]'
-                    row.append(text)
-                table.add_row(row)
+            columns = [
+                _align(values, given=r.kind) for values in [[tth_deg, tth_rad], [d_A, d_nm], [q_A, q_nm], [s_A, s_nm]]
+            ]
+            for row in zip(*columns):
+                table.add_row(list(row))
 
-            console.print_table(table, caption=f'Assuming \u03bb={wavelength:,.6f} \u212b', box=None, markup=True)
+            console.print_table(table, caption=f'Assuming \u03bb={wavelength:,.6f} \u00c5', box=None, markup=True)
     if catcher.raised:
         raise typer.Exit(ExitCode.USAGE)

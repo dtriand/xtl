@@ -67,7 +67,7 @@ def get_geometry_info(geometry: 'Geometry') -> dict:
         'Rotation around horizontal axis [rot2 in \u00b0]': f'{math.degrees(geometry.rot2):.6g}',
         'Rotation around vertical axis [rot1 in \u00b0]': f'{math.degrees(geometry.rot1):.6g}',
         'Rotation around beam axis [rot3 in \u00b0]': f'{math.degrees(geometry.rot3):.6g}',
-        'Wavelength [wave in \u212b]': f'{geometry.wavelength * 1e10:.6g}',
+        'Wavelength [wave in \u00c5]': f'{geometry.wavelength * 1e10:.6g}',
     }
 
 
@@ -125,7 +125,7 @@ def cli_diffraction_geometry(*, console: ConsoleIO):
         )
         rot1 = console.ask('Enter detector rotation around vertical (y) axis [rot1 in \u00b0]', type=float, default=0.0)
         rot3 = console.ask('Enter detector rotation around beam (z) axis [rot3 in \u00b0]', type=float, default=0.0)
-        wavelength = console.ask('Enter wavelength [wave in \u212b]', type=float, default=1.0)
+        wavelength = console.ask('Enter wavelength [wave in \u00c5]', type=float, default=1.0)
 
         geometry = Geometry(
             detector=detector,

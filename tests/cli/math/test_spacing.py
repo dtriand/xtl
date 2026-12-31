@@ -15,18 +15,25 @@ class TestSpacing:
         assert exit_code == 0
         assert lines[0] == ['2\u03b8', 'd', 'q', 's']
         # The value that was given is in italics, which aren't seen here, but neither is their markup
-        assert lines[1][:3] == ['7.166643\u00b0', '8.000000', '\u212b']
+        assert lines[1][:3] == ['7.166643\u00b0', '8.000000', '\u00c5']
         assert lines[2][:4] == ['0.125082', 'rad', '0.800000', 'nm']
-        assert lines[3] == ['Assuming', '\u03bb=1.000000', '\u212b']
+        assert lines[3] == ['Assuming', '\u03bb=1.000000', '\u00c5']
+
+    @pytest.mark.parametrize('args', [(8, 'd_a', '-w', 1), (12000, 'd_a', '-w', 1), (170, '2th', '-w', 1)])
+    def test_aligned(self, args):
+        """The decimal points of each column are below each other."""
+        first, second = self.spacing(*args).output.splitlines()[1:3]
+        points = [[i for i, character in enumerate(line) if character == '.'] for line in (first, second)]
+        assert len(points[0]) == 4 and points[0] == points[1]
 
     def test_one_unit(self):
-        assert self.spacing(8, 'd_a', '-t', '2theta', '-w', 1) == (0, 'd=8.000000 \u212b is 2\u03b8=7.166643\u00b0\n')
+        assert self.spacing(8, 'd_a', '-t', '2theta', '-w', 1) == (0, 'd=8.000000 \u00c5 is 2\u03b8=7.166643\u00b0\n')
 
     def test_energy(self):
         args = (8, 'd_a', '-t', '2theta', '-e', 12)
-        result = 'd=8.000000 \u212b is 2\u03b8=7.404917\u00b0\n'
+        result = 'd=8.000000 \u00c5 is 2\u03b8=7.404917\u00b0\n'
         assert self.spacing(*args) == (0, result)
-        assert self.spacing(*args, '-v') == (0, f'Converted 12.000000 keV to 1.033202 \u212b\n{result}')
+        assert self.spacing(*args, '-v') == (0, f'Converted 12.000000 keV to 1.033202 \u00c5\n{result}')
 
     def test_identifiers(self):
         """Printed without the arguments that the command needs."""
