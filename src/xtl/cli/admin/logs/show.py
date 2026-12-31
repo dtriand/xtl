@@ -146,7 +146,7 @@ def cli_admin_logs_show(
 
 
 def _fail(console: ConsoleIO, message: str, code: ExitCode) -> NoReturn:
-    console.print_plain(message, style='red', stderr=True)
+    console.print_plain(message, style='error', stderr=True)
     raise typer.Exit(code)
 
 
@@ -202,20 +202,20 @@ def _describe_log(job: JobLog) -> str:
     from rich.markup import escape
 
     if job.path is None:
-        return '[dim]none[/]'
+        return '[muted]none[/]'
     if job.exists:
         return escape(str(job.path))
-    return '[dim]deleted[/]' if job.is_temporary else f'{escape(str(job.path))} [dim](missing)[/]'
+    return '[muted]deleted[/]' if job.is_temporary else f'{escape(str(job.path))} [muted](missing)[/]'
 
 
 def _print_log(log: LogFile, console: ConsoleIO, hidden: set[Part]) -> None:
     if not console.is_terminal and not hidden:
         print_lines(console, [Text(line) for line in log.lines])
         return
-    lines = [Text(line, 'dim') for line in log.lines[: log.header_size]]
+    lines = [Text(line, 'muted') for line in log.lines[: log.header_size]]
     for entry in log.entries:
         lines += format_entry(entry, log.lines[entry.first - 1 : entry.last], hidden)
-    lines += [Text(line, 'dim') for line in log.lines[len(log.lines) - log.footer_size :]]
+    lines += [Text(line, 'muted') for line in log.lines[len(log.lines) - log.footer_size :]]
     print_lines(console, lines)
 
 
@@ -243,7 +243,7 @@ def _print_messages(log: LogFile, console: ConsoleIO, level: Level, hidden: set[
     lines = []
     for entry in _find_messages(log, console, level):
         formatted = format_entry(entry, log.lines[entry.first - 1 : entry.last], hidden)
-        lines += [Text.assemble((f'{number}:', 'dim'), line) for number, line in enumerate(formatted, entry.first)]
+        lines += [Text.assemble((f'{number}:', 'muted'), line) for number, line in enumerate(formatted, entry.first)]
     if lines:
         print_lines(console, lines)
 
@@ -287,7 +287,7 @@ def _print_summary(log: LogFile, console: ConsoleIO, which: str | None) -> None:
         of a job.
     """
     console.print()
-    console.print_plain(f'Log: {log.path.absolute()}', style='dim')
+    console.print_plain(f'Log: {log.path.absolute()}', style='muted')
     for level in (Level.ERROR, Level.WARNING):
         # Critical ones count as errors
         is_error = level is Level.ERROR
@@ -298,7 +298,7 @@ def _print_summary(log: LogFile, console: ConsoleIO, which: str | None) -> None:
     if failed and which is not None:
         count = '1 job' if len(failed) == 1 else f'{len(failed)} jobs'
         console.print_plain(
-            f'{count} failed. To see why: {console.caller} {which} --job {failed[0]} --errors', style='red'
+            f'{count} failed. To see why: {console.caller} {which} --job {failed[0]} --errors', style='error'
         )
 
 

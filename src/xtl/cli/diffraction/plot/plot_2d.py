@@ -74,7 +74,7 @@ def cli_diffraction_plot_2d(
         images = get_image_frames(input_images)
     except ValueError as e:
         console.print_traceback(e)
-        console.print('Error: Failed to read all images', style='red')
+        console.print('Error: Failed to read all images', style='error')
         raise typer.Exit(ExitCode.INPUT)
 
     # Imports
@@ -106,21 +106,21 @@ def cli_diffraction_plot_2d(
         if hot_pixels:
             image.mask.mask_intensity_greater_than(hot_pixels)
             if verbose:
-                console.print(f'Masked hot pixels with intensity >= {hot_pixels}', style='cyan')
+                console.print(f'Masked hot pixels with intensity >= {hot_pixels}', style='primary')
         if normalize:
             mean = np.nanmean(image.data_masked)
             std = np.nanstd(image.data_masked)
             if zmin is not None and verbose:
-                console.print('Skipping zmin normalization: already set', style='yellow')
+                console.print('Skipping zmin normalization: already set', style='warning')
             else:
                 vmin = mean - nstd * std
             if zmax is not None and verbose:
-                console.print('Skipping zmax normalization: already set', style='yellow')
+                console.print('Skipping zmax normalization: already set', style='warning')
             else:
                 vmax = mean + nstd * std
             if verbose:
                 console.print(
-                    f'Normalization: mean={mean:.4e}, std={std:.4e}, zmin={vmin:.4e}, zmax={vmax:.4e}', style='cyan'
+                    f'Normalization: mean={mean:.4e}, std={std:.4e}, zmin={vmin:.4e}, zmax={vmax:.4e}', style='primary'
                 )
         else:
             if zmin is not None:
@@ -146,18 +146,18 @@ def cli_diffraction_plot_2d(
             if i == nimages - 1:
                 ax.cax.colorbar(m)
                 if verbose:
-                    console.print(f'Colorbar: zmin={vmin:.4e}, zmax={vmax:.4e}', style='cyan')
+                    console.print(f'Colorbar: zmin={vmin:.4e}, zmax={vmax:.4e}', style='primary')
         else:
             ax.set_title(f'{image.file.name}:{image.frame}')
             ax.cax.colorbar(m)
             if verbose:
-                console.print(f'Colorbar: zmin={vmin:.4e}, zmax={vmax:.4e}', style='cyan')
+                console.print(f'Colorbar: zmin={vmin:.4e}, zmax={vmax:.4e}', style='primary')
 
         # Save image
         if save or save_only:
             output_image = output_dir.expanduser().resolve() / f'{image.file.stem}.png'
             if output_image.exists() and not overwrite:
-                console.print(f'Error: File {output_image} already exists, use --force to overwrite', style='red')
+                console.print(f'Error: File {output_image} already exists, use --force to overwrite', style='error')
                 raise typer.Exit(ExitCode.OUTPUT)
 
             output_image.parent.mkdir(parents=True, exist_ok=True)

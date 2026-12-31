@@ -8,10 +8,10 @@ from xtl.shared.cli.log_files import LogFile, Outcome, find_logs
 from xtl.shared.cli.logging import current_log
 
 OUTCOME_STYLES = {
-    Outcome.COMPLETED: 'green',
-    Outcome.FAILED: 'red',
-    Outcome.STOPPED: 'yellow',
-    Outcome.UNFINISHED: 'yellow',
+    Outcome.COMPLETED: 'success',
+    Outcome.FAILED: 'error',
+    Outcome.STOPPED: 'warning',
+    Outcome.UNFINISHED: 'warning',
 }
 
 

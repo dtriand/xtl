@@ -52,10 +52,10 @@ def cli_config_dirs(as_json: bool = typer.Option(False, '--json', help='Output a
     table.add_column('Size', justify='right', no_wrap=True)
     table.add_column('Contents')
     for row in output:
-        size = si_units(row['size'], suffix='B', base=1024, digits=1) if row['exists'] else '[dim]missing[/]'
+        size = si_units(row['size'], suffix='B', base=1024, digits=1) if row['exists'] else '[muted]missing[/]'
         table.add_row(row['name'], escape(row['path']), size, escape(row['description']))
     console.print(table)
 
     for row in output:
         if row['variable']:
-            console.print(f'[dim]Set {row["variable"]} to use another directory for {row["name"]}.[/]')
+            console.print(f'[muted]Set {row["variable"]} to use another directory for {row["name"]}.[/]')

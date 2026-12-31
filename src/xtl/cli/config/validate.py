@@ -53,14 +53,14 @@ def cli_config_validate(
     errors, warnings = XTLSettings.check_file(file)
 
     for error in errors:
-        console.print(f'[red]Error:[/] {escape(error)}')
+        console.print(f'[error]Error:[/] {escape(error)}')
     for warning in warnings:
-        console.print(f'[yellow]Warning:[/] {escape(warning)}')
+        console.print(f'[warning]Warning:[/] {escape(warning)}')
 
     if errors:
-        console.print('[red]File is invalid: XTL will fall back to in-memory defaults when loading this file. [/]')
+        console.print('[error]File is invalid: XTL will fall back to in-memory defaults when loading this file. [/]')
         raise typer.Exit(ExitCode.INPUT)
     elif warnings:
-        console.print(f'[yellow]File is valid with {count_noun(len(warnings), "warning")}.[/]')
+        console.print(f'[warning]File is valid with {count_noun(len(warnings), "warning")}.[/]')
     else:
-        console.print('[green]File is valid.[/]')
+        console.print('[success]File is valid.[/]')

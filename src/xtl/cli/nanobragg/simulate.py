@@ -89,7 +89,7 @@ async def cli_nanobragg_simulate(
     from xtl.nanobragg.config import NanoBraggOptions
 
     if options_file.suffix not in ['.json', '.toml']:
-        console.print('Options file must be JSON or TOML', style='red')
+        console.print('Options file must be JSON or TOML', style='error')
         raise typer.Exit(ExitCode.INPUT)
 
     try:
@@ -103,7 +103,7 @@ async def cli_nanobragg_simulate(
 
     if mtz:
         mtz = mtz.resolve()
-        console.print(f'Using reflections from: [dim]{mtz}[/dim]')
+        console.print(f'Using reflections from: [muted]{mtz}[/muted]')
         options.structure.reflections = mtz
 
     output_dir = output_dir.resolve()
@@ -111,18 +111,20 @@ async def cli_nanobragg_simulate(
     results = find_results(output_dir)
     if results and not force:
         message = f'Error: Results of an earlier simulation are in: {output_dir}\nUse --force to replace them.'
-        console.print_plain(message, style='red', stderr=True)
+        console.print_plain(message, style='error', stderr=True)
         raise typer.Exit(ExitCode.OUTPUT)
     try:
         if results:
             files = count_noun(len(results), 'file')
-            console.print_plain(f'Warning: Replacing {files} of an earlier simulation in: {output_dir}', style='yellow')
+            console.print_plain(
+                f'Warning: Replacing {files} of an earlier simulation in: {output_dir}', style='warning'
+            )
             # All of them, since the new simulation can have fewer images
             for path in results:
                 path.unlink()
         input_file = options.to_json(output_dir / OPTIONS_FILE)
     except OSError as e:
-        console.print_plain(f'Error: Could not write to the output directory: {e}', style='red', stderr=True)
+        console.print_plain(f'Error: Could not write to the output directory: {e}', style='error', stderr=True)
         raise typer.Exit(ExitCode.OUTPUT) from e
 
     # TODO: Propagate job_options to NanoBraggJob
@@ -142,6 +144,6 @@ async def cli_nanobragg_simulate(
         # TODO: Progress tracking for nanoBragg job
         (result,) = await pool.launch()
     if not result or not result.success:
-        console.print_plain(f'Simulation failed, its files are in: {output_dir}', style='red', stderr=True)
+        console.print_plain(f'Simulation failed, its files are in: {output_dir}', style='error', stderr=True)
         return
-    console.print_plain(f'Simulation completed, its images are in: {output_dir / IMAGES_DIRECTORY}', style='green')
+    console.print_plain(f'Simulation completed, its images are in: {output_dir / IMAGES_DIRECTORY}', style='success')

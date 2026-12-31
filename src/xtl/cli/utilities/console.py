@@ -128,7 +128,7 @@ def _print_log_file(console: ConsoleIO) -> None:
     else:
         text = 'Log: (none)'
     with console.dont_log():
-        console.print_plain(text, style='dim', stderr=True)
+        console.print_plain(text, style='muted', stderr=True)
 
 
 def _has_context(func: Callable[..., Any]) -> bool:

@@ -229,9 +229,9 @@ class PoolDisplay:
         for label, (failed, total) in jobs.items():
             if failed:
                 prefix = f'{label}: ' if label and self._is_shared else ''
-                self._console.print_plain(f'{prefix}{failed:,} of {total:,} jobs failed', style='red', stderr=True)
+                self._console.print_plain(f'{prefix}{failed:,} of {total:,} jobs failed', style='error', stderr=True)
         if any(report.has_error for report in self._reports):
-            self._console.print('An error occurred while executing jobs', style='red', stderr=True)
+            self._console.print('An error occurred while executing jobs', style='error', stderr=True)
 
         if (log := current_log()) is not None:
             # The log doesn't need to say it
@@ -243,4 +243,4 @@ class PoolDisplay:
         reported = {None, *(report.pool_id for report in self._reports)}
         self.log_panel.replay(r for r in self.buffer.errors() if getattr(r, 'live_pool', None) in reported)
         if settings.cli.job_logs and any(failed for failed, _ in jobs.values()):
-            self._console.print('The full log of a job is in xtl.log, in its directory', style='dim', stderr=True)
+            self._console.print('The full log of a job is in xtl.log, in its directory', style='muted', stderr=True)

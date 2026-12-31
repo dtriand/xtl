@@ -57,7 +57,7 @@ def cli_math_spacing(
     from_type = RadialUnits.by_alias(quantity)
     if from_type is None:
         console.print(
-            f'Unknown identifier {quantity!r} for radial units. Use --ids to see all valid identifiers.', style='red'
+            f'Unknown identifier {quantity!r} for radial units. Use --ids to see all valid identifiers.', style='error'
         )
         raise typer.Exit(ExitCode.USAGE)
 
@@ -68,21 +68,21 @@ def cli_math_spacing(
         if to_type is None:
             console.print(
                 f'Unknown identifier --to={to_quantity!r} for radial units. Use --ids to see all valid identifiers.',
-                style='red',
+                style='error',
             )
             raise typer.Exit(ExitCode.USAGE)
 
     # Convert energy to wavelength
     if wavelength is not None and energy is not None:
-        console.print('Please specify either wavelength or energy, not both.', style='red')
+        console.print('Please specify either wavelength or energy, not both.', style='error')
         raise typer.Exit(ExitCode.USAGE)
     if energy:
         wavelength = KEV_PER_A / energy
         if console.verbose:
-            console.print(f'Converted {energy:,.6f} keV to {wavelength:,.6f} \u212b', style='cyan')
+            console.print(f'Converted {energy:,.6f} keV to {wavelength:,.6f} \u212b', style='primary')
 
     if to_type is None and wavelength is None:
-        console.print('Wavelength required to calculate all units', style='red')
+        console.print('Wavelength required to calculate all units', style='error')
         raise typer.Exit(ExitCode.USAGE)
 
     from xtl.cli.utils import Catcher

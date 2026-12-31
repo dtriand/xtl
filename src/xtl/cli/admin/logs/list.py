@@ -104,7 +104,7 @@ def cli_admin_logs_list(
     table.add_column('Duration', no_wrap=True, justify='right')
     table.add_column('Command', no_wrap=True, overflow='ellipsis', ratio=1)
     for row in output:
-        style = OUTCOME_STYLES.get(row['outcome'], 'dim')
+        style = OUTCOME_STYLES.get(row['outcome'], 'muted')
         table.add_row(
             str(row['number'] or ''),
             # Without its time zone

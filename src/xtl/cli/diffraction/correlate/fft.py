@@ -66,10 +66,10 @@ def cli_diffraction_correlate_fft(
 
     # Check if at least one selection parameter is provided
     if selection_2theta is None and selection_q is None:
-        console.print('Select a 2\u03b8 angle or Q value to calculate FFT (--2theta, --q)', style='red')
+        console.print('Select a 2\u03b8 angle or Q value to calculate FFT (--2theta, --q)', style='error')
         raise typer.Exit(ExitCode.USAGE)
     elif selection_2theta is not None and selection_q is not None:
-        console.print('Select only one parameter to calculate FFT (--2theta, --q)', style='red')
+        console.print('Select only one parameter to calculate FFT (--2theta, --q)', style='error')
         raise typer.Exit(ExitCode.USAGE)
 
     from xtl.units.scattering.radial import RadialUnits, RadialValue
@@ -89,7 +89,7 @@ def cli_diffraction_correlate_fft(
             if key not in acc.data.keys():
                 raise ValueError(f'Missing key {key!r} in CCF file {ccf_file}')
     if catcher.raised:
-        console.print(f'Error: Failed to load CCF file {ccf_file}', style='red')
+        console.print(f'Error: Failed to load CCF file {ccf_file}', style='error')
         raise typer.Exit(ExitCode.INPUT)
 
     # Load azimuthal integration data
@@ -101,7 +101,7 @@ def cli_diffraction_correlate_fft(
                 if key not in ai2.data.keys():
                     raise ValueError(f'Missing key {key!r} in 2D azimuthal integration file {ai2_file}')
         if catcher.raised:
-            console.print(f'Error: Failed to load azimuthal integration file {ai2_file}', style='red')
+            console.print(f'Error: Failed to load azimuthal integration file {ai2_file}', style='error')
             raise typer.Exit(ExitCode.INPUT)
 
     # Get geometry from CCF file
@@ -112,16 +112,16 @@ def cli_diffraction_correlate_fft(
         if verbose > 2:
             from rich.pretty import Pretty
 
-            console.print('Geometry read from CCF file:', style='cyan')
+            console.print('Geometry read from CCF file:', style='primary')
             console.print(Pretty(dict(geometry.get_config()), indent_guides=True))
     if catcher.raised:
-        console.print(f'Error: Failed to parse geometry information from {ccf_file}', style='red')
+        console.print(f'Error: Failed to parse geometry information from {ccf_file}', style='error')
         raise typer.Exit(ExitCode.INPUT)
 
     # Get the radial units of the CCF
     r = get_radial_units_from_header(acc.header)
     if r is None:
-        console.print('Error: Failed to get radial units from CCF file header', style='red')
+        console.print('Error: Failed to get radial units from CCF file header', style='error')
         raise typer.Exit(ExitCode.INPUT)
     console.print(f'Radial units in CCF file: {r.quantity.pretty} ({r.physical_units.pretty})')
 
@@ -143,7 +143,7 @@ def cli_diffraction_correlate_fft(
     radial_min, radial_max = acc.data['radial'].min(), acc.data['radial'].max()
     if selection.value < radial_min or selection.value > radial_max:
         console.print(
-            f'Error: Selection is outside the radial range of the CCF: {[radial_min, radial_max]}', style='red'
+            f'Error: Selection is outside the radial range of the CCF: {[radial_min, radial_max]}', style='error'
         )
         raise typer.Exit(ExitCode.USAGE)
 
@@ -161,12 +161,12 @@ def cli_diffraction_correlate_fft(
         ccf_delta = ccf[:, ccf_i]
         if np.any(np.isnan(ccf_delta)):
             if fill_value is not None:
-                console.print(f'Replacing missing values in CCF with {fill_value}', style='yellow')
+                console.print(f'Replacing missing values in CCF with {fill_value}', style='warning')
                 ccf_delta = np.nan_to_num(ccf_delta, nan=fill_value)
             else:
                 console.print(
                     'Warning: NaN values found in CCF data. FFT will be empty. Use --fill to replace the NaNs.',
-                    style='yellow',
+                    style='warning',
                 )
         fc = np.fft.fft(ccf_delta) / len(ccf_delta)
         fc = np.abs(fc)
@@ -213,16 +213,16 @@ def cli_diffraction_correlate_fft(
         mean = np.nanmean(ccf)
         std = np.nanstd(ccf)
         if zmin is not None and verbose:
-            console.print('Skipping zmin normalization: already set', style='yellow')
+            console.print('Skipping zmin normalization: already set', style='warning')
         else:
             vmin = np.max([mean - nstd * std, vmin])
         if zmax is not None and verbose:
-            console.print('Skipping zmax normalization: already set', style='yellow')
+            console.print('Skipping zmax normalization: already set', style='warning')
         else:
             vmax = np.min([mean + nstd * std, vmax])
         if verbose:
             console.print(
-                f'Normalization: mean={mean:.4e}, std={std:.4e}, zmin={vmin:.4e}, zmax={vmax:.4e}', style='cyan'
+                f'Normalization: mean={mean:.4e}, std={std:.4e}, zmin={vmin:.4e}, zmax={vmax:.4e}', style='primary'
             )
     else:
         if zmin is not None:
@@ -266,16 +266,16 @@ def cli_diffraction_correlate_fft(
             mean = np.nanmean(intensities)
             std = np.nanstd(intensities)
             if zmin is not None and verbose:
-                console.print('Skipping zmin normalization: already set', style='yellow')
+                console.print('Skipping zmin normalization: already set', style='warning')
             else:
                 vmin = np.max([mean - nstd * std, vmin])
             if zmax is not None and verbose:
-                console.print('Skipping zmax normalization: already set', style='yellow')
+                console.print('Skipping zmax normalization: already set', style='warning')
             else:
                 vmax = np.min([mean + nstd * std, vmax])
             if verbose:
                 console.print(
-                    f'Normalization: mean={mean:.4e}, std={std:.4e}, zmin={vmin:.4e}, zmax={vmax:.4e}', style='cyan'
+                    f'Normalization: mean={mean:.4e}, std={std:.4e}, zmin={vmin:.4e}, zmax={vmax:.4e}', style='primary'
                 )
         else:
             if zmin is not None:

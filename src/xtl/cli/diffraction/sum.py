@@ -47,13 +47,15 @@ def cli_diffraction_sum(
         images = get_image_frames(input_images)
     except ValueError as e:
         console.print_traceback(e)
-        console.print('Error: Failed to read all images', style='red')
+        console.print('Error: Failed to read all images', style='error')
         raise typer.Abort()
 
     shape = images[0].data.shape
     for i, image in enumerate(images[1:]):
         if image.data.shape != shape:
-            console.print(f'Error: Image {input_images[i + 1]} has a different shape than the first image', style='red')
+            console.print(
+                f'Error: Image {input_images[i + 1]} has a different shape than the first image', style='error'
+            )
             raise typer.Abort()
 
     data = images[0].data
@@ -79,7 +81,7 @@ def cli_diffraction_sum(
     else:
         output_image = (output_dir / 'summed.npy').resolve()
     if output_image.exists() and not overwrite:
-        console.print(f'Error: File {output_image} already exists, use --force to overwrite', style='red')
+        console.print(f'Error: File {output_image} already exists, use --force to overwrite', style='error')
         raise typer.Abort()
     output_image.parent.mkdir(parents=True, exist_ok=True)
     np.save(output_image, data)

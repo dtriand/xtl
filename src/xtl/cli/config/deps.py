@@ -64,7 +64,7 @@ def cli_config_deps(
 
     # Shells: whether their executable exists
     system = DefaultShell().name
-    table = Table(box=None, pad_edge=False, title='Shells', title_justify='left', title_style='bold')
+    table = Table(box=None, pad_edge=False, title='Shells', title_justify='left', title_style='secondary')
     table.add_column('Shell')
     table.add_column('Executable', overflow='fold')
     table.add_column('Found')
@@ -74,9 +74,9 @@ def cli_config_deps(
         instance = member.get()
         found = Path(instance.executable).is_file()
         table.add_row(
-            f'{member.value} [dim](default)[/]' if member.value == system else member.value,
+            f'{member.value} [muted](default)[/]' if member.value == system else member.value,
             escape(instance.executable),
-            '[green]Yes[/]' if found else '[red]No[/]',
+            '[success]Yes[/]' if found else '[error]No[/]',
         )
     console.print(table)
     console.print()
@@ -87,7 +87,7 @@ def cli_config_deps(
         f'unknown dependency {name} (not in the [dependencies] of xtl.toml)' for name in unknown_dependencies(names)
     ]
     details: list[tuple[str, str]] = []
-    table = Table(box=None, pad_edge=False, title='Dependencies', title_justify='left', title_style='bold')
+    table = Table(box=None, pad_edge=False, title='Dependencies', title_justify='left', title_style='secondary')
     table.add_column('Name')
     table.add_column('Compute site')
     table.add_column('Shell')
@@ -101,7 +101,7 @@ def cli_config_deps(
             site, chosen = select_site_and_shell([name], compute_site=compute_site, default_shell=shell)
         except (DependencyError, ValueError) as error:
             problems.append(f'{name} could not be checked: {error}')
-            table.add_row(name, site_name, '', '', '[yellow]Not checked[/]')
+            table.add_row(name, site_name, '', '', '[warning]Not checked[/]')
             continue
 
         # A fresh check, not one remembered from earlier
@@ -110,7 +110,7 @@ def cli_config_deps(
         problems.extend(check.problems())
         if not check.found and check.details:
             details.append((f'{name} ({site_name}, {chosen.name})', check.details))
-        found = '[green]Yes[/]' if check.found else '[yellow]Not checked[/]' if check.error else '[red]No[/]'
+        found = '[success]Yes[/]' if check.found else '[warning]Not checked[/]' if check.error else '[error]No[/]'
         table.add_row(name, site_name, chosen.name, escape(describe_setup(dependency, site)), found)
 
     if table.rows:
@@ -120,23 +120,23 @@ def cli_config_deps(
             *([f'modules {", ".join(settings.dependencies.modules)}'] if settings.dependencies.modules else []),
         ]
         if common:
-            console.print(f'[dim]Set up for every job: {escape("; ".join(common))}[/]')
+            console.print(f'[muted]Set up for every job: {escape("; ".join(common))}[/]')
         console.print()
 
     if not settings.dependencies.check:
-        console.print('[yellow]Checks are switched off for jobs (dependencies.check = false).[/]')
+        console.print('[warning]Checks are switched off for jobs (dependencies.check = false).[/]')
 
     if not problems:
-        console.print('[green]All dependencies found.[/]')
+        console.print('[success]All dependencies found.[/]')
         return
 
-    console.print('Missing dependencies:', style='bold red')
+    console.print('[bold]Missing dependencies:[/]', style='error')
     for problem in problems:
-        console.print(f'- {escape(problem)}', style='red')
+        console.print(f'- {escape(problem)}', style='error')
     if console.verbose:
         for label, text in details:
-            console.print(f'What the check of {escape(label)} printed:', style='bold')
-            console.print(escape(text), style='dim')
+            console.print(f'What the check of {escape(label)} printed:', style='secondary')
+            console.print(escape(text), style='muted')
     elif details:
         console.print('Run with -v to see what the checks printed.')
     console.print(

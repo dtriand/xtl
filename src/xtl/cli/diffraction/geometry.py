@@ -99,7 +99,7 @@ def cli_diffraction_geometry(*, console: ConsoleIO):
             table = Table([d.values() for d in detector_list.values()], headers=headers)
             console.print_table(table, title='Available detectors', box=None)
             if answer != '?':
-                console.print(f'Unknown detector alias: {answer!r}', style='red')
+                console.print(f'Unknown detector alias: {answer!r}', style='error')
                 console.print('Choose a detector alias from the list above.')
             continue
 
@@ -161,4 +161,4 @@ def cli_diffraction_geometry(*, console: ConsoleIO):
                 continue
             file.unlink(missing_ok=True)
         geometry.save(file)
-        console.print(f'Geometry saved to {file}', style='green')
+        console.print(f'Geometry saved to {file}', style='success')

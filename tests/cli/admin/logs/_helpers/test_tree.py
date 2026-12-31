@@ -1,11 +1,11 @@
 import io
 
 import pytest
-from rich.console import Console
 
 from tests.cli.admin.logs.conftest import TIME, show, styles, write
 from xtl.cli.admin.logs._helpers.tree import make_tree, print_tree
 from xtl.shared.cli.log_files import LogFile
+from xtl.tui.console import LoggedConsole
 
 
 class TestTree:
@@ -24,7 +24,7 @@ class TestTree:
     @staticmethod
     def get_labels(log: LogFile) -> dict[str, dict[str, str]]:
         """What is on the branches, with the parts that have a style."""
-        console = Console(file=io.TextIOWrapper(io.BytesIO(), encoding='utf-8'))
+        console = LoggedConsole(file=io.TextIOWrapper(io.BytesIO(), encoding='utf-8'))
         labels, trees = {}, [make_tree(log, log.entries, console)]
         while trees:
             tree = trees.pop()
@@ -35,7 +35,7 @@ class TestTree:
     @staticmethod
     def print(log: LogFile, encoding: str = 'utf-8', **kwargs) -> list[str]:
         """The lines that a console prints."""
-        console = Console(file=io.TextIOWrapper(io.BytesIO(), encoding=encoding, newline='\n'), **kwargs)
+        console = LoggedConsole(file=io.TextIOWrapper(io.BytesIO(), encoding=encoding, newline='\n'), **kwargs)
         print_tree(console, make_tree(log, log.entries, console))
         console.file.flush()
         return console.file.buffer.getvalue().decode(encoding).splitlines()
@@ -104,10 +104,10 @@ class TestTree:
     def test_colors(self):
         """Names of jobs have the color of the worst message in them. What the tree is drawn with has none."""
         labels = self.get_labels(write('xtl.test fit', text=self.TEXT))
-        assert labels['15:45:01,000 DEBUG    earlier'] == {'15:45:01,000': 'dim', 'DEBUG   ': 'green'}
+        assert labels['15:45:01,000 DEBUG    earlier'] == {'15:45:01,000': 'muted', 'DEBUG   ': 'logging.level.debug'}
         assert labels['Outer|1'] == {'Outer|1': 'bold yellow'}
         assert labels['Outer|2'] == {'Outer|2': 'bold blue'}
-        assert labels['AsyncPool#Xa'] == {'AsyncPool#Xa': 'magenta'}
+        assert labels['AsyncPool#Xa'] == {'AsyncPool#Xa': 'secondary_muted'}
 
     def test_colors_of_steps(self):
         """They have the color of their job, but the jobs that they start have their own."""

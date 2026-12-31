@@ -123,7 +123,7 @@ def cli_admin_clean(
             if not targets or target in targets
         }
     except PermissionError as e:
-        console.print_plain(f'Error: {e}', style='red', stderr=True)
+        console.print_plain(f'Error: {e}', style='error', stderr=True)
         raise typer.Exit(ExitCode.OUTPUT) from e
 
     _print_items(found, ages, console)
@@ -137,7 +137,7 @@ def cli_admin_clean(
             words.append('--all')
         elif older_than is not None:
             words += ['--older-than', older_than.replace(' ', '')]
-        console.print_plain(f'To delete: {" ".join(words)}', style='dim')
+        console.print_plain(f'To delete: {" ".join(words)}', style='muted')
         return
 
     console.confirm_or_exit(f'Delete {_describe(items)}?')
@@ -147,7 +147,7 @@ def cli_admin_clean(
             _delete(item.path)
             deleted.append(item)
         except OSError as e:
-            console.print_plain(f'Error: Could not delete {item.path}: {e}', style='red', stderr=True)
+            console.print_plain(f'Error: Could not delete {item.path}: {e}', style='error', stderr=True)
     if Target.LOGS in found:
         _forget_last_log()
     console.print_plain(f'Deleted {_describe(deleted)}')
@@ -207,14 +207,14 @@ def _print_items(found: dict[Target, list[Item]], ages: dict[Target, str], conso
     table.add_column('Size', justify='right', no_wrap=True)
     table.add_column('Directory', overflow='fold')
     for target, items in found.items():
-        age = ages[target] if parse_duration(ages[target]) else '[dim]any age[/]'
+        age = ages[target] if parse_duration(ages[target]) else '[muted]any age[/]'
         size = _format_size(sum(item.size for item in items))
         table.add_row(target.value, age, str(len(items)), size, escape(str(directories[target].path)))
     console.print_table(table)
     if console.verbose:
         for items in found.values():
             for item in items:
-                console.print_plain(str(item.path), style='dim')
+                console.print_plain(str(item.path), style='muted')
 
 
 def _describe(items: list[Item]) -> str:
