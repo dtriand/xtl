@@ -26,6 +26,21 @@ class TestSpacing:
         points = [[i for i, character in enumerate(line) if character == '.'] for line in (first, second)]
         assert len(points[0]) == 4 and points[0] == points[1]
 
+    @pytest.mark.parametrize(
+        'value, units, expected',
+        [
+            (0, 'q_a', ['0.000000\u00b0', '-', '0.000000', '1/\u00c5', '0.000000', '1/\u00c5']),
+            (0, 'd_a', ['-', '0.000000', '\u00c5', '-', '-']),
+            # Too small for an angle with this wavelength
+            (0.4, 'd_a', ['-', '0.400000', '\u00c5', '15.707963', '1/\u00c5', '2.500000', '1/\u00c5']),
+        ],
+    )
+    def test_no_value(self, value, units, expected):
+        exit_code, output = self.spacing(value, units, '-w', 1)
+        lines = [line.split() for line in output.splitlines()]
+        # Without warnings of Python
+        assert (exit_code, len(lines), lines[1]) == (0, 4, expected)
+
     def test_one_unit(self):
         assert self.spacing(8, 'd_a', '-t', '2theta', '-w', 1) == (0, 'd=8.000000 \u00c5 is 2\u03b8=7.166643\u00b0\n')
 

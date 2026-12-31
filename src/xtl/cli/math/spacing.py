@@ -21,6 +21,16 @@ def print_radial_ids(ctx: typer.Context, explain_ids: bool):
         raise typer.Exit()
 
 
+def _format(value: RadialValue) -> tuple[str, str]:
+    """
+    The number and the units of a value, or ``-`` if it is infinite or doesn't exist.
+    """
+    if not np.isfinite(value.value):
+        return '-', ''
+    space = '' if value.kind is RadialUnits.TWOTHETA_DEG else ' '
+    return f'{value.value:,.6f}', f'{space}{value.kind.physical_units.pretty}'
+
+
 def _align(values: list[RadialValue], given: RadialUnits) -> list[str]:
     """
     Values with their units as markup, with their decimal points below each other.
@@ -28,15 +38,10 @@ def _align(values: list[RadialValue], given: RadialUnits) -> list[str]:
     :param given: The units of the value that was given, which is in italics.
     """
     # All have six decimals, so the numbers only need the same width
-    numbers = ['\u221e' if np.isnan(value.value) else f'{value.value:,.6f}' for value in values]
-    width = max(len(number) for number in numbers)
-    texts = []
-    for value, number in zip(values, numbers):
-        space = '' if value.kind is RadialUnits.TWOTHETA_DEG else ' '
-        units = '' if np.isnan(value.value) else f'{space}{value.kind.physical_units.pretty}'
-        text = f'{number:>{width}}{units}'
-        texts.append(f'[i]{text}[/]' if value.kind is given else text)
-    return texts
+    parts = [_format(value) for value in values]
+    width = max(len(number) for number, _ in parts)
+    texts = [f'{number:>{width}}{units}' for number, units in parts]
+    return [f'[i]{text}[/]' if value.kind is given else text for value, text in zip(values, texts)]
 
 
 @app.command('spacing', help='Convert between 2\u03b8, d, q and s spacing')
@@ -105,15 +110,16 @@ def cli_math_spacing(
 
     from xtl.cli.utils import Catcher
 
-    r = RadialValue(value=value, kind=from_type)
-    with Catcher(echo_func=console.print, traceback_func=console.print_traceback, silent=False) as catcher:
+    # With numpy's numbers, 1/0 is infinite instead of an error, and an angle that doesn't exist is NaN
+    r = RadialValue(value=np.float64(value), kind=from_type)
+    with (
+        Catcher(echo_func=console.print, traceback_func=console.print_traceback, silent=False) as catcher,
+        np.errstate(divide='ignore', invalid='ignore'),
+    ):
         if to_type:
             n = r.convert_to(to_type, wavelength=wavelength)
-            rs = '' if r.kind is RadialUnits.TWOTHETA_DEG else ' '
-            ns = '' if n.kind is RadialUnits.TWOTHETA_DEG else ' '
             console.print(
-                f'{r.kind.quantity.pretty}={r.value:,.6f}{rs}{r.kind.physical_units.pretty} is '
-                f'{n.kind.quantity.pretty}={n.value:,.6f}{ns}{n.kind.physical_units.pretty}'
+                f'{r.kind.quantity.pretty}={"".join(_format(r))} is {n.kind.quantity.pretty}={"".join(_format(n))}'
             )
         else:
             tth_deg = r.convert_to(RadialUnits.TWOTHETA_DEG, wavelength=wavelength)
