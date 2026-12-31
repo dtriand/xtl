@@ -10,6 +10,7 @@ from typing import Any
 
 from pydantic import ConfigDict
 
+from xtl.diffraction.images.sweeps import ImageSweep
 from xtl.diffraction.jobs.gphl.autoproc.inputs import AutoPROCInput, AutoPROCInputBase, AutoPROCWorkflowInput
 from xtl.diffraction.jobs.gphl.autoproc.results import FILES, RESULTS_NAME, AutoPROCResults
 from xtl.jobs.config import BatchJobConfig, JobConfig, SteppedJobConfig
@@ -53,6 +54,11 @@ class AutoPROCBatchJobConfigBase(AutoPROCInputBase, BatchJobConfig):
         :raises ValueError: If the job directory has no path yet, as before the start of a job in a run directory.
         """
         return absolute_path(self._get_directory()) / MACRO_NAME
+
+    @property
+    def nml_copy(self) -> Path | None:
+        """The copy of the namelist file that the job writes for the program, if it needs one."""
+        return None
 
     @property
     def output_directory(self) -> Path:
@@ -101,6 +107,21 @@ class AutoPROCWorkflowBatchJobConfig(AutoPROCWorkflowInput, AutoPROCBatchJobConf
 
     filename: str = Option(default='process_wf', desc='Batch file name (without extension)')
 
+    @property
+    def nml_copy(self) -> Path | None:
+        """
+        The copy of the namelist file with the new paths of the images. ``None`` without ``nml_replace``: the
+        program then reads the file itself.
+
+        :raises ValueError: If the job directory has no path yet, as before the start of a job in a run directory.
+        """
+        if self.nml_replace is None:
+            return None
+        return absolute_path(self._get_directory()) / self.nml_file.name
+
+    def command_args(self, macro: Path, output: Path) -> list[str | Path]:
+        return ['-i', self.nml_copy or self.nml_file, '-M', macro, '-o', output]
+
 
 class AutoPROCBatchJobBase(BatchJob[AutoPROCBatchJobConfigBase]):
     """
@@ -114,6 +135,7 @@ class AutoPROCBatchJobBase(BatchJob[AutoPROCBatchJobConfigBase]):
     _dependencies = {'autoproc'}
 
     async def _execute(self) -> Any | None:
+        await asyncio.to_thread(self._write_nml)
         await asyncio.to_thread(self._write_macro)
         results = await super()._execute()
         await asyncio.to_thread(self._copy_results)
@@ -123,6 +145,27 @@ class AutoPROCBatchJobBase(BatchJob[AutoPROCBatchJobConfigBase]):
         # Whether the run succeeded is judged by its output files
         if results.return_code != 0:
             self.logger.warning('%s ended with return code %d', self.config.program, results.return_code)
+
+    def _write_nml(self) -> None:
+        """
+        Write the copy of the namelist file, if the program needs one.
+
+        :raises ValueError: If its images aren't those of the job, *e.g.* because the file was edited since.
+        """
+        cfg = self.config
+        if cfg.nml_copy is None:
+            return
+        # NB: Needs `f90nml`, which other runs don't
+        from xtl.diffraction.jobs.gphl.nml import read_workflow_sweeps, write_replaced_nml
+
+        write_replaced_nml(cfg.nml_file, cfg.nml_copy, cfg.nml_replace)
+        written = [sweep.images for sweep in read_workflow_sweeps(cfg.nml_copy)]
+
+        def images(sweeps: list[ImageSweep]) -> list[tuple]:
+            return [(sweep.directory, sweep.template, sweep.first_image, sweep.last_image) for sweep in sweeps]
+
+        if images(written) != images(cfg.sweeps):
+            raise ValueError(f'The sweeps in {cfg.nml_file} are not those of this run. Was the file changed?')
 
     def _write_macro(self) -> None:
         # Fails if the file exists, as for the batch file
@@ -157,6 +200,7 @@ class AutoPROCBatchJobBase(BatchJob[AutoPROCBatchJobConfigBase]):
         return [
             *super()._provenance_outputs(result),
             artifact(cfg.macro_file, 'macro'),
+            *([artifact(cfg.nml_copy, 'nml')] if cfg.nml_copy is not None else []),
             *(artifact(path, role) for role, path in cfg.copies.items()),
         ]
 
@@ -264,6 +308,7 @@ def process_steps(name: str, job_cls: type[AutoPROCBatchJobBase]) -> tuple[StepS
                 'copies': ctx.step.config.copies,
                 'stdout': ctx.step.config.stdout,
                 'stderr': ctx.step.config.stderr,
+                **({'nml': ctx.step.config.nml_copy} if ctx.step.config.nml_copy is not None else {}),
             },
         ),
         StepSpec(
@@ -305,9 +350,9 @@ class AutoPROCProcessJobBase(SteppedJob[AutoPROCProcessJobConfigBase]):
         return input_artifacts(self.config)
 
     def _provenance_outputs(self, result: Any) -> list[ArtifactRef]:
-        """The logs and the results; of a result that was copied, the copy."""
+        """The logs, the namelist file if it was changed, and the results; of a result that was copied, the copy."""
         data = self._progress[1]
-        outputs = [artifact(data[name], name) for name in ('stdout', 'stderr') if name in data]
+        outputs = [artifact(data[name], name) for name in ('stdout', 'stderr', 'nml') if name in data]
         if (results := self._results) is None:
             return outputs
         steps = self._progress[0]

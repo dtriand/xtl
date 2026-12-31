@@ -9,7 +9,7 @@ import pytest
 from tests.cli.helpers import invoke
 from xtl.cli.autoproc import app
 from xtl.cli.autoproc import options as module
-from xtl.cli.autoproc._helpers.flags import get_run_flags
+from xtl.cli.autoproc._helpers.flags import get_workflow_flags
 from xtl.diffraction.jobs.gphl.autoproc.datasets import dataset_columns
 from xtl.diffraction.jobs.gphl.autoproc.options import AutoPROCOptions
 
@@ -52,6 +52,8 @@ def test_marks(cli):
     [
         ('raw_data_dir', '-i/--raw-dir path'),
         ('dataset_name', '* text'),
+        ('nml_from', '** --from path'),
+        ('nml_to', '** --to path'),
         ('unit_cell', '-u/--unit-cell a;b;c;α;β;γ'),
         ('resolution_low', '-r/--resolution number'),
         ('anomalous', '--anomalous yes or no Keep anomalous signal [default: yes]'),
@@ -69,10 +71,11 @@ def test_flags_and_values(cli, column, words):
 
 def test_all_flags_with_a_column():
     """A flag without a column of the same name must be in the list of the others, or not be about a dataset."""
-    columns = {**dataset_columns(), **AutoPROCOptions.flat_fields()}
-    flags = {module._FLAGS.get(name, name) for name in columns} & inspect.signature(get_run_flags).parameters.keys()
+    columns = {**dataset_columns(workflow=True), **AutoPROCOptions.flat_fields()}
+    params = inspect.signature(get_workflow_flags).parameters.keys()
+    flags = {module._FLAGS.get(name, name) for name in columns} & params
     assert set(module._FLAGS.values()) <= flags
-    assert inspect.signature(get_run_flags).parameters.keys() - flags == {'dry', 'csv_dir', 'max_jobs'}
+    assert params - flags == {'dry', 'csv_dir', 'max_jobs'}
 
 
 def test_names_of_autoproc(cli):

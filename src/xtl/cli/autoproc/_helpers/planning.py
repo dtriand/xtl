@@ -85,6 +85,8 @@ def read_inputs(
     merge: bool = False,
     label: str | None = None,
     h5_path: str | None = None,
+    nml_from: str | None = None,
+    nml_to: str | None = None,
 ) -> tuple[list[DatasetRow], list[str]]:
     """
     The datasets from what the user gives: a CSV file, or images (for workflows: namelist files).
@@ -95,6 +97,8 @@ def read_inputs(
     :param merge: Whether all datasets go into a single run, which can't be asked for with a CSV file.
     :param label: Label for the run directories of the datasets that don't have their own.
     :param h5_path: Path of the images within HDF5 master files, for the datasets that don't have their own.
+    :param nml_from: Where the images of workflows were, for the datasets that don't have their own.
+    :param nml_to: Where the images of workflows are now, for the datasets that don't have their own.
     :return: The datasets, and warnings about the CSV file.
     :raises OSError: If the CSV file can't be opened.
     :raises UsageError: If the label isn't valid, or these files can't be given together.
@@ -121,14 +125,24 @@ def read_inputs(
             names = ', '.join(f'`{name}`' for name in datasets.unknown_columns)
             warnings.append(f'{files[0]} has unknown columns, which are ignored: {names}')
     elif workflow:
+        if (nml_from is None) != (nml_to is None):
+            raise UsageError('--from and --to must be given together')
         rows = from_nml_files(files, paths)
     elif nml_files := [str(file) for file in files if has_extension(file, '.nml')]:
-        raise UsageError(f'Namelist files are for process_wf, not for process: {", ".join(nml_files)}')
+        raise UsageError(f'NML files are for process_wf, not for process: {", ".join(nml_files)}')
     else:
         rows = from_images(files, paths)
 
-    given = {'label': label, 'h5_path': h5_path}
+    given = {'label': label, 'h5_path': h5_path, 'nml_from': nml_from, 'nml_to': nml_to}
     rows = [row.model_copy(update={k: v for k, v in given.items() if getattr(row, k) is None}) for row in rows]
+    problems = []
+    for row in rows:
+        try:
+            _ = row.nml_replace
+        except ValueError as e:
+            problems.append(f'  {row.source}: {e}')
+    if problems:
+        raise ValueError('\n'.join([f'{files[0]} is not valid:', *problems]))
     return rows, warnings
 
 
@@ -197,6 +211,8 @@ async def plan_runs(
     merge: bool = False,
     label: str | None = None,
     h5_path: str | None = None,
+    nml_from: str | None = None,
+    nml_to: str | None = None,
 ) -> list[PlannedRun]:
     """
     From what the user gives to the runs to start, which are shown in a table. Nothing is written.
@@ -209,13 +225,24 @@ async def plan_runs(
     :param merge: Process all datasets in a single run.
     :param label: Label for the run directories of the datasets that don't have their own.
     :param h5_path: Path of the images within HDF5 master files, for the datasets that don't have their own.
+    :param nml_from: Where the images of workflows were, for the datasets that don't have their own.
+    :param nml_to: Where the images of workflows are now, for the datasets that don't have their own.
     :raises typer.Exit: If there are problems, after printing them: with ``ExitCode.USAGE`` if the arguments are wrong,
         and with ``ExitCode.INPUT`` if the files or images are.
     """
     import typer
 
     try:
-        rows, warnings = read_inputs(files, paths, workflow=workflow, merge=merge, label=label, h5_path=h5_path)
+        rows, warnings = read_inputs(
+            files,
+            paths,
+            workflow=workflow,
+            merge=merge,
+            label=label,
+            h5_path=h5_path,
+            nml_from=nml_from,
+            nml_to=nml_to,
+        )
         runs = group_rows(rows, options, merge=merge)
         planned = await find_runs(console, runs)
     except (OSError, ValueError) as e:

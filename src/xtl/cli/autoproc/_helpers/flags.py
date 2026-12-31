@@ -2,7 +2,7 @@
 The flags that ``process`` and ``process_wf`` share: those for the options of autoPROC, and those for the runs.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import inspect
 from pathlib import Path
 import re
@@ -18,6 +18,9 @@ from xtl.shared.cli import CLIGroup
 
 FOLDERS_GROUP = 'Folder structure (to mirror the raw data)'
 """Title of the group of flags that only matter if the results should be in the same folders as the images."""
+
+IMAGE_PATHS_GROUP = 'Update image paths'
+"""Title of the group of flags for images that aren't where the NML files say."""
 
 
 def parse_resolution_range(text: str) -> tuple[float | None, float | None]:
@@ -88,7 +91,7 @@ def get_autoproc_options(
 
 @dataclass(frozen=True)
 class RunFlags:
-    """What the user asks for with the flags that ``process`` and ``process_wf`` share."""
+    """What the user asks for with the flags of ``process`` and ``process_wf``, which share most of them."""
 
     dry: bool
     """Only show what would run"""
@@ -111,12 +114,27 @@ class RunFlags:
     max_jobs: int
     """How many runs at a time"""
 
+    nml_from: str | None = None
+    """Where the images of workflows were, for the datasets that don't have their own"""
 
-# In the help, the flags of XDS come after `--no-jobs`, which more users need
-_OPTIONS = [name for name in inspect.signature(get_autoproc_options).parameters if not name.startswith('xds_')]
+    nml_to: str | None = None
+    """Where the images of workflows are now, for the datasets that don't have their own"""
 
 
-@flag_order('dry', *_OPTIONS, 'h5_path', 'out_dir', 'label', 'csv_dir', 'raw_dir', 'out_subdir', 'max_jobs')
+# The order of the flags in the help
+_EXPERT_FLAGS = ('wavelength', 'macros', 'extra', 'h5_path')
+_FIRST_FLAGS = (
+    'dry',
+    *(
+        name
+        for name in inspect.signature(get_autoproc_options).parameters
+        if name not in _EXPERT_FLAGS and not name.startswith('xds_')
+    ),
+    *('out_dir', 'label', 'csv_dir', 'raw_dir', 'out_subdir'),
+)
+
+
+@flag_order(*_FIRST_FLAGS, *_EXPERT_FLAGS, 'max_jobs')
 @attach_hook(get_autoproc_options, hook_output='options')
 def get_run_flags(
     options: dict[str, Any],
@@ -194,3 +212,31 @@ def get_run_flags(
         csv_dir=csv_dir,
         max_jobs=max_jobs,
     )
+
+
+@flag_order(*_FIRST_FLAGS, 'nml_from', 'nml_to', *_EXPERT_FLAGS, 'max_jobs')
+@attach_hook(get_run_flags, hook_output='flags')
+def get_workflow_flags(
+    flags: RunFlags,
+    nml_from: str = typer.Option(
+        None,
+        '--from',
+        metavar='OLD_DIR',
+        rich_help_panel=IMAGE_PATHS_GROUP,
+        help='Where the images were, as written in the NML file',
+    ),
+    nml_to: Path = typer.Option(
+        None,
+        '--to',
+        exists=True,
+        file_okay=False,
+        metavar='NEW_DIR',
+        rich_help_panel=IMAGE_PATHS_GROUP,
+        help='Where the images are now',
+    ),
+) -> RunFlags:
+    """
+    A hook for :func:`~xtl.cli.utilities.decorators.attach_hook`: the flags of :func:`get_run_flags`, and those that
+    only ``process_wf`` has. The user can give only one of these, if a CSV file has the other.
+    """
+    return replace(flags, nml_from=nml_from, nml_to=str(nml_to) if nml_to is not None else None)

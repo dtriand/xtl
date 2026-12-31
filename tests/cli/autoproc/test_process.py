@@ -93,6 +93,82 @@ def test_workflow(cli, checked, nml, tmp_path):
     assert written(tmp_path) == {'a/xtal_1/xtl_process_wf_run01', file.name}
 
 
+@pytest.fixture
+def moved_nml(tmp_path):
+    """A namelist file from before its images were copied to `raw`."""
+    file = tmp_path / 'moved.nml'
+    file.write_text(NML.replace('{raw}', '/sync/raw/a'))
+    return file
+
+
+def test_moved_images(cli, moved_nml, tmp_path):
+    before = moved_nml.read_text()
+    args = ('process_wf', moved_nml, '--from', '/sync/raw', '--to', 'raw')
+    run = cli(*args, '--dry', '--yes')
+    assert run.exit_code == 0, run.output
+    assert (tmp_path / 'raw/a/xtal_1_#####.cbf.gz').as_posix() in run.output  # in the macro file
+    assert not written(tmp_path)
+
+    run = cli(*args, '--yes')
+    assert run.exit_code == 0, run.output
+    copy = tmp_path / 'a/xtal_1/xtl_process_wf_run01/1_process_wf/moved.nml'
+    assert (tmp_path / 'raw/a/xtal_1_?????.cbf.gz').as_posix() in copy.read_text()
+    assert moved_nml.read_text() == before
+
+
+def test_moved_images_from_a_csv_file(cli, moved_nml, tmp_path):
+    (tmp_path / 'datasets.csv').write_text(f'# nml_file\n{moved_nml}\n')
+    run = cli('process_wf', 'datasets.csv', '--from', '/sync/raw', '--to', 'raw', '--dry')
+    assert run.exit_code == 0 and 'Found 1 run' in run.output, run.output
+
+
+def test_moved_images_of_each_dataset(cli, moved_nml, nml, tmp_path):
+    """The columns win over the flags, which fill the empty ones, each on its own."""
+    other = tmp_path / 'other.nml'
+    other.write_text(NML.replace('{raw}', '/home/visit/a'))
+    csv = tmp_path / 'datasets.csv'
+    csv.write_text(f'# nml_file,nml_from,nml_to\n{moved_nml},,\n{other},/home/visit,raw\n{other},/home/visit,\n')
+    run = cli('process_wf', csv, '--from', '/sync/raw', '--to', 'raw', '--yes')
+    assert run.exit_code == 0, run.output
+    copies = sorted(tmp_path.glob('a/xtal_1/*/1_process_wf/*.nml'))
+    assert [file.name for file in copies] == ['moved.nml', 'other.nml', 'other.nml']
+    assert all((tmp_path / 'raw/a/xtal_1_?????.cbf.gz').as_posix() in file.read_text() for file in copies)
+
+    # Without flags, a dataset without the columns is where its file says
+    csv.write_text(f'# nml_file,nml_from,nml_to\n{nml},,\n{other},/home/visit,raw\n')
+    run = cli('process_wf', csv, '--dry')
+    assert run.exit_code == 0 and 'Found 2 runs' in run.output, run.output
+
+
+def test_moved_images_with_only_one_directory(cli, moved_nml, tmp_path):
+    csv = tmp_path / 'datasets.csv'
+    csv.write_text(f'# nml_file,nml_from,nml_to\n{moved_nml},/sync/raw,raw\n{moved_nml},/sync/raw,\n{moved_nml},,raw\n')
+    run = cli('process_wf', csv, '--yes')
+    assert run.exit_code == ExitCode.INPUT
+    assert 'line 3: `nml_from` is given without `nml_to`' in run.output
+    assert 'line 4: `nml_to` is given without `nml_from`' in run.output
+    assert not written(tmp_path)
+
+
+@pytest.mark.parametrize(
+    'flags, code, message',
+    [
+        (['--from', '/sync/raw', '--to', 'empty'], ExitCode.INPUT, 'Image not found'),
+        (['--from', '/sync/ra', '--to', 'raw'], ExitCode.INPUT, 'are not in /sync/ra: /sync/raw/a/xtal_1'),
+        (['--from', '/sync/raw'], ExitCode.USAGE, '--from and --to must be given together'),
+        (['--to', 'raw'], ExitCode.USAGE, '--from and --to must be given together'),
+        (['--from', '/sync/raw', '--to', 'none'], ExitCode.USAGE, 'does not exist'),
+    ],
+)
+def test_problems_with_moved_images(cli, moved_nml, tmp_path, flags, code, message):
+    # A directory that exists, but without images
+    (tmp_path / 'empty/a').mkdir(parents=True)
+    run = cli('process_wf', moved_nml, *flags, '--yes')
+    assert run.exit_code == code, run.output
+    assert message in run.output
+    assert not written(tmp_path)
+
+
 def test_same_folders_as_the_images(cli, tmp_path):
     # Relative to the raw data
     run = cli('process', 'a/xtal_1_00001.cbf.gz', '-i', 'raw', '-o', 'out', '--out-subdir', 'first', '-y')
@@ -212,16 +288,22 @@ def test_csv_files_in_the_help(tmp_path, command):
     assert len(datasets.rows) == 2 and not datasets.unknown_columns
 
 
-def test_help(cli):
-    output = cli('process', '--help').output
+@pytest.mark.parametrize(
+    'command, merge, image_paths',
+    [('process', ['--merge'], []), ('process_wf', [], ['Update image paths', '--from', '--to'])],
+)
+def test_help(cli, command, merge, image_paths):
+    output = cli(command, '--help').output
     # The groups and their flags, in order
     expected = [
         *('Options', '--dry', '--yes', 'Main parameters', '--unit-cell', 'Reference files', 'Scaling'),
-        *('Expert parameters', '--extra', '--h5-path', 'Output parameters', '--out-dir', '--label', '--csv-dir'),
-        *('--merge', 'Folder structure', '--raw-dir', '--out-subdir'),
+        *('Output parameters', '--out-dir', '--label', '--csv-dir', *merge),
+        *('Folder structure', '--raw-dir', '--out-subdir', *image_paths),
+        *('Expert parameters', '--wavelength', '--macro', '--extra', '--h5-path'),
         *('Parallelization', '--no-jobs', '--xds-jobs', '--xds-proc', 'Job execution', 'Debugging'),
     ]
     page = output[output.index(' Options ') :]
     positions = [page.find(f' {text} ') for text in expected]
     assert -1 not in positions and positions == sorted(positions), dict(zip(expected, positions))
-    assert '--merge ' not in cli('process_wf', '--help').output
+    for flag, others in (('--merge', merge), ('--from', image_paths)):
+        assert (f' {flag} ' in page) == (flag in others)

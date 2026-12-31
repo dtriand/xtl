@@ -80,7 +80,7 @@ def get_merge_flag(
     {
         ExitCode.USAGE: [
             'A CSV file was given together with other files, or with ``--merge``',
-            'A namelist file was given (use ``process_wf``)',
+            'An NML file was given (use ``process_wf``)',
             'The ``--label`` has characters that it can not have',
         ],
         ExitCode.INPUT: [

@@ -1,8 +1,13 @@
 """
-For data that were collected with the Global Phasing workflow, which writes a namelist file, ``stratcal_gen.nml``, with
-all sweeps of a crystal and how they belong together. Each file is processed in a run of its own. If the images are not
-where the file says, *e.g.* because they were copied from the synchrotron, update it with :cli:`xtl.autoproc v1 fixnml`
-first.
+For data that were collected with the Global Phasing workflow, which writes an NML (namelist) file,
+``stratcal_gen.nml``, with all sweeps of a crystal and how they belong together. Each file is processed in a
+run of its own.
+
+If the images are not where the file says, *e.g.* because they were copied from the synchrotron, give the directory that
+they were in with ``--from``, and the one that they are in now with ``--to``. The start of all paths in the file is then
+replaced. The file itself doesn't change: each run writes a copy with the new paths to its own directory, which autoPROC
+reads instead. All sweeps must be in the directory given with ``--from``. If the directories are not the same for all
+files, give them in the columns ``nml_from`` and ``nml_to`` of a CSV file, which are used instead of the flags.
 
 The files are given as they are, or in a CSV file with the column ``nml_file`` (:cli:`xtl.autoproc options` lists the
 others that it can have). All images are looked for first, and nothing starts if there is a problem with any file. The
@@ -21,7 +26,7 @@ from pathlib import Path
 
 import typer
 
-from xtl.cli.autoproc._helpers.flags import RunFlags, get_run_flags
+from xtl.cli.autoproc._helpers.flags import RunFlags, get_workflow_flags
 from xtl.cli.autoproc._helpers.planning import plan_runs, print_macros
 from xtl.cli.autoproc._helpers.running import start_runs
 from xtl.cli.utilities.console import attach_console
@@ -39,6 +44,10 @@ app = typer.Typer()
 @app.command('process_wf', short_help='Process Global Phasing workflows with autoPROC')
 @examples(
     Example('stratcal_gen.nml', 'stratcal_gen.nml --dry  # only show what would run', desc='Process a workflow'),
+    Example(
+        'stratcal_gen.nml --from /synchrotron/raw --to /home/me/raw',
+        desc='Process a workflow whose images were copied to another directory',
+    ),
     Example('datasets.csv', desc='Process multiple workflows from a CSV file'),
     CsvFile(
         'datasets.csv',
@@ -61,21 +70,23 @@ app = typer.Typer()
     {
         ExitCode.USAGE: [
             'A CSV file was given together with other files',
+            'Only one of ``--from`` and ``--to`` was given',
             'The ``--label`` has characters that it can not have',
         ],
         ExitCode.INPUT: [
-            'The CSV file or a namelist file was not found, or is not valid',
+            'The CSV file or an NML file was not found, or is not valid',
             'Images, MTZ files or macro files were not found',
+            'A sweep of an NML file is not in the directory given with ``--from``',
             'autoPROC can not process some of the images, *e.g.* because of a comma in their path',
         ],
         ExitCode.OUTPUT: ['The run list file could not be created (nothing was started)'],
     }
 )
 @attach_console(yes=True, jobs=True, requires=['autoproc:aP_wf_process'], systems=['linux'], check=False)
-@attach_hook(get_run_flags, hook_output='flags')
+@attach_hook(get_workflow_flags, hook_output='flags')
 async def cli_autoproc_process_wf(
     datasets: list[Path] = typer.Argument(
-        ..., metavar='DATASET(S)', show_default=False, help='Namelist files of workflows, or a single CSV file'
+        ..., metavar='DATASET(S)', show_default=False, help='NML files of workflows, or a single CSV file'
     ),
     *,
     flags: RunFlags,
@@ -87,7 +98,15 @@ async def cli_autoproc_process_wf(
     if not flags.dry:
         console.check_requirements()
     planned = await plan_runs(
-        console, datasets, flags.paths, flags.options, workflow=True, label=flags.label, h5_path=flags.h5_path
+        console,
+        datasets,
+        flags.paths,
+        flags.options,
+        workflow=True,
+        label=flags.label,
+        h5_path=flags.h5_path,
+        nml_from=flags.nml_from,
+        nml_to=flags.nml_to,
     )
     if flags.dry:
         print_macros(console, planned)

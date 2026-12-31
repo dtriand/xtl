@@ -129,7 +129,9 @@ class DatasetRow(Options):
 
     source: str = Option(desc='Where the dataset is listed, for error messages, e.g. `line 3`')
     paths: DatasetPaths = Option(default_factory=DatasetPaths, desc='Where the images are, and where the results go')
-    nml_file: Path | None = Option(default=None, desc='Path to the namelist file of a workflow, instead of images')
+    nml_file: Path | None = Option(default=None, desc='Path to the NML file of a workflow, instead of images')
+    nml_from: str | None = Option(default=None, desc='Where the images were, as written in the NML file')
+    nml_to: str | None = Option(default=None, desc='Where the images are now, if not where the NML file says')
     group_id: str | None = Option(default=None, desc='Datasets with the same ID are merged together')
     label: str | None = Option(default=None, desc='Label at the end of the name of the run directory')
     h5_path: str | None = Option(default=None, desc='Path of the images within the HDF5 master file')
@@ -145,6 +147,21 @@ class DatasetRow(Options):
         except ValueError as e:
             raise ValueError('can only have letters, digits, `.`, `_` and `-`, without a dot at the end') from e
         return label
+
+    @property
+    def nml_replace(self) -> tuple[str, str] | None:
+        """
+        The directory in the paths of the images in the namelist file, and the one to replace it with. ``None`` if the
+        images are where the file says.
+
+        :raises ValueError: If only one of them is given.
+        """
+        if self.nml_from is None and self.nml_to is None:
+            return None
+        if self.nml_from is None or self.nml_to is None:
+            given, missing = ('nml_to', 'nml_from') if self.nml_from is None else ('nml_from', 'nml_to')
+            raise ValueError(f'`{given}` is given without `{missing}`')
+        return self.nml_from, absolute_path(self.nml_to, keep_posix=True).as_posix()
 
 
 class DatasetList(Options):
@@ -178,17 +195,19 @@ class AutoPROCRun(Options):
     @cached_property
     def nml_sweeps(self) -> list[ImageSweep]:
         """
-        The sweeps of the workflow, as the namelist file gives them. The file is read once.
+        The sweeps of the workflow, as the namelist file gives them, but with the directory of the images
+        replaced if ``nml_from`` and ``nml_to`` are given. The file is read once.
 
         :raises OSError: If the file can't be opened.
-        :raises ValueError: If the file has no sweeps, or isn't valid.
+        :raises ValueError: If the file has no sweeps, or isn't valid, or images are not in the directory to
+            replace.
         """
         # NB: Needs `f90nml`, which other runs don't
         from xtl.diffraction.jobs.gphl.nml import read_workflow_sweeps
 
         if self.nml_file is None:
             return []
-        return [sweep.images for sweep in read_workflow_sweeps(self.nml_file)]
+        return [sweep.images for sweep in read_workflow_sweeps(self.nml_file, self.rows[0].nml_replace)]
 
     def find_configs(self) -> list[FindImageSweepJobConfig]:
         """
@@ -257,7 +276,11 @@ class AutoPROCRun(Options):
         if self.nml_file is None:
             return AutoPROCProcessJobConfig(sweeps=sweeps, options=self.options, job_directory=directory)
         return AutoPROCProcessWFJobConfig(
-            sweeps=sweeps, options=self.options, nml_file=self.nml_file, job_directory=directory
+            sweeps=sweeps,
+            options=self.options,
+            nml_file=self.nml_file,
+            nml_replace=self.rows[0].nml_replace,
+            job_directory=directory,
         )
 
 
@@ -267,13 +290,15 @@ def dataset_columns(*, workflow: bool = False) -> dict[str, FieldInfo]:
     :class:`DatasetPaths` and some of :class:`DatasetRow`. The other columns are the options of autoPROC,
     :meth:`AutoPROCOptions.flat_fields <xtl.diffraction.jobs.gphl.options.GPhLOptions.flat_fields>`.
 
-    :param workflow: The columns of a list of workflows: ``nml_file`` instead of those of the images and groups.
+    :param workflow: The columns of a list of workflows: those of the namelist files instead of those of the images
+        and groups.
     """
     paths, row = DatasetPaths.model_fields, DatasetRow.model_fields
+    own, common = ('group_id',), ('label', 'h5_path')
     if workflow:
         paths = {name: field for name, field in paths.items() if name not in IMAGE_COLUMNS}
-        return {'nml_file': row['nml_file'], **paths, 'label': row['label'], 'h5_path': row['h5_path']}
-    return {**paths, 'group_id': row['group_id'], 'label': row['label'], 'h5_path': row['h5_path']}
+        own = ('nml_file', 'nml_from', 'nml_to')
+    return {**paths, **{name: row[name] for name in (*own, *common)}}
 
 
 def read_csv(file: str | Path, defaults: DatasetPaths | None = None, *, workflow: bool = False) -> DatasetList:

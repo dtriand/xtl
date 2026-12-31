@@ -127,11 +127,24 @@ class AutoPROCWorkflowInput(AutoPROCInputBase):
     program: ClassVar[str] = 'aP_wf_process'
 
     nml_file: Path = Option(desc='Path to the namelist file of the workflow (`stratcal_gen.nml`)')
+    nml_replace: tuple[str, str] | None = Option(
+        default=None,
+        desc='The directory in the paths of the images in the namelist file, and the one to replace it with. '
+        'The program then reads a copy of the file; `sweeps` has the new paths',
+    )
 
     @field_validator('nml_file')
     @classmethod
     def _make_nml_absolute(cls, nml_file: Path) -> Path:
         return absolute_path(nml_file, keep_posix=True)
+
+    @field_validator('nml_replace')
+    @classmethod
+    def _make_replacement_absolute(cls, replace: tuple[str, str] | None) -> tuple[str, str] | None:
+        if replace is None:
+            return None
+        old, new = replace
+        return old, absolute_path(new, keep_posix=True).as_posix()
 
     @property
     def sweep_ids(self) -> list[str]:

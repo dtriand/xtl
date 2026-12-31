@@ -6,7 +6,7 @@ autoPROC must be :ext:`installed <autoproc:installation>`, and only runs on Linu
 it as a module (see :doc:`/configuration/dependencies`).
 
 The previous commands, with their documentation, are in :cli:`xtl.autoproc v1`. For now, that is also where the tools
-around the runs are: updates of namelist files, and summaries of old runs.
+around the runs are: updates of NML files, and summaries of old runs.
 """
 
 from xtl.cli.autoproc.options import app as options_app

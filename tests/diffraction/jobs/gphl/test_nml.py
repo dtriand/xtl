@@ -1,8 +1,9 @@
 from pathlib import Path
 
+import f90nml
 import pytest
 
-from xtl.diffraction.jobs.gphl.nml import WorkflowSweep, read_workflow_sweeps
+from xtl.diffraction.jobs.gphl.nml import WorkflowSweep, read_workflow_sweeps, write_replaced_nml
 
 from .test_autoproc_reference import NML
 
@@ -90,6 +91,50 @@ def test_missing_settings(read):
     # Named by the settings of the first sweep
     with pytest.raises(ValueError, match="Sweep 1 of .* needs GONIOSTAT_SETTING_ID 'gonio-3'"):
         read(NML.replace("GONIOSTAT_SETTING_ID='gonio-1'", "GONIOSTAT_SETTING_ID='gonio-3'"))
+
+
+def test_replace_directory(tmp_path):
+    file = tmp_path / 'stratcal_gen.nml'
+    text = NML.replace('{raw}', '/sync/raw/visit')
+    file.write_text(text)
+    before = read_workflow_sweeps(file)
+    # A long path isn't split over several lines
+    new = f'/home/{"long_name/" * 20}raw'
+    after = read_workflow_sweeps(file, ('/sync/raw/', new))
+    assert [sweep.images.directory for sweep in after] == [Path(f'{new}/visit')] * 2
+    assert file.read_text() == text
+
+    copy = tmp_path / 'copy.nml'
+    write_replaced_nml(file, copy, ('/sync/raw/', new))
+    assert read_workflow_sweeps(copy) == after
+    assert f"NAME_TEMPLATE = '{new}/visit/xtal_1_?????.cbf.gz'\n" in copy.read_text()
+    assert b'\r' not in copy.read_bytes()
+    # Nothing else changes, also not what isn't about sweeps
+    write_replaced_nml(copy, tmp_path / 'back.nml', (new, '/sync/raw'))
+    assert f90nml.read(tmp_path / 'back.nml') == f90nml.read(file)
+    assert read_workflow_sweeps(tmp_path / 'back.nml') == before
+    with pytest.raises(FileExistsError):
+        write_replaced_nml(file, copy, ('/sync/raw', new))
+
+
+def test_replace_directory_of_one_sweep(tmp_path):
+    file = tmp_path / 'stratcal_gen.nml'
+    file.write_text(SWEEP.format(beam=1).replace("BEAM_SETTING_ID='beam-1'\n", ''))
+    write_replaced_nml(file, tmp_path / 'copy.nml', ('/raw', '/new'))
+    (sweep,) = read_workflow_sweeps(tmp_path / 'copy.nml')
+    assert sweep.images.first_image_path == Path('/new/xtal_1_0011.cbf')
+
+
+@pytest.mark.parametrize('old', ['/sync', '/raw2', '/ra', 'raw'])
+def test_replace_another_directory(tmp_path, old):
+    """Only whole names from the start of the path count."""
+    file = tmp_path / 'stratcal_gen.nml'
+    file.write_text(NML.replace('{raw}', '/raw'))
+    with pytest.raises(ValueError, match=f'images of sweep 1 of .* are not in {old}: /raw/xtal_1'):
+        read_workflow_sweeps(file, (old, '/new'))
+    with pytest.raises(ValueError, match='are not in'):
+        write_replaced_nml(file, tmp_path / 'copy.nml', (old, '/new'))
+    assert not (tmp_path / 'copy.nml').exists()
 
 
 def test_system_errors_are_kept(monkeypatch):

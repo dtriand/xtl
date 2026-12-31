@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any, Literal, get_args, get_origin
 
 import typer
 
-from xtl.cli.autoproc._helpers.flags import get_run_flags
+from xtl.cli.autoproc._helpers.flags import get_workflow_flags
 from xtl.cli.utilities.console import attach_console
 from xtl.cli.utilities.examples import Example, examples
 from xtl.diffraction.jobs.gphl.autoproc.datasets import DEFAULTS, LIST_COLUMNS, dataset_columns
@@ -41,11 +41,11 @@ _FLAGS = {
     'resolution_high': 'resolution',
     'extra_params': 'extra',
 }
-"""The parameters of :func:`get_run_flags` for the columns with another name."""
+"""The parameters of :func:`get_workflow_flags` for the columns with another name."""
 
 _VALUES = {
     **dict.fromkeys(('first_image', 'raw_data_dir', 'dataset_dir', 'processed_data_dir'), 'path'),
-    **dict.fromkeys(('output_dir', 'output_subdir', 'h5_path'), 'path'),
+    **dict.fromkeys(('output_dir', 'output_subdir', 'h5_path', 'nml_from', 'nml_to'), 'path'),
     'unit_cell': 'a;b;c;α;β;γ',
     'extra_params': 'name=value;…',
 }
@@ -133,7 +133,7 @@ def _columns_table(
 
 def _flag(name: str) -> str:
     """The flag that does the same for all datasets, *e.g.* ``-u/--unit-cell``. Empty if there is none."""
-    param = inspect.signature(get_run_flags).parameters.get(_FLAGS.get(name, name))
+    param = inspect.signature(get_workflow_flags).parameters.get(_FLAGS.get(name, name))
     # NB: Of `--anomalous/--no-anomalous`, the first is enough
     return '/'.join(flag.partition('/')[0] for flag in param.default.param_decls) if param else ''
 

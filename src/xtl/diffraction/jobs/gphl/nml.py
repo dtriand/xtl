@@ -36,14 +36,11 @@ def _groups(nml: Any, name: str) -> list[Any]:
     return groups if isinstance(groups, list) else [groups]
 
 
-def read_workflow_sweeps(nml_file: str | Path) -> list[WorkflowSweep]:
+def _read(nml_file: str | Path, replace: tuple[str, str] | None) -> f90nml.Namelist:
     """
-    Read the sweeps of a workflow. Only their images are required: a setting that the file
-    doesn't have is ``None``.
+    Read a namelist file, with the directory of the images replaced if wanted.
 
-    :param nml_file: The path to the namelist file.
-    :raises ValueError: If the file has no sweeps, their images are missing, or they name
-        settings that aren't in the file.
+    :raises ValueError: If the file isn't valid, or images are not in the directory to replace.
     :raises OSError: If the file can't be opened.
     """
     try:
@@ -51,7 +48,56 @@ def read_workflow_sweeps(nml_file: str | Path) -> list[WorkflowSweep]:
     except OSError:
         raise
     except Exception as e:  # f90nml has no error class of its own
-        raise ValueError(f'Failed to read the namelist file {nml_file}: {e}') from e
+        raise ValueError(f'Failed to read the NML file {nml_file}: {e}') from e
+    if replace is None:
+        return nml
+
+    old, new = map(Path, replace)
+    for i, sweep in enumerate(_groups(nml, 'simcal_sweep_list'), start=1):
+        if sweep.get('name_template') is None:
+            continue  # reported with what else is missing
+        template = Path(sweep['name_template'])
+        try:
+            # Whole names of directories only: `/data/raw` is not in `/data/raw2/x`
+            sweep['name_template'] = (new / template.relative_to(old)).as_posix()
+        except ValueError:
+            raise ValueError(
+                f'The images of sweep {i} of {nml_file} are not in {old.as_posix()}: {template.as_posix()}'
+            ) from None
+    return nml
+
+
+def write_replaced_nml(nml_file: str | Path, output: str | Path, replace: tuple[str, str]) -> None:
+    """
+    Write a copy of a namelist file with another directory for the images of all sweeps. The rest
+    has the same values, but comments are lost.
+
+    :param nml_file: The path to the namelist file.
+    :param output: The path of the copy.
+    :param replace: The directory in the paths of the images, and the one to replace it with.
+    :raises FileExistsError: If the copy exists already.
+    :raises ValueError: If the file isn't valid, or images are not in the directory to replace.
+    :raises OSError: If the file can't be opened, or the copy can't be written.
+    """
+    nml = _read(nml_file, replace)
+    nml.uppercase = True  # as autoPROC writes it
+    with Path(output).open('x', encoding='utf-8', newline='\n') as f:
+        nml.write(f)
+
+
+def read_workflow_sweeps(nml_file: str | Path, replace: tuple[str, str] | None = None) -> list[WorkflowSweep]:
+    """
+    Read the sweeps of a workflow. Only their images are required: a setting that the file
+    doesn't have is ``None``.
+
+    :param nml_file: The path to the namelist file.
+    :param replace: The directory in the paths of the images, and the one to replace it with, *e.g.*
+        because they were copied. The file itself doesn't change.
+    :raises ValueError: If the file has no sweeps, their images are missing or not in the directory
+        to replace, or they name settings that aren't in the file.
+    :raises OSError: If the file can't be opened.
+    """
+    nml = _read(nml_file, replace)
 
     def setting(group: Any, key: str, name: str) -> Any:
         """The settings that a group of sweep `i` names under a key; empty if it names none."""
@@ -95,5 +141,5 @@ def read_workflow_sweeps(nml_file: str | Path) -> list[WorkflowSweep]:
             )
         )
     if not sweeps:
-        raise ValueError(f'The namelist file has no sweeps: {nml_file}')
+        raise ValueError(f'The NML file has no sweeps: {nml_file}')
     return sweeps

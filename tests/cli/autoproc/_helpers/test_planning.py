@@ -124,7 +124,7 @@ async def test_missing_package(raw, plan, monkeypatch):
         (['a.csv', 'b_1.cbf'], {}, 'A CSV file must be the only input'),
         (['a.csv', 'b.csv'], {}, 'A CSV file must be the only input'),
         (['a.csv'], {'merge': True}, '--merge is only for images: '),
-        (['b_1.cbf', 'a.nml'], {}, 'Namelist files are for process_wf, not for process: a.nml'),
+        (['b_1.cbf', 'a.nml'], {}, 'NML files are for process_wf, not for process: a.nml'),
         (['b_1.cbf'], {'label': 'a b'}, "A label can only have letters, .* not 'a b'"),
     ],
 )

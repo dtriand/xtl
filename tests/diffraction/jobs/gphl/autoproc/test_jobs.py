@@ -26,6 +26,7 @@ from xtl.diffraction.jobs.gphl.autoproc.jobs import (
 )
 from xtl.diffraction.jobs.gphl.autoproc.options import AutoPROCOptions
 from xtl.diffraction.jobs.gphl.autoproc.results import RESULTS_NAME, AutoPROCResults
+from xtl.diffraction.jobs.gphl.nml import read_workflow_sweeps
 from xtl.jobs.config import BatchJobConfig
 from xtl.jobs.directories import DirectoryMode, RunDirectory
 from xtl.jobs.jobs import BatchJob, Job
@@ -36,6 +37,7 @@ from xtl.jobs.results import BatchResults
 from xtl.jobs.shells import Shell
 from xtl_core.options.exceptions import OptionsValidationError
 
+from ..test_autoproc_reference import NML
 from ..test_autoproc_results_reference import Run
 from .helpers import StandInProcessJob, StandInProcessWFJob
 
@@ -419,6 +421,40 @@ class TestProcessJobs:
         assert {path.name for path in (tmp_path / 'run').iterdir()} == {'xtl-run.json', '1_process_wf', '2_summary'}
         assert [sweep.isa for sweep in results.data['results'].sweeps] == [30.5, 30.5]
         assert [item.role for item in read_record(tmp_path / 'run').inputs] == ['images', 'images', 'nml']
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('is_edited', [False, True])
+    async def test_workflow_with_moved_images(self, tmp_path, is_edited):
+        run = Run(tmp_path / 'made', ['001', '002'])
+        nml = tmp_path / 'stratcal_gen.nml'
+        nml.write_text(NML.replace('{raw}', '/sync/raw'))
+        replace = ('/sync/raw', run.directory.as_posix())
+        config_ = AutoPROCProcessWFJobConfig(
+            sweeps=[sweep.images for sweep in read_workflow_sweeps(nml, replace)],
+            nml_file=nml,
+            nml_replace=replace,
+            job_directory=tmp_path / 'run',
+        )
+        copy = tmp_path / 'run' / '1_process_wf' / 'stratcal_gen.nml'
+        if is_edited:  # since the images were looked for
+            nml.write_text(nml.read_text().replace('xtal_2', 'xtal_3'))
+            results = await StandInProcessWFJob(config_).run()
+            assert not results.success and 'Was the file changed?' in str(results.error)
+            return
+
+        results = await StandInProcessWFJob(config_).run()
+        assert results.success
+        assert '/sync/raw' in nml.read_text() and '/sync/raw' not in copy.read_text()
+        record = read_record(tmp_path / 'run')
+        assert [item.path for item in record.inputs if item.role == 'nml'] == [nml]
+        assert [item.path for item in record.outputs if item.role == 'nml'] == [copy]
+        assert Job.deserialize(record.job).config.nml_replace == replace
+
+    def test_namelist_file_of_the_command(self, tmp_path):
+        """The copy, if there is one."""
+        for replace, file in ((None, Path('/raw/x.nml')), (('/raw', '/new'), tmp_path / 'x.nml')):
+            args = workflow_config(tmp_path, nml_replace=replace).get_context()['AUTOPROC_ARGS']
+            assert args[:2] == ['-i', file]
 
     @pytest.mark.asyncio
     async def test_override_of_a_step(self, run, tmp_path):
