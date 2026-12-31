@@ -520,6 +520,32 @@ class TestLocalSite:
         assert time.monotonic() - start < 15  # not the program's 30 s
 
     @pytest.mark.asyncio
+    async def test_a_task_cancelled_during_the_start_stops_the_programs(self, tmp_path, monkeypatch):
+        # The shell and its program run already, but the event loop is busy, so asyncio hasn't returned the process yet
+        returned = asyncio.Event()
+        create = asyncio.create_subprocess_exec
+
+        async def slow(*args, **kwargs):
+            process = await create(*args, **kwargs)
+            await returned.wait()
+            return process
+
+        monkeypatch.setattr(asyncio, 'create_subprocess_exec', slow)
+        batch, pidfile = self.program_batch(tmp_path)
+        start = time.monotonic()
+        running = asyncio.create_task(LocalSite().execute_batch(batch))
+        pid = await self.started(pidfile)
+        assert batch.process is None
+        running.cancel()
+        await asyncio.sleep(0)
+        returned.set()
+        with pytest.raises(asyncio.CancelledError):
+            await asyncio.wait_for(running, 60)
+        assert batch.status == BatchFileStatus.CANCELLED
+        assert await self.gone(pid)
+        assert time.monotonic() - start < 15  # not the program's 30 s
+
+    @pytest.mark.asyncio
     async def test_a_second_cancellation_doesnt_stop_the_clean_up(self, tmp_path):
         # A pool's exit cancels its jobs again, while the first cancellation is still stopping their programs
         batch, pidfile = self.program_batch(tmp_path)

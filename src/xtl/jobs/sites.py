@@ -437,14 +437,12 @@ class LocalSite(BaseComputeSite):
             #  for Python 3.10
             pass
 
-        # Initialize stream logging tasks
-        stdout_task, stderr_task = None, None
-        try:
-            # Start batch execution; in a session (POSIX) or process group (Windows) of its own, so that the programs
-            #  it starts can be stopped together (see `_terminate_batch`), and that Ctrl+C on the terminal or console
-            #  reaches only the application, which cancels the job and stops them. Without input: a batch file isn't interactive, and the console's
-            #  input belongs to the application (e.g. cmd's "Terminate batch job (Y/N)?" after Ctrl+C would wait for
-            #  the keyboard, competing with the application's own prompts)
+        async def start() -> None:
+            # In a session (POSIX) or process group (Windows) of its own, so that the programs it starts can be stopped
+            #  together (see `_terminate_batch`), and that Ctrl+C on the terminal or console reaches only the
+            #  application, which cancels the job and stops them. Without input: a batch file isn't interactive, and
+            #  the console's input belongs to the application (e.g. cmd's "Terminate batch job (Y/N)?" after Ctrl+C
+            #  would wait for the keyboard, competing with the application's own prompts)
             batch._process = await asyncio.create_subprocess_exec(
                 *cmd,
                 shell=False,
@@ -454,6 +452,13 @@ class LocalSite(BaseComputeSite):
                 start_new_session=OS_POSIX,
                 creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if OS_WINDOWS else 0,
             )
+
+        # Initialize stream logging tasks
+        stdout_task, stderr_task = None, None
+        try:
+            # Start batch execution. If the task is cancelled meanwhile, the start still runs to its end: the shell may
+            #  have started a program already, and asyncio would only end the shell. The clean-up below stops both
+            await _uninterrupted(start())
             batch._status = BatchFileStatus.RUNNING
 
             # Start logging of streams
