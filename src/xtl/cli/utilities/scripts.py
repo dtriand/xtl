@@ -194,11 +194,17 @@ class Script:
     target: str
     """Import path of its app"""
 
+    summary: str = ''
+    """What it is for, in a few words, as in its own help. The help of ``xtl`` shows it without importing the program"""
+
     extra: Literal['extra', 'all'] | None = None
     """The extra of xtl that installs everything the program needs. None if it needs no extra."""
 
     becomes_last: bool = True
     """Whether the log of a command counts as the last one. Not for a program that is used to look at the others"""
+
+    has_logs: bool = True
+    """Whether its commands have logs. Not for a program that only prints something about xtl"""
 
     def load(self) -> Callable[..., Any]:
         """
@@ -215,7 +221,7 @@ class Script:
     def __call__(self) -> Any:
         """
         Run the program. If an optional package is missing, either when the program is imported or while it runs, print
-        how to install it. Each command has a log (see :mod:`xtl.shared.cli.logging`).
+        how to install it. Each command has a log (see :mod:`xtl.shared.cli.logging`), unless :attr:`has_logs` is off.
 
         :return: The exit code, for :func:`sys.exit`
         """
@@ -228,7 +234,7 @@ class Script:
             error = e  # raised below, so that it is in the log
 
         command = find_command(app, self.name, args)
-        if command is None:
+        if command is None or not self.has_logs:
             # Only prints something about the program
             return self._run(app, error)
         with CommandLog(Caller(self.name, command), args, started, becomes_last=self.becomes_last) as log:

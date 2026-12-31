@@ -4,7 +4,7 @@ import typer
 from xtl.cli.cliio import CliIO
 
 
-app = typer.Typer(name='difftegrate', help='Perform azimuthal integrations of x-ray data', add_completion=False)
+app = typer.Typer(name='difftegrate', help='Perform azimuthal integrations of X-ray data', add_completion=False)
 
 
 def get_detectors_list():

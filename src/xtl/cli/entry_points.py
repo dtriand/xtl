@@ -4,16 +4,71 @@ xtl's programs, as named in ``[project.scripts]`` of ``pyproject.toml``. A progr
 
 from xtl.cli.utilities.scripts import Script
 
-# fmt: off
-admin       = Script('xtl.admin',       'xtl.cli.admin.app',             becomes_last=False)
-autoproc    = Script('xtl.autoproc',    'xtl.cli.autoproc.app',          extra='extra')
-config      = Script('xtl.config',      'xtl.cli.config.app')
-diffplot    = Script('diffplot',        'xtl.cli.cli_diffplot.app',      extra='all')
-diffraction = Script('xtl.diffraction', 'xtl.cli.diffraction.app',       extra='all')
-difftegrate = Script('difftegrate',     'xtl.cli.cli_difftegrate.app',   extra='all')
-h5peek      = Script('h5peek',          'xtl.cli.cli_h5peek.app',        extra='all')
-math        = Script('xtl.math',        'xtl.cli.math.app')
-nanobragg   = Script('xtl.nanobragg',   'xtl.cli.nanobragg.app')
-pdbapi      = Script('pdbapi',          'xtl.cli.cli_pdbapi.cli_pdbapi', extra='extra')
-saxs        = Script('xtl.saxs',        'xtl.cli.saxs.app')
-# fmt: on
+xtl = Script(
+    'xtl',
+    'xtl.cli.xtl.app',
+    'A Crystallographic Tools Library',
+    has_logs=False,
+)
+admin = Script(
+    'xtl.admin',
+    'xtl.cli.admin.app',
+    "Utilities for XTL's own files",
+    becomes_last=False,
+)
+autoproc = Script(
+    'xtl.autoproc',
+    'xtl.cli.autoproc.app',
+    'Execute multiple autoPROC jobs',
+    extra='extra',
+)
+config = Script(
+    'xtl.config',
+    'xtl.cli.config.app',
+    'Utilities for managing XTL configuration files',
+)
+diffplot = Script(
+    'diffplot',
+    'xtl.cli.cli_diffplot.app',
+    'Plot diffraction data',
+    extra='all',
+)
+diffraction = Script(
+    'xtl.diffraction',
+    'xtl.cli.diffraction.app',
+    'Utilities for diffraction data',
+    extra='all',
+)
+difftegrate = Script(
+    'difftegrate',
+    'xtl.cli.cli_difftegrate.app',
+    'Perform azimuthal integrations of X-ray data',
+    extra='all',
+)
+h5peek = Script(
+    'h5peek',
+    'xtl.cli.cli_h5peek.app',
+    'Explore the data structure of HDF5 files',
+    extra='all',
+)
+math = Script(
+    'xtl.math',
+    'xtl.cli.math.app',
+    'Various crystallographic calculators',
+)
+nanobragg = Script(
+    'xtl.nanobragg',
+    'xtl.cli.nanobragg.app',
+    'nanoBragg simulations and utilities',
+)
+pdbapi = Script(
+    'pdbapi',
+    'xtl.cli.cli_pdbapi.cli_pdbapi',
+    'Access to RCSB PDB Search and Data APIs',
+    extra='extra',
+)
+saxs = Script(
+    'xtl.saxs',
+    'xtl.cli.saxs.app',
+    'Utilities for scattering data',
+)

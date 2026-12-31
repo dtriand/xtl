@@ -41,6 +41,16 @@ def test_target_exists(name):
     assert callable(load(SCRIPTS[name]))
 
 
+@pytest.mark.parametrize('name', sorted(SCRIPTS.keys() - {'xtl'}))
+def test_summaries(name):
+    """The help of ``xtl`` describes each program as its own help does."""
+    script = SCRIPTS[name]
+    app = load(script)
+    text = typer.main.get_command(app).help if scripts._is_typer(app) else app.help
+    # Without what comes after the first line, e.g. the examples
+    assert script.summary and script.summary == text.strip('\b\n ').splitlines()[0].rstrip('.')
+
+
 @pytest.fixture
 def entry_points_in_file() -> dict[str, str]:
     """Those in ``pyproject.toml``, since the installed ones may be older."""
@@ -55,8 +65,6 @@ def test_names_of_entry_points(entry_points_in_file):
 
 def test_entry_points_are_scripts(entry_points_in_file):
     entry_points = entry_points_in_file
-    # The old command, which only forwards to `pdbapi`
-    assert entry_points.pop('xtl') == 'xtl.cli.cli:cli_main'
     # All its arguments are for Python
     assert entry_points.pop('xtl-python') == 'xtl.cli.python:run_python'
     assert entry_points == {script.name: f'xtl.cli.entry_points:{name}' for name, script in SCRIPTS.items()}

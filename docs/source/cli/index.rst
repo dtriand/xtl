@@ -1,7 +1,8 @@
 Tools
 =====
 
-A few handy CLIs for frequent tasks.
+A few handy CLIs for frequent tasks. The ``xtl`` command lists all of them, and ``xtl --version`` prints the version of
+XTL.
 
 .. toctree::
    :maxdepth: 1
@@ -91,10 +92,10 @@ is used.
 
 CLI logging
 -----------
-Every command (except ``xtl-python``) writes a log in XTL's state directory (see :doc:`/configuration/directories`), named
-after the command and the time it started, *e.g.* ``xtl.saxs/xtl.saxs_subtract_20261228-143012.log``. It has what was
-typed, where it ran, which ``xtl.toml`` was used, what the command printed, the messages of its jobs, and how it ended,
-with the whole error if it crashed:
+Every command (except ``xtl`` and ``xtl-python``) writes a log in XTL's state directory (see
+:doc:`/configuration/directories`), named after the command and the time it started, *e.g.*
+``xtl.saxs/xtl.saxs_subtract_20261228-143012.log``. It has what was typed, where it ran, which ``xtl.toml`` was used,
+what the command printed, the messages of its jobs, and how it ended, with the whole error if it crashed:
 
 .. code-block:: text
 

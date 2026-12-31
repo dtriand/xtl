@@ -13,7 +13,7 @@ import xtl.cli
 DIRECTORY = Path(xtl.cli.__file__).parent
 
 # Where the console and its flags are made, the old console, and programs that aren't on `@attach_console()`
-EXEMPT = {'utilities/console.py', 'cliio.py', 'cli.py', 'cli_diffplot.py', 'cli_difftegrate.py', 'cli_h5peek.py'}
+EXEMPT = {'utilities/console.py', 'cliio.py', 'cli_diffplot.py', 'cli_difftegrate.py', 'cli_h5peek.py'}
 EXEMPT_DIRECTORIES = {'autoproc'}
 
 CONSOLES = {'Console', 'LoggedConsole', 'ConsoleIO', 'CliIO'}

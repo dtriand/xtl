@@ -1,4 +1,4 @@
-XTL: A crystallographic tools library
+XTL: A Crystallographic Tools Library
 =====================================
 
 XTL comes as two packages: ``xtl``, the crystallographic tools, and ``xtl-core``, the foundations it is built on
