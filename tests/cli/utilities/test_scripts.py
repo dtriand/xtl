@@ -1,3 +1,4 @@
+import os
 import re
 import subprocess
 import sys
@@ -299,3 +300,13 @@ def test_own_epilog_is_kept(monkeypatch):
     monkeypatch.setattr(scripts, 'import_object', lambda path: app)
     Script('tool', 'package.app').load()
     assert (app.info.epilog, app.registered_commands[0].epilog) == ('mine', 'also mine')
+
+
+@pytest.mark.parametrize('args', [['--help'], ['spacing', '--help'], []])
+@pytest.mark.parametrize('encoding', ['cp1252', 'ascii'])
+def test_characters_that_the_output_does_not_have(args, encoding):
+    code = 'import sys; from xtl.cli.entry_points import math; sys.exit(math())'
+    env = {**os.environ, 'PYTHONIOENCODING': encoding, 'COLUMNS': '120'}
+    done = subprocess.run([sys.executable, '-c', code, *args], env=env, capture_output=True)
+    assert b'UnicodeEncodeError' not in done.stderr
+    assert '2theta' in (done.stdout + done.stderr).decode(encoding)

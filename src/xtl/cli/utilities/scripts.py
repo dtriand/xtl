@@ -27,6 +27,7 @@ from xtl.shared.cli.logging import CommandLog
 from xtl.shared.dependencies import MissingDependencyError, missing_dependency_message
 from xtl.shared.links import LINKS
 from xtl_core.system.compatibility import OS_WINDOWS
+from xtl_core.utils.encoding import replace_missing_characters
 from xtl_core.utils.imports import import_object
 
 # Import names of the optional packages that differ from their names on PyPI
@@ -197,6 +198,7 @@ class Script:
 
         :return: The exit code, for :func:`sys.exit`
         """
+        replace_missing_characters()
         started, args = datetime.now().astimezone(), sys.argv[1:]
         app, error = None, None
         try:
