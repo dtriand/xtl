@@ -19,7 +19,14 @@ DIRECTORY = Path(xtl.cli.__file__).parent
 TUI_DIRECTORY = Path(xtl.tui.__file__).parent
 
 # Where the console and its flags are made, the old console, and programs that aren't on `@attach_console()`
-EXEMPT = {'utilities/console.py', 'cliio.py', 'cli_diffplot.py', 'cli_difftegrate.py', 'cli_h5peek.py'}
+EXEMPT = {
+    'utilities/console.py',
+    'utilities/art/__main__.py',
+    'cliio.py',
+    'cli_diffplot.py',
+    'cli_difftegrate.py',
+    'cli_h5peek.py',
+}
 EXEMPT_DIRECTORIES = {'autoproc'}
 
 CONSOLES = {'Console', 'LoggedConsole', 'ConsoleIO', 'CliIO'}
@@ -35,6 +42,9 @@ MAY_NAME_COLORS = {
     'cli_difftegrate.py',
     'cli_h5peek.py',
     'cli_pdbapi.py',
+    # Pictures have their own colors
+    'utilities/art/drawing.py',
+    'utilities/art/static.py',
 }
 TUI_MAY_NAME_COLORS = {
     # Where the styles are made

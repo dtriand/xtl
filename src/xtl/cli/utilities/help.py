@@ -18,8 +18,8 @@ if TYPE_CHECKING:
     from rich.text import Text
     from typer import Typer
 
+from xtl.cli.utilities.art import can_show, draw, to_text
 from xtl.cli.utilities.examples import COMMAND_TAG
-from xtl.cli.utilities.logo import can_show_logo, draw_logo
 from xtl.cli.utilities.typer_internals import (
     TyperLook,
     change_classes,
@@ -214,9 +214,8 @@ def _print_banner(program: str) -> None:
 
     console = get_console()
     lines = [Text(program, 'bold'), Text(__version__, 'muted')]
-    if console.width < PICTURE_WIDTH and can_show_logo(console):
-        logo = draw_logo(get_look().background)
-        lines = [Text.assemble(part, '   ', line) for part, line in zip(logo, lines)]
+    if console.width < PICTURE_WIDTH and can_show(logo := draw('logo-small'), console):
+        lines = [Text.assemble(part, '   ', line) for part, line in zip(to_text(logo, get_look().background), lines)]
     console.print()
     for line in lines:
         # Without typer's highlighter, for which a part of the version can be an option
