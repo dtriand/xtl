@@ -25,12 +25,17 @@ class Look:
     theme: str = 'auto'
 
     @property
+    def background(self) -> Literal['dark', 'light']:
+        """The background that colors are chosen for."""
+        if self.theme == 'dark' or self.theme == 'light':
+            return self.theme
+        # Most terminals don't say what their background is, and most of them are dark
+        return get_background() or 'dark'
+
+    @property
     def styles(self) -> Styles:
         """The styles of what is printed: xtl's own ones for the background, or by default those of the terminal."""
-        if self.style != 'xtl':
-            return TERMINAL
-        # Most terminals don't say what their background is, and most of them are dark
-        return XTL[self.theme if self.theme in XTL else get_background() or 'dark']
+        return XTL[self.background] if self.style == 'xtl' else TERMINAL
 
 
 def get_look(values: dict[str, Any] | None = None) -> Look:

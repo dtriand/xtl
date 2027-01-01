@@ -10,12 +10,16 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from copy import copy
 from functools import cache, partial
+import re
 from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
     from rich.console import RenderableType
+    from rich.text import Text
     from typer import Typer
 
+from xtl.cli.utilities.examples import COMMAND_TAG
+from xtl.cli.utilities.logo import can_show_logo, draw_logo
 from xtl.cli.utilities.typer_internals import (
     TyperLook,
     change_classes,
@@ -28,9 +32,13 @@ from xtl.cli.utilities.typer_internals import (
 )
 from xtl.shared.cli import CLIGroup
 from xtl.tui.styles import Styles
+from xtl.tui.terminal import get_look
 
 HELP_TEXT = 'Show this message and exit'
 """What the help says about ``--help``."""
+
+PICTURE_WIDTH = 100
+"""How many columns a terminal needs for a picture next to the help of a program. Narrower ones have the small logo"""
 
 
 def set_up_help(app: 'Typer') -> None:
@@ -82,7 +90,7 @@ def _add_help(base: type) -> type:
 
             def print_own() -> None:
                 if ctx.parent is None:
-                    _print_banner()
+                    _print_banner(ctx.command_path)
                 # Typer prints the usage first, and then all of the text
                 rest = copy(self)
                 rest.help = _print_description(self)
@@ -141,16 +149,29 @@ def _make_look(styles: Styles) -> TyperLook:
             'STYLE_ABORTED': styles.error,
             'RICH_HELP': "\nTry [bold][primary]'{command_path} {help_option}'[/][/] for help.",
         },
-        highlights=[
-            r'(?m)^(?P<secondary>USAGE|EXAMPLES)$',
-            # The epilog. By default, it is yellow and purple already
-            r'^(?P<secondary></>) with <3 by (?P<primary>\w+)$',
-            # Command lines in examples, up to a comment, are easier to read without the colors of their options
-            r'(?m)^> (?P<plain>.+?)(  # .*)?$',
-        ],
-        styles={'plain': 'not bold default'},
+        highlight=_highlight,
         make_section=partial(_make_section, styles),
     )
+
+
+def _highlight(text: 'Text') -> None:
+    """
+    Add styles to a text in a help or an error.
+    """
+    # The names of the groups are those of the styles
+    text.highlight_regex(r'(?m)^(?P<secondary>USAGE|EXAMPLES)$')
+    # What follows the command, which starts with `[OPTIONS]` or the name of an argument
+    text.highlight_regex(r'\AUSAGE\n  [\w.-]+( [a-z\d][\w-]*)*(?P<muted>\s[\s\S]*)')
+    # The epilog. By default, it is yellow and purple already
+    text.highlight_regex(r'^(?P<secondary></>) with <3 by (?P<primary>\w+)$')
+
+    # Command lines in examples, up to a comment: typer's bold flags would hide where the command ends
+    for line in re.finditer(r'(?m)^> (.+?)(  # .*)?$', text.plain):
+        text.stylize('not bold default', *line.span(1))
+        for flag in re.finditer(r'(?<=\s)--?[A-Za-z][\w-]*', line[1]):
+            text.stylize('primary', line.start(1) + flag.start(), line.start(1) + flag.end())
+    for span in [span for span in text.spans if span.style == COMMAND_TAG]:
+        text.stylize('bold', span.start, span.end)
 
 
 def _make_section(styles: Styles, content: 'RenderableType', title: str, is_error: bool) -> 'RenderableType':
@@ -183,8 +204,20 @@ def _print_description(command: Any) -> str | None:
     return f'\b{title.lstrip()}{examples}' if examples else None
 
 
-def _print_banner() -> None:
+def _print_banner(program: str) -> None:
+    """
+    Print the name of a program and xtl's version, next to the logo if the terminal is narrow.
+    """
+    from rich.text import Text
+
     from xtl import __version__
 
-    # Without typer's highlighter, for which a part of the version can be an option
-    get_console().print(f'\n [bold][primary]◆ XTL[/][/]  [muted]{__version__}[/]', highlight=False)
+    console = get_console()
+    lines = [Text(program, 'bold'), Text(__version__, 'muted')]
+    if console.width < PICTURE_WIDTH and can_show_logo(console):
+        logo = draw_logo(get_look().background)
+        lines = [Text.assemble(part, '   ', line) for part, line in zip(logo, lines)]
+    console.print()
+    for line in lines:
+        # Without typer's highlighter, for which a part of the version can be an option
+        console.print(Text.assemble(' ', line), highlight=False)

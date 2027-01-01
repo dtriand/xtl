@@ -23,6 +23,7 @@ from typing import Any, NamedTuple, TYPE_CHECKING
 
 if TYPE_CHECKING:
     from rich.console import Console, RenderableType
+    from rich.text import Text
     from typer import Typer
 
 from xtl.tui.styles import Styles, fit_styles, make_theme
@@ -53,11 +54,8 @@ class TyperLook(NamedTuple):
     constants: dict[str, str]
     """Constants of ``typer.rich_utils``, which are mostly styles"""
 
-    highlights: list[str]
-    """Patterns of what gets a color in any text, in addition to typer's. The names of the groups are styles"""
-
-    styles: dict[str, str]
-    """More styles by their names, for the patterns"""
+    highlight: 'Callable[[Text], None]'
+    """Adds styles to any text, after typer has added those of flags"""
 
     make_section: 'Callable[[RenderableType, str, bool], RenderableType]'
     """Makes what is printed in place of a frame, from its content, its title, and whether it is an error"""
@@ -136,7 +134,6 @@ def style_typer(make_look: Callable[[Styles], TyperLook]) -> None:
 
     :param make_look: Returns xtl's own look with the styles for a terminal. Not called for typer's look.
     """
-    from rich.style import Style
     from typer import rich_utils
 
     if not _can_be_changed() or _is_changed('_get_rich_console'):
@@ -147,14 +144,11 @@ def style_typer(make_look: Callable[[Styles], TyperLook]) -> None:
     def get_styled_console(*args: Any, **kwargs: Any) -> 'Console':
         console = get_console(*args, **kwargs)
         styles = fit_styles(get_look().styles, console)
-        theme = make_theme(styles)
         if has_own_look():
-            look = make_look(styles)
-            _apply(look)
-            theme.styles.update({name: Style.parse(style) for name, style in look.styles.items()})
+            _apply(make_look(styles))
             # Again, since it has some of the constants in its theme
             console = get_console(*args, **kwargs)
-        console.push_theme(theme)
+        console.push_theme(make_theme(styles))
         if _waiting is not None:
             console.begin_capture()
             _waiting.append(console)
@@ -179,7 +173,13 @@ def _apply(look: TyperLook) -> None:
             _change(name, value)
 
     highlighter = copy(rich_utils.highlighter)
-    highlighter.highlights = [*type(highlighter).highlights, *look.highlights]
+    highlight = type(highlighter).highlight
+
+    def highlight_both(text: 'Text') -> None:
+        highlight(highlighter, text)
+        look.highlight(text)
+
+    highlighter.highlight = highlight_both
     _change('highlighter', highlighter)
 
     # With the arguments of rich's `Panel`

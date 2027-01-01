@@ -117,8 +117,7 @@ def test_missing_names(app, expected, monkeypatch):
     'broken',
     [
         {'make_section': fail},
-        {'highlights': ['(']},
-        {'styles': {'plain': 'no such style'}},
+        {'highlight': fail},
         {'constants': {'STYLE_OPTION': 'no such style'}},
     ],
     ids=lambda broken: next(iter(broken)),

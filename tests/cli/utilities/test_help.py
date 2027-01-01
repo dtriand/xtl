@@ -5,6 +5,9 @@ import sys
 
 import pytest
 from rich.color import Color
+from rich.console import Console
+from rich.style import Style
+from rich.text import Text
 import typer
 from typer.core import TyperCommand, TyperGroup
 
@@ -85,6 +88,19 @@ def get_code(style: str) -> str:
     return ';'.join(Color.parse(style.split()[-1]).get_ansi_codes())
 
 
+def get_parts(line: str) -> list[tuple[str, bool, str | None]]:
+    """The parts of a line with different styles: their text, whether it is bold, and its color."""
+    parts = []
+    for segment in Text.from_ansi(line).render(Console()):
+        style = segment.style or Style.null()
+        color = style.color.name if style.color and not style.color.is_default else None
+        if parts and parts[-1][1:] == (bool(style.bold), color):
+            parts[-1] = (parts[-1][0] + segment.text, *parts[-1][1:])
+        elif segment.text.strip():
+            parts.append((segment.text, bool(style.bold), color))
+    return [(text.strip(), *style) for text, *style in parts]
+
+
 def names_terminal_colors(output: str) -> bool:
     """Whether some of the text has one of the terminal's own colors."""
     return any(
@@ -99,7 +115,7 @@ def test_default_look(run, look):
     assert code == 0
     assert '╭─ Commands' in to_plain(output)
     assert 'Usage: xtl.config' in to_plain(output)
-    assert '◆' not in output
+    assert __version__ not in output
     # Our names for styles are known
     assert '\x1b[1;33m</>' in output and '\x1b[31m<3' in output and '\x1b[3;35mdtriand' in output
     assert '38;2;' not in output
@@ -117,17 +133,17 @@ def test_own_look(run, theme):
     assert f'{get_code(styles.error)}m<3' in output
     assert f'{get_code(styles.primary)}mdtriand' in output
     plain = re.sub(' +\n', '\n', to_plain(output))
-    assert f'◆ XTL  {__version__}\n' in plain
+    assert f'\n xtl.config\n {__version__}\n\n' in plain
     assert '\n USAGE\n   xtl.config [OPTIONS]' in plain
     assert '\n COMMANDS\n   create ' in plain
     assert '╭' not in plain and 'Usage' not in plain
 
 
 def test_commands_have_no_banner(run):
-    code, output = run('config', 'show', '--help', style='xtl')
+    code, output = run('config', 'show', '--help', env={'COLUMNS': '90'}, style='xtl')
     assert code == 0
     assert ' OPTIONS\n' in re.sub(' +\n', '\n', to_plain(output))
-    assert '◆' not in output
+    assert '▀' not in output and __version__ not in output
 
 
 def test_version_is_only_in_the_banner(run):
@@ -142,9 +158,31 @@ def test_examples(run):
     assert not names_terminal_colors(output)
     assert f'{get_code(styles.secondary)}mEXAMPLES' in output
     example = next(line for line in output.splitlines() if '--background=' in to_plain(line))
-    command, _, comment = example.partition('xtl.saxs')[2].partition('#')
-    assert get_code(styles.primary) not in command
-    assert command.endswith(f'{get_code(styles.muted)}m') and 'keep the quotes' in comment
+    assert get_parts(example) == [
+        ('>', False, styles.success),
+        ('xtl.saxs subtract', True, None),
+        ('sample1.dat sample2.dat', False, None),
+        ('--background', False, styles.primary),
+        ('="background*.dat"', False, None),
+        ('# keep the quotes', False, styles.muted),
+    ]
+
+
+def test_usage(run):
+    styles = XTL['dark']
+    output = run('saxs', 'subtract', '--help', style='xtl', theme='dark')[1]
+    usage = output.splitlines()[[line.strip() for line in to_plain(output).splitlines()].index('USAGE') + 1]
+    command, (args, *style) = get_parts(usage)
+    assert command == ('xtl.saxs subtract', True, None)
+    # Versions of typer write the arguments in other ways
+    assert args.startswith('[OPTIONS] ') and 'FILE(S)' in args and style == [True, styles.muted]
+
+
+def test_arguments_are_not_part_of_the_command(run):
+    """Even if they look like one."""
+    output = run('admin', 'logs', 'list', '--help', style='xtl')[1]
+    example = next(line for line in output.splitlines() if 'list xtl.saxs compare' in to_plain(line))
+    assert get_parts(example)[1:] == [('xtl.admin logs list', True, None), ('xtl.saxs compare', False, None)]
 
 
 def test_order(run):
@@ -164,7 +202,7 @@ def test_only_examples_or_no_text(monkeypatch, help):
     output = re.sub(' +\n', '\n', invoke(app, '--help').output)
     examples = '\n\n EXAMPLES\n > tool a\n > tool b' if help else ''
     typer_internals.restore_typer()
-    assert re.search(rf'◆ XTL .+\n\n USAGE\n .+{examples}\n\n HELP\n', output)
+    assert re.search(rf'\n {re.escape(__version__)}\n\n USAGE\n .+{examples}\n\n HELP\n', output)
 
 
 @pytest.mark.parametrize('args', [['show', '--no-such-option'], ['--no-such-option'], ['no-such-command']])
@@ -181,15 +219,23 @@ def test_usage_errors(run, args):
 
 @pytest.mark.skipif(sys.platform == 'win32', reason='Rich never finds a terminal with 16 colors on Windows')
 def test_terminal_with_16_colors(run):
-    output = run('config', '--help', env={'TERM': 'xterm', 'COLORTERM': ''}, style='xtl')[1]
+    output = run('config', '--help', env={'TERM': 'xterm', 'COLORTERM': '', 'COLUMNS': '90'}, style='xtl')[1]
     assert ' COMMANDS' in to_plain(output) and '38;' not in output
+    assert '\n xtl.config ' in to_plain(output) and '▀' not in output
     assert '\x1b[1;36mvalidate' in output
 
 
-def test_other_encodings(run):
-    code, output = run('config', '--help', env={'PYTHONIOENCODING': 'cp1252'}, style='xtl')
+@pytest.mark.parametrize(
+    'env, has_logo',
+    [({}, True), ({'COLUMNS': '100'}, False), ({'PYTHONIOENCODING': 'cp1252'}, False), ({'NO_COLOR': '1'}, False)],
+)
+def test_logo(run, env, has_logo):
+    """Only in narrow terminals, with its characters and colors."""
+    code, output = run('config', '--help', env={'COLUMNS': '90', **env}, style='xtl')
     assert code == 0
-    assert f'* XTL  {__version__}' in to_plain(output)
+    first, second = ('▀ ▀▀▄   ', '▀▀▀▀▀▄   ') if has_logo else ('', '')
+    lines = [line.strip() for line in to_plain(output).splitlines()]
+    assert lines[1:3] == [f'{first}xtl.config', f'{second}{__version__}']
 
 
 def test_nothing_is_loaded_for_other_commands(tmp_path):
