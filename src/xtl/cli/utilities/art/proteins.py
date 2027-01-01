@@ -1,5 +1,5 @@
 """
-Surfaces of well-known proteins. ``data/proteins.json`` has a few hundred points for each, which
+Surfaces of well-known proteins. ``assets/art/molecules/proteins.json`` has a few hundred points for each, which
 :mod:`xtl.cli.utilities.art.tools.proteins` makes from entries of the PDB. They are only good for drawing.
 """
 
@@ -8,16 +8,16 @@ from collections.abc import Iterator
 from functools import cache
 import json
 import math
-from pathlib import Path
 from random import Random
 from typing import Any, Literal, NamedTuple
 
+from xtl.assets import ASSETS
 from xtl.cli.utilities.art.canvas import HEIGHT, WIDTH, Canvas, Picture
 from xtl.cli.utilities.art.physics import Vector as Point, choose, turn
 
 # Points are in Å: to the right, down, and towards the viewer
 
-DATA = Path(__file__).parent / 'data' / 'proteins.json'
+DATA = ASSETS / 'art' / 'molecules' / 'proteins.json'
 
 WEAK, STRONG = 0.02, 1.0
 

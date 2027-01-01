@@ -2,6 +2,7 @@ from pathlib import Path
 from typing import Optional
 
 from xtl_core.options import Option
+from xtl.assets import ASSETS
 from xtl.jobs.directories import DirectoryMode
 from xtl.jobs.jobs import BatchJob, SteppedJob, StepSpec
 from xtl.jobs.config import BatchJobConfig, SteppedJobConfig
@@ -19,11 +20,11 @@ class NanoBraggBatchJobConfig(BatchJobConfig):
     templates: dict[Shell, str] = Option(
         default_factory=lambda: {
             Shell.BASH: '__XTL_COMMENT__ Run nanoBragg__XTL_NL__'
-            'easyBragg.python __NANOBRAGG_SCRIPT__ --config=__NANOBRAGG_CONFIG__ '
+            'easyBragg.python __NANOBRAGG_SCRIPT__ --config=__NANOBRAGG_CONFIG__ --stol-dir=__NANOBRAGG_STOL_DIR__ '
             '--output=__NANOBRAGG_OUTPUT_DIR__ __NANOBRAGG_EXTRA_ARGS____XTL_NL__',
             # TODO: Remove WINDOWS
             Shell.CMD: '__XTL_COMMENT__ Run nanoBragg__XTL_NL__'
-            'echo __NANOBRAGG_SCRIPT__ --config=__NANOBRAGG_CONFIG__ '
+            'echo __NANOBRAGG_SCRIPT__ --config=__NANOBRAGG_CONFIG__ --stol-dir=__NANOBRAGG_STOL_DIR__ '
             '--output=__NANOBRAGG_OUTPUT_DIR__ __NANOBRAGG_EXTRA_ARGS____XTL_NL__'
             '@echo off __XTL_NL__'
             'for /L %%i in (1,1,9) do (__XTL_NL__'
@@ -55,6 +56,8 @@ class NanoBraggBatchJobConfig(BatchJobConfig):
         context = super().get_context()
         context['NANOBRAGG_SCRIPT'] = Path(__file__).parent / 'scripts' / 'nanobragg.py'
         context['NANOBRAGG_CONFIG'] = self.input
+        # The script can't look for it, since it runs without xtl
+        context['NANOBRAGG_STOL_DIR'] = ASSETS / 'data' / 'stol'
         context['NANOBRAGG_OUTPUT_DIR'] = self.job_directory
         context['NANOBRAGG_EXTRA_ARGS'] = self.get_extra_args()
         return context

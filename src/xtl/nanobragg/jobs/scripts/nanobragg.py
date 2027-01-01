@@ -114,15 +114,19 @@ class Simulator:
         },
     }
 
-    def __init__(self, config: Union[str, Path], **kwargs):
+    def __init__(self, config: Union[str, Path], stol_dir: Union[str, Path, None] = None, **kwargs):
         """
         Wrapper around `simtbx.nanoBragg` to simulate X-ray diffraction patterns from nanocrystals in absolute scale.
 
         :param config: Path to JSON configuration file containing simulation parameters. See `_default_config` for
             expected structure.
+        :param stol_dir: Directory with the STOL files of the amorphous materials that can be given by name. Without
+            it, each material has to be the path to a STOL file.
         :param kwargs: Optional keyword arguments to override configuration parameters. These will be merged with the
             configuration file parameters, with `kwargs` taking precedence.
         """
+        self._stol_dir = Path(stol_dir) if stol_dir is not None else None
+
         logger.info('Loading configuration... ')
         self._config = DeepChainMap(kwargs, self._load_config(config), deepcopy(self._default_config))
 
@@ -295,7 +299,7 @@ class Simulator:
 
         :param file: Path to STOL file
         :return: STOL data as a NumPy array with shape (N, 2), where the first column is 1/2d (1/A) and the second
-            column is the corresponding structure factor amplitude (e/A^3).
+            column is the corresponding structure factor amplitude (electrons per molecule).
         """
         file = Path(file)
         if not file.exists():
@@ -312,21 +316,21 @@ class Simulator:
 
         :param material: Name of the material (e.g. 'water') or path to a STOL file
         :return: Radially averaged structure factors as a flex.vec2_double array, where the first column is 1/2d (1/A)
-            and the second column is the corresponding structure factor amplitude (e/A^3).
+            and the second column is the corresponding structure factor amplitude (electrons per molecule).
         """
-        stol_dir = Path(__file__).parent / 'stol'
-        materials = {file.stem for file in stol_dir.glob('*.txt')}
+        materials = {file.stem: file for file in self._stol_dir.glob('*.txt')} if self._stol_dir is not None else {}
 
         if material in materials:
             logger.info(f'Loading radial structure factors for {material}... ')
-            stol = self._load_stol_file(stol_dir / f'{material}.txt')
+            stol = self._load_stol_file(materials[material])
         else:
             file = Path(material).expanduser().resolve()
             if file.exists():
                 logger.info(f'Loading radial structure factors from {file}... ')
                 stol = self._load_stol_file(file)
             else:
-                raise ValueError(f'No radial structure factors found for material: {material}')
+                hint = ' (names of materials need --stol-dir)' if self._stol_dir is None else ''
+                raise ValueError(f'No radial structure factors found for material: {material}{hint}')
 
         return flex.vec2_double(stol.tolist())
 
@@ -565,6 +569,12 @@ def cli():
         help='Directory to save the simulated images (default: current working directory).',
     )
     parser.add_argument(
+        '--stol-dir',
+        type=Path,
+        help='Directory with the STOL files of the amorphous materials that can be given by name, e.g. water.txt '
+        '(default: only paths to STOL files can be given).',
+    )
+    parser.add_argument(
         '--fmt',
         type=str,
         choices=['cbf', 'npy', 'png'],
@@ -577,6 +587,8 @@ def cli():
     args = parser.parse_args()
     if not args.config.exists():
         parser.error(f'Configuration file not found: {args.config}')
+    if args.stol_dir is not None and not args.stol_dir.is_dir():
+        parser.error(f'Directory of STOL files not found: {args.stol_dir}')
 
     # Set up logging
     logging.basicConfig(
@@ -587,7 +599,7 @@ def cli():
     )
 
     # Run the simulation
-    simulator = Simulator(config=args.config)
+    simulator = Simulator(config=args.config, stol_dir=args.stol_dir)
     simulator.simulate(
         output=args.output,
         save_cbf='cbf' in args.fmt,

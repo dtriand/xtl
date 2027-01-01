@@ -1,6 +1,6 @@
 """
-Make ``data/proteins.json``, the points that :mod:`xtl.cli.utilities.art.proteins` draws, from entries of the PDB. To add
-a protein, add it to :data:`SOURCES`. It needs a connection to https://files.rcsb.org:
+Make ``assets/art/molecules/proteins.json``, the points that :mod:`xtl.cli.utilities.art.proteins` draws, from entries of
+the PDB. To add a protein, add it to :data:`SOURCES`. It needs a connection to https://files.rcsb.org:
 
     python -m xtl.cli.utilities.art.tools.proteins
     python -m xtl.cli.utilities.art.tools.proteins --show     # also print each protein

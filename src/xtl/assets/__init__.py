@@ -1,0 +1,13 @@
+"""
+The files of xtl that aren't code:
+
+- ``art``: what pictures are drawn from, *e.g.* logos and simplified shapes of molecules
+- ``data``: scientific data for calculations, *e.g.* the scattering of water
+"""
+
+from pathlib import Path
+
+__all__ = ['ASSETS']
+
+ASSETS = Path(__file__).parent
+"""The directory that they are in"""

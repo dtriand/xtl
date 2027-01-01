@@ -1,23 +1,23 @@
 """
-Make ``data/amino_acids.json``, the atoms and bonds of the standard amino acids, from their entries in the chemical
-component dictionary of the PDB. It needs gemmi and a connection to https://files.rcsb.org:
+Make ``assets/art/molecules/amino_acids.json``, the atoms and bonds of the standard amino acids, from their entries in
+the chemical component dictionary of the PDB. It needs gemmi and a connection to https://files.rcsb.org:
 
     python -m xtl.cli.utilities.art.tools.amino_acids
 """
 
 import json
-from pathlib import Path
 
 import gemmi
 import numpy as np
 
+from xtl.assets import ASSETS
 from xtl.cli.utilities.art.tools import download
 
 CODES = (
     *('ALA', 'ARG', 'ASN', 'ASP', 'CYS', 'GLN', 'GLU', 'GLY', 'HIS', 'ILE'),
     *('LEU', 'LYS', 'MET', 'PHE', 'PRO', 'SER', 'THR', 'TRP', 'TYR', 'VAL'),
 )
-OUTPUT = Path(__file__).parents[1] / 'data' / 'amino_acids.json'
+OUTPUT = ASSETS / 'art' / 'molecules' / 'amino_acids.json'
 
 
 def read_component(text: str) -> tuple[dict[str, np.ndarray], list[tuple[str, str]]]:

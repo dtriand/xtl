@@ -1,6 +1,6 @@
 """
-Pictures that are always the same: text files in the folder ``drawings``, which are made by hand. The name of a file is
-the name of its picture, so a new one only needs a new file. For example, ``heart.txt``::
+Pictures that are always the same: text files in ``assets/art/logos``, which are made by hand. The name of a file is the
+name of its picture, so a new one only needs a new file. For example, ``heart.txt``::
 
     # Anything about the picture
     caption: a heart
@@ -25,13 +25,13 @@ about square. Lines may be shorter than others.
 """
 
 from functools import cache
-from pathlib import Path
 from statistics import fmean
 
+from xtl.assets import ASSETS
 from xtl.cli.utilities.art.canvas import Dots, Line, draw_braille
 from xtl.cli.utilities.art.drawing import Cell, Drawing, Ink
 
-DIRECTORY = Path(__file__).parent / 'drawings'
+DIRECTORY = ASSETS / 'art' / 'logos'
 
 _INKS = {
     letter: Ink(color, i / 9)

@@ -7,7 +7,8 @@ To see all variants of a picture, by default the electron density of all amino a
 
     python -m xtl.cli.utilities.art.tools.gallery
 
-To make the files in ``art/data`` again from entries of the PDB, which is only needed to change what can be drawn:
+To make the files in ``assets/art/molecules`` again from entries of the PDB, which is only needed to change what can be
+drawn:
 
 .. code-block:: shell
 

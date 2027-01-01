@@ -11,9 +11,10 @@ from collections.abc import Callable, Iterable
 from functools import cache
 import json
 import math
-from pathlib import Path
 from random import Random
 from typing import NamedTuple, TypeVar
+
+from xtl.assets import ASSETS
 
 Intensity = Callable[[float, float], float]
 """The intensity at a position (qx, qy)"""
@@ -472,10 +473,10 @@ class AminoAcid(NamedTuple):
 @cache
 def get_amino_acids() -> dict[str, AminoAcid]:
     """
-    The 20 standard amino acids by name, from ``data/amino_acids.json``, which
+    The 20 standard amino acids by name, from ``assets/art/molecules/amino_acids.json``, which
     :mod:`xtl.cli.utilities.art.tools.amino_acids` makes.
     """
-    entries = json.loads((Path(__file__).parent / 'data' / 'amino_acids.json').read_text(encoding='utf-8'))
+    entries = json.loads((ASSETS / 'art' / 'molecules' / 'amino_acids.json').read_text(encoding='utf-8'))
     return {name: AminoAcid(name, **entry) for name, entry in entries.items()}
 
 
