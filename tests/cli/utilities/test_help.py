@@ -230,7 +230,7 @@ def test_usage_errors(run, args):
 def test_terminal_with_16_colors(run):
     output = run('config', '--help', env={'TERM': 'xterm', 'COLORTERM': '', 'COLUMNS': '90'}, style='xtl')[1]
     assert ' COMMANDS' in to_plain(output) and '38;' not in output
-    assert '\n xtl.config ' in to_plain(output) and '▀' not in output
+    assert '\n xtl.config\n' in to_plain(output) and '▀' not in output
     assert '\x1b[1;36mvalidate' in output
 
 
