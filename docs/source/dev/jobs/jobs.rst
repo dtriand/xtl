@@ -247,6 +247,12 @@ A job declares its files and metrics by overriding ``_provenance_inputs()``, ``_
 their batch file and its standard output and error. A record that can't be written is reported in the job's log, and the
 job's outcome stands. Read one with :func:`~xtl.jobs.provenance.records.read_record`.
 
+Files larger than 256 MiB aren't read whole for their record. Instead of the SHA-256, they get a ``fingerprint``, by
+default from 64 blocks of 64 KiB spread over the file (see
+:class:`~xtl.jobs.provenance.fingerprints.SampledSHA256`). It tells files apart, and notices a copy that was cut short,
+but probably not one in which only a few bytes changed. ``record.outputs[0].fingerprint.matches(path)`` checks a file
+against it.
+
 A job that runs external programs can also record their versions, with ``_provenance_versions(result)``: a dict by
 program name, e.g. ``{'xds': '...'}``, written to ``env['dependencies']``. It is called after the run, since programs
 often tell their version only in their output. A version that is ``None`` is left out.

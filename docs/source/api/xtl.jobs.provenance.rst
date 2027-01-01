@@ -12,5 +12,6 @@ Submodules
 
    xtl.jobs.provenance.records
    xtl.jobs.provenance.artifacts
+   xtl.jobs.provenance.fingerprints
    xtl.jobs.provenance.recorder
    xtl.jobs.provenance.runs
