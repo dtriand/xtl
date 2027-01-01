@@ -16,6 +16,12 @@ default:
 test *args:
     {{ run }} pytest {{ args }}
 
+# NB: The WSL tests in `tests/automate` fail in parallel; more than 8 workers were slower (with 20 CPUs)
+# Run the tests in parallel, all but `tests/automate`; if one fails, try it alone with `just test`
+[group('check')]
+test-fast *args:
+    {{ run }} pytest -n 8 --dist worksteal --ignore=tests/automate {{ args }}
+
 # Run the tests and report what they cover, also in `htmlcov`
 [group('check')]
 cov *args:

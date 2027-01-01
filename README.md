@@ -61,6 +61,7 @@ commands for everyday tasks, *e.g.*:
 | Command | What it does |
 |---|---|
 | `just test tests/cli` | Run the tests, or only some of them |
+| `just test-fast` | Run almost all tests, in parallel |
 | `just lint` | Check and format all files |
 | `just types` | Check the types of `xtl-core` |
 | `just docs` | Build the documentation |
