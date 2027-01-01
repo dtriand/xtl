@@ -20,7 +20,6 @@ Submodules
    xtl.jobs.config
    xtl.jobs.directories
    xtl.jobs.results
-   xtl.jobs.steps
    xtl.jobs.pools
    xtl.jobs.resources
    xtl.jobs.ipc

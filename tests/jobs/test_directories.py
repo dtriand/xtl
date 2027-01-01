@@ -11,16 +11,15 @@ import pytest
 from tests.conftest import skipif_not_linux
 from tests.jobs.helpers import POOLS, Failing, FailsAfterClaim, KeepsDirectory, Talker, claim
 from xtl import settings
-from xtl.jobs import directories, jobs
+from xtl.jobs import directories
 from xtl.jobs.config import BatchJobConfig, JobConfig, SteppedJobConfig
 from xtl.jobs.directories import DirectoryMode, RunDirectory, check_job_prefix, temporary_directory
 from xtl.jobs.exceptions import DependencyError
-from xtl.jobs.jobs import HOUSEKEEPING_LOCK, BatchJob, Job, SteppedJob
+from xtl.jobs.jobs import HOUSEKEEPING_LOCK, BatchJob, Job, SteppedJob, StepSpec, base
 from xtl.jobs.logging import JobFileHandlerConfig
 from xtl.jobs.pools import AsyncPool
 from xtl.jobs.provenance import read_record
 from xtl.jobs.shells import DefaultShell, Shell
-from xtl.jobs.steps import StepSpec
 from xtl.nanobragg.jobs.nanobragg import NanoBraggJob
 from xtl.scattering.jobs.atsas import DatcmpBatchJob
 from xtl.scattering.jobs.compare import SAXSCompareJob
@@ -405,8 +404,8 @@ class TestClaimByJobs:
     async def test_housekeeping_inside_the_default_lock(self, run_directory, first, child_cls, monkeypatch):
         # The inner job claims its directory, and then deletes it or sets its permissions
         updated = []
-        monkeypatch.setattr(jobs, 'OS_POSIX', True)
-        monkeypatch.setattr(jobs, 'chmod_recursively', lambda path, **kwargs: updated.append(path))
+        monkeypatch.setattr(base, 'OS_POSIX', True)
+        monkeypatch.setattr(base, 'chmod_recursively', lambda path, **kwargs: updated.append(path))
         monkeypatch.setattr(settings.jobs.permissions, 'update', True)
         async with AsyncPool(max_jobs=1) as pool:
             job = RunsAnother(job_id='d16')

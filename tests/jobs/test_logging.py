@@ -30,11 +30,10 @@ from xtl.jobs import logging as xtl_logging
 from xtl.jobs.batchfiles import BatchFile
 from xtl.jobs.config import BatchJobConfig, JobConfig, SteppedJobConfig
 from xtl.jobs.directories import DirectoryMode
-from xtl.jobs.jobs import BatchJob, Job, SteppedJob
+from xtl.jobs.jobs import BatchJob, Job, SteppedJob, StepSpec
 from xtl.jobs.pools import BasePool, MultiprocessPool, SimplePool
 from tests.jobs.helpers import POOLS, WORKER_POOLS, Failing, Sleeper, Talker
 from xtl.jobs.sites import LocalSite
-from xtl.jobs.steps import StepSpec
 from xtl.jobs.submissions import JobSubmission
 from xtl.jobs.logging import (
     FileHandlerConfig,

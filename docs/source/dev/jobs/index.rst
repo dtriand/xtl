@@ -1,6 +1,6 @@
-.. |Job| replace:: :class:`Job <xtl.jobs.jobs.Job>`
-.. |BatchJob| replace:: :class:`BatchJob <xtl.jobs.jobs.BatchJob>`
-.. |SteppedJob| replace:: :class:`SteppedJob <xtl.jobs.jobs.SteppedJob>`
+.. |Job| replace:: :class:`Job <xtl.jobs.jobs.base.Job>`
+.. |BatchJob| replace:: :class:`BatchJob <xtl.jobs.jobs.batch.BatchJob>`
+.. |SteppedJob| replace:: :class:`SteppedJob <xtl.jobs.jobs.stepped.SteppedJob>`
 .. |JobConfig| replace:: :class:`JobConfig <xtl.jobs.config.JobConfig>`
 .. |JobResults| replace:: :class:`JobResults <xtl.jobs.results.JobResults>`
 .. |AsyncPool| replace:: :class:`AsyncPool <xtl.jobs.pools.AsyncPool>`
@@ -53,7 +53,7 @@ Each job requires two parts:
 
     asyncio.run(main())
 
-:meth:`Job.run() <xtl.jobs.jobs.Job.run>` never raises for a failing job: it returns a |JobResults| with the job's
+:meth:`Job.run() <xtl.jobs.jobs.base.Job.run>` never raises for a failing job: it returns a |JobResults| with the job's
 return value in ``data`` or the exception in ``error``, and ``success`` tells them apart.
 
 The pieces

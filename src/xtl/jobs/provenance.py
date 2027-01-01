@@ -2,7 +2,7 @@
 Provenance of job runs. A job whose class sets ``Job._provenance = True`` writes a record of each run,
 ``xtl-run.json``, in its job directory: what ran (the job's class and config), where and when, how it went, the files
 it read and wrote, and its metrics. Records link up into a provenance graph: a run started by another (a step of a
-:class:`~xtl.jobs.jobs.SteppedJob`, or a job that a job runs in its own pool) names it as its parent, and a file that
+:class:`~xtl.jobs.jobs.stepped.SteppedJob`, or a job that a job runs in its own pool) names it as its parent, and a file that
 a run reads names the run that wrote it, if that run was recorded in the same process, or its record was loaded with
 :func:`load_producers` (otherwise its SHA-256 still ties it to the record of the run that wrote it).
 

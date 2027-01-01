@@ -1,5 +1,5 @@
 .. |JobSubmission| replace:: :class:`JobSubmission <xtl.jobs.submissions.JobSubmission>`
-.. |JobData| replace:: :class:`JobData <xtl.jobs.jobs.JobData>`
+.. |JobData| replace:: :class:`JobData <xtl.jobs.jobs.base.JobData>`
 
 Under the hood
 ==============
@@ -21,7 +21,7 @@ the pool's) and a |JobSubmission|: everything needed to run the job somewhere el
 - ``xtl_settings`` (process pools only): a snapshot of ``xtl.settings``, taken when the job starts
 
 Nothing else about the job object travels: no attributes set on it, no logger configuration. A worker rebuilds the
-job with :meth:`Job.deserialize() <xtl.jobs.jobs.Job.deserialize>`, which imports the class and validates the
+job with :meth:`Job.deserialize() <xtl.jobs.jobs.base.Job.deserialize>`, which imports the class and validates the
 configuration again.
 
 Running a job in each pool type

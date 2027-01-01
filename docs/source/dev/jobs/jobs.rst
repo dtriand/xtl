@@ -1,11 +1,11 @@
-.. |BatchJob| replace:: :class:`BatchJob <xtl.jobs.jobs.BatchJob>`
-.. |Job| replace:: :class:`Job <xtl.jobs.jobs.Job>`
+.. |BatchJob| replace:: :class:`BatchJob <xtl.jobs.jobs.batch.BatchJob>`
+.. |Job| replace:: :class:`Job <xtl.jobs.jobs.base.Job>`
 .. |JobConfig| replace:: :class:`JobConfig <xtl.jobs.config.JobConfig>`
 .. |JobResults| replace:: :class:`JobResults <xtl.jobs.results.JobResults>`
 .. |Options| replace:: :class:`Options <xtl_core.options.base.Options>`
 .. |RunDirectory| replace:: :class:`RunDirectory <xtl.jobs.directories.RunDirectory>`
-.. |run| replace:: :meth:`run() <xtl.jobs.jobs.Job.run>`
-.. |SteppedJob| replace:: :class:`SteppedJob <xtl.jobs.jobs.SteppedJob>`
+.. |run| replace:: :meth:`run() <xtl.jobs.jobs.base.Job.run>`
+.. |SteppedJob| replace:: :class:`SteppedJob <xtl.jobs.jobs.stepped.SteppedJob>`
 
 Writing jobs
 ============
@@ -315,7 +315,7 @@ concurrently in one event loop (``AsyncPool``), in worker threads (``ThreadedPoo
 A job meets two kinds of pool:
 
 - its **parent pool**, the pool it was submitted to, as ``self.pool`` (``None`` for a job run directly);
-- **child pools**, which the job opens itself with :meth:`self.get_pool() <xtl.jobs.jobs.Job.get_pool>`, e.g. to
+- **child pools**, which the job opens itself with :meth:`self.get_pool() <xtl.jobs.jobs.base.Job.get_pool>`, e.g. to
   run sub-tasks in parallel. A child pool's jobs share the resources of the job that opened it, and their logs
   appear under its log.
 

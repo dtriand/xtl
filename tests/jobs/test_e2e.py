@@ -21,13 +21,12 @@ from xtl.config.settings import XTLSettings
 from xtl.jobs.config import BatchJobConfig, JobConfig, SteppedJobConfig
 from xtl.jobs.directories import DirectoryMode
 from xtl.jobs.exceptions import SubprocessError
-from xtl.jobs.jobs import BatchJob, Job, SteppedJob
+from xtl.jobs.jobs import BatchJob, Job, SteppedJob, StepSpec
 from xtl.jobs.logging import FileHandlerConfig, JobFileHandlerConfig, LoggerConfig, LoggingFormat
 from xtl.jobs.pools import MultiprocessPool
 from xtl.jobs.resources import Resources, get_rc_manager
 from xtl.jobs.results import JobStatus
 from xtl.jobs.shells import Shell
-from xtl.jobs.steps import StepSpec
 from xtl.tui.console import ConsoleIO
 from xtl_core.options import Option
 

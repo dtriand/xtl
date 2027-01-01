@@ -14,10 +14,9 @@ import pytest
 from xtl.jobs import provenance
 from xtl.jobs.config import BatchJobConfig, JobConfig, SteppedJobConfig
 from xtl.jobs.directories import DirectoryMode
-from xtl.jobs.jobs import BatchJob, Job, SteppedJob
+from xtl.jobs.jobs import BatchJob, Job, SteppedJob, StepSpec
 from xtl.jobs.provenance import RECORD_NAME, ArtifactRef, artifact, read_record
 from xtl.jobs.shells import DefaultShell, Shell
-from xtl.jobs.steps import StepSpec
 from xtl_core.options import Option
 
 

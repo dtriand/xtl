@@ -10,9 +10,8 @@ from tests.jobs.helpers import Failing, Talker
 import xtl
 from xtl import settings
 from xtl.jobs.config import JobConfig, SteppedJobConfig
-from xtl.jobs.jobs import Job, SteppedJob
+from xtl.jobs.jobs import Job, SteppedJob, StepSpec
 from xtl.jobs.logging import JobFileHandlerConfig
-from xtl.jobs.steps import StepSpec
 from xtl.shared.cli import Caller
 from xtl.shared.cli.log_files import KNOWN_PROBLEMS, Entry, Level, LogFile, Outcome, find_logs
 from xtl.shared.cli.logging import CommandLog

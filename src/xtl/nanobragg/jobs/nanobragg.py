@@ -3,8 +3,7 @@ from typing import Optional
 
 from xtl_core.options import Option
 from xtl.jobs.directories import DirectoryMode
-from xtl.jobs.jobs import BatchJob, SteppedJob
-from xtl.jobs.steps import StepSpec
+from xtl.jobs.jobs import BatchJob, SteppedJob, StepSpec
 from xtl.jobs.config import BatchJobConfig, SteppedJobConfig
 from xtl.jobs.shells import Shell
 

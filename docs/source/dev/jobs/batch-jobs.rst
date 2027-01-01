@@ -1,4 +1,4 @@
-.. |BatchJob| replace:: :class:`BatchJob <xtl.jobs.jobs.BatchJob>`
+.. |BatchJob| replace:: :class:`BatchJob <xtl.jobs.jobs.batch.BatchJob>`
 .. |BatchJobConfig| replace:: :class:`BatchJobConfig <xtl.jobs.config.BatchJobConfig>`
 .. |BatchResults| replace:: :class:`BatchResults <xtl.jobs.results.BatchResults>`
 .. |Shell| replace:: :class:`Shell <xtl.jobs.shells.Shell>`

@@ -38,12 +38,11 @@ if TYPE_CHECKING:
     from .batchfiles import BatchFile
     from .config import JobConfig, BatchJobConfig, SteppedJobConfig
     from .directories import DirectoryMode, RunDirectory
-    from .jobs import Job, BatchJob, SteppedJob
+    from .jobs import Job, BatchJob, SteppedJob, StepSpec
     from .policies import CommandPolicy, CommandPolicyType
     from .pools import JobPool, SimplePool, AsyncPool, ThreadedPool, MultiprocessPool
     from .shells import Shell, ShellType, BashShell, CmdShell, PowerShell
     from .sites import ComputeSite, ComputeSiteType, LocalSite, ModulesSite
-    from .steps import StepSpec
     from .exceptions import SubprocessError
 
 
@@ -74,7 +73,7 @@ _EXPORTS = {
     'ComputeSiteType': ('.sites', 'ComputeSiteType'),
     'LocalSite': ('.sites', 'LocalSite'),
     'ModulesSite': ('.sites', 'ModulesSite'),
-    'StepSpec': ('.steps', 'StepSpec'),
+    'StepSpec': ('.jobs', 'StepSpec'),
     'SubprocessError': ('.exceptions', 'SubprocessError'),
 }
 

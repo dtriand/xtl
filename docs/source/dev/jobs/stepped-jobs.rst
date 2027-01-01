@@ -1,7 +1,7 @@
-.. |SteppedJob| replace:: :class:`SteppedJob <xtl.jobs.jobs.SteppedJob>`
+.. |SteppedJob| replace:: :class:`SteppedJob <xtl.jobs.jobs.stepped.SteppedJob>`
 .. |SteppedJobConfig| replace:: :class:`SteppedJobConfig <xtl.jobs.config.SteppedJobConfig>`
-.. |StepSpec| replace:: :class:`StepSpec <xtl.jobs.steps.StepSpec>`
-.. |JobContext| replace:: :class:`JobContext <xtl.jobs.steps.JobContext>`
+.. |StepSpec| replace:: :class:`StepSpec <xtl.jobs.jobs.stepped.StepSpec>`
+.. |JobContext| replace:: :class:`JobContext <xtl.jobs.jobs.stepped.JobContext>`
 .. |SteppedJobResults| replace:: :class:`SteppedJobResults <xtl.jobs.results.SteppedJobResults>`
 
 Stepped jobs
@@ -142,7 +142,7 @@ In a pool, a stepped job counts as one job: its steps run in the same thread or 
 Results
 -------
 
-:meth:`SteppedJob.run() <xtl.jobs.jobs.SteppedJob.run>` returns a |SteppedJobResults|:
+:meth:`SteppedJob.run() <xtl.jobs.jobs.stepped.SteppedJob.run>` returns a |SteppedJobResults|:
 
 - ``steps``: each step's results, by name (steps that were skipped or never reached are missing);
 - ``data``: everything the post-processors returned;

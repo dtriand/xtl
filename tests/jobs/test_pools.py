@@ -25,7 +25,7 @@ from xtl.jobs.exceptions import WorkerError
 from xtl.jobs.ipc import AsyncIPCBackend, ThreadedIPCBackend
 from xtl.jobs.ipc.base import IPCHandle, IPCHandleNames
 from xtl.jobs.ipc.processes import _ShieldedStart
-from xtl.jobs.jobs import BatchJob, Job, SteppedJob
+from xtl.jobs.jobs import BatchJob, Job, SteppedJob, StepSpec
 from xtl.jobs.logging import HandlerConfig, JobFileHandlerConfig, LoggerConfig
 from xtl.jobs.pools import (
     AsyncPool,
@@ -41,7 +41,6 @@ from xtl.jobs.pools import (
 )
 from xtl.jobs.resources import Resources, get_rc_manager
 from xtl.jobs.results import JobResults, JobStatus, SteppedJobResults
-from xtl.jobs.steps import StepSpec
 from xtl.jobs.submissions import JobSubmission
 from xtl.jobs.shells import Shell
 from xtl_core.options import Option

@@ -29,12 +29,11 @@ from xtl.jobs.dependencies import (
     unknown_programs,
 )
 from xtl.jobs.exceptions import DependencyError, SubprocessError
-from xtl.jobs.jobs import BatchJob, Job, SteppedJob
+from xtl.jobs.jobs import BatchJob, Job, SteppedJob, StepSpec
 from xtl.jobs.pools import AsyncPool
 from xtl.jobs.results import JobStatus
 from xtl.jobs.shells import BashShell, CmdShell, DefaultShell, Shell
 from xtl.jobs.sites import ComputeSite, LocalSite, ModulesSite
-from xtl.jobs.steps import StepSpec
 from xtl.shared.cli import ExitCode
 from xtl.tui.console import ConsoleIO
 from xtl_core.options import Option

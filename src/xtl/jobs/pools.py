@@ -772,8 +772,8 @@ class BasePool(PoolProtocol, abc.ABC):
         :param configs: The configs to submit to the pool.
         :param job_ids: Optional, the IDs of the submitted jobs, one per config (None for a random one). If not
             provided, IDs are generated as ``<job_cls>-<i>``, where ``i`` is an incrementing index; such a job is
-            shown as ``<job_cls>|<i>`` (its :attr:`~xtl.jobs.jobs.Job.label`). Given IDs must be usable in file names
-            and commands (no ``| / \\ : * ? " < >``).
+            shown as ``<job_cls>|<i>`` (its :attr:`~xtl.jobs.jobs.base.Job.label`). Given IDs must be usable in file
+            names and commands (no ``| / \\ : * ? " < >``).
         :raises RuntimeError: If the method is called outside the pool's context manager
         :raises TypeError: If `job_cls` is not a subclass of `Job`.
         :raises TypeError: If one of the `configs` is not a `JobConfig` instance or None.

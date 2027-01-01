@@ -1,8 +1,11 @@
+"""
+The base class of all jobs.
+"""
+
 import abc
 import asyncio
 import contextlib
 import contextvars
-from copy import deepcopy
 import logging
 from pathlib import Path
 import re
@@ -35,25 +38,21 @@ if TYPE_CHECKING:
         ThreadedPool,
         MultiprocessPool,
     )
-    from xtl.jobs.batchfiles import BatchFile
     from xtl.jobs.shells import ShellType
     from xtl.jobs.sites import ComputeSiteType
-    from xtl.jobs.steps import StepSpec, JobContext
     from xtl.jobs.provenance import ArtifactRef, RunRecord
 
 from xtl import settings
 from xtl.math.uuid import UUIDFactory
 from xtl_core.system.compatibility import OS_POSIX
 from xtl_core.utils.imports import import_object, import_path
-from xtl_core.utils.mappings import deepmerge
 from xtl_core.utils.paths import absolute_path, path_exists
 from xtl_core.utils.strings import format_duration
 from xtl_core.options import Option, Options
 from xtl_core.system.os.permissions import chmod_recursively
-from xtl.jobs.exceptions import DependencyError, SubprocessError
-from xtl.jobs.batchfiles import BatchFileStatus
-from xtl.jobs.config import JobConfig, BatchJobConfig, SteppedJobConfig
-from xtl.jobs.dependencies import dependency_name, ensure_dependencies, select_site_and_shell
+from xtl.jobs.exceptions import SubprocessError
+from xtl.jobs.config import JobConfig
+from xtl.jobs.dependencies import ensure_dependencies, select_site_and_shell
 from xtl.jobs.directories import (
     DirectoryMode,
     RunDirectory,
@@ -71,11 +70,10 @@ from xtl.jobs.logging import (
     pass_through,
 )
 from xtl.jobs.resources import Resources, get_rc_manager
-from xtl.jobs.results import JobResults, BatchResults, SteppedJobResults
-from xtl.jobs.shells import GUARD_MESSAGE, GUARD_RETURN_CODE
+from xtl.jobs.results import JobResults
 
 
-__all__ = ['Job', 'BatchJob', 'SteppedJob', 'JobData']
+__all__ = ['Job', 'JobData']
 
 
 uuid = UUIDFactory()
@@ -134,7 +132,6 @@ class JobData(Options):
 
 
 JobConfigType = TypeVar('JobConfigType', bound=JobConfig)
-BatchJobConfigType = TypeVar('BatchJobConfigType', bound=BatchJobConfig)
 
 
 class Job(abc.ABC, Generic[JobConfigType]):
@@ -696,6 +693,8 @@ class Job(abc.ABC, Generic[JobConfigType]):
 
             # For SteppedJobs, check if any of the steps failed
             #  NB: `result` is None if `_execute` raised; anything but a 2-tuple is reported by `SteppedJob.run()`
+            from xtl.jobs.jobs.stepped import SteppedJob
+
             if isinstance(self, SteppedJob) and isinstance(result, tuple) and len(result) == 2:
                 # SteppedJob._execute returns a tuple (step_results, data)
                 result: tuple[dict[str, JobResults | None], dict[str, Any]]
@@ -1298,385 +1297,3 @@ class Job(abc.ABC, Generic[JobConfigType]):
                 child.pool = pool
 
         return child
-
-
-class BatchJob(Job[BatchJobConfig], Generic[BatchJobConfigType]):
-    """
-    This is a concrete implementation of Job for executing batch files. Batch files can be customized based on the
-    underlying operating system and get dynamically rendered using the provided BatchJobConfig and context.
-
-    The batch file and its logs go in the job directory, a temporary one unless the configuration gives another.
-    """
-
-    _directory_mode = DirectoryMode.TEMPORARY
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-
-        self._config: BatchJobConfig | None
-        self._batch: Optional[BatchFile] = None
-
-    @property
-    def config(self) -> BatchJobConfig | None:
-        """
-        Get the configuration of the batch job.
-        """
-        return self._config
-
-    def _select_site_and_shell(self) -> tuple['ComputeSiteType', 'ShellType']:
-        """
-        The compute site and shell that run the batch file, from the configuration and the job's dependencies (see
-        :meth:`~xtl.jobs.config.BatchJobConfig.select_site_and_shell`).
-        """
-        if self.config is None:
-            return super()._select_site_and_shell()
-        return self.config.select_site_and_shell(self.dependencies())
-
-    async def _execute(self) -> Any | None:
-        # Check if batch configuration is available
-        cfg = self.config
-        if not cfg:
-            raise ValueError('Job is not configured.')
-
-        # The directory itself is created by `run()`
-        job_dir = self.directory
-        if not job_dir:
-            raise ValueError('Job configuration does not specify `job_directory`')
-
-        # Create batch file, on the compute site and in the shell that its dependencies were checked on
-        self.logger.debug('Creating batch file in %s', job_dir)
-        site, shell = self._select_site_and_shell()
-        batch = cfg.get_batch(
-            context=self.context,
-            dependencies=self.dependencies(),
-            compute_site=site,
-            shell=shell,
-            programs=self.programs(),
-        )
-        batch.logger = self.logger  # the compute site reports to this job
-        self._batch = batch
-
-        # Save batch file
-        self._batch_files.add(batch.file)
-        try:
-            batch.save(update_permissions=True)
-            self.logger.debug('Batch file created: %s', batch.file)
-        except OSError as e:
-            self.logger.error('Failed to save batch file: %s', batch.file)
-            raise e
-
-        # Make sure log files exist
-        try:
-            cfg.stdout.touch(exist_ok=True)
-            cfg.stderr.touch(exist_ok=True)
-            self.logger.debug('Log files initialized: stdout=%s, stderr=%s', cfg.stdout, cfg.stderr)
-        except OSError as e:
-            self.logger.error('Failed to create log files: stdout=%s, stderr=%s', cfg.stdout, cfg.stderr)
-            raise e
-
-        # Execute the batch file
-        try:
-            await batch.execute(stdout=cfg.stdout, stderr=cfg.stderr, batch_args=cfg.arguments)
-        except asyncio.CancelledError as e:
-            # A local site stops the batch itself when it's cancelled; a batch that still runs is stopped here
-            if batch.status == BatchFileStatus.RUNNING:
-                await batch.cancel()
-            raise e
-
-        # Handle result
-        process = batch.process
-        if process is None:
-            raise RuntimeError('Batch execution finished without a process')
-        rc = process.returncode
-        if rc is None:
-            raise RuntimeError('Batch execution finished without a return code')
-        # NB: A program may write in any encoding, which mustn't fail the job; the log files keep the bytes as they were
-        results = BatchResults(
-            stdout=cfg.stdout.read_text(encoding='utf-8', errors='replace'),
-            stderr=cfg.stderr.read_text(encoding='utf-8', errors='replace'),
-            return_code=rc,
-        )
-
-        self._check_guards(results)
-        self._check_results(results)
-        self.logger.debug('Batch execution completed successfully')
-
-        return results
-
-    def _check_guards(self, results: BatchResults) -> None:
-        """
-        Fail the job if a guard line ended the batch file, before any of its commands ran (see
-        :meth:`~xtl.jobs.shells.BaseShell.get_guard_command`). A guard is told by its message too, since a program can
-        return the same code for its own reasons.
-
-        :param results: The return code and output of the batch file.
-        :raises DependencyError: If an executable of the job's dependencies wasn't found.
-        """
-        if results.return_code != GUARD_RETURN_CODE:
-            return
-        lines = {line.strip() for line in results.stderr.splitlines()}
-        for dependency in self._batch.dependencies:
-            for executable in sorted(dependency.provides):
-                if GUARD_MESSAGE.format(executable=executable) in lines:
-                    name = dependency_name(dependency)
-                    raise DependencyError(
-                        f'Executable {executable} not found by {self._batch.file} (required for {name})',
-                        dependencies=(name,),
-                    )
-
-    def _check_results(self, results: BatchResults) -> None:
-        """
-        Decide whether the batch file succeeded, once it has ended by itself: the job fails with what this raises. By
-        default, any return code but 0 is a failure. Override it for a program whose return code says something else.
-        It isn't called if an executable of the job's dependencies wasn't found; the job has failed by then.
-
-        :param results: The return code and output of the batch file.
-        :raises SubprocessError: If the batch file failed.
-        """
-        if results.return_code != 0:
-            raise SubprocessError(
-                f'Batch execution of {self._batch.file} failed with return code {results.return_code}',
-                command=(self._batch.file, *self.config.arguments),
-            )
-
-    @property
-    def context(self) -> dict:
-        """
-        Get the context for rendering batch file templates: the configuration's
-        :meth:`~xtl.jobs.config.BatchJobConfig.get_context`.
-        """
-        cfg = self.config
-        if not cfg:
-            raise ValueError('Job is not configured.')
-        return cfg.get_context()
-
-    def _provenance_outputs(self, result: Any) -> list['ArtifactRef']:
-        """The batch file and its standard output and error, for the job's record."""
-        from xtl.jobs.provenance import artifact
-
-        cfg = self.config
-        batch = [artifact(self._batch.file, 'batch')] if self._batch is not None else []
-        return batch + [artifact(cfg.stdout, 'stdout'), artifact(cfg.stderr, 'stderr')]
-
-
-class SteppedJob(Job[SteppedJobConfig], Generic[JobConfigType]):
-    """
-    This is a concrete implementation of a Job with multiple sequential steps. Any subclasses need to define their own
-    ``_steps`` class variable with a tuple of ``StepSpec`` that specify the list of steps. Any other Job can be used as
-    a step, including BatchJob and SteppedJob.
-
-    The steps' directories go in the job's own. Its ``_directory_mode`` is the most demanding of its steps', unless the
-    class sets another: none if no step needs a directory, a temporary one for batch jobs, and a permanent one, which
-    the configuration must give, if a step needs that.
-    """
-
-    _steps: ClassVar[tuple['StepSpec', ...]] = ()
-
-    _directory_mode_from_steps: ClassVar[bool] = True
-    """Whether ``_directory_mode`` follows from the steps: neither the class nor one it inherits from has set it."""
-
-    def __init_subclass__(cls, **kwargs):
-        # NB: Before `Job` puts the mode in every class
-        sets_mode = '_directory_mode' in cls.__dict__
-        super().__init_subclass__(**kwargs)
-        if sets_mode:
-            cls._directory_mode_from_steps = False
-        elif cls._directory_mode_from_steps:
-            # The steps' directories go in the job directory, so it's needed as much as the most demanding of theirs
-            modes = [spec.job_cls._directory_mode for spec in cls._steps]
-            cls._directory_mode = max(modes, key=list(DirectoryMode).index, default=DirectoryMode.NONE)
-        # Steps are looked up, overridden and reported by name
-        names = [spec.name for spec in cls._steps]
-        if duplicates := sorted({name for name in names if names.count(name) > 1}):
-            raise ValueError(f'Duplicate step names in {cls.__name__}._steps: {", ".join(duplicates)}')
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._progress: tuple[dict[str, JobResults | None], dict[str, Any]] = ({}, {})
-        """The results and data of the steps so far, kept if a step's hook raises"""
-
-    @classmethod
-    def dependencies(cls) -> frozenset[str]:
-        """
-        Names of the external programs that this job type needs: its own (``_dependencies``) and those of its steps,
-        and of their steps, without building their configurations. The job checks them before its first step, on the
-        compute site and in the shell that they set in the settings, or the defaults; a step whose configuration picks
-        another site or shell checks them again when it starts.
-        """
-        names = set(cls._dependencies)
-        for spec in cls._steps:
-            names |= spec.job_cls.dependencies()
-        return frozenset(names)
-
-    @classmethod
-    def programs(cls) -> frozenset[str] | None:
-        """
-        The programs that this job type runs: its own (``_programs``) and those of its steps, or None if it and its
-        steps have no dependencies.
-        """
-        if not cls.dependencies():
-            return None
-        programs = set()
-        for names, some in (
-            (cls._dependencies, cls._programs),
-            *((spec.job_cls.dependencies(), spec.job_cls.programs()) for spec in cls._steps),
-        ):
-            if some is None:
-                # All that its dependencies provide
-                some = {exe for dep in settings.dependencies.resolve(names) for exe in dep.provides}
-            programs |= some
-        return frozenset(programs)
-
-    def configure(self, config: SteppedJobConfig) -> None:
-        """
-        Configure a stepped job instance, checking its step overrides (``config.steps``): each key must name one of
-        the job's steps, and each override must be a dict of options of that step's configuration class. Values are
-        checked when the step's configuration is built, together with its defaults.
-
-        :param config: Configuration of the job.
-        :raises TypeError: If `config` is not of the expected class, or a step's override isn't a dict.
-        :raises ValueError: If an override names an unknown step, or an unknown option of a step.
-        """
-        super().configure(config)
-        specs = {spec.name: spec for spec in self._steps}
-        for name, overrides in config.steps.items():
-            spec = specs.get(name)
-            if spec is None:
-                raise ValueError(
-                    f'Unknown step {name!r} in `steps`; the steps of {self.__class__.__name__} are: '
-                    f'{", ".join(specs) or "none"}'
-                )
-            if not isinstance(overrides, dict):
-                raise TypeError(f'The override of step {name!r} must be a dict, got {type(overrides).__name__}')
-            fields = spec.config_cls.model_fields
-            known = set(fields) | {field.alias for field in fields.values() if field.alias}
-            if unknown := sorted(set(overrides) - known):
-                raise ValueError(
-                    f'Unknown options for step {name!r} ({spec.config_cls.__name__}): {", ".join(unknown)}'
-                )
-
-    def _get_step_config(self, step_name: str, ctx: 'JobContext') -> JobConfig | BatchJobConfig:
-        # Check for configuration
-        parent_config = self.config
-        if not parent_config:
-            raise ValueError('Job is not configured.')
-
-        # Iterate over _steps and get the spec with matching name
-        spec = next((s for s in self._steps if s.name == step_name), None)
-        if spec is None:
-            raise ValueError(f'Unknown job step: {step_name}')
-
-        # Deep copy defaults to prevent mutation
-        defaults = deepcopy(spec.defaults)
-
-        # Compute dynamic defaults
-        self.logger.debug('Determining dynamic defaults')
-        dynamic_defaults = spec.dynamic_defaults(ctx)
-
-        # Deep copy the overrides from the configuration
-        overrides = deepcopy(parent_config.steps.get(spec.name, {}))
-
-        # Prepare the payload, by overriding defaults
-        payload = deepmerge(deepmerge(defaults, dynamic_defaults), overrides)
-
-        # Return JobConfig instance
-        return spec.config_cls(**payload)
-
-    async def _execute(self) -> tuple[dict[str, JobResults | None], dict[str, Any]]:
-        from xtl.jobs.steps import JobContext
-
-        # Initialize a JobContext to pass to steps for sharing state and results
-        ctx = JobContext(parent=self)
-        step_results: dict[str, JobResults | None] = ctx.results  # Passing the dicts from ctx by reference
-        shared_data: dict[str, Any] = ctx.data  #  for type checking reasons
-        self._progress = (step_results, shared_data)
-
-        # Execute steps sequentially
-        for i, spec in enumerate(self._steps, start=1):
-            # Check whether to skip current step
-            if spec.condition(ctx):
-                self.logger.info(
-                    'Executing step %(i)d/%(n)d: %(step)s', {'i': i, 'n': len(self._steps), 'step': spec.name}
-                )
-                self.logger.debug('Preparing %(config_cls)s', {'config_cls': spec.config_cls.__name__})
-            else:
-                self.logger.info(
-                    'Skipping step %(i)d/%(n)d: %(step)s', {'i': i, 'n': len(self._steps), 'step': spec.name}
-                )
-                continue
-
-            # Get the config for the current step, merging defaults and dynamic defaults from the StepSpec with any
-            #  overrides from the JobConfig
-            step_config = self._get_step_config(spec.name, ctx=ctx)
-
-            # Propagate parent's job directory, if it has one
-            if self.directory is not None:
-                step_config.job_directory = self.directory / f'{i}_{spec.name}'
-
-            self.logger.debug('Preparing %(job_cls)s', {'job_cls': spec.job_cls.__name__})
-
-            # Create preconfigured job
-            job = self._create_child(job_cls=spec.job_cls, config=step_config, suffix=i)
-
-            # Run the job step
-            self.logger.debug('Running %(job_cls)s', {'job_cls': spec.job_cls.__name__})
-            ctx.step = job  # set the current step in the context
-            results = await job.run()
-
-            # Check for errors and abort if the step failed
-            if results and not results.success:
-                self.logger.error('Aborting job due to an error in step: %(step)s', {'step': spec.name})
-                step_results[spec.name] = results
-                return step_results, shared_data
-
-            # Apply post-processing if specified in the StepSpec
-            if spec.post_processor is not None:
-                self.logger.debug('Post-processing results for step: %(step)s', {'step': spec.name})
-                shared_data |= spec.post_processor(results, ctx)
-
-            # Store results in the context for access by subsequent steps
-            step_results[spec.name] = results
-            ctx.step = None  # clear the current step from the context
-            self.logger.debug(
-                'Step %(i)d/%(n)d completed: %(step)s', {'i': i, 'n': len(self._steps), 'step': spec.name}
-            )
-
-        self.logger.info('All steps completed')
-        return step_results, shared_data
-
-    async def run(self) -> SteppedJobResults | None:
-        base_results = await super().run()
-        if base_results is None:
-            return None
-
-        # Extract steps and context data from base_results
-        raw = base_results.data
-        if raw is None and base_results.error is not None:
-            # `_execute` raised (e.g. a step's condition, defaults or post-processor, or a bad option value): keep
-            #  the steps done so far
-            raw = self._progress
-        if not (isinstance(raw, tuple) and len(raw) == 2):
-            raise TypeError(
-                f'{self.__class__.__name__}._execute() must return a 2-tuple (steps, data), got {type(raw).__name__!r}'
-            )
-        steps: dict[str, JobResults] = raw[0]
-        data: dict[str, Any] = raw[1]
-
-        # Cast the results to SteppedJobResults
-        stepped_results = SteppedJobResults(
-            job_id=base_results.job_id,
-            steps=steps,
-            data=data,
-            error=base_results.error,
-            job_directory=base_results.job_directory,
-        )
-        # A step may have kept its directory, which then went with this job's
-        stepped_results._drop_removed_directories()
-
-        # Check for errors in any of the steps and set the overall error if any step failed
-        for step in stepped_results.steps.values():
-            if step.error:
-                stepped_results.error = step.error
-                break
-
-        return stepped_results
