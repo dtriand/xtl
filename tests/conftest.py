@@ -12,14 +12,6 @@ import pytest
 
 from xtl_core.system.compatibility import OS_POSIX, OS_WINDOWS
 
-CACHE_DIR = Path(__file__).parent / 'cache'
-
-if not CACHE_DIR.exists():
-    CACHE_DIR.mkdir()
-else:
-    shutil.rmtree(CACHE_DIR)
-    CACHE_DIR.mkdir()
-
 # Config file used by `xtl.settings` during the test session (see `pytest_configure`)
 _SETTINGS_DIR: Path | None = None
 
