@@ -224,11 +224,12 @@ def _get_picture(command: str) -> 'PictureColumn | None':
     console = get_console()
     if console.width < PICTURE_WIDTH or not has_braille(console):
         return None
-    drawing = draw_for_command(command)
+    background = get_look().background
+    drawing = draw_for_command(command, background=background)
     if drawing is None or not can_show(drawing, console):
         return None
     # Below the empty line at the top
-    return PictureColumn([Text(), *to_text(drawing, get_look().background)])
+    return PictureColumn([Text(), *to_text(drawing, background)])
 
 
 def _print_banner(program: str, has_logo: bool) -> None:

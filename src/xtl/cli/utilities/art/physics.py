@@ -1,18 +1,33 @@
 """
-The calculations behind the generated pictures: crystals, clusters, small-angle scattering and orbitals. Nothing here
-draws or knows about dots, see :mod:`xtl.cli.utilities.art.patterns` and :mod:`xtl.cli.utilities.art.sketches` for that.
+The calculations behind the generated pictures: crystals, clusters, small-angle scattering, orbitals and electron
+density. Nothing here draws or knows about dots, see :mod:`xtl.cli.utilities.art.patterns` and
+:mod:`xtl.cli.utilities.art.sketches` for that.
 
 They are for decorations: positions and symmetries are right, but units and scales are arbitrary.
 """
 
 import cmath
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
+from functools import cache
+import json
 import math
+from pathlib import Path
 from random import Random
-from typing import NamedTuple
+from typing import NamedTuple, TypeVar
 
 Intensity = Callable[[float, float], float]
 """The intensity at a position (qx, qy)"""
+
+
+Option = TypeVar('Option')
+
+
+def choose(rng: Random, options: Iterable[Option], choice: Option | None = None) -> Option:
+    """
+    One of some options, either at random or the given one. All other random numbers are the same in both cases.
+    """
+    at_random = rng.choice(list(options))
+    return at_random if choice is None else choice
 
 
 # Vectors
@@ -41,6 +56,26 @@ def _dot(a: Vector, b: Vector) -> float:
 
 def _unit(a: Vector) -> Vector:
     return combine((1 / math.sqrt(_dot(a, a)), a))
+
+
+def turn(points: list[Vector], tilt: float, direction: float, spin: float) -> list[Vector]:
+    """
+    Turn points around the origin.
+
+    :param points: The points.
+    :param tilt: By how much they are turned away from the viewer.
+    :param direction: Around which axis in the plane of the picture, as its angle.
+    :param spin: By how much they are turned in the plane after that.
+    """
+    ux, uy = math.cos(direction), math.sin(direction)
+    cos, sin, cos_spin, sin_spin = math.cos(tilt), math.sin(tilt), math.cos(spin), math.sin(spin)
+    turned = []
+    for x, y, z in points:
+        along = (ux * x + uy * y) * (1 - cos)
+        x1, y1, z1 = x * cos + uy * z * sin + ux * along, y * cos - ux * z * sin + uy * along, z * cos
+        z1 += (ux * y - uy * x) * sin
+        turned.append((x1 * cos_spin - y1 * sin_spin, x1 * sin_spin + y1 * cos_spin, z1))
+    return turned
 
 
 # Crystals
@@ -157,7 +192,7 @@ def make_crystal(rng: Random, bravais: str | None = None) -> Crystal:
 
     :param bravais: One of :data:`BRAVAIS` (default: any).
     """
-    bravais = bravais or rng.choice(BRAVAIS)
+    bravais = choose(rng, BRAVAIS, bravais)
     cell = _make_cell(rng, bravais)
     volume = _dot(cell[0], _cross(cell[1], cell[2]))
     a, b, c = (combine((1 / volume, _cross(cell[i - 2], cell[i - 1]))) for i in range(3))
@@ -406,3 +441,39 @@ ORBITALS: dict[str, tuple[Callable[[float, float, float], float], float]] = {
     '4f x³': (lambda x, z, r: x * (x * x - 3 * z * z) * math.exp(-r / 4), 25),
 }
 """Orbitals of hydrogen in a plane through the nucleus, not normalized, and the radius up to which they are seen"""
+
+
+# Electron density
+
+
+class AminoAcid(NamedTuple):
+    """
+    The atoms of a residue without hydrogens, in the view that shows the most of it.
+    """
+
+    name: str
+    """Its three letters, *e.g.* ``Phe``"""
+
+    atoms: dict[str, Vector]
+    """Their positions by name, in Å: to the right, down, and towards the viewer"""
+
+    bonds: list[tuple[str, str]]
+
+
+@cache
+def get_amino_acids() -> dict[str, AminoAcid]:
+    """
+    The 20 standard amino acids by name, from ``data/amino_acids.json``, which
+    :mod:`xtl.cli.utilities.art.tools.amino_acids` makes.
+    """
+    entries = json.loads((Path(__file__).parent / 'data' / 'amino_acids.json').read_text(encoding='utf-8'))
+    return {name: AminoAcid(name, **entry) for name, entry in entries.items()}
+
+
+def get_density(peaks: list[tuple[float, float, float, float]], x: float, y: float) -> float:
+    """
+    The electron density at a position.
+
+    :param peaks: The position (x, y), height and width of each peak.
+    """
+    return sum(height * math.exp(-((x - px) ** 2 + (y - py) ** 2) / (2 * width**2)) for px, py, height, width in peaks)

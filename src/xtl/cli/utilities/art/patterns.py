@@ -11,6 +11,7 @@ from xtl.cli.utilities.art.physics import (
     SHAPES,
     Intensity,
     average,
+    choose,
     find_spots,
     make_cluster,
     make_crystal,
@@ -95,7 +96,7 @@ def draw_clusters(rng: Random, fold: int | None = None) -> Picture:
 
     :param fold: The symmetry, one of :data:`~xtl.cli.utilities.art.physics.FOLDS` (default: any).
     """
-    fold = fold or rng.choice(FOLDS)
+    fold = choose(rng, FOLDS, fold)
     particles = make_cluster(rng, fold)
     # The first spots are at |q| = 7.3 for neighbors at a distance of 1
     scale = 7.3 / _FIRST_SPOTS.get(fold, rng.uniform(0.54, 0.6))
@@ -114,7 +115,7 @@ def draw_saxs(rng: Random, shape: str | None = None) -> Picture:
 
     :param shape: One of :data:`~xtl.cli.utilities.art.physics.SHAPES` (default: any).
     """
-    shape = shape or rng.choice(list(SHAPES))
+    shape = choose(rng, SHAPES, shape)
     intensity = SHAPES[shape](rng)
     power = _LOW_POWERS.get(shape, _POWER)
     image = expose(rng, lambda qx, qy: intensity(qx, qy) ** power, photons=340, beamstop=0.1)

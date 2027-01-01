@@ -22,6 +22,7 @@ TUI_DIRECTORY = Path(xtl.tui.__file__).parent
 EXEMPT = {
     'utilities/console.py',
     'utilities/art/__main__.py',
+    'utilities/art/tools/gallery.py',
     'cliio.py',
     'cli_diffplot.py',
     'cli_difftegrate.py',

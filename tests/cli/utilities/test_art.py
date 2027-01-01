@@ -12,7 +12,18 @@ from rich.text import Text
 
 from tests.cli.helpers import to_plain
 from xtl.cli import entry_points
-from xtl.cli.utilities.art import GENERATED, PICTURES, __main__, can_show, draw, draw_for_command, get_names, to_text
+from xtl.cli.utilities.art import (
+    GENERATED,
+    MODELS,
+    PICTURES,
+    __main__,
+    can_show,
+    draw,
+    draw_for_command,
+    get_names,
+    get_seed,
+    to_text,
+)
 from xtl.cli.utilities.art.canvas import COLUMNS, ROWS, Canvas, _find_gain
 from xtl.cli.utilities.art.column import PictureColumn
 from xtl.cli.utilities.art.drawing import COLORS, Cell, Ink
@@ -25,13 +36,17 @@ from xtl.cli.utilities.art.physics import (
     _ball,
     _bessel,
     _structure_factor,
+    get_amino_acids,
     get_equivalent,
     make_cluster,
     make_crystal,
     scatter,
+    turn,
 )
-from xtl.cli.utilities.art.sketches import draw_cell, draw_orbital
+from xtl.cli.utilities.art.proteins import draw_protein, get_proteins, make_surface
+from xtl.cli.utilities.art.sketches import draw_cell, draw_density, draw_orbital
 from xtl.cli.utilities.art.static import get_static_names, parse_drawing
+from xtl.cli.utilities.art.tools import gallery
 from xtl.cli.utilities.scripts import Script, walk_commands
 
 
@@ -150,6 +165,45 @@ def test_command(monkeypatch, capsys):
     assert "No picture 'other', only cell, " in capsys.readouterr().err
 
 
+@pytest.fixture
+def show(monkeypatch, capsys):
+    """Run the gallery, and return its words, or its error."""
+
+    def _show(*args):
+        monkeypatch.setattr(sys, 'argv', ['gallery', *args])
+        try:
+            gallery.main()
+        except SystemExit:
+            return capsys.readouterr().err
+        return capsys.readouterr().out.split()
+
+    return _show
+
+
+@pytest.mark.parametrize('name', gallery.VARIANTS)
+def test_gallery_of_variants(show, name):
+    variants = [word for variant in gallery.get_variants(name) for word in str(variant).split()]
+    words = show(name, '--seed', '7')
+    assert {*variants} <= {*words}
+    # The one that the seed chooses is among them, with the same view
+    assert words.count('*') == 2
+    assert f'no other, only {gallery.get_variants(name)[0]}' in show(name, 'other')
+
+
+def test_gallery(show):
+    assert {*get_names()} <= {*show()}
+    words = show('--all', '--today')
+    assert {'Phe', '1LYZ', 'cF', 'logo', 'peek'} <= {*words}
+    assert words.count('*') == len(gallery.VARIANTS) + 1
+    assert words[-1] == f'{draw_for_command("xtl.saxs").seed})'
+    assert show('density', 'phe', '--seed', '7')[0] == 'Phe'
+    assert show('logo')[0] == 'logo'
+    assert 'no picture other' in show('other')
+    assert 'only one variant' in show('logo', 'other')
+    assert 'without a name' in show('logo', '--all')
+    assert 'not allowed with' in show('--today', '--seed', '1')
+
+
 def test_pictures_of_commands(monkeypatch):
     assert {*PICTURES.values()} <= {*get_names()}
     scripts = {script.name: script for script in vars(entry_points).values() if isinstance(script, Script)}
@@ -174,6 +228,21 @@ def test_seeds_of_commands(monkeypatch):
     assert picture.lines != draw_for_command('xtl.saxs', date(2027, 3, 2)).lines
     monkeypatch.setattr('xtl.__version__', '1.2.4')
     assert picture.lines != draw_for_command('xtl.saxs', date(2027, 3, 1)).lines
+
+
+@pytest.mark.parametrize('name', MODELS)
+def test_models_of_commands(monkeypatch, name):
+    monkeypatch.setitem(PICTURES, 'xtl.saxs', name)
+    days = [date(2027, 3, day) for day in range(1, 11)]
+    pictures = [[draw_for_command('xtl.saxs', day) for _ in range(5)] for day in days]
+    for day, views in zip(days, pictures):
+        assert {view.caption for view in views} == {draw(name, get_seed(day)).caption}
+        assert len({str(view.lines) for view in views}) > 1
+        # Any view can be drawn again from what is in the debug message
+        argument = MODELS[name][0]
+        variant = next(v for v in gallery.get_variants(name) if v in views[0].caption)
+        assert draw(name, views[0].seed, **{argument: variant}) == views[0]
+    assert len({views[0].caption for views in pictures}) > 3
 
 
 def test_clock(monkeypatch):
@@ -320,3 +389,50 @@ def test_snowflakes():
     drawing = draw('snowflake', '123')
     assert drawing.caption == 'hexagonal crystal'
     assert is_drawn(drawing.lines)
+
+
+@pytest.mark.parametrize('residue', get_amino_acids())
+def test_density(residue):
+    _, atoms, bonds = get_amino_acids()[residue]
+    assert {atom for bond in bonds for atom in bond} == atoms.keys()
+    assert all(1.1 < math.dist(atoms[a], atoms[b]) < 1.9 for a, b in bonds)
+    for seed in '12345':
+        caption, lines = draw_density(Random(seed), residue)
+        assert caption == f'{residue} electron density' and is_drawn(lines)
+
+
+def test_amino_acids():
+    """All 20, and none is a mirror image."""
+    assert len(get_amino_acids()) == 20
+    for name, atoms, _ in get_amino_acids().values():
+        if name != 'Gly':
+            (a, b, c), (d, e, f), (g, h, i) = (
+                [x - y for x, y in zip(atoms[other], atoms['CA'])] for other in ('N', 'C', 'CB')
+            )
+            # Negative for L amino acids, since the second axis points down
+            assert a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g) < -2
+
+
+@pytest.mark.parametrize('pdb_id', get_proteins())
+def test_proteins(pdb_id):
+    protein = get_proteins()[pdb_id]
+    assert len(protein.beads) == len(protein.strengths)
+    for background in COLORS:
+        caption, lines = draw_protein(Random('1'), background, pdb_id)
+        assert caption == f'{protein.name} ({pdb_id})' and len(caption) <= COLUMNS
+        assert is_drawn(lines)
+    # The chosen view shows the ligand
+    assert bool(make_surface(protein, protein.beads, protein.ligand).ligand) == bool(protein.ligand)
+
+
+def test_shadows_depend_on_the_background():
+    dark, light = (draw('protein', '1', background) for background in ('dark', 'light'))
+    assert dark.caption == light.caption and dark.lines != light.lines
+    assert draw('crystal', '1', 'dark') == draw('crystal', '1', 'light')
+
+
+def test_turn_is_a_rotation():
+    """Not a mirror image."""
+    x, y, z = turn([(1, 0, 0), (0, 1, 0), (0, 0, 1)], 0.5, 1.0, 0.3)
+    cross = (x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0])
+    assert cross == pytest.approx(z) and math.hypot(*x) == pytest.approx(1)

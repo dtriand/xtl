@@ -6,7 +6,16 @@ import math
 from random import Random
 
 from xtl.cli.utilities.art.canvas import HEIGHT, RADIUS, WIDTH, Canvas, Picture, iter_pixels
-from xtl.cli.utilities.art.physics import ORBITALS, Vector, combine, make_crystal
+from xtl.cli.utilities.art.physics import (
+    ORBITALS,
+    Vector,
+    choose,
+    combine,
+    get_amino_acids,
+    get_density,
+    make_crystal,
+    turn,
+)
 
 
 def draw_log(rng: Random) -> Picture:
@@ -131,7 +140,7 @@ def draw_orbital(rng: Random, orbital: str | None = None) -> Picture:
 
     :param orbital: One of :data:`~xtl.cli.utilities.art.physics.ORBITALS` (default: any).
     """
-    orbital = orbital or rng.choice(list(ORBITALS))
+    orbital = choose(rng, ORBITALS, orbital)
     wave, size = ORBITALS[orbital]
     turn = rng.uniform(-0.5, 0.5)
     values = {}
@@ -144,3 +153,76 @@ def draw_orbital(rng: Random, orbital: str | None = None) -> Picture:
         if rng.random() < 1.1 * (abs(value) / top) ** 1.25:
             canvas.dot(x, y, 1.0 if value > 0 else 0.0)
     return f'{orbital} orbital', canvas.to_lines()
+
+
+def draw_density(rng: Random, residue: str | None = None) -> Picture:
+    """
+    An amino acid in the mesh of its electron density, as in a program for building models, with some noise around it.
+
+    :param residue: One of :func:`~xtl.cli.utilities.art.physics.get_amino_acids` (default: any).
+    """
+    level, border = 0.42, 5
+    amino_acid = get_amino_acids()[choose(rng, get_amino_acids(), residue)]
+    # Half a turn around the horizontal axis shows the other side
+    tilt, direction, spin = rng.uniform(0, 0.4), rng.uniform(0, math.tau), rng.uniform(-0.25, 0.25)
+    points = turn(list(amino_acid.atoms.values()), rng.choice((0, math.pi)), 0, 0)
+    points = turn(points, tilt, direction, spin)
+    (left, right), (top, bottom) = ((min(values), max(values)) for values in list(zip(*points))[:2])
+    # In dots per Å. Small ones don't fill the picture
+    scale = min(6, (WIDTH - 1 - 2 * border) / (right - left), (HEIGHT - 1 - 2 * border) / (bottom - top))
+    x0, y0 = (WIDTH - 1 - scale * (left + right)) / 2, (HEIGHT - 1 - scale * (top + bottom)) / 2
+    places = {name: (x0 + scale * x, y0 + scale * y) for name, (x, y, _) in zip(amino_acid.atoms, points)}
+
+    peaks = [(x, y, rng.uniform(0.75, 1.15), 3.1) for x, y in places.values()]
+    # Noise, which is rarely above the contour
+    peaks += [(rng.uniform(0, WIDTH), rng.uniform(0, HEIGHT), rng.uniform(0.25, 0.5), 2.2) for _ in range(7)]
+    inside = {(x, y) for y in range(HEIGHT) for x in range(WIDTH) if get_density(peaks, x, y) > level}
+
+    canvas = Canvas()
+    for x, y in inside:
+        if any((x + dx, y + dy) not in inside for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+            canvas.dot(x, y, 0.15)
+        elif (x + y) % 2 == 0 and ((x + y) % 4 == 0 or (x - y) % 4 == 0):
+            canvas.dot(x, y, 0.05)
+    for first, second in amino_acid.bonds:
+        canvas.line(places[first], places[second], 1.0)
+    return f'{amino_acid.name} electron density', canvas.to_lines()
+
+
+def draw_peek(rng: Random) -> Picture:
+    """
+    Two eyes above the tree of a file with groups and datasets, for the program that looks into files.
+    """
+    canvas = Canvas()
+    look_x, look_y = rng.choice(((-3.4, 1.9), (3.4, 1.9), (0, 3.4), (-2.8, -1.5), (2.8, -1.5), (0, 0)))
+    is_dizzy = rng.random() < 0.2
+    for eye, x in enumerate((15, 32)):
+        for i in range(60):
+            angle = math.tau * i / 60
+            canvas.dot(x + 0.5 + 7.2 * math.cos(angle), 8.5 + 7.2 * math.sin(angle), 1.0)
+        side = -1 if is_dizzy and eye else 1
+        canvas.disc(x + 0.5 + side * look_x, 8.5 + side * look_y, 2.5, 1.0)
+
+    # How deep each row is in the tree. The first one is the file itself
+    levels = [0]
+    while len(levels) < 6:
+        levels.append(min(3, max(1, levels[-1] + rng.choice((1, 1, 0, -1)))))
+    if max(levels) == 1:
+        levels[3] = 2
+    rows = [round(20 + 4.4 * i) for i in range(6)]
+    datasets = 0
+    for i, (level, y) in enumerate(zip(levels, rows)):
+        x = 5 + 7 * level
+        if level:
+            parent = max(k for k in range(i) if levels[k] == level - 1)
+            canvas.line((x - 6, rows[parent] + 2), (x - 6, y), 0.05)
+            canvas.line((x - 6, y), (x - 3, y), 0.05)
+        if i < 5 and levels[i + 1] > level:
+            canvas.disc(x, y, 1.5, 0.4)
+            canvas.line((x + 4, y), (x + rng.randint(8, 14), y), 0.4)
+        else:
+            datasets += 1
+            end = min(WIDTH - 2, x + rng.randint(6, 15))
+            canvas.line((x, y), (end, y), 0.95)
+            canvas.line((x, y + 1), (end, y + 1), 0.95)
+    return f'{datasets} dataset{"s" if datasets > 1 else ""}', canvas.to_lines()

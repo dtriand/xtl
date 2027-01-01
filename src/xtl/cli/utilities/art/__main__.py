@@ -21,13 +21,14 @@ def main() -> None:
 
     replace_missing_characters()
     console = Console(highlight=False)
+    background = args.background or get_look().background
     for name in args.names or get_names():
         try:
-            drawing = draw(name, args.seed or str(randrange(100_000)))
+            drawing = draw(name, args.seed or str(randrange(100_000)), background)
         except ValueError as e:
             parser.error(str(e))
         console.print(f'[bold]{name}[/]')
-        for line in to_text(drawing, args.background or get_look().background):
+        for line in to_text(drawing, background):
             console.print(line, no_wrap=True)
         if drawing.caption:
             console.print(drawing.caption, markup=False)

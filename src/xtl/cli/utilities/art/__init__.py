@@ -4,7 +4,8 @@ Small pictures for the help of xtl's programs. There are two kinds, and :func:`d
 - Generated ones, which are mostly simulated scattering patterns. To add one, write a function that draws it on a
   :class:`~xtl.cli.utilities.art.canvas.Canvas`, and name it in :data:`GENERATED`. Scattering patterns are in
   :mod:`~xtl.cli.utilities.art.patterns`, all others in :mod:`~xtl.cli.utilities.art.sketches`, and the calculations
-  for both in :mod:`~xtl.cli.utilities.art.physics`.
+  for both in :mod:`~xtl.cli.utilities.art.physics`. Proteins have their own data and their own module,
+  :mod:`~xtl.cli.utilities.art.proteins`.
 - Static ones, which are text files that are made by hand. To add one, add a file, see
   :mod:`xtl.cli.utilities.art.static`.
 
@@ -23,7 +24,8 @@ from collections.abc import Callable
 from datetime import date, datetime, timezone
 from importlib import import_module
 import logging
-from random import Random
+from random import Random, randrange
+from typing import Any, Literal
 from zlib import crc32
 
 from xtl.cli.utilities.art.canvas import Picture
@@ -39,19 +41,36 @@ GENERATED = {
     'cell':       'sketches.draw_cell',
     'clusters':   'patterns.draw_clusters',
     'crystal':    'patterns.draw_diffraction',
+    'density':    'sketches.draw_density',
     'ewald':      'sketches.draw_ewald',
     'experiment': 'sketches.draw_experiment',
     'log':        'sketches.draw_log',
     'orbital':    'sketches.draw_orbital',
+    'peek':       'sketches.draw_peek',
     'powder':     'patterns.draw_powder',
+    'protein':    'proteins.draw_protein',
     'saxs':       'patterns.draw_saxs',
     'snowflake':  'patterns.draw_snowflake',
 }
 """The generated pictures by name, and the functions that draw them, in the modules of this package"""
 
+SHADED = {'protein'}
+"""The generated pictures with light and shadows, which depend on the background of the terminal"""
+
+MODELS = {
+    'density': ('residue', 'physics.get_amino_acids'),
+    'protein': ('pdb_id',  'proteins.get_proteins'),
+}
+"""
+The generated pictures of something that has many sides to look at: the argument of their function that says what it is,
+and the function that returns all it can be
+"""
+
 PICTURES = {
-    'diffplot':        'powder',
+    'diffplot':       'powder',
     'difftegrate':     'powder',
+    'h5peek':          'peek',
+    'pdbapi':          'protein',
     'xtl':             'logo',
     'xtl.admin':       'log',
     'xtl.config':      'orbital',
@@ -74,23 +93,48 @@ def is_holiday(day: date) -> bool:
     return (day.month, day.day) >= (12, 20) or (day.month, day.day) <= (1, 6)
 
 
-def draw_for_command(command: str, day: date | None = None) -> Drawing | None:
+def get_seed(day: date) -> str:
+    """
+    The seed of the pictures in the help.
+    """
+    from xtl import __version__
+
+    return str(crc32(f'{__version__}_{day}'.encode()))
+
+
+def get_today() -> date:
+    return datetime.now(timezone.utc).date()
+
+
+def draw_for_command(
+    command: str, day: date | None = None, background: Literal['dark', 'light'] = 'dark'
+) -> Drawing | None:
     """
     Draw the picture in the help of a program, a group or a command.
 
     :param command: The words that call it, as in :data:`PICTURES`.
     :param day: Only for tests.
+    :param background: The background of the terminal.
     :return: None if it has no picture.
     """
-    from xtl import __version__
-
     name = PICTURES.get(command, None if ' ' in command else 'cell')
     if name is None:
         return None
-    day = day or datetime.now(timezone.utc).date()
+    day = day or get_today()
     if name == 'crystal' and is_holiday(day):
         name = 'snowflake'
-    return draw(name, str(crc32(f'{__version__}_{day}'.encode())))
+    seed, options = get_seed(day), {}
+    if name in MODELS:
+        argument, function = MODELS[name]
+        options[argument] = Random(seed).choice([*_load(function)()])
+        seed = str(randrange(100_000))
+    return draw(name, seed, background, **options)
+
+
+def _load(function: str) -> Callable[..., Any]:
+    """A function of this package. Only the modules that are needed are imported."""
+    module, name = function.split('.')
+    return getattr(import_module(f'{__name__}.{module}'), name)
 
 
 def get_names() -> list[str]:
@@ -100,23 +144,25 @@ def get_names() -> list[str]:
     return sorted([*GENERATED, *get_static_names()])
 
 
-def draw(name: str, seed: str = '') -> Drawing:
+def draw(name: str, seed: str = '', background: Literal['dark', 'light'] = 'dark', **options: Any) -> Drawing:
     """
     Draw a picture.
 
     :param name: One of :func:`get_names`.
     :param seed: Any text. Not used for static pictures.
+    :param background: The background of the terminal, for the shadows of some pictures.
+    :param options: Other arguments for the function of a generated picture, *e.g.* ``residue='Phe'``.
     :raises ValueError: If there is no picture with this name.
     """
     if name in get_static_names():
         return read_drawing(name)
     if name not in GENERATED:
         raise ValueError(f'No picture {name!r}, only {", ".join(get_names())}')
-    # Only what is drawn is imported
-    module, function = GENERATED[name].split('.')
-    generate: Callable[[Random], Picture] = getattr(import_module(f'{__name__}.{module}'), function)
+    generate: Callable[..., Picture] = _load(GENERATED[name])
     # NB: The seed must stay a string, since an integer with the same digits gives other pictures
-    caption, lines = generate(Random(seed))
+    if name in SHADED:
+        options['background'] = background
+    caption, lines = generate(Random(seed), **options)
     logger.debug('Drew %s: %s (seed %s)', name, caption, seed)
     cells = [[Cell(character, Ink('pattern', strength)) for character, strength in line] for line in lines]
     return Drawing(cells, caption, seed)
