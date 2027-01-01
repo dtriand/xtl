@@ -11,7 +11,19 @@ Records follow the run record of the proposal for xtl projects, as far as it goe
 (paths are absolute), no registrations, sweeps or shards.
 """
 
-__all__ = ['RECORD_NAME', 'ArtifactRef', 'ErrorInfo', 'RunRecord', 'artifact', 'load_producers', 'read_record']
+__all__ = [
+    'RECORD_NAME',
+    'ArtifactRef',
+    'ErrorInfo',
+    'JobRun',
+    'JobSummary',
+    'Outcome',
+    'RunRecord',
+    'artifact',
+    'load_producers',
+    'read_record',
+]
 
 from .artifacts import ArtifactRef, artifact, load_producers
 from .records import RECORD_NAME, ErrorInfo, RunRecord, read_record
+from .runs import JobRun, JobSummary, Outcome

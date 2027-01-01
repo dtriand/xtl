@@ -50,6 +50,9 @@ class RunRecord(Options):
     status: Literal['running', 'succeeded', 'failed', 'cancelled'] = Option(..., desc='How the run went')
     started: datetime = Option(..., desc='When the run started (UTC)')
     finished: Optional[datetime] = Option(default=None, desc='When the run finished (UTC)')
+    directory: Optional[Path] = Option(
+        default=None, desc='Job directory where the run happened, absolute and without symbolic links'
+    )
     job: Optional[dict[str, Any]] = Option(
         default=None, desc='The job as it ran (JobData: class, ID and config), for Job.deserialize()'
     )

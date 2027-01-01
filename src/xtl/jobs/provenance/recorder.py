@@ -64,6 +64,7 @@ class RunRecorder:
             slug=job.__class__.__name__,
             status='running',
             started=now(),
+            directory=job.directory.resolve(),
             job=data,
             env=environment(),
             inputs=inputs,

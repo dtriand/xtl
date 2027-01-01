@@ -69,6 +69,7 @@ from xtl.jobs.logging import (
     pass_through,
 )
 from xtl.jobs.provenance.recorder import RunRecorder
+from xtl.jobs.provenance.runs import JobSummary
 from xtl.jobs.resources import Resources, get_rc_manager
 from xtl.jobs.results import JobResults
 
@@ -162,6 +163,9 @@ class Job(abc.ABC, Generic[JobConfigType]):
     :mod:`xtl.jobs.provenance`). Its steps (see :meth:`_create_child`) write theirs too. The record goes with the
     directory, unless that is permanent (``_directory_mode``)."""
 
+    _summary: ClassVar[type[JobSummary] | None] = None
+    """The class that holds the summary of a run's results, for a job that records its runs (``_provenance``)."""
+
     _resources: ClassVar[Resources | None] = None
     """Maximum resources that the job can use, unless explicitly overriden in `JobConfig`"""
 
@@ -247,6 +251,11 @@ class Job(abc.ABC, Generic[JobConfigType]):
         elif cls._job_prefix_from_name:
             cls._job_prefix = default_job_prefix(cls)
         cls._directory_mode = DirectoryMode(cls._directory_mode)
+        if cls._summary is not None:
+            if not (isinstance(cls._summary, type) and issubclass(cls._summary, JobSummary)):
+                raise TypeError(f'{cls.__name__}._summary must be a subclass of {JobSummary.__name__}')
+            if not cls._provenance:
+                raise ValueError(f'{cls.__name__} has a _summary, so it must record its runs: _provenance = True')
 
         # Check if the class was defined with a generic parameter
         config_class = None
