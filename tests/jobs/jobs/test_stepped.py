@@ -190,6 +190,21 @@ class TestSteppedJob:
         assert isinstance(result.error, ValueError) and result.error is result.steps['fails'].error
 
     @pytest.mark.asyncio
+    async def test_run_fails_with_the_first_failed_step(self):
+        class GoesOn(SteppedJob[SteppedJobConfig]):
+            """Runs its steps itself, also after one fails; one of them gives no results."""
+
+            async def _execute(self):
+                failed = [await Failing(JobConfig(), job_id=f's5.{i}').run() for i in range(2)]
+                return {'none': None, 'first': failed[0], 'second': failed[1]}, {}
+
+        job = GoesOn(SteppedJobConfig(), job_id='s5')
+        records = recorded(job)
+        result = await job.run()
+        assert result.error is result.steps['first'].error is not None
+        assert 'Job completed successfully' not in records.messages()
+
+    @pytest.mark.asyncio
     async def test_run_step_directories(self, tmp_path):
         class Keeps(SteppedJob[SteppedJobConfig]):
             _steps = (StepSpec(name='only', job_cls=ReturnsValue, config_cls=ValueConfig),)

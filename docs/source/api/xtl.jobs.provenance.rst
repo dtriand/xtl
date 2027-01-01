@@ -12,3 +12,4 @@ Submodules
 
    xtl.jobs.provenance.records
    xtl.jobs.provenance.artifacts
+   xtl.jobs.provenance.recorder

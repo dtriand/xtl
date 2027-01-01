@@ -5,7 +5,6 @@ The base class of all jobs.
 import abc
 import asyncio
 import contextlib
-import contextvars
 import logging
 from pathlib import Path
 import re
@@ -40,7 +39,7 @@ if TYPE_CHECKING:
     )
     from xtl.jobs.shells import ShellType
     from xtl.jobs.sites import ComputeSiteType
-    from xtl.jobs.provenance import ArtifactRef, RunRecord
+    from xtl.jobs.provenance import ArtifactRef
 
 from xtl import settings
 from xtl.math.uuid import UUIDFactory
@@ -69,6 +68,7 @@ from xtl.jobs.logging import (
     get_logger_config,
     pass_through,
 )
+from xtl.jobs.provenance.recorder import RunRecorder
 from xtl.jobs.resources import Resources, get_rc_manager
 from xtl.jobs.results import JobResults
 
@@ -212,10 +212,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
         #  since a stepped job's directory holds theirs
         self._batch_files: set[Path] = set()
 
-        # The record of the run, if the job records its provenance, and whether the job is a step of another
-        self._record: Optional['RunRecord'] = None
-        # When the record was first written (ns), by the clock of its file system; None if it couldn't be
-        self._record_mtime: int | None = None
+        # Whether the job is a step of another
         self._is_step = False
         # Whether the job is a step of one that keeps its directory
         self._parent_keeps_directory = False
@@ -641,7 +638,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
 
         result = None
         handlers = []
-        run_token = None
+        recorder: RunRecorder | None = None
         launched = False
         started = time.monotonic()
         claims = self._has_unclaimed_directory
@@ -664,12 +661,15 @@ class Job(abc.ABC, Generic[JobConfigType]):
             elif self._directory_mode is not DirectoryMode.NONE or self._records_provenance:
                 self._make_job_directory()
             launched = True
-            # The runs that this one starts in this process take it as their parent
-            run_token = await self._start_record()
+            if self._records_provenance:
+                recorder = RunRecorder(self)
+                await recorder.start()
             self._logger.debug('Launching job')
             result = await self._execute()
             self._is_complete = True
-            self._logger.debug('Job completed successfully')
+            self._error = self._find_error(result)
+            if self._error is None:
+                self._logger.debug('Job completed successfully')
         except asyncio.CancelledError as e:
             self._error = e
             if e.args:
@@ -691,28 +691,13 @@ class Job(abc.ABC, Generic[JobConfigType]):
         finally:
             self._is_running = False
 
-            # For SteppedJobs, check if any of the steps failed
-            #  NB: `result` is None if `_execute` raised; anything but a 2-tuple is reported by `SteppedJob.run()`
-            from xtl.jobs.jobs.stepped import SteppedJob
-
-            if isinstance(self, SteppedJob) and isinstance(result, tuple) and len(result) == 2:
-                # SteppedJob._execute returns a tuple (step_results, data)
-                result: tuple[dict[str, JobResults | None], dict[str, Any]]
-                for i, r in enumerate(result[0].values()):
-                    if isinstance(r, JobResults):
-                        if not r.success:
-                            self._error = r.error
-
             if self._error:
                 self._logger.debug('Job aborted successfully')
             if self._says_how_it_ended:
                 self._log_outcome(time.monotonic() - started)
 
-            if run_token is not None:
-                from xtl.jobs.provenance.records import current_run
-
-                current_run.reset(run_token)
-            await self._finish_record(result)
+            if recorder is not None:
+                await recorder.finish(result, self._error)
 
             # Close the job's own handlers before its directory is cleaned up (an open file can't be deleted on Windows)
             self._close_log_handlers(handlers)
@@ -734,121 +719,15 @@ class Job(abc.ABC, Generic[JobConfigType]):
         """Whether this run is recorded: the job records its provenance and has a job directory."""
         return self._provenance and self.directory is not None
 
-    async def _start_record(self) -> 'contextvars.Token | None':
+    def _find_error(self, result: Any) -> BaseException | None:
         """
-        Write the record of the run as it starts (``running``, with its inputs), if the run is recorded. A record
-        that can't be written is reported, and the job runs all the same.
+        Look for a failure in the result of a run that raised no error, e.g. a step that failed. By default, there is
+        none to find.
 
-        :return: The token that makes this run the parent of those it starts, for resetting it after the run; None
-            if the run isn't recorded.
+        :param result: What :meth:`_execute` returned.
+        :return: Why the run failed; None if it succeeded.
         """
-        if not self._records_provenance:
-            return None
-        from xtl.jobs.provenance import records
-
-        try:
-            inputs = await asyncio.to_thread(self._provenance_inputs)
-        except Exception as e:
-            self.logger.warning('Could not reference the inputs of the job for its record: %s', e)
-            inputs = []
-        try:
-            job = self.serialize()
-        except Exception as e:
-            # E.g. a class that can't be imported by its path (defined in a function)
-            self.logger.warning('Could not serialize the job for its record: %s', e)
-            job = None
-        self._record = records.RunRecord(
-            run_id=records.new_run_id(),
-            parent_id=records.current_run.get(),
-            kind='step' if self._is_step else 'run',
-            slug=self.__class__.__name__,
-            status='running',
-            started=records.now(),
-            job=job,
-            env=records.environment(),
-            inputs=inputs,
-        )
-        await self._write_record()
-        with contextlib.suppress(OSError):
-            self._record_mtime = (self.directory / records.RECORD_NAME).stat().st_mtime_ns
-        return records.current_run.set(self._record.run_id)
-
-    async def _finish_record(self, result: Any) -> None:
-        """
-        Complete the record of the run, if there is one: its status, the end time, the error and, unless the run was
-        cancelled, its outputs, its metrics and the versions of its programs. A record that can't be written is
-        reported, and the run's outcome stands.
-
-        :param result: What :meth:`_execute` returned; None if it raised.
-        """
-        record = self._record
-        if record is None:
-            return
-        from xtl.jobs.provenance import artifacts, records
-
-        error = self._error
-        cancelled = isinstance(error, asyncio.CancelledError)
-        if not cancelled:
-            # A failed run may have outputs and metrics too, but a hook needn't cope with one
-            level = logging.WARNING if error is None else logging.DEBUG
-            try:
-                record.outputs = await asyncio.to_thread(self._existing_outputs, result)
-            except Exception as e:
-                self.logger.log(level, 'Could not reference the outputs of the job for its record: %s', e)
-            try:
-                record.metrics = self._provenance_metrics(result)
-            except Exception as e:
-                self.logger.log(level, 'Could not get the metrics of the job for its record: %s', e)
-            try:
-                versions = await asyncio.to_thread(self._provenance_versions, result)
-                if known := {name: str(version) for name, version in versions.items() if version is not None}:
-                    record.env['dependencies'] = known
-            except Exception as e:
-                self.logger.log(level, 'Could not get the versions of the programs for the record of the job: %s', e)
-        record.status = 'succeeded' if error is None else 'cancelled' if cancelled else 'failed'
-        record.finished = records.now()
-        record.error = records.ErrorInfo.from_exception(error) if error is not None else None
-        # NB: A cancelled run doesn't wait for a thread
-        await self._write_record(in_thread=not cancelled)
-        if not cancelled:
-            artifacts.register_outputs(record)
-
-    def _existing_outputs(self, result: Any) -> list['ArtifactRef']:
-        """
-        The outputs that the job declares (see :meth:`_provenance_outputs`), without the files that don't exist and, if
-        the run failed, those last written before it started: an earlier run wrote them, not this one.
-        """
-        outputs = []
-        for output in self._provenance_outputs(result):
-            if not path_exists(output.path):
-                self.logger.debug('Output left out of the record, since it does not exist: %s', output.path)
-            elif self._error is not None and self._is_older_than_run(output.path):
-                self.logger.debug('Output left out of the record, since it is older than the run: %s', output.path)
-            else:
-                outputs.append(output)
-        return outputs
-
-    def _is_older_than_run(self, path: Path) -> bool:
-        """
-        Whether a file was last written before the run started. Its time is compared with that of the record written
-        then, not with this computer's clock, which may differ from that of a file server. Never for directories: their
-        time doesn't change with the files further down.
-        """
-        if self._record_mtime is None or path.is_dir():
-            return False
-        return path.stat().st_mtime_ns < self._record_mtime
-
-    async def _write_record(self, in_thread: bool = True) -> None:
-        """Write the record of the run in the job directory; a record that can't be written is reported."""
-        from xtl.jobs.provenance.records import write_record
-
-        try:
-            if in_thread:
-                await asyncio.to_thread(write_record, self._record, self.directory)
-            else:
-                write_record(self._record, self.directory)
-        except Exception as e:
-            self.logger.warning('Could not write the record of the job: %s', e)
+        return None
 
     def _provenance_inputs(self) -> list['ArtifactRef']:
         """

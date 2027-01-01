@@ -281,6 +281,15 @@ class SteppedJob(Job[SteppedJobConfig], Generic[JobConfigType]):
         self.logger.info('All steps completed')
         return step_results, shared_data
 
+    def _find_error(self, result: Any) -> BaseException | None:
+        """
+        The error of the first step that failed, which fails the job; None if all steps succeeded.
+        """
+        if not (isinstance(result, tuple) and len(result) == 2):
+            return None  # Reported by `run()`
+        steps = [step for step in result[0].values() if isinstance(step, JobResults)]
+        return next((step.error for step in steps if not step.success), None)
+
     async def run(self) -> SteppedJobResults | None:
         base_results = await super().run()
         if base_results is None:
@@ -309,11 +318,4 @@ class SteppedJob(Job[SteppedJobConfig], Generic[JobConfigType]):
         )
         # A step may have kept its directory, which then went with this job's
         stepped_results._drop_removed_directories()
-
-        # Check for errors in any of the steps and set the overall error if any step failed
-        for step in stepped_results.steps.values():
-            if step.error:
-                stepped_results.error = step.error
-                break
-
         return stepped_results
