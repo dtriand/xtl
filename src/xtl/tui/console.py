@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from xtl.shared.cli.logging import CommandLog
     from xtl.tui.pools.display import PoolDisplay
     from xtl.tui.pools.live_pool import LivePool
+    from xtl.tui.pools.runs import RunList
 
 T = TypeVar('T', str, int, float)
 
@@ -618,6 +619,7 @@ class ConsoleIO(LoggedConsole):
         title: str = 'Job logs',
         label: str = 'Running',
         print_job_errors: bool = True,
+        report_jobs: bool = False,
     ) -> 'LivePool':
         """
         Get a pool for job execution which redirects job logs and status updates to a transient Live view on the
@@ -631,6 +633,8 @@ class ConsoleIO(LoggedConsole):
             the panel, before its messages and at its number of failed jobs. The default one is only at the bar.
         :param print_job_errors: Whether to say that jobs have failed, and where their errors are, once the live view is
             closed. The errors themselves are only printed if the command has no log.
+        :param report_jobs: Whether to print how each job ended, with its error if it failed, and how many ended in
+            which way. This goes to stdout, as the output of the command.
         """
         from xtl.tui.pools.live_pool import LivePool
 
@@ -641,7 +645,15 @@ class ConsoleIO(LoggedConsole):
             title=title,
             label=label,
             print_job_errors=print_job_errors,
+            report_jobs=report_jobs,
         )
+
+    @cached_property
+    def run_list(self) -> 'RunList':
+        """The list of the recorded runs of the command, which its pools add to."""
+        from xtl.tui.pools.runs import RunList
+
+        return RunList(self)
 
     def print_traceback(self, exception: Exception, *, message: str | None = None, stderr: bool = False) -> None:
         """

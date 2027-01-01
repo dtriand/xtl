@@ -517,6 +517,44 @@ class TestBasePool:
             assert pool.active_jobs() == {running}
             await until(lambda: not pool.active_jobs())
 
+    @pytest.mark.parametrize('pool_cls', POOLS, ids=lambda c: c.__name__)
+    @pytest.mark.parametrize('mode', ['all', 'stream'])
+    @pytest.mark.asyncio
+    async def test_result_callback(self, pool_cls, mode):
+        ended = []
+        pool, records = recorded(pool_cls, max_jobs=2)
+
+        def fails(result):
+            raise RuntimeError('broken callback')
+
+        pool.add_result_callback(fails)
+        pool.add_result_callback(
+            lambda result: ended.append((result.job_id, result.success, pool.status[result.job_id]))
+        )
+        async with pool:
+            pool.submit(Naps, job_ids=['a'])
+            pool.submit(Failing, job_ids=['b'])
+            results = await pool.launch(mode)
+            if mode == 'stream':
+                results = [result async for result in results]
+        assert sorted(ended) == [('a', True, JobStatus.DONE), ('b', False, JobStatus.FAILED)]
+        # An error in one changes nothing
+        assert {result.job_id: result.success for result in results} == {'a': True, 'b': False}
+        assert 'Could not report the results of job a: broken callback' in records.messages(logging.WARNING)
+
+    @pytest.mark.asyncio
+    async def test_no_result_callback_for_cancelled_jobs(self):
+        ended = []
+        pool, _ = recorded(AsyncPool, max_jobs=1)
+        pool.add_result_callback(ended.append)
+        with pytest.raises(ValueError):
+            async with pool:
+                pool.submit(Sleeper, configs=[None] * 2, job_ids=['a', 'b'])
+                asyncio.create_task(pool.launch())
+                await until(lambda: pool.status['a'] == JobStatus.RUNNING)
+                raise ValueError
+        assert ended == []
+
     @pytest.mark.asyncio
     async def test_interrupt(self):
         pool, records = recorded(AsyncPool)

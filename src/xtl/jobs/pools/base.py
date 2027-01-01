@@ -6,7 +6,7 @@ import contextlib
 import logging
 import re
 from concurrent.futures import Executor, Future
-from typing import Any, AsyncIterator, Literal, overload, Type, Iterable, Protocol, Union, runtime_checkable
+from typing import Any, AsyncIterator, Callable, Literal, overload, Type, Iterable, Protocol, Union, runtime_checkable
 
 from xtl import settings
 from xtl_core.system.compatibility.py310 import Self, StrEnum
@@ -260,6 +260,7 @@ class BasePool(PoolProtocol, abc.ABC):
         self._counts: dict[JobStatus, int] = {status: 0 for status in JobStatus}
         self.missing_dependencies: set[str] = set()
         """The names of the dependencies that kept jobs of this pool from running. Kept after exit"""
+        self._result_callbacks: list[Callable[[JobResults], None]] = []  # Managed by add_result_callback()
 
         # Task tracking
         self._tasks: dict[str, asyncio.Task] = {}  # Managed by __aexit__ and launchers
@@ -362,6 +363,29 @@ class BasePool(PoolProtocol, abc.ABC):
             self._counts[previous] -= 1
         self._status[job_id] = status
         self._counts[status] += 1
+
+    def add_result_callback(self, callback: Callable[[JobResults], None]) -> None:
+        """
+        Call a function with the results of each job as it ends, done or failed, however the jobs are launched. Jobs
+        that are cancelled have no results. The function is called in the pool's event loop, so it has to be quick. An
+        error in it is logged, and the job's results stay the same.
+
+        :param callback: The function.
+        """
+        self._result_callbacks.append(callback)
+
+    def _finish_job(self, job_id: str, result: JobResults | None) -> None:
+        """Set the status of a job that has ended by its results, and pass them to the callbacks."""
+        self._set_status(job_id, JobStatus.DONE if result is not None and result.success else JobStatus.FAILED)
+        if result is None:
+            return
+        for callback in self._result_callbacks:
+            try:
+                callback(result)
+            except Exception as e:
+                self.logger.warning(
+                    'Could not report the results of job %s: %s', job_id, e, exc_info=settings.jobs.tracebacks
+                )
 
     def add_handler(self, handler: logging.Handler) -> None:
         """
@@ -814,7 +838,7 @@ class BasePool(PoolProtocol, abc.ABC):
             self._set_status(job_id, JobStatus.CANCELLED)
             self._flag_cancelled(job_id, str(e.args[0]) if e.args else '')
             raise
-        self._set_status(job_id, JobStatus.DONE if result is not None and result.success else JobStatus.FAILED)
+        self._finish_job(job_id, result)
         return result
 
     async def _send_to_worker(self, job_id: str, fn, *args) -> Any:
@@ -934,8 +958,9 @@ class BasePool(PoolProtocol, abc.ABC):
         if isinstance(error, DependencyError):
             self.missing_dependencies.update(error.dependencies)
         self.logger.error('Job %s not run: %s', job_id, error)
-        self._set_status(job_id, JobStatus.FAILED)
-        return JobResults(job_id=job_id, data=None, error=error)
+        result = JobResults(job_id=job_id, data=None, error=error)
+        self._finish_job(job_id, result)
+        return result
 
     async def _launch_all(self) -> list[JobResults]:
         """

@@ -10,6 +10,7 @@ from xtl.jobs.results import JobStatus
 from xtl_core.system.compatibility.py310 import Self
 from xtl.tui.pools.display import PoolDisplay, PoolReport
 from xtl.tui.pools.progress import PoolProgress
+from xtl.tui.pools.runs import RunReporter
 
 if TYPE_CHECKING:
     from xtl.jobs import Job, JobConfig
@@ -29,6 +30,7 @@ class LivePool(PoolProtocol):
         title: str = 'Job logs',
         label: str = DEFAULT_LABEL,
         print_job_errors: bool = True,
+        report_jobs: bool = False,
     ) -> None:
         """
         A job pool with interactive rich elements on the console. Pools that run at the same time on a console share
@@ -44,14 +46,23 @@ class LivePool(PoolProtocol):
         :param print_job_errors: Whether to say that jobs have failed, and where their errors are, once the display is
             closed. The errors themselves are only printed if the command has no log. Turn it off if the caller reports
             the failures itself; an exception within the pool context is still reported.
+        :param report_jobs: Whether to print how each job ended, as it ends, and at the end how many ended in which way.
+            This goes to stdout, as the output of the command, and has the errors, so ``print_job_errors`` is off then.
+
+        The runs of jobs that are recorded, and keep their directory, are always added to the list of runs of the
+        console (see :class:`~xtl.tui.pools.runs.RunList`).
         """
-        self._print_job_errors = print_job_errors
+        self._print_job_errors = print_job_errors and not report_jobs
+        self._report_jobs = report_jobs
         self._console: 'ConsoleIO' = console
         self._title = title
         self._label = label
         self._pool = self._create_pool(pool_type, max_jobs)
         self._progress = PoolProgress(console=self._console, pool=self._pool) if progress else None
         self._display: PoolDisplay | None = None
+        self._reporter = RunReporter(
+            console, self._pool, prints=report_jobs, get_prefix=lambda: self._display.get_prefix(self._own_label)
+        )
 
     def _create_pool(self, pool_type: PoolType | None = None, max_jobs: int = 1) -> BasePool:
         """
@@ -116,12 +127,14 @@ class LivePool(PoolProtocol):
             is_closed = self._display.leave(self, None if interrupted else self._make_report(exc_val))
 
         # Inform about manual interruption
-        if interrupted:
-            if is_closed:
-                self._console.print('User cancelled the job execution.', style='warning')
-            return False  # never suppress Ctrl+C/cancel
+        if interrupted and is_closed:
+            self._console.print('User cancelled the job execution.', style='warning')
+        self._reporter.finish()
+        if is_closed:
+            # To stderr if the command didn't ask for it, since another program may read its output
+            self._console.run_list.announce(stderr=not self._report_jobs)
 
-        return suppressed
+        return False if interrupted else suppressed  # never suppress Ctrl+C/cancel
 
     @property
     def _own_label(self) -> str:
@@ -160,7 +173,9 @@ class LivePool(PoolProtocol):
         :param configs: Job configs to iterate over.
         :param job_ids: Optional, the IDs of the submitted jobs, as for the pool's `submit()`.
         """
-        return self._pool.submit(job_cls, configs=configs, job_ids=job_ids)
+        jobs = self._pool.submit(job_cls, configs=configs, job_ids=job_ids)
+        self._reporter.add(jobs)
+        return jobs
 
     async def launch(self, mode: Literal['all', 'stream'] = 'all'):
         """

@@ -210,6 +210,24 @@ with the command that shows their errors in the log of the tool:
 Without such a log (``cli.cmd_logs = false``, or a console that isn't used by one of XTL's tools), it prints the errors
 instead. A tool that reports failed jobs itself turns that off with ``print_job_errors=False``.
 
+With ``report_jobs=True``, the pool prints how each job ended as it ends, and the total once it has exited. What is
+missing in partial results comes from the summary of the job (see :doc:`jobs`):
+
+.. code-block:: text
+
+    Run 1: completed, processed/xtl_autoproc_run01
+    Run 3: partial (only isotropic data), processed/xtl_autoproc_run03
+    Run 2: failed, processed/xtl_autoproc_run02
+      Error: No reflections were written
+    Ran 3 jobs in 0:42:10: 2 completed (1 partial), 1 failed
+    List of runs: ~/.local/state/xtl/xtl.autoproc/xtl.autoproc_process_20260131-154500_runs.csv
+
+The list of runs is written by every tool whose jobs are recorded and keep their directory, also without
+``report_jobs``. It's a CSV file with one column, ``job_dir``, to which each run is added as it ends; runs that were
+stopped with Ctrl+C are added if they ran in an ``'async'`` or ``'simple'`` pool. The report goes to stdout, since the
+tool asked for it. Otherwise, only the line with the list is printed, to stderr, so that it doesn't get in the way of
+what the tool prints for other programs.
+
 Pools that run at the same time with the same console share one display, with a progress bar for each. Give them a
 ``label``, which is written at their bars, before their messages and at their number of failed jobs; otherwise their bars
 say ``Running``. The ``title`` of the panel is that of the first pool (default: ``Job logs``). What went wrong is printed

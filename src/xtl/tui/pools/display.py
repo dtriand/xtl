@@ -140,6 +140,14 @@ class PoolDisplay:
                 self._close()
             return True
 
+    def get_prefix(self, label: str) -> str:
+        """
+        What a line about a pool starts with: its label, if it has one and shares the display with other pools.
+
+        :param label: The label of the pool.
+        """
+        return f'{label}: ' if label and self._is_shared else ''
+
     def _open(self) -> None:
         self.live.start()
 
@@ -225,8 +233,9 @@ class PoolDisplay:
             jobs[report.label] = (failed + report.failed, total + report.total)
         for label, (failed, total) in jobs.items():
             if failed:
-                prefix = f'{label}: ' if label and self._is_shared else ''
-                self._console.print_plain(f'{prefix}{failed:,} of {total:,} jobs failed', style='error', stderr=True)
+                self._console.print_plain(
+                    f'{self.get_prefix(label)}{failed:,} of {total:,} jobs failed', style='error', stderr=True
+                )
         if any(report.has_error for report in self._reports):
             self._console.print('An error occurred while executing jobs', style='error', stderr=True)
 
