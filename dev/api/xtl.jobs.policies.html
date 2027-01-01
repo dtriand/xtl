@@ -575,7 +575,7 @@ these built-in command policies.</p>
 <h2>Contents<a class="headerlink" href="#contents" title="Link to this heading">#</a></h2>
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.policies.CommandPolicy">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.policies.</span></span><span class="sig-name descname"><span class="pre">CommandPolicy</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/policies.py#L75-L105"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.CommandPolicy" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.policies.</span></span><span class="sig-name descname"><span class="pre">CommandPolicy</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/policies.py#L75-L105"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.CommandPolicy" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="xtl_core.system.compatibility.py310.html#xtl_core.system.compatibility.py310.StrEnum" title="enum.StrEnum"><code class="xref py py-class docutils literal notranslate"><span class="pre">StrEnum</span></code></a></p>
 <p>Enumeration of supported command policies for compute sites.</p>
 <dl class="py attribute">
@@ -593,7 +593,7 @@ on Unix-like systems.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.policies.CommandPolicy.get">
-<span class="sig-name descname"><span class="pre">get</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/policies.py#L86-L94"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.CommandPolicy.get" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">get</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/policies.py#L86-L94"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.CommandPolicy.get" title="Link to this definition">#</a></dt>
 <dd><p>Get an instance of the command policy corresponding to this enum member.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -606,12 +606,12 @@ on Unix-like systems.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.policies.BaseCommandPolicy">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.policies.</span></span><span class="sig-name descname"><span class="pre">BaseCommandPolicy</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/policies.py#L108-L157"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.BaseCommandPolicy" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.policies.</span></span><span class="sig-name descname"><span class="pre">BaseCommandPolicy</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/policies.py#L108-L157"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.BaseCommandPolicy" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/library/abc.html#abc.ABC" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ABC</span></code></a></p>
 <p>BaseCommandPolicy()</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.policies.BaseCommandPolicy.intercept_command">
-<span class="property"><span class="k"><span class="pre">abstractmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">intercept_command</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">command</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/policies.py#L128-L136"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.BaseCommandPolicy.intercept_command" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">abstractmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">intercept_command</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">command</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/policies.py#L128-L136"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.BaseCommandPolicy.intercept_command" title="Link to this definition">#</a></dt>
 <dd><p>Intercepts a single command/line before it is added to the batch file.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -628,7 +628,7 @@ on Unix-like systems.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.policies.BaseCommandPolicy.intercept_content">
-<span class="property"><span class="k"><span class="pre">abstractmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">intercept_content</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">content</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/policies.py#L138-L147"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.BaseCommandPolicy.intercept_content" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">abstractmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">intercept_content</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">content</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/policies.py#L138-L147"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.BaseCommandPolicy.intercept_content" title="Link to this definition">#</a></dt>
 <dd><p>Intercepts the entire content (<em>i.e.</em> all added commands) of the batch file
 before it is finalized.</p>
 <dl class="field-list simple">
@@ -646,7 +646,7 @@ before it is finalized.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.policies.BaseCommandPolicy.intercept_postamble">
-<span class="property"><span class="k"><span class="pre">abstractmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">intercept_postamble</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">postamble</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/policies.py#L149-L157"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.BaseCommandPolicy.intercept_postamble" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">abstractmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">intercept_postamble</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">postamble</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/policies.py#L149-L157"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.BaseCommandPolicy.intercept_postamble" title="Link to this definition">#</a></dt>
 <dd><p>Intercepts the postamble of the batch file after all commands have been added.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -663,7 +663,7 @@ before it is finalized.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.policies.BaseCommandPolicy.intercept_preamble">
-<span class="property"><span class="k"><span class="pre">abstractmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">intercept_preamble</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">preamble</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/policies.py#L118-L126"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.BaseCommandPolicy.intercept_preamble" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">abstractmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">intercept_preamble</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">preamble</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/policies.py#L118-L126"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.BaseCommandPolicy.intercept_preamble" title="Link to this definition">#</a></dt>
 <dd><p>Intercepts the preamble of the batch file before any commands are added.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -688,13 +688,13 @@ before it is finalized.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.policies.DefaultCommandPolicy">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.policies.</span></span><span class="sig-name descname"><span class="pre">DefaultCommandPolicy</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/policies.py#L160-L178"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.DefaultCommandPolicy" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.policies.</span></span><span class="sig-name descname"><span class="pre">DefaultCommandPolicy</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/policies.py#L160-L178"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.DefaultCommandPolicy" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#xtl.jobs.policies.BaseCommandPolicy" title="xtl.jobs.policies.BaseCommandPolicy"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseCommandPolicy</span></code></a></p>
 <p>A command policy that does not modify any part of the batch file contents. All
 <code class="docutils literal notranslate"><span class="pre">intercept_*</span></code> methods return their input unmodified.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.policies.DefaultCommandPolicy.intercept_command">
-<span class="sig-name descname"><span class="pre">intercept_command</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">command</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/policies.py#L171-L172"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.DefaultCommandPolicy.intercept_command" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">intercept_command</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">command</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/policies.py#L171-L172"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.DefaultCommandPolicy.intercept_command" title="Link to this definition">#</a></dt>
 <dd><p>Intercepts a single command/line before it is added to the batch file.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -711,7 +711,7 @@ before it is finalized.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.policies.DefaultCommandPolicy.intercept_content">
-<span class="sig-name descname"><span class="pre">intercept_content</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">content</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/policies.py#L174-L175"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.DefaultCommandPolicy.intercept_content" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">intercept_content</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">content</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/policies.py#L174-L175"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.DefaultCommandPolicy.intercept_content" title="Link to this definition">#</a></dt>
 <dd><p>Intercepts the entire content (<em>i.e.</em> all added commands) of the batch file
 before it is finalized.</p>
 <dl class="field-list simple">
@@ -729,7 +729,7 @@ before it is finalized.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.policies.DefaultCommandPolicy.intercept_postamble">
-<span class="sig-name descname"><span class="pre">intercept_postamble</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">postamble</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/policies.py#L177-L178"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.DefaultCommandPolicy.intercept_postamble" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">intercept_postamble</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">postamble</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/policies.py#L177-L178"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.DefaultCommandPolicy.intercept_postamble" title="Link to this definition">#</a></dt>
 <dd><p>Intercepts the postamble of the batch file after all commands have been added.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -746,7 +746,7 @@ before it is finalized.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.policies.DefaultCommandPolicy.intercept_preamble">
-<span class="sig-name descname"><span class="pre">intercept_preamble</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">preamble</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/policies.py#L168-L169"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.DefaultCommandPolicy.intercept_preamble" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">intercept_preamble</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">preamble</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/policies.py#L168-L169"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.DefaultCommandPolicy.intercept_preamble" title="Link to this definition">#</a></dt>
 <dd><p>Intercepts the preamble of the batch file before any commands are added.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -771,7 +771,7 @@ before it is finalized.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.policies.NiceCommandPolicy">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.policies.</span></span><span class="sig-name descname"><span class="pre">NiceCommandPolicy</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/policies.py#L181-L210"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.NiceCommandPolicy" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.policies.</span></span><span class="sig-name descname"><span class="pre">NiceCommandPolicy</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/policies.py#L181-L210"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.NiceCommandPolicy" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#xtl.jobs.policies.BaseCommandPolicy" title="xtl.jobs.policies.BaseCommandPolicy"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseCommandPolicy</span></code></a></p>
 <p>A command policy that modifies commands to be executed with the
 <a class="reference external" href="https://pubs.opengroup.org/onlinepubs/9799919799/utilities/nice.html">nice</a>
@@ -779,7 +779,7 @@ command to set their priority level. The niceness value can be configured via th
 <code class="docutils literal notranslate"><span class="pre">nice_value</span></code> attribute (default: 10).</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.policies.NiceCommandPolicy.intercept_command">
-<span class="sig-name descname"><span class="pre">intercept_command</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">command</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/policies.py#L197-L204"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.NiceCommandPolicy.intercept_command" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">intercept_command</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">command</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/policies.py#L197-L204"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.NiceCommandPolicy.intercept_command" title="Link to this definition">#</a></dt>
 <dd><p>Pad commands with <code class="docutils literal notranslate"><span class="pre">nice</span></code> to set their priority level.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -796,7 +796,7 @@ command to set their priority level. The niceness value can be configured via th
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.policies.NiceCommandPolicy.intercept_content">
-<span class="sig-name descname"><span class="pre">intercept_content</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">content</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/policies.py#L206-L207"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.NiceCommandPolicy.intercept_content" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">intercept_content</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">content</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/policies.py#L206-L207"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.NiceCommandPolicy.intercept_content" title="Link to this definition">#</a></dt>
 <dd><p>Intercepts the entire content (<em>i.e.</em> all added commands) of the batch file
 before it is finalized.</p>
 <dl class="field-list simple">
@@ -814,7 +814,7 @@ before it is finalized.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.policies.NiceCommandPolicy.intercept_postamble">
-<span class="sig-name descname"><span class="pre">intercept_postamble</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">postamble</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/policies.py#L209-L210"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.NiceCommandPolicy.intercept_postamble" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">intercept_postamble</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">postamble</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/policies.py#L209-L210"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.NiceCommandPolicy.intercept_postamble" title="Link to this definition">#</a></dt>
 <dd><p>Intercepts the postamble of the batch file after all commands have been added.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -831,7 +831,7 @@ before it is finalized.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.policies.NiceCommandPolicy.intercept_preamble">
-<span class="sig-name descname"><span class="pre">intercept_preamble</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">preamble</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/policies.py#L194-L195"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.NiceCommandPolicy.intercept_preamble" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">intercept_preamble</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">preamble</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/policies.py#L194-L195"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.policies.NiceCommandPolicy.intercept_preamble" title="Link to this definition">#</a></dt>
 <dd><p>Intercepts the preamble of the batch file before any commands are added.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>

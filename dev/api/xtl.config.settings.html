@@ -508,6 +508,12 @@
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.config.settings.CLISettings.job_failure_code"><code class="docutils literal notranslate"><span class="pre">CLISettings.job_failure_code</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.config.settings.CLISettings.job_logs"><code class="docutils literal notranslate"><span class="pre">CLISettings.job_logs</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.config.settings.CLISettings.max_fps"><code class="docutils literal notranslate"><span class="pre">CLISettings.max_fps</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.config.settings.CLISettings.terminal"><code class="docutils literal notranslate"><span class="pre">CLISettings.terminal</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.config.settings.CLITerminalSettings"><code class="docutils literal notranslate"><span class="pre">CLITerminalSettings</span></code></a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.config.settings.CLITerminalSettings.style"><code class="docutils literal notranslate"><span class="pre">CLITerminalSettings.style</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.config.settings.CLITerminalSettings.theme"><code class="docutils literal notranslate"><span class="pre">CLITerminalSettings.theme</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.config.settings.DependenciesSettings"><code class="docutils literal notranslate"><span class="pre">DependenciesSettings</span></code></a><ul class="pst-show_toc_level nav section-nav flex-column">
@@ -601,14 +607,14 @@ models that are used to configure various aspects of XTL. The main class that ho
 settings is <a class="reference internal" href="#xtl.config.settings.XTLSettings" title="xtl.config.settings.XTLSettings"><code class="xref py py-class docutils literal notranslate"><span class="pre">XTLSettings</span></code></a>.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.config.settings.AtsasSettings">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">AtsasSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L302-L307"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.AtsasSettings" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">AtsasSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L302-L307"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.AtsasSettings" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#xtl.config.settings.DependencySettings" title="xtl.config.settings.DependencySettings"><code class="xref py py-class docutils literal notranslate"><span class="pre">DependencySettings</span></code></a></p>
 <p>Settings for <a class="reference external" href="https://biosaxs.com/software.html">ATSAS</a></p>
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.config.settings.AutomatePermissionsSettings">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">AutomatePermissionsSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L107-L131"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.AutomatePermissionsSettings" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">AutomatePermissionsSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L107-L131"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.AutomatePermissionsSettings" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#xtl.config.settings.Settings" title="xtl.config.settings.Settings"><code class="xref py py-class docutils literal notranslate"><span class="pre">Settings</span></code></a></p>
 <p>Permission handling when using <code class="xref py py-mod docutils literal notranslate"><span class="pre">xtl.automate</span></code></p>
 <dl class="py attribute">
@@ -635,7 +641,7 @@ settings is <a class="reference internal" href="#xtl.config.settings.XTLSettings
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.config.settings.AutomateSettings">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">AutomateSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L134-L143"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.AutomateSettings" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">AutomateSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L134-L143"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.AutomateSettings" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#xtl.config.settings.Settings" title="xtl.config.settings.Settings"><code class="xref py py-class docutils literal notranslate"><span class="pre">Settings</span></code></a></p>
 <p>Settings for <code class="xref py py-mod docutils literal notranslate"><span class="pre">xtl.automate</span></code></p>
 <dl class="py attribute">
@@ -662,14 +668,14 @@ settings is <a class="reference internal" href="#xtl.config.settings.XTLSettings
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.config.settings.AutoprocSettings">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">AutoprocSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L310-L315"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.AutoprocSettings" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">AutoprocSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L310-L315"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.AutoprocSettings" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#xtl.config.settings.DependencySettings" title="xtl.config.settings.DependencySettings"><code class="xref py py-class docutils literal notranslate"><span class="pre">DependencySettings</span></code></a></p>
 <p>Settings for <a class="reference external" href="https://www.globalphasing.com/autoproc/">autoPROC</a></p>
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.config.settings.CLIAutoprocSettings">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">CLIAutoprocSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L451-L464"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.CLIAutoprocSettings" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">CLIAutoprocSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L451-L464"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.CLIAutoprocSettings" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#xtl.config.settings.Settings" title="xtl.config.settings.Settings"><code class="xref py py-class docutils literal notranslate"><span class="pre">Settings</span></code></a></p>
 <p>Settings for <code class="docutils literal notranslate"><span class="pre">xtl.autoproc</span></code> CLI</p>
 <dl class="py attribute">
@@ -686,7 +692,7 @@ settings is <a class="reference internal" href="#xtl.config.settings.XTLSettings
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.config.settings.CLIConsoleFormatSettings">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">CLIConsoleFormatSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L467-L478"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.CLIConsoleFormatSettings" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">CLIConsoleFormatSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L467-L478"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.CLIConsoleFormatSettings" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#xtl.config.settings.Settings" title="xtl.config.settings.Settings"><code class="xref py py-class docutils literal notranslate"><span class="pre">Settings</span></code></a></p>
 <p>CLI console formatting settings</p>
 <dl class="py attribute">
@@ -708,7 +714,7 @@ settings is <a class="reference internal" href="#xtl.config.settings.XTLSettings
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.config.settings.CLISettings">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">CLISettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L481-L499"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.CLISettings" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">CLISettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L501-L520"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.CLISettings" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#xtl.config.settings.Settings" title="xtl.config.settings.Settings"><code class="xref py py-class docutils literal notranslate"><span class="pre">Settings</span></code></a></p>
 <p>Settings for CLI tools</p>
 <dl class="py attribute">
@@ -741,11 +747,33 @@ settings is <a class="reference internal" href="#xtl.config.settings.XTLSettings
 <span class="sig-name descname"><span class="pre">max_fps</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#xtl.config.settings.CLISettings.max_fps" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="xtl.config.settings.CLISettings.terminal">
+<span class="sig-name descname"><span class="pre">terminal</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#xtl.config.settings.CLITerminalSettings" title="xtl.config.settings.CLITerminalSettings"><span class="pre">CLITerminalSettings</span></a></span><a class="headerlink" href="#xtl.config.settings.CLISettings.terminal" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="xtl.config.settings.CLITerminalSettings">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">CLITerminalSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L481-L498"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.CLITerminalSettings" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference internal" href="#xtl.config.settings.Settings" title="xtl.config.settings.Settings"><code class="xref py py-class docutils literal notranslate"><span class="pre">Settings</span></code></a></p>
+<p>How the CLI tools look in a terminal</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="xtl.config.settings.CLITerminalSettings.style">
+<span class="sig-name descname"><span class="pre">style</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#xtl.config.settings.CLITerminalSettings.style" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="xtl.config.settings.CLITerminalSettings.theme">
+<span class="sig-name descname"><span class="pre">theme</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#xtl.config.settings.CLITerminalSettings.theme" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.config.settings.DependenciesSettings">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">DependenciesSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L326-L448"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependenciesSettings" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">DependenciesSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L326-L448"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependenciesSettings" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#xtl.config.settings.Settings" title="xtl.config.settings.Settings"><code class="xref py py-class docutils literal notranslate"><span class="pre">Settings</span></code></a></p>
 <p>Settings for external tools and dependencies</p>
 <dl class="py attribute">
@@ -765,7 +793,7 @@ settings is <a class="reference internal" href="#xtl.config.settings.XTLSettings
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.config.settings.DependenciesSettings.checks_to_dict">
-<span class="sig-name descname"><span class="pre">checks_to_dict</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L401-L406"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependenciesSettings.checks_to_dict" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">checks_to_dict</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L401-L406"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependenciesSettings.checks_to_dict" title="Link to this definition">#</a></dt>
 <dd><p>The checks of the known dependencies as plain values, by name, <em>e.g.</em> to send them to another process with the
 settings. Dependencies without checks are left out.</p>
 <dl class="field-list simple">
@@ -777,7 +805,7 @@ settings. Dependencies without checks are left out.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.config.settings.DependenciesSettings.clear_checks">
-<span class="sig-name descname"><span class="pre">clear_checks</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L394-L399"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependenciesSettings.clear_checks" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">clear_checks</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L394-L399"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependenciesSettings.clear_checks" title="Link to this definition">#</a></dt>
 <dd><p>Forget every check of every known dependency.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -793,7 +821,7 @@ settings. Dependencies without checks are left out.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.config.settings.DependenciesSettings.get">
-<span class="sig-name descname"><span class="pre">get</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L379-L386"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependenciesSettings.get" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">get</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L379-L386"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependenciesSettings.get" title="Link to this definition">#</a></dt>
 <dd><p>Get the settings of a known dependency by name.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -810,7 +838,7 @@ settings. Dependencies without checks are left out.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.config.settings.DependenciesSettings.items">
-<span class="sig-name descname"><span class="pre">items</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L388-L392"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependenciesSettings.items" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">items</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L388-L392"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependenciesSettings.items" title="Link to this definition">#</a></dt>
 <dd><p>The known dependencies as <code class="docutils literal notranslate"><span class="pre">(name,</span> <span class="pre">settings)</span></code> pairs, in definition order.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -826,7 +854,7 @@ settings. Dependencies without checks are left out.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.config.settings.DependenciesSettings.names">
-<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">names</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L361-L374"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependenciesSettings.names" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">names</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L361-L374"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependenciesSettings.names" title="Link to this definition">#</a></dt>
 <dd><p>Names of the known dependencies, in definition order.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -847,7 +875,7 @@ settings. Dependencies without checks are left out.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.config.settings.DependenciesSettings.resolve">
-<span class="sig-name descname"><span class="pre">resolve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dependencies</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L418-L448"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependenciesSettings.resolve" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">resolve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dependencies</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L418-L448"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependenciesSettings.resolve" title="Link to this definition">#</a></dt>
 <dd><p>Resolve dependency names to their settings. Instances of
 <a class="reference internal" href="#xtl.config.settings.DependencySettings" title="xtl.config.settings.DependencySettings"><code class="xref py py-class docutils literal notranslate"><span class="pre">DependencySettings</span></code></a> are passed through. Unknown names are skipped with a
 warning, or raise an error if <a class="reference internal" href="#xtl.config.settings.DependenciesSettings.resolution" title="xtl.config.settings.DependenciesSettings.resolution"><code class="xref py py-attr docutils literal notranslate"><span class="pre">resolution</span></code></a> is <code class="docutils literal notranslate"><span class="pre">'strict'</span></code>.</p>
@@ -870,7 +898,7 @@ duplicates</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.config.settings.DependenciesSettings.update_checks">
-<span class="sig-name descname"><span class="pre">update_checks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">checks</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L408-L416"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependenciesSettings.update_checks" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">update_checks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">checks</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L408-L416"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependenciesSettings.update_checks" title="Link to this definition">#</a></dt>
 <dd><p>Add checks from the output of <a class="reference internal" href="#xtl.config.settings.DependenciesSettings.checks_to_dict" title="xtl.config.settings.DependenciesSettings.checks_to_dict"><code class="xref py py-meth docutils literal notranslate"><span class="pre">checks_to_dict()</span></code></a> to the known dependencies; unknown names are skipped.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -886,13 +914,13 @@ duplicates</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.config.settings.DependencySettings">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">DependencySettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L184-L295"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependencySettings" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">DependencySettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L184-L295"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependencySettings" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#xtl.config.settings.Settings" title="xtl.config.settings.Settings"><code class="xref py py-class docutils literal notranslate"><span class="pre">Settings</span></code></a></p>
 <p>Generic external dependency settings. Each known dependency is a subclass that
 defines the executables it provides.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.config.settings.DependencySettings.checks_to_list">
-<span class="sig-name descname"><span class="pre">checks_to_list</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L274-L282"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependencySettings.checks_to_list" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">checks_to_list</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L274-L282"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependencySettings.checks_to_list" title="Link to this definition">#</a></dt>
 <dd><p>The checks of this dependency as plain values, <em>e.g.</em> to send them to another process with the settings.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -903,7 +931,7 @@ defines the executables it provides.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.config.settings.DependencySettings.clear_checks">
-<span class="sig-name descname"><span class="pre">clear_checks</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L267-L272"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependencySettings.clear_checks" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">clear_checks</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L267-L272"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependencySettings.clear_checks" title="Link to this definition">#</a></dt>
 <dd><p>Forget every check of this dependency, <em>e.g.</em> after installing it in a running session.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -919,7 +947,7 @@ defines the executables it provides.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.config.settings.DependencySettings.get_check">
-<span class="sig-name descname"><span class="pre">get_check</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">site</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shell</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L240-L253"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependencySettings.get_check" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">get_check</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">site</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shell</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L240-L253"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependencySettings.get_check" title="Link to this definition">#</a></dt>
 <dd><p>The outcome of an earlier check of this dependency on a compute site, in a shell, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if there is none,
 or if the settings of the dependency (<em>e.g.</em> its <code class="docutils literal notranslate"><span class="pre">modules</span></code>) have changed since.</p>
 <dl class="field-list simple">
@@ -952,14 +980,14 @@ or if the settings of the dependency (<em>e.g.</em> its <code class="docutils li
 
 <dl class="py property">
 <dt class="sig sig-object py" id="xtl.config.settings.DependencySettings.provides">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">provides</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#frozenset" title="(in Python v3.15)"><span class="pre">frozenset</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L226-L232"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependencySettings.provides" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">provides</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#frozenset" title="(in Python v3.15)"><span class="pre">frozenset</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L226-L232"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependencySettings.provides" title="Link to this definition">#</a></dt>
 <dd><p>Executables provided by this dependency. These are defined by XTL for each
 dependency and cannot be changed in the config file.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.config.settings.DependencySettings.remember_check">
-<span class="sig-name descname"><span class="pre">remember_check</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">site</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shell</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">check</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L255-L265"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependencySettings.remember_check" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">remember_check</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">site</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shell</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">check</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L255-L265"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependencySettings.remember_check" title="Link to this definition">#</a></dt>
 <dd><p>Remember the outcome of a check of this dependency on a compute site, in a shell. Missing dependencies are
 remembered too, so that the other jobs that need them fail at once.</p>
 <dl class="field-list simple">
@@ -983,7 +1011,7 @@ remembered too, so that the other jobs that need them fail at once.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.config.settings.DependencySettings.update_checks">
-<span class="sig-name descname"><span class="pre">update_checks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">checks</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L284-L295"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependencySettings.update_checks" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">update_checks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">checks</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L284-L295"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.DependencySettings.update_checks" title="Link to this definition">#</a></dt>
 <dd><p>Add checks from the output of <a class="reference internal" href="#xtl.config.settings.DependencySettings.checks_to_list" title="xtl.config.settings.DependencySettings.checks_to_list"><code class="xref py py-meth docutils literal notranslate"><span class="pre">checks_to_list()</span></code></a>, replacing those for the same compute site and shell.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -999,14 +1027,14 @@ remembered too, so that the other jobs that need them fail at once.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.config.settings.EasyBraggSettings">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">EasyBraggSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L318-L323"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.EasyBraggSettings" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">EasyBraggSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L318-L323"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.EasyBraggSettings" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#xtl.config.settings.DependencySettings" title="xtl.config.settings.DependencySettings"><code class="xref py py-class docutils literal notranslate"><span class="pre">DependencySettings</span></code></a></p>
 <p>Settings for <a class="reference external" href="https://github.com/pixel-modelers/easyBragg">easyBragg</a></p>
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.config.settings.JobsSettings">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">JobsSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L157-L181"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.JobsSettings" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">JobsSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L157-L181"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.JobsSettings" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#xtl.config.settings.Settings" title="xtl.config.settings.Settings"><code class="xref py py-class docutils literal notranslate"><span class="pre">Settings</span></code></a></p>
 <p>Settings for jobs in <a class="reference internal" href="xtl.jobs.html#module-xtl.jobs" title="xtl.jobs"><code class="xref py py-mod docutils literal notranslate"><span class="pre">xtl.jobs</span></code></a></p>
 <dl class="py attribute">
@@ -1048,7 +1076,7 @@ remembered too, so that the other jobs that need them fail at once.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.config.settings.ResourcesSettings">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">ResourcesSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L146-L154"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.ResourcesSettings" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">ResourcesSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L146-L154"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.ResourcesSettings" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#xtl.config.settings.Settings" title="xtl.config.settings.Settings"><code class="xref py py-class docutils literal notranslate"><span class="pre">Settings</span></code></a></p>
 <p>Resource settings for jobs</p>
 <dl class="py attribute">
@@ -1070,12 +1098,12 @@ remembered too, so that the other jobs that need them fail at once.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.config.settings.Settings">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">Settings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L68-L93"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.Settings" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">Settings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L68-L93"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.Settings" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="xtl_core.options.base.html#xtl_core.options.base.Options" title="xtl_core.options.base.Options"><code class="xref py py-class docutils literal notranslate"><span class="pre">Options</span></code></a></p>
 <p>Base class for settings in XTL.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.config.settings.Settings.update_from">
-<span class="sig-name descname"><span class="pre">update_from</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">other</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L81-L93"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.Settings.update_from" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">update_from</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">other</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L81-L93"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.Settings.update_from" title="Link to this definition">#</a></dt>
 <dd><p>Take the values of <cite>other</cite>, in place: nested settings are updated rather than replaced, so that code holding
 this object, or one of its sections, sees the new values.</p>
 <dl class="field-list simple">
@@ -1092,7 +1120,7 @@ this object, or one of its sections, sees the new values.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.config.settings.UnitsSettings">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">UnitsSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L96-L104"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.UnitsSettings" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">UnitsSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L96-L104"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.UnitsSettings" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#xtl.config.settings.Settings" title="xtl.config.settings.Settings"><code class="xref py py-class docutils literal notranslate"><span class="pre">Settings</span></code></a></p>
 <p>Physical units</p>
 <dl class="py attribute">
@@ -1104,14 +1132,14 @@ this object, or one of its sections, sees the new values.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.config.settings.XTLSettings">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">XTLSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L502-L765"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.XTLSettings" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.config.settings.</span></span><span class="sig-name descname"><span class="pre">XTLSettings</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L523-L786"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.XTLSettings" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#xtl.config.settings.Settings" title="xtl.config.settings.Settings"><code class="xref py py-class docutils literal notranslate"><span class="pre">Settings</span></code></a>, <a class="reference internal" href="xtl_core.options.versioned.html#xtl_core.options.versioned.VersionedOptions" title="xtl_core.options.versioned.VersionedOptions"><code class="xref py py-class docutils literal notranslate"><span class="pre">VersionedOptions</span></code></a></p>
 <p>Settings for XTL. A file is tagged with the version of XTL that wrote it, and a file from an older version is
 upgraded when it is loaded (see <code class="xref py py-class docutils literal notranslate"><span class="pre">VersionedOptions</span></code>); <a class="reference internal" href="#xtl.config.settings.XTLSettings.check" title="xtl.config.settings.XTLSettings.check"><code class="xref py py-meth docutils literal notranslate"><span class="pre">check()</span></code></a> reports files from
 another version, and <code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">upgrade</span></code> updates them.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.config.settings.XTLSettings.active">
-<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">active</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">locations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L743-L754"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.XTLSettings.active" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">active</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">locations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L764-L775"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.XTLSettings.active" title="Link to this definition">#</a></dt>
 <dd><p>The active config file: the first existing one in <a class="reference internal" href="#xtl.config.settings.XTLSettings.locations" title="xtl.config.settings.XTLSettings.locations"><code class="xref py py-meth docutils literal notranslate"><span class="pre">locations()</span></code></a>, which is
 the file that <a class="reference internal" href="#xtl.config.settings.XTLSettings.initialize" title="xtl.config.settings.XTLSettings.initialize"><code class="xref py py-meth docutils literal notranslate"><span class="pre">initialize()</span></code></a> loads. Whether the file can be read is not
 checked (see <a class="reference internal" href="#xtl.config.settings.XTLSettings.check_file" title="xtl.config.settings.XTLSettings.check_file"><code class="xref py py-meth docutils literal notranslate"><span class="pre">check_file()</span></code></a>).</p>
@@ -1137,7 +1165,7 @@ by <a class="reference internal" href="#xtl.config.settings.XTLSettings.location
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.config.settings.XTLSettings.check">
-<span class="sig-name descname"><span class="pre">check</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L629-L662"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.XTLSettings.check" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">check</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L650-L683"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.XTLSettings.check" title="Link to this definition">#</a></dt>
 <dd><p>Check the settings for potential issues, such as version mismatches or unknown
 keys. Returns a list of warning messages for any issues found.</p>
 <dl class="field-list simple">
@@ -1152,7 +1180,7 @@ keys. Returns a list of warning messages for any issues found.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.config.settings.XTLSettings.check_file">
-<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">check_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L664-L676"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.XTLSettings.check_file" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">check_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L685-L697"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.XTLSettings.check_file" title="Link to this definition">#</a></dt>
 <dd><p>Check a given configuration file for potential issues, such as version
 mismatches, unknown keys, or file read errors. Returns a tuple containing a list
 of errors and warnings for any issues found.</p>
@@ -1172,7 +1200,7 @@ issues found in the configuration file.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.config.settings.XTLSettings.check_text">
-<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">check_text</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L678-L687"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.XTLSettings.check_text" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">check_text</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L699-L708"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.XTLSettings.check_text" title="Link to this definition">#</a></dt>
 <dd><p>Check the text of a configuration file, as <a class="reference internal" href="#xtl.config.settings.XTLSettings.check_file" title="xtl.config.settings.XTLSettings.check_file"><code class="xref py py-meth docutils literal notranslate"><span class="pre">check_file()</span></code></a> does for a file.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1201,7 +1229,7 @@ issues found in the configuration file.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.config.settings.XTLSettings.from_dict">
-<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_dict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="positional-only-separator o"><abbr title="Positional-only parameter separator (PEP 570)"><span class="pre">/</span></abbr></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">upgrade</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L561-L573"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.XTLSettings.from_dict" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_dict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="positional-only-separator o"><abbr title="Positional-only parameter separator (PEP 570)"><span class="pre">/</span></abbr></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">upgrade</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L582-L594"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.XTLSettings.from_dict" title="Link to this definition">#</a></dt>
 <dd><p>Create settings from a dictionary, upgrading data from an older version first (see
 <code class="xref py py-meth docutils literal notranslate"><span class="pre">VersionedOptions.from_dict()</span></code>). The version that the
 data were written with is kept for <a class="reference internal" href="#xtl.config.settings.XTLSettings.check" title="xtl.config.settings.XTLSettings.check"><code class="xref py py-meth docutils literal notranslate"><span class="pre">check()</span></code></a>.</p>
@@ -1220,7 +1248,7 @@ data were written with is kept for <a class="reference internal" href="#xtl.conf
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.config.settings.XTLSettings.initialize">
-<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">initialize</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">create</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L689-L741"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.XTLSettings.initialize" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">initialize</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">create</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L710-L762"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.XTLSettings.initialize" title="Link to this definition">#</a></dt>
 <dd><p>Initialize from the first existing <code class="docutils literal notranslate"><span class="pre">xtl.toml</span></code> in <a class="reference internal" href="#xtl.config.settings.XTLSettings.locations" title="xtl.config.settings.XTLSettings.locations"><code class="xref py py-meth docutils literal notranslate"><span class="pre">locations()</span></code></a>, in
 lookup order: <code class="docutils literal notranslate"><span class="pre">XTL_CONFIG</span></code>, local, user and global. Once loaded, the
 problems found by <a class="reference internal" href="#xtl.config.settings.XTLSettings.check" title="xtl.config.settings.XTLSettings.check"><code class="xref py py-meth docutils literal notranslate"><span class="pre">check()</span></code></a> are logged as warnings.</p>
@@ -1251,7 +1279,7 @@ and the default settings are used instead.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.config.settings.XTLSettings.locations">
-<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">locations</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L756-L765"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.XTLSettings.locations" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">locations</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L777-L786"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.XTLSettings.locations" title="Link to this definition">#</a></dt>
 <dd><p>Candidate config file locations in lookup order: <code class="docutils literal notranslate"><span class="pre">XTL_CONFIG</span></code>, local, user
 and global. Computed on every call, so that changes to the environment or the
 working directory are picked up.</p>
@@ -1267,7 +1295,7 @@ working directory are picked up.</p>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="xtl.config.settings.XTLSettings.source">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">source</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="xtl.config.files.html#xtl.config.files.ConfigFileInfo" title="xtl.config.files.ConfigFileInfo"><span class="pre">ConfigFileInfo</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/config/settings.py#L539-L546"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.XTLSettings.source" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">source</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="xtl.config.files.html#xtl.config.files.ConfigFileInfo" title="xtl.config.files.ConfigFileInfo"><span class="pre">ConfigFileInfo</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/config/settings.py#L560-L567"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.config.settings.XTLSettings.source" title="Link to this definition">#</a></dt>
 <dd><p>The source of the settings. This is either a <code class="xref py py-class docutils literal notranslate"><span class="pre">ConfigFileInfo</span></code> object
 representing the configuration file that was loaded, or <code class="docutils literal notranslate"><span class="pre">None</span></code> for in-memory
 defaults.</p>
@@ -1370,6 +1398,12 @@ defaults.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.config.settings.CLISettings.job_failure_code"><code class="docutils literal notranslate"><span class="pre">CLISettings.job_failure_code</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.config.settings.CLISettings.job_logs"><code class="docutils literal notranslate"><span class="pre">CLISettings.job_logs</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.config.settings.CLISettings.max_fps"><code class="docutils literal notranslate"><span class="pre">CLISettings.max_fps</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.config.settings.CLISettings.terminal"><code class="docutils literal notranslate"><span class="pre">CLISettings.terminal</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.config.settings.CLITerminalSettings"><code class="docutils literal notranslate"><span class="pre">CLITerminalSettings</span></code></a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.config.settings.CLITerminalSettings.style"><code class="docutils literal notranslate"><span class="pre">CLITerminalSettings.style</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.config.settings.CLITerminalSettings.theme"><code class="docutils literal notranslate"><span class="pre">CLITerminalSettings.theme</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl.config.settings.DependenciesSettings"><code class="docutils literal notranslate"><span class="pre">DependenciesSettings</span></code></a><ul class="pst-show_toc_level nav section-nav flex-column">

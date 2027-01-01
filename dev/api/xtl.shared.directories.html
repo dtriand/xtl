@@ -510,7 +510,7 @@
 temporary files. Nothing else in xtl works out where they are.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.shared.directories.AppDir">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.shared.directories.</span></span><span class="sig-name descname"><span class="pre">AppDir</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/shared/directories.py#L21-L73"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.directories.AppDir" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.shared.directories.</span></span><span class="sig-name descname"><span class="pre">AppDir</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/shared/directories.py#L21-L73"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.directories.AppDir" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>A directory of the application. Its path is worked out on every access, so that changes to the environment are
 reflected immediately. Asking for a path creates nothing: whoever writes there creates the directory.</p>
@@ -535,7 +535,7 @@ reflected immediately. Asking for a path creates nothing: whoever writes there c
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.shared.directories.AppDir.contents">
-<span class="sig-name descname"><span class="pre">contents</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/shared/directories.py#L54-L62"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.directories.AppDir.contents" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">contents</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/shared/directories.py#L54-L62"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.directories.AppDir.contents" title="Link to this definition">#</a></dt>
 <dd><p>The files and directories directly in it that belong to it (see <a class="reference internal" href="#xtl.shared.directories.AppDir.is_own" title="xtl.shared.directories.AppDir.is_own"><code class="xref py py-attr docutils literal notranslate"><span class="pre">is_own</span></code></a>), sorted. The list is
 empty if it doesn’t exist or can’t be read.</p>
 <dl class="field-list simple">
@@ -553,7 +553,7 @@ empty if it doesn’t exist or can’t be read.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.shared.directories.AppDir.is_own">
-<span class="sig-name descname"><span class="pre">is_own</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/shared/directories.py#L35-L35"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.directories.AppDir.is_own" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">is_own</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/shared/directories.py#L35-L35"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.directories.AppDir.is_own" title="Link to this definition">#</a></dt>
 <dd><p>Whether something in the directory belongs to it, for a directory that also has other files.</p>
 </dd></dl>
 
@@ -570,13 +570,13 @@ empty if it doesn’t exist or can’t be read.</p>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="xtl.shared.directories.AppDir.path">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">Path</span></a></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/shared/directories.py#L41-L44"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.directories.AppDir.path" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">Path</span></a></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/shared/directories.py#L41-L44"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.directories.AppDir.path" title="Link to this definition">#</a></dt>
 <dd><p>The current path of the directory, which may not exist.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.shared.directories.AppDir.size">
-<span class="sig-name descname"><span class="pre">size</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/shared/directories.py#L64-L73"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.directories.AppDir.size" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">size</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/shared/directories.py#L64-L73"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.directories.AppDir.size" title="Link to this definition">#</a></dt>
 <dd><p>The size of all files that belong to it, in bytes. What can’t be read is left out.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -587,7 +587,7 @@ empty if it doesn’t exist or can’t be read.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.shared.directories.AppDir.subdir">
-<span class="sig-name descname"><span class="pre">subdir</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">names</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/shared/directories.py#L46-L52"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.directories.AppDir.subdir" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">subdir</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">names</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/shared/directories.py#L46-L52"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.directories.AppDir.subdir" title="Link to this definition">#</a></dt>
 <dd><p>The current path of a subdirectory, which may not exist.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -646,7 +646,7 @@ shared with other programs, so names in it start with <code class="docutils lite
 
 <dl class="py function">
 <dt class="sig sig-object py" id="xtl.shared.directories.create_temp_dir">
-<span class="sig-prename descclassname"><span class="pre">xtl.shared.directories.</span></span><span class="sig-name descname"><span class="pre">create_temp_dir</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/shared/directories.py#L95-L113"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.directories.create_temp_dir" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">xtl.shared.directories.</span></span><span class="sig-name descname"><span class="pre">create_temp_dir</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/shared/directories.py#L95-L113"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.directories.create_temp_dir" title="Link to this definition">#</a></dt>
 <dd><p>Create <a class="reference internal" href="#xtl.shared.directories.XTL_TEMP_DIR" title="xtl.shared.directories.XTL_TEMP_DIR"><code class="xref py py-data docutils literal notranslate"><span class="pre">XTL_TEMP_DIR</span></code></a>, if it doesn’t exist. Whoever writes there calls this first.</p>
 <p>In the system’s temporary directory, where any user could have created it, only the current user has access to it,
 since xtl runs scripts from there. A directory from <code class="docutils literal notranslate"><span class="pre">$XTL_TEMP_DIR</span></code> is used as it is.</p>

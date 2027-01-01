@@ -492,7 +492,8 @@
                   
   <section id="tools">
 <h1>Tools<a class="headerlink" href="#tools" title="Link to this heading">#</a></h1>
-<p>A few handy CLIs for frequent tasks.</p>
+<p>A few handy CLIs for frequent tasks. The <code class="docutils literal notranslate"><span class="pre">xtl</span></code> command lists all of them, and <code class="docutils literal notranslate"><span class="pre">xtl</span> <span class="pre">--version</span></code> prints the version of
+XTL.</p>
 <div class="toctree-wrapper compound">
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Contents:</span></p>
 <ul>
@@ -589,10 +590,10 @@ is used.</p>
 </section>
 <section id="cli-logging">
 <span id="command-logs"></span><h2>CLI logging<a class="headerlink" href="#cli-logging" title="Link to this heading">#</a></h2>
-<p>Every command (except <code class="docutils literal notranslate"><span class="pre">xtl-python</span></code>) writes a log in XTL’s state directory (see <a class="reference internal" href="../configuration/directories.html"><span class="doc">Directories</span></a>), named
-after the command and the time it started, <em>e.g.</em> <code class="docutils literal notranslate"><span class="pre">xtl.saxs/xtl.saxs_subtract_20261228-143012.log</span></code>. It has what was
-typed, where it ran, which <code class="docutils literal notranslate"><span class="pre">xtl.toml</span></code> was used, what the command printed, the messages of its jobs, and how it ended,
-with the whole error if it crashed:</p>
+<p>Every command (except <code class="docutils literal notranslate"><span class="pre">xtl</span></code> and <code class="docutils literal notranslate"><span class="pre">xtl-python</span></code>) writes a log in XTL’s state directory (see
+<a class="reference internal" href="../configuration/directories.html"><span class="doc">Directories</span></a>), named after the command and the time it started, <em>e.g.</em>
+<code class="docutils literal notranslate"><span class="pre">xtl.saxs/xtl.saxs_subtract_20261228-143012.log</span></code>. It has what was typed, where it ran, which <code class="docutils literal notranslate"><span class="pre">xtl.toml</span></code> was used,
+what the command printed, the messages of its jobs, and how it ended, with the whole error if it crashed:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span># xtl.saxs subtract sample.dat -b background.dat
 #
 # Started:     2026-12-28 14:30:12 +01:00

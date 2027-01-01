@@ -510,11 +510,11 @@ them.</p>
 
  Create a .poni file for describing detector geometry (interactive)
 
-<span class="cli-dim">╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮</span>
-<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit.                                                <span class="cli-dim">│</span>
-<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
 <span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                                   <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Help ───────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>  <span class="cli-bold cli-green">-h</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit                                               <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
 </section>
 <section id="xtl-diffraction-plot">
@@ -528,9 +528,6 @@ them.</p>
 
 <span class="cli-dim">╭─ Arguments ──────────────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-red">*</span>    images...      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">list[str]</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Images to integrate <span class="cli-dim cli-red">[required]</span>                                  <span class="cli-dim">│</span>
-<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
-<span class="cli-dim">╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮</span>
-<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit.                                                <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
 <span class="cli-dim">╭─ Plotting parameters ────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--zscale</span>      <span class="cli-bold cli-green">-z</span>       <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">linear</span><span class="cli-bold cli-dim cli-yellow">|</span><span class="cli-bold cli-yellow">log</span><span class="cli-bold cli-dim cli-yellow">|</span><span class="cli-bold cli-yellow">sqrt</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Intensity scale <span class="cli-dim">[default: linear]</span>                      <span class="cli-dim">│</span>
@@ -550,6 +547,9 @@ them.</p>
 <span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--verbose</span>  <span class="cli-bold cli-green">-v</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">int</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow"> </span>  Print additional information <span class="cli-dim">[default: 0]</span>                             <span class="cli-dim">│</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>            <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                               <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Help ───────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>  <span class="cli-bold cli-green">-h</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit                                               <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
 <div class="pst-scrollable-table-container"><table class="cli-exit-codes table">
 <thead>
@@ -583,7 +583,6 @@ them.</p>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
 <span class="cli-dim">╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-red">*</span>  <span class="cli-bold cli-cyan">--geometry</span>  <span class="cli-bold cli-green">-g</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">path</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Geometry .PONI file <span class="cli-dim cli-red">[required]</span>                                    <span class="cli-dim">│</span>
-<span class="cli-dim">│</span>    <span class="cli-bold cli-cyan">--help</span>              <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit.                                       <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
 <span class="cli-dim">╭─ Integration parameters ─────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--points-radial</span>  <span class="cli-bold cli-green">-pR</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">int range&gt; [x&gt;=50</span><span class="cli-bold cli-dim cli-yellow">]</span><span class="cli-bold cli-yellow">    </span>  Number of points along the radial axis        <span class="cli-dim">│</span>
@@ -605,6 +604,9 @@ them.</p>
 <span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--verbose</span>  <span class="cli-bold cli-green">-v</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">int</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow"> </span>  Print additional information <span class="cli-dim">[default: 0]</span>                             <span class="cli-dim">│</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>            <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                               <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Help ───────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>  <span class="cli-bold cli-green">-h</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit                                               <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
 <div class="pst-scrollable-table-container"><table class="cli-exit-codes table">
 <thead>
@@ -640,7 +642,6 @@ them.</p>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
 <span class="cli-dim">╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-red">*</span>  <span class="cli-bold cli-cyan">--geometry</span>  <span class="cli-bold cli-green">-g</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">path</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Geometry .PONI file <span class="cli-dim cli-red">[required]</span>                                    <span class="cli-dim">│</span>
-<span class="cli-dim">│</span>    <span class="cli-bold cli-cyan">--help</span>              <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit.                                       <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
 <span class="cli-dim">╭─ Integration parameters ─────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--points-radial</span>     <span class="cli-bold cli-green">-pR</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">int range&gt; [x&gt;=50</span><span class="cli-bold cli-dim cli-yellow">]</span><span class="cli-bold cli-yellow">    </span>  Number of points along the radial axis     <span class="cli-dim">│</span>
@@ -664,6 +665,9 @@ them.</p>
 <span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--verbose</span>  <span class="cli-bold cli-green">-v</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">int</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow"> </span>  Print additional information <span class="cli-dim">[default: 0]</span>                             <span class="cli-dim">│</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>            <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                               <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Help ───────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>  <span class="cli-bold cli-green">-h</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit                                               <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
 <div class="pst-scrollable-table-container"><table class="cli-exit-codes table">
 <thead>
@@ -694,12 +698,9 @@ them.</p>
 <span class="cli-dim">│</span> <span class="cli-red">*</span>    ccf.npx      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">path</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  CCF file to analyze <span class="cli-dim cli-red">[required]</span>                                         <span class="cli-dim">│</span>
 <span class="cli-dim">│</span>      ai2.npx      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">path</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Azimuthal integration file                                             <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
-<span class="cli-dim">╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮</span>
-<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit.                                                <span class="cli-dim">│</span>
-<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
 <span class="cli-dim">╭─ Selection parameters ───────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--2theta</span>  <span class="cli-bold cli-green">-t</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">float</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  2θ angle to inspect (in °)                                            <span class="cli-dim">│</span>
-<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--q</span>       <span class="cli-bold cli-green">-q</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">float</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Q value to inspect (in nm⁻¹)                                          <span class="cli-dim">│</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--q</span>       <span class="cli-bold cli-green">-q</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">float</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Q value to inspect (in 1/nm)                                          <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
 <span class="cli-dim">╭─ FFT parameters ─────────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--no-coeffs</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">int</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow">  </span>  Number of Fourier components to display <span class="cli-dim">[default: 24]</span>                <span class="cli-dim">│</span>
@@ -716,6 +717,9 @@ them.</p>
 <span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--verbose</span>  <span class="cli-bold cli-green">-v</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">int</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow"> </span>  Print additional information <span class="cli-dim">[default: 0]</span>                             <span class="cli-dim">│</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>            <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                               <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Help ───────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>  <span class="cli-bold cli-green">-h</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit                                               <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
 <div class="pst-scrollable-table-container"><table class="cli-exit-codes table">
 <thead>

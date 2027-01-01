@@ -477,6 +477,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-config"><code class="docutils literal notranslate"><span class="pre">XTL_CONFIG</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-compute-site"><code class="docutils literal notranslate"><span class="pre">XTL_COMPUTE_SITE</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-temp-dir"><code class="docutils literal notranslate"><span class="pre">XTL_TEMP_DIR</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-cli-theme"><code class="docutils literal notranslate"><span class="pre">XTL_CLI_THEME</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#editor-and-visual"><code class="docutils literal notranslate"><span class="pre">EDITOR</span></code> and <code class="docutils literal notranslate"><span class="pre">VISUAL</span></code></a></li>
 </ul>
             </nav>
@@ -585,6 +586,35 @@ cmd</label><div class="sd-tab-content docutils" id="sd-tab-item-8-content">
 </div>
 </div>
 </section>
+<section id="xtl-cli-theme">
+<span id="env-xtl-cli-theme"></span><h2><code class="docutils literal notranslate"><span class="pre">XTL_CLI_THEME</span></code><a class="headerlink" href="#xtl-cli-theme" title="Link to this heading">#</a></h2>
+<p>The background of this terminal: <code class="docutils literal notranslate"><span class="pre">dark</span></code>, <code class="docutils literal notranslate"><span class="pre">light</span></code>, or <code class="docutils literal notranslate"><span class="pre">auto</span></code>. It is used instead of <code class="docutils literal notranslate"><span class="pre">theme</span></code> in <code class="docutils literal notranslate"><span class="pre">[cli.terminal]</span></code>
+of the <a class="reference internal" href="xtl.toml.html"><span class="doc">config file</span></a>, <em>e.g.</em> if you have terminals with different backgrounds. Anything else is ignored,
+and so is the variable unless <code class="docutils literal notranslate"><span class="pre">style</span></code> is <code class="docutils literal notranslate"><span class="pre">xtl</span></code>.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-9" name="sd-tab-set-3" type="radio">
+<label aria-controls="sd-tab-item-9-content" class="sd-tab-label" data-sync-group="shell" data-sync-id="bash" for="sd-tab-item-9">
+Bash</label><div class="sd-tab-content docutils" id="sd-tab-item-9-content">
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span><span class="nb">export</span><span class="w"> </span><span class="nv">XTL_CLI_THEME</span><span class="o">=</span>light
+</pre></div>
+</div>
+</div>
+<input id="sd-tab-item-10" name="sd-tab-set-3" type="radio">
+<label aria-controls="sd-tab-item-10-content" class="sd-tab-label" data-sync-group="shell" data-sync-id="pwsh" for="sd-tab-item-10">
+PowerShell</label><div class="sd-tab-content docutils" id="sd-tab-item-10-content">
+<div class="highlight-ps1con notranslate"><div class="highlight"><pre><span></span><span class="gp">PS&gt; </span><span class="nv">$env:XTL_CLI_THEME</span> <span class="p">=</span> <span class="s2">"light"</span>
+</pre></div>
+</div>
+</div>
+<input id="sd-tab-item-11" name="sd-tab-set-3" type="radio">
+<label aria-controls="sd-tab-item-11-content" class="sd-tab-label" data-sync-group="shell" data-sync-id="cmd" for="sd-tab-item-11">
+cmd</label><div class="sd-tab-content docutils" id="sd-tab-item-11-content">
+<div class="highlight-doscon notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;</span> <span class="k">set</span> <span class="nv">XTL_CLI_THEME</span><span class="p">=</span>light
+</pre></div>
+</div>
+</div>
+</div>
+</section>
 <section id="editor-and-visual">
 <span id="env-editor"></span><h2><code class="docutils literal notranslate"><span class="pre">EDITOR</span></code> and <code class="docutils literal notranslate"><span class="pre">VISUAL</span></code><a class="headerlink" href="#editor-and-visual" title="Link to this heading">#</a></h2>
 <p>Certain XTL programs (like <code class="docutils literal notranslate"><span class="pre">xtl.config</span> <span class="pre">edit</span> <span class="pre">--editor</span></code>) require a text editor. Many other programs use these variables too, <em>e.g.</em> Git. If both are
@@ -593,9 +623,9 @@ that is installed on other systems.</p>
 <p>An editor with a window of its own needs an option to wait until the file is closed. Otherwise, XTL
 thinks that you are done as soon as the window opens. These are the values for some common editors:</p>
 <div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-9" name="sd-tab-set-3" type="radio">
-<label aria-controls="sd-tab-item-9-content" class="sd-tab-label" data-sync-group="os" data-sync-id="windows" for="sd-tab-item-9">
-Windows</label><div class="sd-tab-content docutils" id="sd-tab-item-9-content">
+<input checked="checked" id="sd-tab-item-12" name="sd-tab-set-4" type="radio">
+<label aria-controls="sd-tab-item-12-content" class="sd-tab-label" data-sync-group="os" data-sync-id="windows" for="sd-tab-item-12">
+Windows</label><div class="sd-tab-content docutils" id="sd-tab-item-12-content">
 <div class="pst-scrollable-table-container"><table class="table">
 <colgroup>
 <col style="width: 25.0%" />
@@ -633,9 +663,9 @@ Windows</label><div class="sd-tab-content docutils" id="sd-tab-item-9-content">
 </div>
 <p>If the program isn’t found, give its full path, in double quotes if there are spaces in it.</p>
 </div>
-<input id="sd-tab-item-10" name="sd-tab-set-3" type="radio">
-<label aria-controls="sd-tab-item-10-content" class="sd-tab-label" data-sync-group="os" data-sync-id="macos" for="sd-tab-item-10">
-macOS</label><div class="sd-tab-content docutils" id="sd-tab-item-10-content">
+<input id="sd-tab-item-13" name="sd-tab-set-4" type="radio">
+<label aria-controls="sd-tab-item-13-content" class="sd-tab-label" data-sync-group="os" data-sync-id="macos" for="sd-tab-item-13">
+macOS</label><div class="sd-tab-content docutils" id="sd-tab-item-13-content">
 <div class="pst-scrollable-table-container"><table class="table">
 <colgroup>
 <col style="width: 25.0%" />
@@ -671,9 +701,9 @@ macOS</label><div class="sd-tab-content docutils" id="sd-tab-item-10-content">
 <p>PyCharm, Sublime Text and VS Code may need their command to be installed first. In VS Code, run <em>Shell Command:
 Install ‘code’ command in PATH</em> from the command palette.</p>
 </div>
-<input id="sd-tab-item-11" name="sd-tab-set-3" type="radio">
-<label aria-controls="sd-tab-item-11-content" class="sd-tab-label" data-sync-group="os" data-sync-id="linux" for="sd-tab-item-11">
-Linux</label><div class="sd-tab-content docutils" id="sd-tab-item-11-content">
+<input id="sd-tab-item-14" name="sd-tab-set-4" type="radio">
+<label aria-controls="sd-tab-item-14-content" class="sd-tab-label" data-sync-group="os" data-sync-id="linux" for="sd-tab-item-14">
+Linux</label><div class="sd-tab-content docutils" id="sd-tab-item-14-content">
 <div class="pst-scrollable-table-container"><table class="table">
 <colgroup>
 <col style="width: 25.0%" />
@@ -716,23 +746,23 @@ Linux</label><div class="sd-tab-content docutils" id="sd-tab-item-11-content">
 </div>
 <p>To set the editor for the current terminal:</p>
 <div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-12" name="sd-tab-set-4" type="radio">
-<label aria-controls="sd-tab-item-12-content" class="sd-tab-label" data-sync-group="shell" data-sync-id="bash" for="sd-tab-item-12">
-Bash</label><div class="sd-tab-content docutils" id="sd-tab-item-12-content">
+<input checked="checked" id="sd-tab-item-15" name="sd-tab-set-5" type="radio">
+<label aria-controls="sd-tab-item-15-content" class="sd-tab-label" data-sync-group="shell" data-sync-id="bash" for="sd-tab-item-15">
+Bash</label><div class="sd-tab-content docutils" id="sd-tab-item-15-content">
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span><span class="nb">export</span><span class="w"> </span><span class="nv">EDITOR</span><span class="o">=</span><span class="s2">"code --wait"</span>
 </pre></div>
 </div>
 </div>
-<input id="sd-tab-item-13" name="sd-tab-set-4" type="radio">
-<label aria-controls="sd-tab-item-13-content" class="sd-tab-label" data-sync-group="shell" data-sync-id="pwsh" for="sd-tab-item-13">
-PowerShell</label><div class="sd-tab-content docutils" id="sd-tab-item-13-content">
+<input id="sd-tab-item-16" name="sd-tab-set-5" type="radio">
+<label aria-controls="sd-tab-item-16-content" class="sd-tab-label" data-sync-group="shell" data-sync-id="pwsh" for="sd-tab-item-16">
+PowerShell</label><div class="sd-tab-content docutils" id="sd-tab-item-16-content">
 <div class="highlight-ps1con notranslate"><div class="highlight"><pre><span></span><span class="gp">PS&gt; </span><span class="nv">$env:EDITOR</span> <span class="p">=</span> <span class="s2">"code --wait"</span>
 </pre></div>
 </div>
 </div>
-<input id="sd-tab-item-14" name="sd-tab-set-4" type="radio">
-<label aria-controls="sd-tab-item-14-content" class="sd-tab-label" data-sync-group="shell" data-sync-id="cmd" for="sd-tab-item-14">
-cmd</label><div class="sd-tab-content docutils" id="sd-tab-item-14-content">
+<input id="sd-tab-item-17" name="sd-tab-set-5" type="radio">
+<label aria-controls="sd-tab-item-17-content" class="sd-tab-label" data-sync-group="shell" data-sync-id="cmd" for="sd-tab-item-17">
+cmd</label><div class="sd-tab-content docutils" id="sd-tab-item-17-content">
 <div class="highlight-doscon notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;</span> <span class="k">set</span> <span class="nv">EDITOR</span><span class="p">=</span>code --wait
 </pre></div>
 </div>
@@ -740,23 +770,23 @@ cmd</label><div class="sd-tab-content docutils" id="sd-tab-item-14-content">
 </div>
 <p>To set it for all new terminals (with zsh, the default on macOS, use <code class="docutils literal notranslate"><span class="pre">~/.zshrc</span></code> instead of <code class="docutils literal notranslate"><span class="pre">~/.bashrc</span></code>):</p>
 <div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-15" name="sd-tab-set-5" type="radio">
-<label aria-controls="sd-tab-item-15-content" class="sd-tab-label" data-sync-group="shell" data-sync-id="bash" for="sd-tab-item-15">
-Bash</label><div class="sd-tab-content docutils" id="sd-tab-item-15-content">
+<input checked="checked" id="sd-tab-item-18" name="sd-tab-set-6" type="radio">
+<label aria-controls="sd-tab-item-18-content" class="sd-tab-label" data-sync-group="shell" data-sync-id="bash" for="sd-tab-item-18">
+Bash</label><div class="sd-tab-content docutils" id="sd-tab-item-18-content">
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span><span class="nb">echo</span><span class="w"> </span><span class="s1">'export EDITOR="code --wait"'</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>~/.bashrc
 </pre></div>
 </div>
 </div>
-<input id="sd-tab-item-16" name="sd-tab-set-5" type="radio">
-<label aria-controls="sd-tab-item-16-content" class="sd-tab-label" data-sync-group="shell" data-sync-id="pwsh" for="sd-tab-item-16">
-PowerShell</label><div class="sd-tab-content docutils" id="sd-tab-item-16-content">
+<input id="sd-tab-item-19" name="sd-tab-set-6" type="radio">
+<label aria-controls="sd-tab-item-19-content" class="sd-tab-label" data-sync-group="shell" data-sync-id="pwsh" for="sd-tab-item-19">
+PowerShell</label><div class="sd-tab-content docutils" id="sd-tab-item-19-content">
 <div class="highlight-ps1con notranslate"><div class="highlight"><pre><span></span><span class="gp">PS&gt; </span><span class="no">[Environment]</span><span class="p">::</span><span class="n">SetEnvironmentVariable</span><span class="p">(</span><span class="s1">'EDITOR'</span><span class="p">,</span> <span class="s1">'code --wait'</span><span class="p">,</span> <span class="s1">'User'</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
-<input id="sd-tab-item-17" name="sd-tab-set-5" type="radio">
-<label aria-controls="sd-tab-item-17-content" class="sd-tab-label" data-sync-group="shell" data-sync-id="cmd" for="sd-tab-item-17">
-cmd</label><div class="sd-tab-content docutils" id="sd-tab-item-17-content">
+<input id="sd-tab-item-20" name="sd-tab-set-6" type="radio">
+<label aria-controls="sd-tab-item-20-content" class="sd-tab-label" data-sync-group="shell" data-sync-id="cmd" for="sd-tab-item-20">
+cmd</label><div class="sd-tab-content docutils" id="sd-tab-item-20-content">
 <div class="highlight-doscon notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;</span> setx EDITOR <span class="s2">"code --wait"</span>
 </pre></div>
 </div>
@@ -820,6 +850,7 @@ cmd</label><div class="sd-tab-content docutils" id="sd-tab-item-17-content">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-config"><code class="docutils literal notranslate"><span class="pre">XTL_CONFIG</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-compute-site"><code class="docutils literal notranslate"><span class="pre">XTL_COMPUTE_SITE</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-temp-dir"><code class="docutils literal notranslate"><span class="pre">XTL_TEMP_DIR</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl-cli-theme"><code class="docutils literal notranslate"><span class="pre">XTL_CLI_THEME</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#editor-and-visual"><code class="docutils literal notranslate"><span class="pre">EDITOR</span></code> and <code class="docutils literal notranslate"><span class="pre">VISUAL</span></code></a></li>
 </ul>
   </nav></div>

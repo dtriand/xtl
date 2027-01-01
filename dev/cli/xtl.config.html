@@ -519,7 +519,6 @@ that exists. The commands below refer to them by these names. See <a class="refe
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--path</span>      <span class="cli-bold cli-green">-p</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">file</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow">                 </span>  Create the config file at a custom path             <span class="cli-dim">│</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--clean</span>             <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow">                 </span>  Write a clean config file with default settings     <span class="cli-dim">│</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--force</span>     <span class="cli-bold cli-green">-f</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow">                 </span>  Overwrite the file if it already exists             <span class="cli-dim">│</span>
-<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>              <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow">                 </span>  Show this message and exit.                         <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
 <span class="cli-dim">╭─ Aliases ────────────────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--env</span>           <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Alias for <span class="cli-bold cli-cyan">--location</span> env                                                 <span class="cli-dim">│</span>
@@ -529,6 +528,9 @@ that exists. The commands below refer to them by these names. See <a class="refe
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
 <span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                                   <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Help ───────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>  <span class="cli-bold cli-green">-h</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit                                               <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
 <div class="pst-scrollable-table-container"><table class="cli-exit-codes table">
 <thead>
@@ -662,10 +664,12 @@ errors, you can go back to fix them. The command then shows what changed and ask
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--user</span>          <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Edit your own config file, for all your projects                         <span class="cli-dim">│</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--global</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Edit the config file for all users of this installation                  <span class="cli-dim">│</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--editor</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Use your text editor instead of the form                                 <span class="cli-dim">│</span>
-<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>          <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit.                                              <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
 <span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                                   <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Help ───────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>  <span class="cli-bold cli-green">-h</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit                                               <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
 <div class="pst-scrollable-table-container"><table class="cli-exit-codes table">
 <thead>
@@ -728,10 +732,12 @@ command, rename it back to <code class="docutils literal notranslate"><span clas
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--backup</span>      <span class="cli-bold cli-magenta">--no-backup</span>    <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Keep a copy next to the file, as <span class="cli-bold cli-yellow">&lt;name&gt;</span>.bak                 <span class="cli-dim">│</span>
 <span class="cli-dim">│</span>                                      <span class="cli-dim">[default: backup]                          </span>                 <span class="cli-dim">│</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--yes</span>     <span class="cli-bold cli-green">-y</span>                 <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Confirm all prompts automatically                           <span class="cli-dim">│</span>
-<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>                       <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit.                                 <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
 <span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                                   <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Help ───────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>  <span class="cli-bold cli-green">-h</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit                                               <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
 <div class="pst-scrollable-table-container"><table class="cli-exit-codes table">
 <thead>
@@ -773,11 +779,11 @@ command, rename it back to <code class="docutils literal notranslate"><span clas
 <span class="cli-dim">╭─ Arguments ──────────────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span>   [FILE]      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">file</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Config file to check <span class="cli-dim">[default: (the active config file)]</span>                   <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
-<span class="cli-dim">╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮</span>
-<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit.                                                <span class="cli-dim">│</span>
-<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
 <span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                                   <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Help ───────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>  <span class="cli-bold cli-green">-h</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit                                               <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
 <div class="pst-scrollable-table-container"><table class="cli-exit-codes table">
 <thead>
@@ -829,10 +835,12 @@ settings without a value, <em>e.g.</em> optional paths, as commented-out lines (
 <span class="cli-dim">│</span>                                         upgrading                                                <span class="cli-dim">│</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--backup</span>         <span class="cli-bold cli-magenta">--no-backup</span>    <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Keep a copy of the old file next to it, as <span class="cli-bold cli-yellow">&lt;name&gt;</span>.bak    <span class="cli-dim">│</span>
 <span class="cli-dim">│</span>                                         <span class="cli-dim">[default: backup]                                    </span>    <span class="cli-dim">│</span>
-<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>                          <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit.                              <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
 <span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                                   <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Help ───────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>  <span class="cli-bold cli-green">-h</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit                                               <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
 <div class="pst-scrollable-table-container"><table class="cli-exit-codes table">
 <thead>
@@ -862,10 +870,12 @@ settings without a value, <em>e.g.</em> optional paths, as commented-out lines (
 
 <span class="cli-dim">╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--json</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Output as JSON                                                             <span class="cli-dim">│</span>
-<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit.                                                <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
 <span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                                   <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Help ───────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>  <span class="cli-bold cli-green">-h</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit                                               <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
 </section>
 <section id="xtl-config-dirs">
@@ -877,10 +887,12 @@ settings without a value, <em>e.g.</em> optional paths, as commented-out lines (
 
 <span class="cli-dim">╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--json</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Output as JSON                                                             <span class="cli-dim">│</span>
-<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit.                                                <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
 <span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                                   <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Help ───────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>  <span class="cli-bold cli-green">-h</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit                                               <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
 </section>
 <section id="xtl-config-show">
@@ -911,10 +923,12 @@ settings without a value, <em>e.g.</em> optional paths, as commented-out lines (
 <span class="cli-dim">│</span>                                        <span class="cli-bold cli-cyan">--diff</span>) as comments                                       <span class="cli-dim">│</span>
 <span class="cli-dim">│</span>                                        <span class="cli-dim">[default: comments]                                      </span> <span class="cli-dim">│</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--json</span>                         <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Output as JSON                                            <span class="cli-dim">│</span>
-<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>                         <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit.                               <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
 <span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>        <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                                   <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Help ───────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>  <span class="cli-bold cli-green">-h</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit                                               <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
 <div class="pst-scrollable-table-container"><table class="cli-exit-codes table">
 <thead>
@@ -957,11 +971,13 @@ settings without a value, <em>e.g.</em> optional paths, as commented-out lines (
 <span class="cli-dim">│</span>                                                      <span class="cli-dim">[default: (as a job would choose)]</span>          <span class="cli-dim">│</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--shell</span>               <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">default</span><span class="cli-bold cli-dim cli-yellow">|</span><span class="cli-bold cli-yellow">bash</span><span class="cli-bold cli-dim cli-yellow">|</span><span class="cli-bold cli-yellow">cmd</span><span class="cli-bold cli-dim cli-yellow">|</span><span class="cli-bold cli-yellow">powershell</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Shell to check in                           <span class="cli-dim">│</span>
 <span class="cli-dim">│</span>                                                      <span class="cli-dim">[default: (as a job would choose)]</span>          <span class="cli-dim">│</span>
-<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>                <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow">                       </span>  Show this message and exit.                 <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
 <span class="cli-dim">╭─ Debugging ──────────────────────────────────────────────────────────────────────────────────────╮</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--verbose</span>  <span class="cli-bold cli-green">-v</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">int</span><span class="cli-bold cli-dim cli-yellow">&gt;</span><span class="cli-bold cli-yellow"> </span>  Print additional information <span class="cli-dim">[default: 0]</span>                             <span class="cli-dim">│</span>
 <span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--debug</span>            <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Print debug information                                               <span class="cli-dim">│</span>
+<span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span>
+<span class="cli-dim">╭─ Help ───────────────────────────────────────────────────────────────────────────────────────────╮</span>
+<span class="cli-dim">│</span> <span class="cli-bold cli-cyan">--help</span>  <span class="cli-bold cli-green">-h</span>      <span class="cli-bold cli-dim cli-yellow">&lt;</span><span class="cli-bold cli-yellow">bool</span><span class="cli-bold cli-dim cli-yellow">&gt;</span>  Show this message and exit                                               <span class="cli-dim">│</span>
 <span class="cli-dim">╰──────────────────────────────────────────────────────────────────────────────────────────────────╯</span></pre>
 <div class="pst-scrollable-table-container"><table class="cli-exit-codes table">
 <thead>

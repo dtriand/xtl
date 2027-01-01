@@ -532,19 +532,19 @@
 <span id="xtl-jobs-ipc-processes-module"></span><h1><code class="docutils literal notranslate"><span class="pre">xtl.jobs.ipc.processes</span></code> module<a class="headerlink" href="#module-xtl.jobs.ipc.processes" title="Link to this heading">#</a></h1>
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessIPCBackend">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.ipc.processes.</span></span><span class="sig-name descname"><span class="pre">ProcessIPCBackend</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L286-L368"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessIPCBackend" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.ipc.processes.</span></span><span class="sig-name descname"><span class="pre">ProcessIPCBackend</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L286-L368"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessIPCBackend" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="xtl.jobs.ipc.base.html#xtl.jobs.ipc.base.IPCBackend" title="xtl.jobs.ipc.base.IPCBackend"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPCBackend</span></code></a></p>
 <p>Process backend for IPC primitives</p>
 <p>Wraps a multiprocessing.Manager() to provide locks, queues,
 and dict-like state that can be shared across processes.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessIPCBackend.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L294-L305"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessIPCBackend.__init__" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L294-L305"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessIPCBackend.__init__" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessIPCBackend.from_handle">
-<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_handle</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">handle</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L366-L368"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessIPCBackend.from_handle" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_handle</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">handle</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L366-L368"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessIPCBackend.from_handle" title="Link to this definition">#</a></dt>
 <dd><p>Reconstruct a backend from an IPCHandle inside a worker. The returned backend
 is a lightweight shim: it does not own the underlying IPC primitives and cannot
 create new ones.</p>
@@ -560,7 +560,7 @@ create new ones.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessIPCBackend.get_lock">
-<span class="sig-name descname"><span class="pre">get_lock</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L326-L335"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessIPCBackend.get_lock" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">get_lock</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L326-L335"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessIPCBackend.get_lock" title="Link to this definition">#</a></dt>
 <dd><p>Get a lock by name. If name is None, return the default lock.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -574,7 +574,7 @@ create new ones.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessIPCBackend.get_queue">
-<span class="sig-name descname"><span class="pre">get_queue</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">maxsize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L337-L344"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessIPCBackend.get_queue" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">get_queue</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">maxsize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L337-L344"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessIPCBackend.get_queue" title="Link to this definition">#</a></dt>
 <dd><p>Get a queue by name.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -591,7 +591,7 @@ create new ones.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessIPCBackend.get_state">
-<span class="sig-name descname"><span class="pre">get_state</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L346-L353"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessIPCBackend.get_state" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">get_state</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L346-L353"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessIPCBackend.get_state" title="Link to this definition">#</a></dt>
 <dd><p>Get a shared state dict by name.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -605,7 +605,7 @@ create new ones.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessIPCBackend.start">
-<span class="sig-name descname"><span class="pre">start</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L307-L311"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessIPCBackend.start" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">start</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L307-L311"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessIPCBackend.start" title="Link to this definition">#</a></dt>
 <dd><p>Start any background infrastructure needed for this backend.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -616,7 +616,7 @@ create new ones.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessIPCBackend.stop">
-<span class="sig-name descname"><span class="pre">stop</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L313-L324"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessIPCBackend.stop" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">stop</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L313-L324"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessIPCBackend.stop" title="Link to this definition">#</a></dt>
 <dd><p>Tear down any background infrastructure and clean up resources.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -629,14 +629,14 @@ create new ones.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessLock">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.ipc.processes.</span></span><span class="sig-name descname"><span class="pre">ProcessLock</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L189-L209"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessLock" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.ipc.processes.</span></span><span class="sig-name descname"><span class="pre">ProcessLock</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L189-L209"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessLock" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="xtl.jobs.ipc.base.html#xtl.jobs.ipc.base.IPCLock" title="xtl.jobs.ipc.base.IPCLock"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPCLock</span></code></a></p>
 <p>Process context manager for locks</p>
 <p>Wraps a multiprocessing.Manager().Lock() proxy with an async interface. Each try to acquire it is a call to the
 manager process.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessLock.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">lock</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">calls</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L197-L200"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessLock.__init__" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">lock</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">calls</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L197-L200"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessLock.__init__" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -649,7 +649,7 @@ manager process.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessLock.acquire">
-<span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">acquire</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L205-L206"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessLock.acquire" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">acquire</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L205-L206"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessLock.acquire" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>None</p>
@@ -659,7 +659,7 @@ manager process.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessLock.release">
-<span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">release</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L208-L209"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessLock.release" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">release</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L208-L209"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessLock.release" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>None</p>
@@ -671,14 +671,14 @@ manager process.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessQueue">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.ipc.processes.</span></span><span class="sig-name descname"><span class="pre">ProcessQueue</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L212-L247"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessQueue" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.ipc.processes.</span></span><span class="sig-name descname"><span class="pre">ProcessQueue</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L212-L247"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessQueue" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="xtl.jobs.ipc.base.html#xtl.jobs.ipc.base.IPCQueue" title="xtl.jobs.ipc.base.IPCQueue"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPCQueue</span></code></a></p>
 <p>Process interface for queues</p>
 <p>Wraps a multiprocessing.Manager().Queue() proxy with an async interface. Each try to put or get an item is a call
 to the manager process.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessQueue.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">queue</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">calls</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L220-L222"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessQueue.__init__" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">queue</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">calls</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L220-L222"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessQueue.__init__" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>calls</strong> (<em>_DirectCalls</em><em> | </em><em>None</em>)</p>
@@ -688,7 +688,7 @@ to the manager process.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessQueue.empty">
-<span class="sig-name descname"><span class="pre">empty</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L243-L244"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessQueue.empty" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">empty</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L243-L244"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessQueue.empty" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)">bool</a></p>
@@ -698,7 +698,7 @@ to the manager process.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessQueue.get">
-<span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">get</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L239-L241"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessQueue.get" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">get</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L239-L241"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessQueue.get" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><em>Any</em></a></p>
@@ -708,7 +708,7 @@ to the manager process.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessQueue.put">
-<span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">put</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">item</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L236-L237"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessQueue.put" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">put</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">item</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L236-L237"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessQueue.put" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>item</strong> (<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><em>Any</em></a>)</p>
@@ -721,7 +721,7 @@ to the manager process.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessQueue.qsize">
-<span class="sig-name descname"><span class="pre">qsize</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L246-L247"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessQueue.qsize" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">qsize</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L246-L247"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessQueue.qsize" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a></p>
@@ -733,13 +733,13 @@ to the manager process.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessState">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.ipc.processes.</span></span><span class="sig-name descname"><span class="pre">ProcessState</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L250-L283"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessState" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.ipc.processes.</span></span><span class="sig-name descname"><span class="pre">ProcessState</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L250-L283"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessState" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="xtl.jobs.ipc.base.html#xtl.jobs.ipc.base.IPCState" title="xtl.jobs.ipc.base.IPCState"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPCState</span></code></a></p>
 <p>Process interface for dict-like shared state</p>
 <p>Wraps a multiprocessing.Manager().dict() proxy with a dict-like interface.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessState.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data_</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">calls</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L257-L259"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessState.__init__" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data_</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">calls</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L257-L259"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessState.__init__" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>calls</strong> (<em>_DirectCalls</em><em> | </em><em>None</em>)</p>
@@ -749,7 +749,7 @@ to the manager process.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessState.items">
-<span class="sig-name descname"><span class="pre">items</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L282-L283"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessState.items" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">items</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L282-L283"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessState.items" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><em>Any</em></a>]]</p>
@@ -759,7 +759,7 @@ to the manager process.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessState.keys">
-<span class="sig-name descname"><span class="pre">keys</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L276-L277"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessState.keys" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">keys</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L276-L277"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessState.keys" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a>]</p>
@@ -769,7 +769,7 @@ to the manager process.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProcessState.values">
-<span class="sig-name descname"><span class="pre">values</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L279-L280"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessState.values" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">values</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L279-L280"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProcessState.values" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)">list</a>[<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><em>Any</em></a>]</p>
@@ -781,14 +781,14 @@ to the manager process.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProxyProcessIPCBackend">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.ipc.processes.</span></span><span class="sig-name descname"><span class="pre">ProxyProcessIPCBackend</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L371-L422"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProxyProcessIPCBackend" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.ipc.processes.</span></span><span class="sig-name descname"><span class="pre">ProxyProcessIPCBackend</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L371-L422"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProxyProcessIPCBackend" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="xtl.jobs.ipc.base.html#xtl.jobs.ipc.base.IPCBackend" title="xtl.jobs.ipc.base.IPCBackend"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPCBackend</span></code></a></p>
 <p>Lightweight backend shim reconstructed inside a worker process from
 IPCHandles. It wraps the Manager proxies, but cannot create new
 primitives, only access pre-registered ones.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProxyProcessIPCBackend.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">handle</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L378-L381"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProxyProcessIPCBackend.__init__" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">handle</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L378-L381"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProxyProcessIPCBackend.__init__" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>handle</strong> (<a class="reference internal" href="xtl.jobs.ipc.base.html#xtl.jobs.ipc.base.IPCHandle" title="xtl.jobs.ipc.base.IPCHandle"><em>IPCHandle</em></a>)</p>
@@ -798,7 +798,7 @@ primitives, only access pre-registered ones.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProxyProcessIPCBackend.from_handle">
-<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_handle</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">handle</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L420-L422"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProxyProcessIPCBackend.from_handle" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_handle</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">handle</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L420-L422"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProxyProcessIPCBackend.from_handle" title="Link to this definition">#</a></dt>
 <dd><p>Reconstruct a backend from an IPCHandle inside a worker. The returned backend
 is a lightweight shim: it does not own the underlying IPC primitives and cannot
 create new ones.</p>
@@ -814,7 +814,7 @@ create new ones.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProxyProcessIPCBackend.get_lock">
-<span class="sig-name descname"><span class="pre">get_lock</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L391-L397"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProxyProcessIPCBackend.get_lock" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">get_lock</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L391-L397"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProxyProcessIPCBackend.get_lock" title="Link to this definition">#</a></dt>
 <dd><p>Get a lock by name. If name is None, return the default lock.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -828,7 +828,7 @@ create new ones.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProxyProcessIPCBackend.get_queue">
-<span class="sig-name descname"><span class="pre">get_queue</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">maxsize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L399-L403"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProxyProcessIPCBackend.get_queue" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">get_queue</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">maxsize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L399-L403"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProxyProcessIPCBackend.get_queue" title="Link to this definition">#</a></dt>
 <dd><p>Get a queue by name.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -845,7 +845,7 @@ create new ones.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProxyProcessIPCBackend.get_state">
-<span class="sig-name descname"><span class="pre">get_state</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L405-L409"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProxyProcessIPCBackend.get_state" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">get_state</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L405-L409"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProxyProcessIPCBackend.get_state" title="Link to this definition">#</a></dt>
 <dd><p>Get a shared state dict by name.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -859,7 +859,7 @@ create new ones.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProxyProcessIPCBackend.start">
-<span class="sig-name descname"><span class="pre">start</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L385-L386"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProxyProcessIPCBackend.start" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">start</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L385-L386"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProxyProcessIPCBackend.start" title="Link to this definition">#</a></dt>
 <dd><p>Start any background infrastructure needed for this backend.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -870,7 +870,7 @@ create new ones.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ProxyProcessIPCBackend.stop">
-<span class="sig-name descname"><span class="pre">stop</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L388-L389"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProxyProcessIPCBackend.stop" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">stop</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L388-L389"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ProxyProcessIPCBackend.stop" title="Link to this definition">#</a></dt>
 <dd><p>Tear down any background infrastructure and clean up resources.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -883,7 +883,7 @@ create new ones.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.ignore_interrupts">
-<span class="sig-prename descclassname"><span class="pre">xtl.jobs.ipc.processes.</span></span><span class="sig-name descname"><span class="pre">ignore_interrupts</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L21-L33"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ignore_interrupts" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">xtl.jobs.ipc.processes.</span></span><span class="sig-name descname"><span class="pre">ignore_interrupts</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L21-L33"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.ignore_interrupts" title="Link to this definition">#</a></dt>
 <dd><p>Make the current process ignore Ctrl+C (<code class="docutils literal notranslate"><span class="pre">SIGINT</span></code>), for the processes of a pool: Ctrl+C reaches every process on
 the console, and is the parent’s to handle. On POSIX with a handler that does nothing rather than <code class="docutils literal notranslate"><span class="pre">SIG_IGN</span></code>,
 which programs started from the process would inherit (it isn’t reset on <code class="docutils literal notranslate"><span class="pre">exec</span></code>), so that a batch file’s
@@ -898,7 +898,7 @@ process’s waits.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="xtl.jobs.ipc.processes.shielded_context">
-<span class="sig-prename descclassname"><span class="pre">xtl.jobs.ipc.processes.</span></span><span class="sig-name descname"><span class="pre">shielded_context</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/ipc/processes.py#L96-L101"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.shielded_context" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">xtl.jobs.ipc.processes.</span></span><span class="sig-name descname"><span class="pre">shielded_context</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/9b6e47655103837ec9e7efd89d3a58f4ccd9b416/src/xtl/jobs/ipc/processes.py#L96-L101"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.ipc.processes.shielded_context" title="Link to this definition">#</a></dt>
 <dd><p>A <code class="docutils literal notranslate"><span class="pre">multiprocessing</span></code> context for the processes of a pool (its workers and its manager), with the default start
 method, whose processes ignore Ctrl+C from their start; their initializer must call <a class="reference internal" href="#xtl.jobs.ipc.processes.ignore_interrupts" title="xtl.jobs.ipc.processes.ignore_interrupts"><code class="xref py py-func docutils literal notranslate"><span class="pre">ignore_interrupts()</span></code></a>.</p>
 <dl class="field-list simple">
