@@ -14,10 +14,12 @@ Records follow the run record of the proposal for xtl projects, as far as it goe
 __all__ = [
     'RECORD_NAME',
     'ArtifactRef',
+    'Column',
     'ErrorInfo',
     'JobRun',
     'JobSummary',
     'Outcome',
+    'Report',
     'RunRecord',
     'artifact',
     'load_producers',
@@ -26,4 +28,5 @@ __all__ = [
 
 from .artifacts import ArtifactRef, artifact, load_producers
 from .records import RECORD_NAME, ErrorInfo, RunRecord, read_record
+from .reports import Column, Report
 from .runs import JobRun, JobSummary, Outcome

@@ -23,7 +23,12 @@ if TYPE_CHECKING:
     from xtl.jobs.config import JobConfig
     from xtl.jobs.jobs import Job
 
-__all__ = ['SUMMARY_NAME', 'JobRun', 'JobSummary', 'Outcome']
+    from .reports import Column
+
+__all__ = ['RUNS', 'SUMMARY_NAME', 'JobRun', 'JobSummary', 'Outcome']
+
+RUNS = 'runs'
+"""Name of the table that has one row for each run."""
 
 SUMMARY_NAME = 'xtl-summary.json'
 """File name of the summary of a run, in its job directory."""
@@ -219,6 +224,32 @@ class JobSummary(Options):
     def get_metrics(self) -> dict[str, Any]:
         """Scalars that describe the run, for its record, by flat dotted keys. None by default."""
         return {}
+
+    @classmethod
+    def get_columns(cls) -> dict[str, list[Column]]:
+        """
+        The columns that the job adds to a :class:`~xtl.jobs.provenance.reports.Report` of its runs, by the name of the
+        table. The table ``runs`` has one row for each run; any others can have several, *e.g.* one for each dataset.
+
+        None by default. A table of runs without columns from here shows the metrics in their records.
+        """
+        return {}
+
+    @classmethod
+    def get_rows(cls, run: JobRun, table: str, *, detailed: bool = False) -> list[dict[str, Any]]:
+        """
+        The rows of a run in one of its tables. By default, the metrics in its record for the table ``runs``, so that a
+        job that only names and formats its metrics doesn't need this.
+
+        What isn't available can be left out, *e.g.* for a run that failed. If this raises an error, the report says so,
+        and goes on with the next run.
+
+        :param run: The run.
+        :param table: The name of the table, from :meth:`get_columns`.
+        :param detailed: Whether the values of detailed columns are needed.
+        :return: The values by the names of the columns. At most one row for the table ``runs``.
+        """
+        return [run.record.metrics] if table == RUNS else []
 
     def get_versions(self) -> dict[str, str]:
         """The versions of the programs that ran, for the record of the run, by name. None by default."""

@@ -225,6 +225,8 @@ if they start at the same time from different commands or computers. The optiona
 Which one to use is up to the caller: a run directory for runs to keep and compare, a path for one exact place, and
 nothing for work that leaves no files behind.
 
+.. _run-records:
+
 Run records
 -----------
 
@@ -330,6 +332,51 @@ read or saved, that is reported in the job's log, and the job's outcome stands.
 ``from_run()`` is called before the record is complete, so it should use only the directory, the configuration and the
 steps of the run, not its status or outputs. It runs in a thread, which isn't counted in the job's resources (see
 :doc:`pools`), so it should be quick: a job with more to compute does that in ``_execute()``.
+
+Tables of runs
+^^^^^^^^^^^^^^
+
+A :class:`~xtl.jobs.provenance.reports.Report` has tables of recorded runs, one for each type of job. Every run has its
+directory, status, start, duration and error, and the metrics in its record. The summary can say how the metrics are
+called and shown:
+
+.. code-block:: python
+
+    from xtl.jobs.provenance import Column
+
+
+    class CopySummary(JobSummary):
+        ...
+
+        @classmethod
+        def get_columns(cls):
+            return {'runs': [Column('lines', 'Lines in the copy', format=',d', better='higher', is_key=True)]}
+
+- ``is_key`` columns are shown in a terminal, where there's only space for a few;
+- ``better`` colors the values, where that is possible;
+- ``is_detailed`` columns are left out unless they are asked for. Use it for values that aren't in the summary, and have
+  to be read from the output again.
+
+For values that aren't metrics, and for more tables, *e.g.* one with a row for each dataset of a run, override
+``get_rows()`` too:
+
+.. code-block:: python
+
+        @classmethod
+        def get_columns(cls):
+            return {
+                'runs': [Column('lines', 'Lines in the copy', is_key=True)],
+                'words': [Column('word', 'Word', is_key=True), Column('count', 'Count', is_key=True)],
+            }
+
+        @classmethod
+        def get_rows(cls, run, table, *, detailed=False):
+            if table == 'runs':
+                return super().get_rows(run, table)
+            return [{'word': word, 'count': n} for word, n in run.summary.words.items()] if run.summary else []
+
+``run.summary`` is None for a run without one, *e.g.* since it was cancelled. An error in ``get_rows()`` leaves the cells
+of that run empty, and the report says why.
 
 Class attributes
 ----------------
