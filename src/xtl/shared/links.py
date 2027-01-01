@@ -62,6 +62,7 @@ class Link:
 LINKS: dict[str, Link] = {
     'atsas': Link('ATSAS', 'https://biosaxs.com/software.html'),
     'atsas:datcmp': Link('datcmp', 'https://biosaxs-com.github.io/atsas/latest/manuals/datcmp.html'),
+    'atsas:dataver': Link('dataver', 'https://biosaxs-com.github.io/atsas/latest/manuals/dataver.html'),
     'atsas:datop': Link('datop', 'https://biosaxs-com.github.io/atsas/latest/manuals/datop.html'),
     'autoproc': Link('autoPROC', 'https://www.globalphasing.com/autoproc/'),
     'autoproc:process': Link('process', 'https://www.globalphasing.com/autoproc/'),

@@ -466,7 +466,9 @@ class TestPools:
         # Without datcmp, only the job that may run it fails; one check for both
         (missing,) = settings.dependencies.atsas.path.glob('datcmp*')
         missing.unlink()
-        output = 'xtl-check executable datcmp 1\nxtl-check executable datop 0\n'
+        output = ''.join(
+            f'xtl-check executable {exe} {int(exe == "datcmp")}\n' for exe in ('datcmp', 'dataver', 'datop')
+        )
         result = subprocess.CompletedProcess(['script'], 0, stdout=output, stderr='')
         monkeypatch.setattr(LocalSite, '_run_script', lambda *args: result)
         async with pool_cls(max_jobs=2) as pool:
@@ -651,12 +653,14 @@ class TestCommandLine:
     def test_some_programs(self, monkeypatch, capsys):
         scripts = []
 
-        def only_datcmp(site, script, shell):
+        def without_datop(site, script, shell):
             scripts.append(script)
-            stdout = 'xtl-check executable datcmp 0\nxtl-check executable datop 1\n'
+            stdout = ''.join(
+                f'xtl-check executable {exe} {int(exe == "datop")}\n' for exe in ('datcmp', 'dataver', 'datop')
+            )
             return subprocess.CompletedProcess(['script'], 0, stdout=stdout, stderr='')
 
-        monkeypatch.setattr(LocalSite, '_run_script', only_datcmp)
+        monkeypatch.setattr(LocalSite, '_run_script', without_datop)
         ConsoleIO(requires=['atsas:datcmp']).check_dependencies()
         assert capsys.readouterr() == ('', '')
         for requires in (['atsas:datop'], ['atsas:datcmp', 'atsas:datop'], ['atsas'], ['atsas:datcmp', 'atsas']):
