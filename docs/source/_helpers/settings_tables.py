@@ -19,43 +19,19 @@ The known dependencies, the programs XTL looks for, and the commands that need t
 """
 
 from collections import defaultdict
+from collections.abc import Iterator
 
 from docutils import nodes
 from docutils.parsers.rst import directives
-from docutils.statemachine import StringList
 from sphinx.util import logging
 from sphinx.util.docutils import SphinxDirective
 
+from xtl.jobs.shells import Shell
+
 logger = logging.getLogger(__name__)
 
-
-def _commands_by_dependency() -> dict[str, list[str]]:
-    """
-    The commands of XTL's entry points that declare each dependency, e.g. ``{'atsas': ['xtl.saxs compare']}``.
-    """
-    from importlib.metadata import entry_points
-
-    import typer
-
-    from xtl.cli.utilities.scripts import Script, walk_commands
-
-    used_by: dict[str, list[str]] = defaultdict(list)
-
-    for entry_point in entry_points(group='console_scripts'):
-        if entry_point.dist is None or entry_point.dist.name != 'xtl':
-            continue
-        try:
-            app = entry_point.load()
-            if isinstance(app, Script):
-                app = app.load()
-        except Exception as e:
-            logger.warning('Cannot load the command %s: %s', entry_point.name, e)
-            continue
-        if isinstance(app, typer.Typer):
-            for words, command in walk_commands(app, entry_point.name):
-                for dependency in getattr(command.callback, 'dependencies', ()):
-                    used_by[dependency].append(' '.join(words))
-    return {dependency: sorted(commands) for dependency, commands in used_by.items()}
+# Without the system's default, which is one of the others
+SHELLS = [member.get() for member in Shell if member != Shell.DEFAULT]
 
 
 class _TableDirective(SphinxDirective):
@@ -63,29 +39,17 @@ class _TableDirective(SphinxDirective):
     A ``list-table``, from a header and rows of reST text.
     """
 
-    widths: str = ''
+    header: tuple[str, ...]
+    widths: str
 
-    def rows(self) -> tuple[list[str], list[list[str]]]:
+    def get_rows(self) -> Iterator[tuple[str, ...]]:
         raise NotImplementedError
 
     def run(self) -> list[nodes.Node]:
-        header, rows = self.rows()
         lines = ['.. list-table::', '   :header-rows: 1', f'   :widths: {self.widths}', '']
-        for row in [header, *rows]:
-            lines.append(f'   * - {row[0]}')
-            lines += [f'     - {cell}' for cell in row[1:]]
-        container = nodes.container()
-        self.state.nested_parse(StringList(lines, source=self.get_source_info()[0]), self.content_offset, container)
-        return container.children
-
-
-def _shells() -> list:
-    """
-    The shells XTL writes batch files for, as instances, without the system's default.
-    """
-    from xtl.jobs.shells import Shell
-
-    return [member.get() for member in Shell if member != Shell.DEFAULT]
+        for first, *others in (self.header, *self.get_rows()):
+            lines += [f'   * - {first}', *(f'     - {cell}' for cell in others)]
+        return self.parse_text_to_nodes('\n'.join(lines))
 
 
 class ShellsDirective(_TableDirective):
@@ -94,17 +58,15 @@ class ShellsDirective(_TableDirective):
     ``:bash: The default on Linux and macOS.``
     """
 
+    header = ('Shell', 'Executable', 'Notes')
     widths = '15 35 50'
-    option_spec = {shell.name: directives.unchanged for shell in _shells()}
+    option_spec = {shell.name: directives.unchanged for shell in SHELLS}
 
-    def rows(self) -> tuple[list[str], list[list[str]]]:
-        rows = [
-            [f'``{shell.name}``', f'``{shell.executable}``', self.options.get(shell.name, '')] for shell in _shells()
-        ]
-        for shell in _shells():
+    def get_rows(self) -> Iterator[tuple[str, ...]]:
+        for shell in SHELLS:
             if shell.name not in self.options:
                 logger.warning('No note for the shell %s', shell.name, location=self.get_location())
-        return ['Shell', 'Executable', 'Notes'], rows
+            yield f'``{shell.name}``', f'``{shell.executable}``', self.options.get(shell.name, '')
 
 
 class DependencyKeysDirective(_TableDirective):
@@ -112,17 +74,15 @@ class DependencyKeysDirective(_TableDirective):
     The keys of a dependency's table in ``xtl.toml``, with their descriptions.
     """
 
+    header = ('Key', 'Description')
     widths = '20 80'
 
-    def rows(self) -> tuple[list[str], list[list[str]]]:
+    def get_rows(self) -> Iterator[tuple[str, ...]]:
         from xtl.config.settings import DependencySettings
 
-        rows = [
-            [f'``{name}``', field.description or '']
-            for name, field in DependencySettings.model_fields.items()
-            if not field.exclude
-        ]
-        return ['Key', 'Description'], rows
+        for name, field in DependencySettings.model_fields.items():
+            if not field.exclude:
+                yield f'``{name}``', field.description or ''
 
 
 class DependencyProgramsDirective(_TableDirective):
@@ -130,18 +90,44 @@ class DependencyProgramsDirective(_TableDirective):
     The known dependencies, the programs XTL looks for, and the commands that need them.
     """
 
+    header = ('Dependency', 'Programs', 'Used by')
     widths = '20 30 50'
 
-    def rows(self) -> tuple[list[str], list[list[str]]]:
+    def get_rows(self) -> Iterator[tuple[str, ...]]:
         from xtl import settings
 
-        used_by = _commands_by_dependency()
-        rows = []
+        used_by = get_commands_by_dependency()
         for name, dependency in settings.dependencies.items():
             programs = ', '.join(f':ext:`{name}:{program}`' for program in sorted(dependency.provides, key=str.lower))
-            commands = ', '.join(f'``{command}``' for command in used_by.get(name, []))
-            rows.append([f'``{name}``', programs, f':ext:`{name}`' + (f': {commands}' if commands else '')])
-        return ['Dependency', 'Programs', 'Used by'], rows
+            commands = ', '.join(f'``{command}``' for command in used_by[name])
+            yield f'``{name}``', programs, f':ext:`{name}`' + (f': {commands}' if commands else '')
+
+
+def get_commands_by_dependency() -> dict[str, list[str]]:
+    """
+    The commands of XTL's programs that declare each dependency, e.g. ``{'atsas': ['xtl.saxs compare']}``.
+    """
+    import typer
+
+    from xtl.cli import entry_points
+    from xtl.cli.utilities.scripts import Script, walk_commands
+
+    used_by = defaultdict(list)
+    for script in vars(entry_points).values():
+        if not isinstance(script, Script):
+            continue
+        try:
+            app = script.load()
+        except Exception as e:
+            logger.warning('Cannot load the command %s: %s', script.name, e)
+            continue
+        if isinstance(app, typer.Typer):
+            for words, command in walk_commands(app, script.name):
+                for dependency in getattr(command.callback, 'dependencies', ()):
+                    used_by[dependency].append(' '.join(words))
+    for commands in used_by.values():
+        commands.sort()
+    return used_by
 
 
 def setup(app):

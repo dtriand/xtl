@@ -3,14 +3,11 @@
 # For the full list of built-in configuration values, see the documentation:
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 import atexit
-import builtins
 import os
 from pathlib import Path
 import shutil
 import sys
 import tempfile
-
-from sphinx import addnodes
 
 sys.path.insert(0, os.path.abspath('.'))  # for `_helpers`
 sys.path.insert(0, os.path.abspath('../../src'))  # for xtl
@@ -51,6 +48,7 @@ extensions = [
     '_helpers.external_links',  # Links to external programs by name
     '_helpers.cli_help',  # Help of the commands, as in a terminal
     '_helpers.lexers',  # Colors for CSV files
+    '_helpers.builtin_links',  # Links from builtin types to Python's docs
 ]
 
 templates_path = ['_templates']
@@ -107,25 +105,3 @@ html_js_files = [
 html_css_files = [
     'css/checklist.css',
 ]
-
-
-_BUILTIN_TYPES = {name for name, obj in vars(builtins).items() if isinstance(obj, type)}
-
-
-def _link_builtins_to_python(app, doctree):
-    """
-    Link builtin types in annotations (e.g. ``tuple``) to Python's docs. Sphinx otherwise
-    looks for them among our objects too, and finds members of the same name (e.g.
-    ``FilePermissions.tuple``).
-    """
-    for node in doctree.findall(addnodes.pending_xref):
-        if node.get('refdomain') == 'py' and node.get('reftype') == 'class' and node['reftarget'] in _BUILTIN_TYPES:
-            for attribute in ('refspecific', 'py:module', 'py:class'):
-                node.attributes.pop(attribute, None)
-
-
-def setup(sphinx):
-    """
-    Link builtin types to Python's docs
-    """
-    sphinx.connect('doctree-read', _link_builtins_to_python)
