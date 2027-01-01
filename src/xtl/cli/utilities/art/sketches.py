@@ -2,11 +2,11 @@
 Pictures of other things than scattering patterns.
 """
 
-from collections.abc import Callable
 import math
 from random import Random
 
 from xtl.cli.utilities.art.canvas import HEIGHT, RADIUS, WIDTH, Canvas, Picture, iter_pixels
+from xtl.cli.utilities.art.physics import ORBITALS, Vector, combine, make_crystal
 
 
 def draw_log(rng: Random) -> Picture:
@@ -88,23 +88,48 @@ def draw_ewald(rng: Random) -> Picture:
     return 'Ewald construction', canvas.to_lines()
 
 
-ORBITALS: dict[str, tuple[Callable[[float, float, float], float], float]] = {
-    '1s': (lambda x, z, r: math.exp(-r), 5),
-    '2p z': (lambda x, z, r: z * math.exp(-r / 2), 9),
-    '3p z': (lambda x, z, r: z * (6 - r) * math.exp(-r / 3), 18),
-    '3d xz': (lambda x, z, r: x * z * math.exp(-r / 3), 16),
-    '3d z²': (lambda x, z, r: (2 * z * z - x * x) * math.exp(-r / 3), 17),
-    '4f z³': (lambda x, z, r: z * (2 * z * z - 3 * x * x) * math.exp(-r / 4), 25),
-    '4f x³': (lambda x, z, r: x * (x * x - 3 * z * z) * math.exp(-r / 4), 25),
-}
-"""Orbitals of hydrogen in a plane through the nucleus, not normalized, and the radius that is drawn"""
+def draw_cell(rng: Random, bravais: str | None = None) -> Picture:
+    """
+    A unit cell with its lattice points.
+
+    :param bravais: The lattice, one of :data:`~xtl.cli.utilities.art.physics.BRAVAIS` (default: any).
+    """
+    crystal = make_crystal(rng, bravais)
+    turn, lean = rng.choice((0.35, 0.5, 1.05)) + rng.uniform(-0.1, 0.1), rng.uniform(0.3, 0.45)
+
+    def project(point: Vector) -> Vector:
+        """The place on the picture (x, y) and the depth."""
+        x, y, z = combine(*((part - 0.5, axis) for part, axis in zip(point, crystal.cell)))
+        x, y = x * math.cos(turn) - y * math.sin(turn), x * math.sin(turn) + y * math.cos(turn)
+        return x, -(z * math.cos(lean) + y * math.sin(lean)), y * math.cos(lean) - z * math.sin(lean)
+
+    corners = {(i, j, k): project((i, j, k)) for i in (0, 1) for j in (0, 1) for k in (0, 1)}
+    size = max(max(abs(x) / (WIDTH / 2 - 3), abs(y) / (HEIGHT / 2 - 3)) for x, y, _ in corners.values())
+
+    def place(point: Vector) -> tuple[float, float]:
+        return WIDTH / 2 + point[0] / size, HEIGHT / 2 + point[1] / size
+
+    canvas = Canvas()
+    hidden = max(corners, key=lambda corner: corners[corner][2])
+    for corner, point in corners.items():
+        for axis in range(3):
+            if corner[axis] == 0:
+                other = (*corner[:axis], 1, *corner[axis + 1 :])
+                step = 2.6 if hidden in (corner, other) else 0.7
+                canvas.line(place(point), place(corners[other]), 0.25, step)
+    for i, origin in enumerate(crystal.points):
+        for corner in corners:
+            point = origin[0] + corner[0], origin[1] + corner[1], origin[2] + corner[2]
+            if max(point) <= 1:
+                canvas.disc(*place(project(point)), 2 if i else 1.5, 1.0 if i else 0.7)
+    return f'{crystal.name} unit cell', canvas.to_lines()
 
 
 def draw_orbital(rng: Random, orbital: str | None = None) -> Picture:
     """
     An orbital, for the program about configurations. Both signs have their own color.
 
-    :param orbital: One of :data:`ORBITALS` (default: any).
+    :param orbital: One of :data:`~xtl.cli.utilities.art.physics.ORBITALS` (default: any).
     """
     orbital = orbital or rng.choice(list(ORBITALS))
     wave, size = ORBITALS[orbital]

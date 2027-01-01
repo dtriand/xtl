@@ -14,12 +14,23 @@ from tests.cli.helpers import to_plain
 from xtl.cli import entry_points
 from xtl.cli.utilities.art import GENERATED, PICTURES, __main__, can_show, draw, draw_for_command, get_names, to_text
 from xtl.cli.utilities.art.canvas import COLUMNS, ROWS, Canvas, _find_gain
-from xtl.cli.utilities.art.clusters import FOLDS, draw_clusters, make_cluster
 from xtl.cli.utilities.art.column import PictureColumn
-from xtl.cli.utilities.art.crystals import BRAVAIS, draw_cell, draw_diffraction, get_equivalent, make_crystal
 from xtl.cli.utilities.art.drawing import COLORS, Cell, Ink
-from xtl.cli.utilities.art.saxs import CURVE_ROWS, SHAPES, _ball, _bessel, _structure_factor, draw_saxs
-from xtl.cli.utilities.art.sketches import ORBITALS, draw_orbital
+from xtl.cli.utilities.art.patterns import _LOW_POWERS, CURVE_ROWS, draw_clusters, draw_diffraction, draw_saxs
+from xtl.cli.utilities.art.physics import (
+    BRAVAIS,
+    FOLDS,
+    ORBITALS,
+    SHAPES,
+    _ball,
+    _bessel,
+    _structure_factor,
+    get_equivalent,
+    make_cluster,
+    make_crystal,
+    scatter,
+)
+from xtl.cli.utilities.art.sketches import draw_cell, draw_orbital
 from xtl.cli.utilities.art.static import get_static_names, parse_drawing
 from xtl.cli.utilities.scripts import Script, walk_commands
 
@@ -266,17 +277,15 @@ def test_same_seed_is_the_same_crystal():
 
 @pytest.mark.parametrize('fold', FOLDS)
 def test_clusters(fold):
-    particles = make_cluster(fold, Random(3))
+    particles = make_cluster(Random(3), fold)
     distances = [abs(a - b) for i, a in enumerate(particles) for b in particles[:i]]
     assert min(distances) > 0.75
     turned = [particle * cmath.rect(1, math.tau / fold) for particle in particles]
     assert all(min(abs(a - b) for b in particles) < 0.01 for a in turned)
 
     # The first ring of spots: twice as many for odd symmetries
-    ring = [
-        abs(sum(cmath.exp(7.3j * (p * cmath.rect(1, -math.tau * i / 840)).real) for p in particles)) ** 2
-        for i in range(840)
-    ]
+    angles = [math.tau * i / 840 for i in range(840)]
+    ring = [scatter(particles, 7.3 * math.cos(angle), 7.3 * math.sin(angle)) for angle in angles]
     top = max(ring)
     spots = sum(ring[i - 1] < ring[i] >= ring[(i + 1) % 840] and ring[i] > top / 2 for i in range(840))
     assert spots == (4 if fold == 2 else fold if fold % 2 == 0 else 2 * fold)
@@ -284,6 +293,7 @@ def test_clusters(fold):
 
 
 def test_form_factors():
+    assert {*_LOW_POWERS} <= {*SHAPES}
     assert _ball(0) == 1 and _ball(4.4934) == pytest.approx(0, abs=1e-4)
     assert _bessel(0) == 1 and _bessel(3.8317) == pytest.approx(0, abs=1e-4)
     # The compressibility of hard spheres

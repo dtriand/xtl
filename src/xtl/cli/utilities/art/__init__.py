@@ -2,7 +2,9 @@
 Small pictures for the help of xtl's programs. There are two kinds, and :func:`draw` makes any of them by its name:
 
 - Generated ones, which are mostly simulated scattering patterns. To add one, write a function that draws it on a
-  :class:`~xtl.cli.utilities.art.canvas.Canvas`, and name it in :data:`GENERATED`.
+  :class:`~xtl.cli.utilities.art.canvas.Canvas`, and name it in :data:`GENERATED`. Scattering patterns are in
+  :mod:`~xtl.cli.utilities.art.patterns`, all others in :mod:`~xtl.cli.utilities.art.sketches`, and the calculations
+  for both in :mod:`~xtl.cli.utilities.art.physics`.
 - Static ones, which are text files that are made by hand. To add one, add a file, see
   :mod:`xtl.cli.utilities.art.static`.
 
@@ -34,16 +36,16 @@ logger = logging.getLogger(__name__)
 
 # fmt: off
 GENERATED = {
-    'cell':       'crystals.draw_cell',
-    'clusters':   'clusters.draw_clusters',
-    'crystal':    'crystals.draw_diffraction',
+    'cell':       'sketches.draw_cell',
+    'clusters':   'patterns.draw_clusters',
+    'crystal':    'patterns.draw_diffraction',
     'ewald':      'sketches.draw_ewald',
     'experiment': 'sketches.draw_experiment',
     'log':        'sketches.draw_log',
     'orbital':    'sketches.draw_orbital',
-    'powder':     'crystals.draw_powder',
-    'saxs':       'saxs.draw_saxs',
-    'snowflake':  'crystals.draw_snowflake',
+    'powder':     'patterns.draw_powder',
+    'saxs':       'patterns.draw_saxs',
+    'snowflake':  'patterns.draw_snowflake',
 }
 """The generated pictures by name, and the functions that draw them, in the modules of this package"""
 
