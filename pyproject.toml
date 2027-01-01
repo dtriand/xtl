@@ -110,6 +110,7 @@ dev = [
     {include-group = "test"},
     {include-group = "docs"},
     {include-group = "lint"},
+    "rust-just>=1.60.0",
 ]
 
 [tool.uv.workspace]
