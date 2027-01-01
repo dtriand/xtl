@@ -1,7 +1,14 @@
-``xtl.jobs.provenance`` module
-==============================
+``xtl.jobs.provenance`` package
+===============================
 
 .. automodule:: xtl.jobs.provenance
-   :members:
-   :undoc-members:
-   :show-inheritance:
+   :no-members:
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+   xtl.jobs.provenance.records
+   xtl.jobs.provenance.artifacts

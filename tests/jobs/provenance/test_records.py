@@ -1,51 +1,27 @@
 """
-Tests for the records of job runs (:mod:`xtl.jobs.provenance`).
+Tests for the records of runs: what jobs write in them, and how they link up.
 """
 
 import asyncio
-import hashlib
 import json
 import logging
 import os
-from pathlib import Path
 
 import pytest
 
-from xtl.jobs import provenance
-from xtl.jobs.config import BatchJobConfig, JobConfig, SteppedJobConfig
+from tests.jobs.provenance.helpers import (
+    Copies,
+    CopyConfig,
+    TwoCopies,
+    TwoCopiesConfig,
+    TwoCopiesDeclared,
+    copy_config,
+)
+from xtl.jobs.config import BatchJobConfig
 from xtl.jobs.directories import DirectoryMode
-from xtl.jobs.jobs import BatchJob, Job, SteppedJob, StepSpec
-from xtl.jobs.provenance import RECORD_NAME, ArtifactRef, artifact, read_record
+from xtl.jobs.jobs import BatchJob, Job
+from xtl.jobs.provenance import RECORD_NAME, ArtifactRef, artifact, read_record, records
 from xtl.jobs.shells import DefaultShell, Shell
-from xtl_core.options import Option
-
-
-class CopyConfig(JobConfig):
-    source: Path = Option(..., desc='File to copy')
-    target: Path = Option(..., desc='Where to copy it')
-    should_fail: bool = Option(default=False, desc='Raise instead')
-
-
-class Copies(Job[CopyConfig]):
-    """Copies a file; records it as its input and the copy as its output."""
-
-    _provenance = True
-    _directory_mode = DirectoryMode.PERMANENT
-
-    async def _execute(self):
-        if self.config.should_fail:
-            raise ValueError('boom')
-        self.config.target.write_bytes(self.config.source.read_bytes())
-        return self.config.target.stat().st_size
-
-    def _provenance_inputs(self) -> list[ArtifactRef]:
-        return [artifact(self.config.source, 'text')]
-
-    def _provenance_outputs(self, result) -> list[ArtifactRef]:
-        return [artifact(self.config.target, 'text.copy')]
-
-    def _provenance_metrics(self, result) -> dict:
-        return {'bytes': result} if result is not None else {}
 
 
 class Unrecorded(Copies):
@@ -132,55 +108,6 @@ class Temporary(Copies):
     _directory_mode = DirectoryMode.NONE
 
 
-class Plain(Job[CopyConfig]):
-    """Neither records its runs nor keeps its files; as a step, it does what its parent does."""
-
-    async def _execute(self):
-        self.config.target.write_bytes(self.config.source.read_bytes())
-
-    def _provenance_inputs(self) -> list[ArtifactRef]:
-        return [artifact(self.config.source, 'text')]
-
-
-class TwoCopiesConfig(SteppedJobConfig):
-    source: Path = Option(..., desc='File to copy')
-
-
-class TwoCopies(SteppedJob[TwoCopiesConfig]):
-    """Copies a file, then the copy."""
-
-    _provenance = True
-    _directory_mode = DirectoryMode.PERMANENT
-
-    _steps = (
-        StepSpec(
-            name='first',
-            job_cls=Plain,
-            config_cls=CopyConfig,
-            dynamic_defaults=lambda ctx: {
-                'source': ctx.parent.config.source,
-                'target': ctx.parent.config.job_directory / 'one.txt',
-            },
-        ),
-        StepSpec(
-            name='second',
-            job_cls=Copies,
-            config_cls=CopyConfig,
-            dynamic_defaults=lambda ctx: {
-                'source': ctx.parent.config.job_directory / 'one.txt',
-                'target': ctx.parent.config.job_directory / 'two.txt',
-            },
-        ),
-    )
-
-
-class TwoCopiesDeclared(TwoCopies):
-    """Declares the second copy, which its step wrote, as its output too."""
-
-    def _provenance_outputs(self, result) -> list[ArtifactRef]:
-        return [artifact(self.config.job_directory / 'two.txt', 'text.copy')]
-
-
 class RunsInAPool(Job[CopyConfig]):
     """Runs a Copies job in a pool of its own."""
 
@@ -211,46 +138,6 @@ class Local:
         return Defined
 
 
-@pytest.fixture
-def source(tmp_path) -> Path:
-    path = tmp_path / 'source.txt'
-    path.write_text('some text', encoding='utf-8')
-    return path
-
-
-def copy_config(tmp_path: Path, source: Path, name: str = 'job', **kwargs) -> CopyConfig:
-    return CopyConfig(job_directory=tmp_path / name, source=source, target=tmp_path / f'{name}.txt', **kwargs)
-
-
-class TestArtifact:
-    def test_file(self, source):
-        ref = artifact(source, 'text', meta={'kind': 'note'})
-        assert ref.path == source.resolve()
-        assert ref.size == 9
-        assert ref.sha256 == hashlib.sha256(b'some text').hexdigest()
-        assert ref.mtime is not None
-        assert ref.meta == {'kind': 'note'}
-
-    def test_same_contents_same_hash(self, tmp_path, source):
-        other = tmp_path / 'other.txt'
-        other.write_text('some text', encoding='utf-8')
-        assert artifact(other, 'text').sha256 == artifact(source, 'text').sha256
-
-    def test_directory(self, tmp_path):
-        ref = artifact(tmp_path, 'directory')
-        assert ref.sha256 is None and ref.size is None and ref.mtime is not None
-
-    def test_missing(self, tmp_path):
-        ref = artifact(tmp_path / 'missing.txt', 'text')
-        assert ref.path == (tmp_path / 'missing.txt').resolve()
-        assert ref.sha256 is None and ref.mtime is None
-
-    def test_large_file_not_hashed(self, source, monkeypatch):
-        monkeypatch.setattr(provenance, 'HASH_LIMIT', 4)
-        ref = artifact(source, 'text')
-        assert ref.sha256 is None and ref.size == 9
-
-
 class TestRecords:
     @pytest.mark.asyncio
     async def test_not_by_default(self, tmp_path, source):
@@ -268,7 +155,7 @@ class TestRecords:
         assert (record.kind, record.parent_id, record.slug) == ('run', None, 'Copies')
         assert record.started <= record.finished
         assert record.error is None
-        assert record.job['job_cls'] == 'tests.jobs.test_provenance.Copies'
+        assert record.job['job_cls'] == 'tests.jobs.provenance.helpers.Copies'
         assert record.job['job_id'] == 'copy'
         assert [(ref.role, ref.path) for ref in record.inputs] == [('text', source.resolve())]
         assert [(ref.role, ref.path) for ref in record.outputs] == [('text.copy', config.target.resolve())]
@@ -331,7 +218,7 @@ class TestRecords:
         def fails(*args):
             raise OSError('disk full')
 
-        monkeypatch.setattr(provenance, 'write_record', fails)
+        monkeypatch.setattr(records, 'write_record', fails)
         assert (await Copies(copy_config(tmp_path, source)).run()).success
 
     @pytest.mark.asyncio
@@ -525,95 +412,6 @@ class TestLinks:
         outer = read_record(config.job_directory)
         inner = read_record(config.job_directory / 'child')
         assert (inner.kind, inner.parent_id) == ('run', outer.run_id)
-
-
-@pytest.fixture
-def new_command(monkeypatch):
-    """No runs known yet, as in a new process: a later command, or a worker of a process pool."""
-    monkeypatch.setattr(provenance, '_producers', {})
-
-
-def reader_config(tmp_path: Path, source: Path) -> CopyConfig:
-    return CopyConfig(job_directory=tmp_path / 'reader', source=source, target=tmp_path / 'read.txt')
-
-
-class TestEarlierRecords:
-    @pytest.mark.asyncio
-    @pytest.mark.usefixtures('new_command')
-    async def test_unknown_without_their_records(self, tmp_path, source):
-        first = copy_config(tmp_path, source, 'first')
-        await Copies(first).run()
-        provenance._producers.clear()
-        await Copies(reader_config(tmp_path, first.target)).run()
-        assert read_record(tmp_path / 'reader').inputs[0].produced_by is None
-
-    @pytest.mark.asyncio
-    @pytest.mark.usefixtures('new_command')
-    async def test_from_their_records(self, tmp_path, source):
-        first = copy_config(tmp_path, source, 'first')
-        await Copies(first).run()
-        provenance._producers.clear()
-        assert provenance.load_producers([read_record(first.job_directory)]) == 1
-        await Copies(reader_config(tmp_path, first.target)).run()
-        assert read_record(tmp_path / 'reader').inputs[0].produced_by == read_record(first.job_directory).run_id
-
-    @pytest.mark.asyncio
-    @pytest.mark.usefixtures('new_command')
-    async def test_from_a_worker_process(self, tmp_path, source):
-        from xtl.jobs.pools import MultiprocessPool
-
-        first = copy_config(tmp_path, source, 'first')
-        async with MultiprocessPool(max_jobs=1) as pool:
-            pool.submit(Copies, configs=[first])
-            (result,) = await pool.launch()
-        assert result.success
-        provenance.load_producers([read_record(first.job_directory)])
-        await Copies(reader_config(tmp_path, first.target)).run()
-        assert read_record(tmp_path / 'reader').inputs[0].produced_by == read_record(first.job_directory).run_id
-
-    @pytest.mark.asyncio
-    @pytest.mark.usefixtures('new_command')
-    async def test_the_run_that_wrote_it(self, tmp_path, source):
-        # The stepped job's record is enough: its output names the step that wrote it
-        directory = tmp_path / 'stepped'
-        await TwoCopiesDeclared(TwoCopiesConfig(job_directory=directory, source=source)).run()
-        provenance._producers.clear()
-        provenance.load_producers([read_record(directory)])
-        await Copies(reader_config(tmp_path, directory / 'two.txt')).run()
-        assert read_record(tmp_path / 'reader').inputs[0].produced_by == read_record(directory / '2_second').run_id
-
-    @pytest.mark.asyncio
-    @pytest.mark.usefixtures('new_command')
-    async def test_changed_file_has_no_producer(self, tmp_path, source):
-        first = copy_config(tmp_path, source, 'first')
-        await Copies(first).run()
-        provenance._producers.clear()
-        first.target.write_text('changed since', encoding='utf-8')
-        provenance.load_producers([read_record(first.job_directory)])
-        await Copies(reader_config(tmp_path, first.target)).run()
-        assert read_record(tmp_path / 'reader').inputs[0].produced_by is None
-
-    @pytest.mark.asyncio
-    @pytest.mark.usefixtures('new_command')
-    async def test_known_producers_stay(self, tmp_path, source):
-        first = copy_config(tmp_path, source, 'first')
-        await Copies(first).run()
-        record = read_record(first.job_directory)
-        assert provenance.load_producers([record.model_copy(update={'run_id': 'another'})]) == 0
-        await Copies(reader_config(tmp_path, first.target)).run()
-        assert read_record(tmp_path / 'reader').inputs[0].produced_by == record.run_id
-
-    @pytest.mark.usefixtures('new_command')
-    def test_outputs_without_hash_are_skipped(self, tmp_path):
-        record = provenance.RunRecord(
-            run_id='run',
-            slug='Job',
-            status='succeeded',
-            started=provenance.now(),
-            outputs=[artifact(tmp_path, 'directory'), artifact(tmp_path / 'missing.txt', 'text')],
-        )
-        assert provenance.load_producers([record]) == 0
-        assert provenance._producers == {}
 
 
 class TestBatchJobs:

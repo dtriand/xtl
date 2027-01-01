@@ -709,7 +709,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
                 self._log_outcome(time.monotonic() - started)
 
             if run_token is not None:
-                from xtl.jobs.provenance import current_run
+                from xtl.jobs.provenance.records import current_run
 
                 current_run.reset(run_token)
             await self._finish_record(result)
@@ -744,7 +744,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
         """
         if not self._records_provenance:
             return None
-        from xtl.jobs import provenance
+        from xtl.jobs.provenance import records
 
         try:
             inputs = await asyncio.to_thread(self._provenance_inputs)
@@ -757,21 +757,21 @@ class Job(abc.ABC, Generic[JobConfigType]):
             # E.g. a class that can't be imported by its path (defined in a function)
             self.logger.warning('Could not serialize the job for its record: %s', e)
             job = None
-        self._record = provenance.RunRecord(
-            run_id=provenance.new_run_id(),
-            parent_id=provenance.current_run.get(),
+        self._record = records.RunRecord(
+            run_id=records.new_run_id(),
+            parent_id=records.current_run.get(),
             kind='step' if self._is_step else 'run',
             slug=self.__class__.__name__,
             status='running',
-            started=provenance.now(),
+            started=records.now(),
             job=job,
-            env=provenance.environment(),
+            env=records.environment(),
             inputs=inputs,
         )
         await self._write_record()
         with contextlib.suppress(OSError):
-            self._record_mtime = (self.directory / provenance.RECORD_NAME).stat().st_mtime_ns
-        return provenance.current_run.set(self._record.run_id)
+            self._record_mtime = (self.directory / records.RECORD_NAME).stat().st_mtime_ns
+        return records.current_run.set(self._record.run_id)
 
     async def _finish_record(self, result: Any) -> None:
         """
@@ -784,7 +784,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
         record = self._record
         if record is None:
             return
-        from xtl.jobs import provenance
+        from xtl.jobs.provenance import artifacts, records
 
         error = self._error
         cancelled = isinstance(error, asyncio.CancelledError)
@@ -806,12 +806,12 @@ class Job(abc.ABC, Generic[JobConfigType]):
             except Exception as e:
                 self.logger.log(level, 'Could not get the versions of the programs for the record of the job: %s', e)
         record.status = 'succeeded' if error is None else 'cancelled' if cancelled else 'failed'
-        record.finished = provenance.now()
-        record.error = provenance.ErrorInfo.from_exception(error) if error is not None else None
+        record.finished = records.now()
+        record.error = records.ErrorInfo.from_exception(error) if error is not None else None
         # NB: A cancelled run doesn't wait for a thread
         await self._write_record(in_thread=not cancelled)
         if not cancelled:
-            provenance.register_outputs(record)
+            artifacts.register_outputs(record)
 
     def _existing_outputs(self, result: Any) -> list['ArtifactRef']:
         """
@@ -840,7 +840,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
 
     async def _write_record(self, in_thread: bool = True) -> None:
         """Write the record of the run in the job directory; a record that can't be written is reported."""
-        from xtl.jobs.provenance import write_record
+        from xtl.jobs.provenance.records import write_record
 
         try:
             if in_thread:
@@ -852,16 +852,16 @@ class Job(abc.ABC, Generic[JobConfigType]):
 
     def _provenance_inputs(self) -> list['ArtifactRef']:
         """
-        The files that the job reads, for its record, before it runs (see :func:`xtl.jobs.provenance.artifact`).
-        None by default; called in a thread.
+        The files that the job reads, for its record, before it runs (see
+        :func:`xtl.jobs.provenance.artifacts.artifact`). None by default; called in a thread.
         """
         return []
 
     def _provenance_outputs(self, result: Any) -> list['ArtifactRef']:
         """
         The files that the job wrote, for its record, after it succeeded or failed, but not after a cancellation (see
-        :func:`xtl.jobs.provenance.artifact`). Files that don't exist are left out of the record, and so are, after a
-        failure, files older than the run, so there is no need to check. None by default; called in a thread.
+        :func:`xtl.jobs.provenance.artifacts.artifact`). Files that don't exist are left out of the record, and so are,
+        after a failure, files older than the run, so there is no need to check. None by default; called in a thread.
 
         :param result: What :meth:`_execute` returned; None if it raised. An error that this method raises after a
             failure is only logged at the DEBUG level.

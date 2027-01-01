@@ -236,13 +236,14 @@ written as the run starts and again as it ends. Records link up into a graph:
   ``parent_id``; steps are of ``kind`` ``'step'``, and record their runs as their parent does;
 - a file that a run reads names the run that wrote it (``produced_by``), if that run was recorded in the same process
   and the file hasn't changed since; its SHA-256 ties it to that record in any case. Runs of an earlier command or
-  another process count too once their records are loaded with :func:`~xtl.jobs.provenance.load_producers` (e.g. the
-  records of the runs that wrote a command's inputs, read before it starts its jobs).
+  another process count too once their records are loaded with
+  :func:`~xtl.jobs.provenance.artifacts.load_producers` (e.g. the records of the runs that wrote a command's inputs,
+  read before it starts its jobs).
 
 A job declares its files and metrics by overriding ``_provenance_inputs()``, ``_provenance_outputs(result)`` and
-``_provenance_metrics(result)``, with :func:`~xtl.jobs.provenance.artifact` for each file. Batch jobs record their batch
-file and its standard output and error. A record that can't be written is reported in the job's log, and the job's
-outcome stands. Read one with :func:`~xtl.jobs.provenance.read_record`.
+``_provenance_metrics(result)``, with :func:`~xtl.jobs.provenance.artifacts.artifact` for each file. Batch jobs record
+their batch file and its standard output and error. A record that can't be written is reported in the job's log, and the
+job's outcome stands. Read one with :func:`~xtl.jobs.provenance.records.read_record`.
 
 A job that runs external programs can also record their versions, with ``_provenance_versions(result)``: a dict by
 program name, e.g. ``{'xds': '...'}``, written to ``env['dependencies']``. It is called after the run, since programs
