@@ -6,9 +6,15 @@ import asyncio
 import json
 import logging
 import os
+from pathlib import Path
+import threading
+import time
+from typing import ClassVar
 
 import pytest
 
+from tests.jobs.helpers import until
+from tests.jobs.jobs.helpers import recorded
 from tests.jobs.provenance.helpers import (
     Copies,
     CopyConfig,
@@ -19,9 +25,22 @@ from tests.jobs.provenance.helpers import (
 )
 from xtl.jobs.config import BatchJobConfig
 from xtl.jobs.directories import DirectoryMode
+from xtl.jobs.exceptions import JobFailedError
 from xtl.jobs.jobs import BatchJob, Job
-from xtl.jobs.provenance import RECORD_NAME, ArtifactRef, artifact, read_record, recorder
+from xtl.jobs.pools import MultiprocessPool
+from xtl.jobs.provenance import (
+    RECORD_NAME,
+    ArtifactRef,
+    JobRun,
+    JobSummary,
+    Outcome,
+    artifact,
+    read_record,
+    recorder,
+)
+from xtl.jobs.provenance.runs import SUMMARY_NAME
 from xtl.jobs.shells import DefaultShell, Shell
+from xtl_core.options import Option
 
 
 class Unrecorded(Copies):
@@ -424,6 +443,250 @@ class TestLinks:
         outer = read_record(config.job_directory)
         inner = read_record(config.job_directory / 'child')
         assert (inner.kind, inner.parent_id) == ('run', outer.run_id)
+
+
+class CopySummary(JobSummary):
+    """Reads the copy, whose text is also the outcome, if it's one."""
+
+    text: str = Option(..., desc='Text of the copy')
+
+    @classmethod
+    def from_run(cls, run):
+        assert run.record.status == 'running'
+        return cls(text=run.config.target.read_text(encoding='utf-8'))
+
+    def get_outcome(self):
+        return Outcome(self.text, 'see the copy') if self.text in ('partial', 'failed') else Outcome()
+
+    def get_metrics(self):
+        return {'length': len(self.text), 'bytes': -1}
+
+    def get_versions(self):
+        return {'reader': '2.0', 'copier': 'unknown'}
+
+    def get_files(self):
+        return {'text.copy': Path('other.txt'), 'missing': Path('missing.txt')}
+
+
+class Summarized(HasVersions):
+    _summary = CopySummary
+
+
+class SummarizedFails(Summarized, FailsAfterCopying):
+    def _provenance_metrics(self, result) -> dict:
+        return {}
+
+
+class SummarizedCancelled(Summarized, CancelledAfterCopying):
+    pass
+
+
+class SummarizedTemporary(Summarized):
+    _directory_mode = DirectoryMode.NONE
+
+
+class SlowSummary(CopySummary):
+    started: ClassVar[threading.Event] = threading.Event()
+
+    @classmethod
+    def from_run(cls, run):
+        cls.started.set()
+        time.sleep(0.2)
+        return super().from_run(run)
+
+
+class SummarizedSlowly(Summarized):
+    _summary = SlowSummary
+
+
+class UnsavedSummary(CopySummary):
+    def to_json(self, *args, **kwargs):
+        raise OSError('disk full')
+
+
+class SummarizedUnsaved(Summarized):
+    _summary = UnsavedSummary
+
+
+class StepsSummary(JobSummary):
+    steps: list[str] = Option(..., desc='The steps that ran')
+
+    @classmethod
+    def from_run(cls, run):
+        return cls(steps=[f'{name}: {step.record.status}' for name, step in run.steps.items()])
+
+
+class SummarizedSteps(TwoCopies):
+    _summary = StepsSummary
+
+
+class TestSummaries:
+    @staticmethod
+    def config(tmp_path, text: str = 'some text', name: str = 'job', **kwargs) -> CopyConfig:
+        source = tmp_path / 'source.txt'
+        source.write_text(text, encoding='utf-8')
+        return copy_config(tmp_path, source, name, **kwargs)
+
+    @pytest.mark.asyncio
+    async def test_complete(self, tmp_path):
+        config = self.config(tmp_path)
+        result = await Summarized(config).run()
+        assert result.success
+        assert result.summary == CopySummary(text='some text')
+        run = JobRun.open(config.job_directory)
+        assert run.summary == result.summary
+        # What the job's own methods give has priority
+        assert run.record.metrics == {'length': 9, 'bytes': 9, 'outcome': 'complete'}
+        assert run.record.env['dependencies'] == {'reader': '2.0', 'copier': '1.2'}
+        assert [(ref.role, ref.path.name) for ref in run.record.outputs] == [
+            ('text.copy', 'job.txt'),
+            ('results', SUMMARY_NAME),
+        ]
+
+    @pytest.mark.asyncio
+    async def test_job_without_one(self, tmp_path, source):
+        config = copy_config(tmp_path, source)
+        assert (await Copies(config).run()).summary is None
+        assert not (config.job_directory / SUMMARY_NAME).exists()
+        assert 'outcome' not in read_record(config.job_directory).metrics
+
+    @pytest.mark.asyncio
+    async def test_partial(self, tmp_path):
+        config = self.config(tmp_path, 'partial')
+        job = Summarized(config, job_id='partial')
+        records = recorded(job)
+        assert (await job.run()).success
+        assert records.messages(logging.WARNING) == ['The results of the job are partial: see the copy']
+        record = read_record(config.job_directory)
+        assert (record.status, record.metrics['outcome']) == ('succeeded', 'partial')
+
+    @pytest.mark.asyncio
+    async def test_failed(self, tmp_path):
+        config = self.config(tmp_path, 'failed')
+        job = Summarized(config, job_id='failed')
+        records = recorded(job)
+        result = await job.run()
+        assert isinstance(result.error, JobFailedError) and str(result.error) == 'see the copy'
+        assert result.summary.text == 'failed'
+        assert records.messages(logging.ERROR) == ['Job failed: see the copy']
+        assert 'Job completed successfully' not in records.messages(logging.DEBUG)
+        run = JobRun.open(config.job_directory)
+        assert (run.record.status, run.record.metrics['outcome']) == ('failed', 'failed')
+        assert run.record.error.type == 'xtl.jobs.exceptions.JobFailedError'
+        assert run.summary == result.summary
+
+    @pytest.mark.asyncio
+    async def test_job_raised(self, tmp_path):
+        config = self.config(tmp_path)
+        result = await SummarizedFails(config).run()
+        assert str(result.error) == 'too late'
+        assert result.summary.text == 'some text'
+        run = JobRun.open(config.job_directory)
+        assert run.record.error.message == 'too late'
+        assert run.record.metrics['length'] == 9
+        assert run.summary == result.summary
+
+    @pytest.mark.asyncio
+    async def test_job_raised_in_a_directory_that_existed(self, tmp_path):
+        # The output could be that of an earlier run
+        config = self.config(tmp_path)
+        config.job_directory.mkdir()
+        result = await SummarizedFails(config).run()
+        assert str(result.error) == 'too late'
+        assert result.summary is None
+        assert not (config.job_directory / SUMMARY_NAME).exists()
+
+    @pytest.mark.asyncio
+    async def test_earlier_summary_is_deleted(self, tmp_path):
+        config = self.config(tmp_path)
+        await Summarized(config).run()
+        assert (config.job_directory / SUMMARY_NAME).exists()
+        with pytest.raises(asyncio.CancelledError):
+            await SummarizedCancelled(config).run()
+        assert not (config.job_directory / SUMMARY_NAME).exists()
+        # A run that succeeds is summarized there as well
+        assert (await Summarized(config).run()).summary is not None
+        assert (config.job_directory / SUMMARY_NAME).exists()
+
+    @pytest.mark.asyncio
+    async def test_earlier_summary_that_cannot_be_deleted(self, tmp_path):
+        config = self.config(tmp_path)
+        (config.job_directory / SUMMARY_NAME).mkdir(parents=True)
+        job = Summarized(config, job_id='undeletable')
+        records = recorded(job)
+        assert (await job.run()).success
+        assert any('Could not delete the summary' in message for message in records.messages(logging.WARNING))
+
+    @pytest.mark.asyncio
+    async def test_cancelled_while_it_is_read(self, tmp_path):
+        config = self.config(tmp_path)
+        SlowSummary.started.clear()
+        running = asyncio.create_task(SummarizedSlowly(config).run())
+        await until(SlowSummary.started.is_set)
+        running.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await running
+        assert read_record(config.job_directory).status == 'cancelled'
+        assert not (config.job_directory / SUMMARY_NAME).exists()
+
+    @pytest.mark.parametrize('job_cls, level', [(Summarized, logging.WARNING), (SummarizedFails, logging.DEBUG)])
+    @pytest.mark.asyncio
+    async def test_cannot_be_read(self, tmp_path, monkeypatch, job_cls, level):
+        def fails(run):
+            raise ValueError('no such line')
+
+        monkeypatch.setattr(CopySummary, 'from_run', fails)
+        config = self.config(tmp_path)
+        job = job_cls(config, job_id='unreadable')
+        records = recorded(job)
+        result = await job.run()
+        assert result.success is (job_cls is Summarized)
+        assert result.summary is None
+        assert 'Could not summarize the results of the job: no such line' in records.messages(level)
+        assert 'outcome' not in read_record(config.job_directory).metrics
+
+    @pytest.mark.asyncio
+    async def test_cannot_be_saved(self, tmp_path):
+        config = self.config(tmp_path)
+        job = SummarizedUnsaved(config, job_id='unsaved')
+        records = recorded(job)
+        result = await job.run()
+        assert result.success and result.summary is not None
+        assert records.messages(logging.WARNING) == ['Could not save the summary of the job: disk full']
+        record = read_record(config.job_directory)
+        assert record.metrics['outcome'] == 'complete'
+        assert [ref.role for ref in record.outputs] == ['text.copy']
+
+    @pytest.mark.asyncio
+    async def test_directory_that_is_not_kept(self, tmp_path):
+        config = self.config(tmp_path)
+        result = await SummarizedTemporary(config).run()
+        assert result.job_directory is None
+        assert result.summary.text == 'some text'
+
+    @pytest.mark.asyncio
+    async def test_stepped_job(self, tmp_path, source):
+        config = TwoCopiesConfig(job_directory=tmp_path / 'job', source=source)
+        result = await SummarizedSteps(config).run()
+        assert result.success
+        assert result.summary.steps == ['first: succeeded', 'second: succeeded']
+
+    @pytest.mark.asyncio
+    async def test_failed_step(self, tmp_path, source):
+        config = TwoCopiesConfig(job_directory=tmp_path / 'job', source=source, steps={'second': {'should_fail': True}})
+        result = await SummarizedSteps(config).run()
+        # The error of the step stays
+        assert str(result.error) == 'boom'
+        assert result.summary.steps == ['first: succeeded', 'second: failed']
+
+    @pytest.mark.asyncio
+    async def test_process_pool(self, tmp_path):
+        configs = [self.config(tmp_path, 'failed', name) for name in ('a', 'b')]
+        async with MultiprocessPool(max_jobs=2) as pool:
+            pool.submit(Summarized, configs=configs)
+            results = await pool.launch()
+        assert [result.summary for result in results] == [CopySummary(text='failed')] * 2
+        assert all(isinstance(result.error, JobFailedError) for result in results)
 
 
 class TestBatchJobs:

@@ -1,10 +1,12 @@
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from xtl_core.system.compatibility.py310 import StrEnum
 from xtl_core.system.compatibility.py313 import path_exists
 
+if TYPE_CHECKING:
+    from xtl.jobs.provenance import JobSummary
 
 __all__ = ['JobStatus', 'JobResults', 'SteppedJobResults', 'BatchResults']
 
@@ -54,6 +56,9 @@ class JobResults:
     job_directory: Path | None = None
     """The directory of the job after it ran, e.g. the run directory that it claimed. None if there is none: the job had
     no directory, never got to create it, or removed it on success."""
+
+    summary: 'JobSummary | None' = None
+    """The summary of the results, if the job has one (``Job._summary``) and it could be read."""
 
     @property
     def success(self) -> bool:

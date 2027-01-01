@@ -164,7 +164,9 @@ class Job(abc.ABC, Generic[JobConfigType]):
     directory, unless that is permanent (``_directory_mode``)."""
 
     _summary: ClassVar[type[JobSummary] | None] = None
-    """The class that holds the summary of a run's results, for a job that records its runs (``_provenance``)."""
+    """The class that holds the summary of a run's results, for a job that records its runs (``_provenance``). It's read
+    after each run that wasn't cancelled, saved in the job directory (``xtl-summary.json``) and added to the record;
+    the job fails if its outcome is ``'failed'`` (see :class:`~xtl.jobs.provenance.runs.JobSummary`)."""
 
     _resources: ClassVar[Resources | None] = None
     """Maximum resources that the job can use, unless explicitly overriden in `JobConfig`"""
@@ -677,6 +679,8 @@ class Job(abc.ABC, Generic[JobConfigType]):
             result = await self._execute()
             self._is_complete = True
             self._error = self._find_error(result)
+            if self._error is None and recorder is not None:
+                self._error = await recorder.summarize()
             if self._error is None:
                 self._logger.debug('Job completed successfully')
         except asyncio.CancelledError as e:
@@ -719,7 +723,13 @@ class Job(abc.ABC, Generic[JobConfigType]):
                 #  never got to its directory leaves it alone
                 await self._update_permissions()
 
-        results = JobResults(job_id=self._job_id, data=result, error=self._error, job_directory=self.directory)
+        results = JobResults(
+            job_id=self._job_id,
+            data=result,
+            error=self._error,
+            job_directory=self.directory,
+            summary=recorder.summary if recorder is not None else None,
+        )
         results._drop_removed_directories()
         return results
 

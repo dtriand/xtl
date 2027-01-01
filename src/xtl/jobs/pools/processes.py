@@ -51,8 +51,9 @@ def _worker_error(error: BaseException) -> WorkerError:
 def _picklable_results(results: JobResults | None, logger: logging.Logger) -> JobResults | None:
     """
     The results of a job in a worker process, made fit to go back to the parent: an error that doesn't survive pickling
-    becomes a :class:`WorkerError`, and data that doesn't is dropped, which fails the job. A stepped job's steps are
-    checked the same way.
+    becomes a :class:`WorkerError`, and data that doesn't is dropped, which fails the job. A summary that doesn't is
+    dropped too, but the job's outcome stands, since the summary is saved. A stepped job's steps are checked the same
+    way.
 
     :param results: The job's results.
     :param logger: The job's logger, for a warning about each replacement.
@@ -76,6 +77,11 @@ def _picklable_results(results: JobResults | None, logger: logging.Logger) -> Jo
         fixed.data = None
         if fixed.error is None:
             fixed.error = WorkerError(message)
+    if not _round_trips(fixed.summary):
+        logger.warning(
+            "The job's summary (%s) can't be sent back from its worker process; dropped", type(fixed.summary).__name__
+        )
+        fixed.summary = None
     if not _round_trips(fixed):
         # E.g. a field added by a subclass of the results
         message = f"The job's results ({type(results).__name__}) can't be sent back from its worker process"

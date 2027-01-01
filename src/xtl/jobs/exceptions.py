@@ -6,7 +6,7 @@ from typing import Any
 
 from xtl.exceptions import XTLError
 
-__all__ = ['SubprocessError', 'WorkerError', 'DependencyError']
+__all__ = ['SubprocessError', 'JobFailedError', 'WorkerError', 'DependencyError']
 
 
 class SubprocessError(XTLError, RuntimeError):
@@ -22,6 +22,13 @@ class SubprocessError(XTLError, RuntimeError):
         self.message = message
         self.command = command
         super().__init__(message)
+
+
+class JobFailedError(XTLError, RuntimeError):
+    """
+    A job ran to its end, but its summary says that the results are of no use (see
+    :meth:`JobSummary.get_outcome() <xtl.jobs.provenance.runs.JobSummary.get_outcome>`). Also a :class:`RuntimeError`.
+    """
 
 
 class WorkerError(XTLError, RuntimeError):

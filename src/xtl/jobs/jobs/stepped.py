@@ -315,6 +315,7 @@ class SteppedJob(Job[SteppedJobConfig], Generic[JobConfigType]):
             data=data,
             error=base_results.error,
             job_directory=base_results.job_directory,
+            summary=base_results.summary,
         )
         # A step may have kept its directory, which then went with this job's
         stepped_results._drop_removed_directories()

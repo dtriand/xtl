@@ -293,6 +293,12 @@ class TestMultiprocessPool:
         assert _picklable_results(results, logging.getLogger('guard')) is results
         assert _picklable_results(None, logging.getLogger('guard')) is None
 
+    def test_summary_that_does_not_survive_pickling(self):
+        # Dropped, but the job has still succeeded
+        results = JobResults(job_id='a', data=1, summary=Picky('summary', code=7))
+        fixed = _picklable_results(results, logging.getLogger('guard'))
+        assert (fixed.data, fixed.summary, fixed.success) == (1, None, True)
+
     def test_worker_error_survives_pickling(self):
         error = WorkerError('text', error_type='pkg.Cls', traceback='Traceback ...')
         restored = pickle.loads(pickle.dumps(error))

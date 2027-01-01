@@ -115,10 +115,12 @@ Errors
 job never stops its caller or the other jobs of its pool. Only cancellation is raised again, so that it reaches the
 caller.
 
-Two errors come from the jobs machinery itself, not from job code:
+Three errors come from the jobs machinery itself, not from job code:
 
 - :class:`~xtl.jobs.exceptions.SubprocessError`: a batch job's program failed (a non-zero return code) or couldn't
   start; it holds the ``command`` that was run (see :doc:`batch-jobs`).
+- :class:`~xtl.jobs.exceptions.JobFailedError`: the job ran to its end, but its summary says that the results are of no
+  use (see `Summaries`_).
 - :class:`~xtl.jobs.exceptions.WorkerError`: in a process pool, a job's error or data couldn't be sent back to the
   main process, because it can't be pickled. It holds the original error's type and traceback as text. An exception
   class of your own avoids it by being importable and picklable.
@@ -272,6 +274,57 @@ their old modification time.
         def _provenance_outputs(self, result):
             return [artifact(self.config.target, 'text.copy')]
 
+Recorded runs can be found and opened later, also after they were moved, with
+:class:`~xtl.jobs.provenance.runs.JobRun`.
+
+Summaries
+---------
+
+A job that records its runs can also keep the results that matter, *e.g.* the statistics in a program's log file. It
+names a subclass of :class:`~xtl.jobs.provenance.runs.JobSummary`, which has the values as options and reads them in
+``from_run()``:
+
+.. code-block:: python
+
+    from xtl.jobs.provenance import JobSummary, Outcome
+
+
+    class CopySummary(JobSummary):
+        lines: int = Option(..., desc='Lines in the copy')
+
+        @classmethod
+        def from_run(cls, run):
+            return cls(lines=len(run.config.target.read_text().splitlines()))
+
+        def get_outcome(self):
+            return Outcome() if self.lines else Outcome('failed', 'The copy is empty')
+
+        def get_metrics(self):
+            return {'lines': self.lines}
+
+
+    class CopyJob(Job[CopyConfig]):
+        _provenance = True
+        _summary = CopySummary
+
+After each run, the job reads its summary, saves it as ``xtl-summary.json`` in its directory, and returns it as
+``result.summary``. The record gets the saved file, and what ``get_metrics()``, ``get_versions()`` and ``get_files()``
+give, unless a ``_provenance_*()`` method of the job gives the same metric, program or role. The outcome is recorded as
+the metric ``outcome``:
+
+- ``complete``, the default: the job succeeds;
+- ``partial``: the job succeeds, with the text of the outcome as a warning in its log;
+- ``failed``: the job fails with a :class:`~xtl.jobs.exceptions.JobFailedError`.
+
+A failed run is summarized too, as far as its output goes, and keeps its own error. Two kinds of runs have no summary:
+cancelled ones, and those that fail with an error in a directory that existed before, which may hold the output of an
+earlier run. The summary of an earlier run is deleted when a new one starts in the same directory. If a summary can't be
+read or saved, that is reported in the job's log, and the job's outcome stands.
+
+``from_run()`` is called before the record is complete, so it should use only the directory, the configuration and the
+steps of the run, not its status or outputs. It runs in a thread, which isn't counted in the job's resources (see
+:doc:`pools`), so it should be quick: a job with more to compute does that in ``_execute()``.
+
 Class attributes
 ----------------
 
@@ -293,6 +346,9 @@ Class attributes
    * - ``_provenance``
      - ``False``
      - Write a record of each run in the job directory (see `Run records`_); its steps write theirs.
+   * - ``_summary``
+     - ``None``
+     - The class that holds the summary of a run (see `Summaries`_); needs ``_provenance = True``.
    * - ``_resources``
      - ``None``
      - The job type's resource limit, used when its configuration has none (see :doc:`pools`).

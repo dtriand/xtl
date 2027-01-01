@@ -38,11 +38,14 @@ class JobRun:
     :class:`ValueError`.
     """
 
-    def __init__(self, directory: Path | str, record: RunRecord):
+    def __init__(self, directory: Path | str, record: RunRecord, job: Job | None = None):
         """
         :param directory: The job directory of the run, where it is now.
         :param record: The record of the run. See :meth:`open` to read it from the directory.
+        :param job: The job itself, while it runs: :attr:`job_cls` and :attr:`config` are its own.
         """
+        if job is not None:
+            self.job_cls, self.config = type(job), job.config
         self.directory: Path = absolute_path(directory)
         """The job directory of the run, where it is now; its record has the one where it ran."""
         self.record: RunRecord = record
