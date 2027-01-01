@@ -87,8 +87,8 @@ The main tables are:
   a job fails (see :ref:`exit-codes`). In ``[cli.format]``, ``rich = false`` turns off
   colors and styles, ``striped_tables = false`` the dimming of every other row in tables, and
   ``fancy_progress = false`` the different colors for successful, failed and running jobs in progress bars
-- ``[cli.terminal]``: the colors of what the commands print: those of the terminal, or XTL's own with ``style = "xtl"``,
-  for the background in ``theme``
+- ``[cli.terminal]``: the look of the commands and their help: in the colors of the terminal, or XTL's own look with
+  ``style = "xtl"``, in colors for the background in ``theme``
 
 All settings, with their descriptions and default values, are listed in
 :class:`~xtl.config.settings.XTLSettings`, or can be printed with:
