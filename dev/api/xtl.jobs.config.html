@@ -34,7 +34,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
     <link rel="stylesheet" type="text/css" href="../_static/autodoc_pydantic.css" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/cli-help.css?v=b7af7412" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/cli-help.css?v=a8655d62" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/checklist.css?v=95d8aad2" />
   
@@ -526,7 +526,7 @@
 <span id="xtl-jobs-config-module"></span><h1><code class="docutils literal notranslate"><span class="pre">xtl.jobs.config</span></code> module<a class="headerlink" href="#module-xtl.jobs.config" title="Link to this heading">#</a></h1>
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.config.BatchJobConfig">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.config.</span></span><span class="sig-name descname"><span class="pre">BatchJobConfig</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/config.py#L128-L295"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.config.BatchJobConfig" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.config.</span></span><span class="sig-name descname"><span class="pre">BatchJobConfig</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/config.py#L128-L295"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.config.BatchJobConfig" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#xtl.jobs.config.JobConfig" title="xtl.jobs.config.JobConfig"><code class="xref py py-class docutils literal notranslate"><span class="pre">JobConfig</span></code></a></p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="xtl.jobs.config.BatchJobConfig.arguments">
@@ -535,7 +535,7 @@
 
 <dl class="py property">
 <dt class="sig sig-object py" id="xtl.jobs.config.BatchJobConfig.compatible_shells">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">compatible_shells</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#set" title="(in Python v3.15)"><span class="pre">set</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="xtl.jobs.shells.html#xtl.jobs.shells.Shell" title="xtl.jobs.shells.Shell"><span class="pre">Shell</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#xtl.jobs.config.BatchJobConfig.compatible_shells" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">compatible_shells</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#set" title="(in Python v3.15)"><span class="pre">set</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="xtl.jobs.shells.html#xtl.jobs.shells.Shell" title="xtl.jobs.shells.Shell"><span class="pre">Shell</span></a><span class="p"><span class="pre">]</span></span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/config.py#L157-L165"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.config.BatchJobConfig.compatible_shells" title="Link to this definition">#</a></dt>
 <dd><p>List of compatible shell types for this batch job. This is inferred from the
 <cite>templates</cite> field.</p>
 </dd></dl>
@@ -562,7 +562,7 @@
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.config.BatchJobConfig.get_batch">
-<span class="sig-name descname"><span class="pre">get_batch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">context</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dependencies</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">compute_site</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shell</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">programs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/config.py#L233-L264"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.config.BatchJobConfig.get_batch" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">get_batch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">context</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dependencies</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">compute_site</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shell</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">programs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/config.py#L233-L264"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.config.BatchJobConfig.get_batch" title="Link to this definition">#</a></dt>
 <dd><p>A batch file for this configuration, with the template of its shell rendered.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -585,7 +585,7 @@ provide).</p></li>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.config.BatchJobConfig.get_context">
-<span class="sig-name descname"><span class="pre">get_context</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/config.py#L274-L278"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.config.BatchJobConfig.get_context" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">get_context</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/config.py#L274-L278"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.config.BatchJobConfig.get_context" title="Link to this definition">#</a></dt>
 <dd><p>Get the context variables for rendering the batch file template.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -596,7 +596,7 @@ provide).</p></li>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.config.BatchJobConfig.get_file">
-<span class="sig-name descname"><span class="pre">get_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shell</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/config.py#L195-L203"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.config.BatchJobConfig.get_file" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">get_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shell</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/config.py#L195-L203"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.config.BatchJobConfig.get_file" title="Link to this definition">#</a></dt>
 <dd><p>The path of the batch file in a shell: the job directory, the <code class="docutils literal notranslate"><span class="pre">filename</span></code> and the shell’s extension.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -614,7 +614,7 @@ temporary one.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.config.BatchJobConfig.get_template">
-<span class="sig-name descname"><span class="pre">get_template</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shell</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/config.py#L266-L272"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.config.BatchJobConfig.get_template" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">get_template</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shell</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/config.py#L266-L272"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.config.BatchJobConfig.get_template" title="Link to this definition">#</a></dt>
 <dd><p>The template for the content of the batch file in a shell, if there is one.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -667,7 +667,7 @@ context: The context.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.config.BatchJobConfig.select_site_and_shell">
-<span class="sig-name descname"><span class="pre">select_site_and_shell</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dependencies</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/config.py#L167-L183"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.config.BatchJobConfig.select_site_and_shell" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">select_site_and_shell</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dependencies</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/config.py#L167-L183"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.config.BatchJobConfig.select_site_and_shell" title="Link to this definition">#</a></dt>
 <dd><p>The compute site and shell that run this batch job, from the configuration (<code class="docutils literal notranslate"><span class="pre">compute_site</span></code>,
 <code class="docutils literal notranslate"><span class="pre">default_shell</span></code>, the shells of the <code class="docutils literal notranslate"><span class="pre">templates</span></code>) and the job’s dependencies (see
 <code class="xref py py-func docutils literal notranslate"><span class="pre">select_site_and_shell()</span></code>).</p>
@@ -694,13 +694,13 @@ context: The context.</p>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="xtl.jobs.config.BatchJobConfig.stderr">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">stderr</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="headerlink" href="#xtl.jobs.config.BatchJobConfig.stderr" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">stderr</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/config.py#L220-L231"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.config.BatchJobConfig.stderr" title="Link to this definition">#</a></dt>
 <dd><p>Path to the standard error log file for the batch job. None like <code class="docutils literal notranslate"><span class="pre">stdout</span></code>.</p>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="xtl.jobs.config.BatchJobConfig.stdout">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">stdout</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="headerlink" href="#xtl.jobs.config.BatchJobConfig.stdout" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">stdout</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/config.py#L206-L218"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.config.BatchJobConfig.stdout" title="Link to this definition">#</a></dt>
 <dd><p>Path to the standard output log file for the batch job. None while the job directory has no path, as before the
 start of a job in a run directory or a temporary one.</p>
 </dd></dl>
@@ -712,7 +712,7 @@ start of a job in a run directory or a temporary one.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.config.BatchJobConfig.to_slurm">
-<span class="sig-name descname"><span class="pre">to_slurm</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/config.py#L280-L295"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.config.BatchJobConfig.to_slurm" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">to_slurm</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/config.py#L280-L295"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.config.BatchJobConfig.to_slurm" title="Link to this definition">#</a></dt>
 <dd><p>Convert the batch job configuration to a list of SLURM command-line arguments.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
@@ -728,7 +728,7 @@ start of a job in a run directory or a temporary one.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.config.JobConfig">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.config.</span></span><span class="sig-name descname"><span class="pre">JobConfig</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/config.py#L33-L64"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.config.JobConfig" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.config.</span></span><span class="sig-name descname"><span class="pre">JobConfig</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/config.py#L33-L64"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.config.JobConfig" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="xtl_core.options.base.html#xtl_core.options.base.Options" title="xtl_core.options.base.Options"><code class="xref py py-class docutils literal notranslate"><span class="pre">Options</span></code></a></p>
 <p>Base class for job configuration, containing fields common to all jobs.</p>
 <dl class="py attribute">
@@ -779,7 +779,7 @@ context: The context.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.config.SteppedJobConfig">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.config.</span></span><span class="sig-name descname"><span class="pre">SteppedJobConfig</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/config.py#L298-L303"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.config.SteppedJobConfig" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.config.</span></span><span class="sig-name descname"><span class="pre">SteppedJobConfig</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/config.py#L298-L303"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.config.SteppedJobConfig" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#xtl.jobs.config.JobConfig" title="xtl.jobs.config.JobConfig"><code class="xref py py-class docutils literal notranslate"><span class="pre">JobConfig</span></code></a></p>
 <p>Class for passing configuration to a job.</p>
 <dl class="py attribute">
@@ -928,7 +928,7 @@ By Dimitris P. Triandafillidis
 
   <p class="copyright">
     
-      © Copyright 2020-2026, Dimitris P. Triandafillidis.
+      © Copyright 2020-2027, Dimitris P. Triandafillidis.
       <br/>
     
   </p>

@@ -34,7 +34,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
     <link rel="stylesheet" type="text/css" href="../_static/autodoc_pydantic.css" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/cli-help.css?v=b7af7412" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/cli-help.css?v=a8655d62" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/checklist.css?v=95d8aad2" />
   
@@ -506,12 +506,12 @@
 <span id="xtl-jobs-submissions-module"></span><h1><code class="docutils literal notranslate"><span class="pre">xtl.jobs.submissions</span></code> module<a class="headerlink" href="#module-xtl.jobs.submissions" title="Link to this heading">#</a></h1>
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.submissions.JobSubmission">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.submissions.</span></span><span class="sig-name descname"><span class="pre">JobSubmission</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/submissions.py#L17-L80"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.submissions.JobSubmission" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.submissions.</span></span><span class="sig-name descname"><span class="pre">JobSubmission</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/submissions.py#L17-L80"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.submissions.JobSubmission" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="xtl_core.options.base.html#xtl_core.options.base.Options" title="xtl_core.options.base.Options"><code class="xref py py-class docutils literal notranslate"><span class="pre">Options</span></code></a></p>
 <p>Serializable envelope for transporting job execution requests.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.submissions.JobSubmission.apply_settings">
-<span class="sig-name descname"><span class="pre">apply_settings</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/submissions.py#L67-L77"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.submissions.JobSubmission.apply_settings" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">apply_settings</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/submissions.py#L67-L77"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.submissions.JobSubmission.apply_settings" title="Link to this definition">#</a></dt>
 <dd><p>Apply the snapshot of the parent’s settings, if any, to this process’s <code class="docutils literal notranslate"><span class="pre">xtl.settings</span></code>, in place, and add the
 parent’s dependency checks to it.</p>
 <dl class="field-list simple">
@@ -533,7 +533,7 @@ parent’s dependency checks to it.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.submissions.JobSubmission.from_job">
-<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_job</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">job</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/submissions.py#L55-L58"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.submissions.JobSubmission.from_job" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_job</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">job</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/submissions.py#L55-L58"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.submissions.JobSubmission.from_job" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>job</strong> (<a class="reference internal" href="xtl.jobs.jobs.html#xtl.jobs.jobs.Job" title="xtl.jobs.jobs.Job"><em>Job</em></a>)</p>
@@ -551,7 +551,7 @@ parent’s dependency checks to it.</p>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="xtl.jobs.submissions.JobSubmission.job_logger_name">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">job_logger_name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#xtl.jobs.submissions.JobSubmission.job_logger_name" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">job_logger_name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/submissions.py#L60-L65"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.submissions.JobSubmission.job_logger_name" title="Link to this definition">#</a></dt>
 <dd><p>Name of the job’s logger: <cite>logger_name</cite>, or the job’s id if it isn’t set.</p>
 </dd></dl>
 
@@ -606,7 +606,7 @@ context: The context.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.submissions.JobSubmission.to_job">
-<span class="sig-name descname"><span class="pre">to_job</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">logger</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/submissions.py#L79-L80"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.submissions.JobSubmission.to_job" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">to_job</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">logger</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/submissions.py#L79-L80"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.submissions.JobSubmission.to_job" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>logger</strong> (<a class="reference external" href="https://docs.python.org/3/library/logging.html#logging.Logger" title="(in Python v3.15)"><em>Logger</em></a><em> | </em><em>None</em>)</p>
@@ -714,7 +714,7 @@ By Dimitris P. Triandafillidis
 
   <p class="copyright">
     
-      © Copyright 2020-2026, Dimitris P. Triandafillidis.
+      © Copyright 2020-2027, Dimitris P. Triandafillidis.
       <br/>
     
   </p>

@@ -34,7 +34,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
     <link rel="stylesheet" type="text/css" href="../_static/autodoc_pydantic.css" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/cli-help.css?v=b7af7412" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/cli-help.css?v=a8655d62" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/checklist.css?v=95d8aad2" />
   
@@ -474,6 +474,16 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl_core.system.compatibility.OS_LINUX"><code class="docutils literal notranslate"><span class="pre">OS_LINUX</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl_core.system.compatibility.OS_MACOS"><code class="docutils literal notranslate"><span class="pre">OS_MACOS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl_core.system.compatibility.OS_POSIX"><code class="docutils literal notranslate"><span class="pre">OS_POSIX</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl_core.system.compatibility.OS_WINDOWS"><code class="docutils literal notranslate"><span class="pre">OS_WINDOWS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl_core.system.compatibility.PY310_OR_LESS"><code class="docutils literal notranslate"><span class="pre">PY310_OR_LESS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl_core.system.compatibility.PY311_OR_LESS"><code class="docutils literal notranslate"><span class="pre">PY311_OR_LESS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl_core.system.compatibility.PY312_OR_LESS"><code class="docutils literal notranslate"><span class="pre">PY312_OR_LESS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl_core.system.compatibility.PY313_OR_LESS"><code class="docutils literal notranslate"><span class="pre">PY313_OR_LESS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl_core.system.compatibility.PY314_OR_LESS"><code class="docutils literal notranslate"><span class="pre">PY314_OR_LESS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl_core.system.compatibility.PY_VERS"><code class="docutils literal notranslate"><span class="pre">PY_VERS</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#submodules">Submodules</a></li>
 </ul>
             </nav>
@@ -486,8 +496,91 @@
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section id="xtl-core-system-compatibility-package">
-<h1><code class="docutils literal notranslate"><span class="pre">xtl_core.system.compatibility</span></code> package<a class="headerlink" href="#xtl-core-system-compatibility-package" title="Link to this heading">#</a></h1>
+  <section id="module-xtl_core.system.compatibility">
+<span id="xtl-core-system-compatibility-package"></span><h1><code class="docutils literal notranslate"><span class="pre">xtl_core.system.compatibility</span></code> package<a class="headerlink" href="#module-xtl_core.system.compatibility" title="Link to this heading">#</a></h1>
+<p>Central location for various compatibility checks. Stand-ins for what older Python versions lack are in a module per
+version, <em>e.g.</em> <a class="reference internal" href="xtl_core.system.compatibility.py310.html#module-xtl_core.system.compatibility.py310" title="xtl_core.system.compatibility.py310"><code class="xref py py-mod docutils literal notranslate"><span class="pre">xtl_core.system.compatibility.py310</span></code></a>, which goes once that version is no longer supported. What
+they all lack on Windows is in <code class="docutils literal notranslate"><span class="pre">_windows</span></code>, for the functions of <a class="reference internal" href="xtl_core.system.os.html#module-xtl_core.system.os" title="xtl_core.system.os"><code class="xref py py-mod docutils literal notranslate"><span class="pre">xtl_core.system.os</span></code></a>.</p>
+<dl class="py data">
+<dt class="sig sig-object py" id="xtl_core.system.compatibility.OS_LINUX">
+<span class="sig-prename descclassname"><span class="pre">xtl_core.system.compatibility.</span></span><span class="sig-name descname"><span class="pre">OS_LINUX</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#xtl_core.system.compatibility.OS_LINUX" title="Link to this definition">#</a></dt>
+<dd><p>Operating system is Linux</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="xtl_core.system.compatibility.OS_MACOS">
+<span class="sig-prename descclassname"><span class="pre">xtl_core.system.compatibility.</span></span><span class="sig-name descname"><span class="pre">OS_MACOS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#xtl_core.system.compatibility.OS_MACOS" title="Link to this definition">#</a></dt>
+<dd><p>Operating system is macOS</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="xtl_core.system.compatibility.OS_POSIX">
+<span class="sig-prename descclassname"><span class="pre">xtl_core.system.compatibility.</span></span><span class="sig-name descname"><span class="pre">OS_POSIX</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#xtl_core.system.compatibility.OS_POSIX" title="Link to this definition">#</a></dt>
+<dd><p>Operating system is POSIX compliant (Linux or macOS)</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="xtl_core.system.compatibility.OS_WINDOWS">
+<span class="sig-prename descclassname"><span class="pre">xtl_core.system.compatibility.</span></span><span class="sig-name descname"><span class="pre">OS_WINDOWS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#xtl_core.system.compatibility.OS_WINDOWS" title="Link to this definition">#</a></dt>
+<dd><p>Operating system is Windows</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="xtl_core.system.compatibility.PY310_OR_LESS">
+<span class="sig-prename descclassname"><span class="pre">xtl_core.system.compatibility.</span></span><span class="sig-name descname"><span class="pre">PY310_OR_LESS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#xtl_core.system.compatibility.PY310_OR_LESS" title="Link to this definition">#</a></dt>
+<dd><p>Python version is 3.10 or less</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="xtl_core.system.compatibility.PY311_OR_LESS">
+<span class="sig-prename descclassname"><span class="pre">xtl_core.system.compatibility.</span></span><span class="sig-name descname"><span class="pre">PY311_OR_LESS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#xtl_core.system.compatibility.PY311_OR_LESS" title="Link to this definition">#</a></dt>
+<dd><p>Python version is 3.11 or less</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="xtl_core.system.compatibility.PY312_OR_LESS">
+<span class="sig-prename descclassname"><span class="pre">xtl_core.system.compatibility.</span></span><span class="sig-name descname"><span class="pre">PY312_OR_LESS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#xtl_core.system.compatibility.PY312_OR_LESS" title="Link to this definition">#</a></dt>
+<dd><p>Python version is 3.12 or less</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="xtl_core.system.compatibility.PY313_OR_LESS">
+<span class="sig-prename descclassname"><span class="pre">xtl_core.system.compatibility.</span></span><span class="sig-name descname"><span class="pre">PY313_OR_LESS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#xtl_core.system.compatibility.PY313_OR_LESS" title="Link to this definition">#</a></dt>
+<dd><p>Python version is 3.13 or less</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="xtl_core.system.compatibility.PY314_OR_LESS">
+<span class="sig-prename descclassname"><span class="pre">xtl_core.system.compatibility.</span></span><span class="sig-name descname"><span class="pre">PY314_OR_LESS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#xtl_core.system.compatibility.PY314_OR_LESS" title="Link to this definition">#</a></dt>
+<dd><p>Python version is 3.14 or less</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="xtl_core.system.compatibility.PY_VERS">
+<span class="sig-prename descclassname"><span class="pre">xtl_core.system.compatibility.</span></span><span class="sig-name descname"><span class="pre">PY_VERS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#xtl_core.system.compatibility.PY_VERS" title="Link to this definition">#</a></dt>
+<dd><p>Version tuple for the current Python interpreter</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
 <section id="submodules">
 <h2>Submodules<a class="headerlink" href="#submodules" title="Link to this heading">#</a></h2>
 <div class="toctree-wrapper compound">
@@ -564,6 +657,16 @@
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl_core.system.compatibility.OS_LINUX"><code class="docutils literal notranslate"><span class="pre">OS_LINUX</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl_core.system.compatibility.OS_MACOS"><code class="docutils literal notranslate"><span class="pre">OS_MACOS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl_core.system.compatibility.OS_POSIX"><code class="docutils literal notranslate"><span class="pre">OS_POSIX</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl_core.system.compatibility.OS_WINDOWS"><code class="docutils literal notranslate"><span class="pre">OS_WINDOWS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl_core.system.compatibility.PY310_OR_LESS"><code class="docutils literal notranslate"><span class="pre">PY310_OR_LESS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl_core.system.compatibility.PY311_OR_LESS"><code class="docutils literal notranslate"><span class="pre">PY311_OR_LESS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl_core.system.compatibility.PY312_OR_LESS"><code class="docutils literal notranslate"><span class="pre">PY312_OR_LESS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl_core.system.compatibility.PY313_OR_LESS"><code class="docutils literal notranslate"><span class="pre">PY313_OR_LESS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl_core.system.compatibility.PY314_OR_LESS"><code class="docutils literal notranslate"><span class="pre">PY314_OR_LESS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#xtl_core.system.compatibility.PY_VERS"><code class="docutils literal notranslate"><span class="pre">PY_VERS</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#submodules">Submodules</a></li>
 </ul>
   </nav></div>
@@ -589,7 +692,7 @@ By Dimitris P. Triandafillidis
 
   <p class="copyright">
     
-      © Copyright 2020-2026, Dimitris P. Triandafillidis.
+      © Copyright 2020-2027, Dimitris P. Triandafillidis.
       <br/>
     
   </p>

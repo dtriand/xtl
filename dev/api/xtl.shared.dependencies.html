@@ -34,7 +34,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
     <link rel="stylesheet" type="text/css" href="../_static/autodoc_pydantic.css" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/cli-help.css?v=b7af7412" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/cli-help.css?v=a8655d62" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/checklist.css?v=95d8aad2" />
   
@@ -499,12 +499,12 @@
 <p>Python packages that xtl only installs with one of its extras, <code class="docutils literal notranslate"><span class="pre">xtl[extra]</span></code> or <code class="docutils literal notranslate"><span class="pre">xtl[all]</span></code>.</p>
 <dl class="py exception">
 <dt class="sig sig-object py" id="xtl.shared.dependencies.MissingDependencyError">
-<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.shared.dependencies.</span></span><span class="sig-name descname"><span class="pre">MissingDependencyError</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/shared/dependencies.py#L10-L23"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.dependencies.MissingDependencyError" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.shared.dependencies.</span></span><span class="sig-name descname"><span class="pre">MissingDependencyError</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/shared/dependencies.py#L10-L23"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.dependencies.MissingDependencyError" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ModuleNotFoundError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ModuleNotFoundError</span></code></a></p>
 <p>A package is missing that one of xtl’s extras installs.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.shared.dependencies.MissingDependencyError.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extra</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/shared/dependencies.py#L15-L23"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.dependencies.MissingDependencyError.__init__" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extra</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/shared/dependencies.py#L15-L23"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.dependencies.MissingDependencyError.__init__" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -520,7 +520,7 @@
 
 <dl class="py function">
 <dt class="sig sig-object py" id="xtl.shared.dependencies.missing_dependency_message">
-<span class="sig-prename descclassname"><span class="pre">xtl.shared.dependencies.</span></span><span class="sig-name descname"><span class="pre">missing_dependency_message</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">user</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">package</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extra</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/shared/dependencies.py#L26-L34"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.dependencies.missing_dependency_message" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">xtl.shared.dependencies.</span></span><span class="sig-name descname"><span class="pre">missing_dependency_message</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">user</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">package</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extra</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/shared/dependencies.py#L26-L34"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.dependencies.missing_dependency_message" title="Link to this definition">#</a></dt>
 <dd><p>What is missing, and how to install it.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -538,7 +538,7 @@
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.shared.dependencies.requires_extra">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.shared.dependencies.</span></span><span class="sig-name descname"><span class="pre">requires_extra</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/shared/dependencies.py#L37-L71"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.dependencies.requires_extra" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.shared.dependencies.</span></span><span class="sig-name descname"><span class="pre">requires_extra</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/shared/dependencies.py#L37-L71"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.dependencies.requires_extra" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>Context manager for the imports of optional packages. If one of them is not installed, it raises a
 <a class="reference internal" href="#xtl.shared.dependencies.MissingDependencyError" title="xtl.shared.dependencies.MissingDependencyError"><code class="xref py py-class docutils literal notranslate"><span class="pre">MissingDependencyError</span></code></a> that says how to install it:</p>
@@ -550,7 +550,7 @@
 and pyFAI (in <code class="docutils literal notranslate"><span class="pre">all</span></code>) asks for <code class="docutils literal notranslate"><span class="pre">all</span></code>, so that one installation is enough.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.shared.dependencies.requires_extra.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">extra</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/shared/dependencies.py#L51-L56"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.dependencies.requires_extra.__init__" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">extra</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/shared/dependencies.py#L51-L56"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.shared.dependencies.requires_extra.__init__" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>extra</strong> (<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><em>Literal</em></a><em>[</em><em>'extra'</em><em>, </em><em>'all'</em><em>]</em>) – The extra of xtl that installs the packages imported in the block</p>
@@ -642,7 +642,7 @@ By Dimitris P. Triandafillidis
 
   <p class="copyright">
     
-      © Copyright 2020-2026, Dimitris P. Triandafillidis.
+      © Copyright 2020-2027, Dimitris P. Triandafillidis.
       <br/>
     
   </p>

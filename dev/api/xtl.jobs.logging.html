@@ -34,7 +34,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
     <link rel="stylesheet" type="text/css" href="../_static/autodoc_pydantic.css" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/cli-help.css?v=b7af7412" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/cli-help.css?v=a8655d62" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/checklist.css?v=95d8aad2" />
   
@@ -570,7 +570,7 @@
 and the handler that sends the records of worker processes back to the parent.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.logging.FileHandlerConfig">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">FileHandlerConfig</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L199-L224"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.FileHandlerConfig" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">FileHandlerConfig</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L199-L224"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.FileHandlerConfig" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#xtl.jobs.logging.HandlerConfig" title="xtl.jobs.logging.HandlerConfig"><code class="xref py py-class docutils literal notranslate"><span class="pre">HandlerConfig</span></code></a></p>
 <p>Configuration for a file handler.</p>
 <dl class="py attribute">
@@ -585,7 +585,7 @@ and the handler that sends the records of worker processes back to the parent.</
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.logging.FileHandlerConfig.get_handler">
-<span class="sig-name descname"><span class="pre">get_handler</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L209-L224"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.FileHandlerConfig.get_handler" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">get_handler</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L209-L224"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.FileHandlerConfig.get_handler" title="Link to this definition">#</a></dt>
 <dd><p>Create a file handler based on the current configuration.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
@@ -644,7 +644,7 @@ context: The context.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.logging.HandlerConfig">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">HandlerConfig</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L52-L154"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.HandlerConfig" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">HandlerConfig</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L52-L154"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.HandlerConfig" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="xtl_core.options.base.html#xtl_core.options.base.Options" title="xtl_core.options.base.Options"><code class="xref py py-class docutils literal notranslate"><span class="pre">Options</span></code></a></p>
 <p>Base configuration for a logging handler.</p>
 <p>A config is data: dumped, it names the handler class by its import path and its own config class under
@@ -657,7 +657,7 @@ context: The context.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.logging.HandlerConfig.fill">
-<span class="sig-name descname"><span class="pre">fill</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L119-L148"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.HandlerConfig.fill" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">fill</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L119-L148"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.HandlerConfig.fill" title="Link to this definition">#</a></dt>
 <dd><p>A copy of this config with the placeholders filled in: in every string field, except <code class="docutils literal notranslate"><span class="pre">format</span></code>, and in the
 string values of <code class="docutils literal notranslate"><span class="pre">options</span></code>. Only <a class="reference internal" href="#xtl.jobs.logging.HandlerConfig.PLACEHOLDERS" title="xtl.jobs.logging.HandlerConfig.PLACEHOLDERS"><code class="xref py py-attr docutils literal notranslate"><span class="pre">PLACEHOLDERS</span></code></a> are replaced; other braces are left alone.</p>
 <dl class="field-list simple">
@@ -680,7 +680,7 @@ string values of <code class="docutils literal notranslate"><span class="pre">op
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.logging.HandlerConfig.from_spec">
-<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_spec</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L86-L99"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.HandlerConfig.from_spec" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_spec</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L86-L99"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.HandlerConfig.from_spec" title="Link to this definition">#</a></dt>
 <dd><p>Restore a config dumped by <a class="reference internal" href="#xtl.jobs.logging.HandlerConfig.to_spec" title="xtl.jobs.logging.HandlerConfig.to_spec"><code class="xref py py-meth docutils literal notranslate"><span class="pre">to_spec()</span></code></a>, as the class named by <code class="docutils literal notranslate"><span class="pre">config_cls</span></code> (default:
 <a class="reference internal" href="#xtl.jobs.logging.HandlerConfig" title="xtl.jobs.logging.HandlerConfig"><code class="xref py py-class docutils literal notranslate"><span class="pre">HandlerConfig</span></code></a>).</p>
 <dl class="field-list simple">
@@ -698,7 +698,7 @@ string values of <code class="docutils literal notranslate"><span class="pre">op
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.logging.HandlerConfig.get_handler">
-<span class="sig-name descname"><span class="pre">get_handler</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L101-L114"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.HandlerConfig.get_handler" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">get_handler</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L101-L114"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.HandlerConfig.get_handler" title="Link to this definition">#</a></dt>
 <dd><p>Create a logging handler based on the current configuration.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
@@ -760,7 +760,7 @@ context: The context.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.logging.HandlerConfig.to_spec">
-<span class="sig-name descname"><span class="pre">to_spec</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'python'</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L76-L84"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.HandlerConfig.to_spec" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">to_spec</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'python'</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L76-L84"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.HandlerConfig.to_spec" title="Link to this definition">#</a></dt>
 <dd><p>Dump this config with its config class under <code class="docutils literal notranslate"><span class="pre">config_cls</span></code>, for <a class="reference internal" href="#xtl.jobs.logging.HandlerConfig.from_spec" title="xtl.jobs.logging.HandlerConfig.from_spec"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_spec()</span></code></a> to restore.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -776,7 +776,7 @@ context: The context.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.logging.JobFileHandlerConfig">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">JobFileHandlerConfig</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L227-L250"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.JobFileHandlerConfig" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">JobFileHandlerConfig</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L227-L250"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.JobFileHandlerConfig" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#xtl.jobs.logging.FileHandlerConfig" title="xtl.jobs.logging.FileHandlerConfig"><code class="xref py py-class docutils literal notranslate"><span class="pre">FileHandlerConfig</span></code></a></p>
 <p>A log file in each job’s directory, with the job’s and its steps’ records down to DEBUG. Add it to a pool with
 <code class="docutils literal notranslate"><span class="pre">pool.add_job_handler(JobFileHandlerConfig(),</span> <span class="pre">name='file')</span></code>. The file goes with the directory when the job
@@ -793,7 +793,7 @@ succeeds (unless files are kept) and stays when it fails.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.logging.JobFileHandlerConfig.get_handler">
-<span class="sig-name descname"><span class="pre">get_handler</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L242-L250"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.JobFileHandlerConfig.get_handler" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">get_handler</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L242-L250"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.JobFileHandlerConfig.get_handler" title="Link to this definition">#</a></dt>
 <dd><p>Create the file handler, and the file’s directory if it doesn’t exist yet.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
@@ -848,7 +848,7 @@ context: The context.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.logging.JobNameFilter">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">JobNameFilter</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L430-L499"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.JobNameFilter" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">JobNameFilter</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L430-L499"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.JobNameFilter" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/library/logging.html#logging.Filter" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Filter</span></code></a></p>
 <p>Sets <code class="docutils literal notranslate"><span class="pre">record.job</span></code>, the name of the record’s logger as shown on screen, relative to a base logger:</p>
 <ul class="simple">
@@ -860,7 +860,7 @@ e.g. <code class="docutils literal notranslate"><span class="pre">Talker|01.2</s
 <p>The filter lets every record through.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.logging.JobNameFilter.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">base</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L442-L449"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.JobNameFilter.__init__" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">base</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L442-L449"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.JobNameFilter.__init__" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -873,7 +873,7 @@ e.g. <code class="docutils literal notranslate"><span class="pre">Talker|01.2</s
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.logging.JobNameFilter.display_name">
-<span class="sig-name descname"><span class="pre">display_name</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L465-L495"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.JobNameFilter.display_name" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">display_name</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L465-L495"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.JobNameFilter.display_name" title="Link to this definition">#</a></dt>
 <dd><p>The name of a logger as shown on screen.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -887,7 +887,7 @@ e.g. <code class="docutils literal notranslate"><span class="pre">Talker|01.2</s
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.logging.JobNameFilter.filter">
-<span class="sig-name descname"><span class="pre">filter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">record</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L497-L499"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.JobNameFilter.filter" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">filter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">record</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L497-L499"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.JobNameFilter.filter" title="Link to this definition">#</a></dt>
 <dd><p>Determine if the specified record is to be logged.</p>
 <p>Returns True if the record should be logged, or False otherwise.
 If deemed appropriate, the record may be modified in-place.</p>
@@ -903,7 +903,7 @@ If deemed appropriate, the record may be modified in-place.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.logging.JobNameFilter.for_logger">
-<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">for_logger</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">logger</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L451-L463"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.JobNameFilter.for_logger" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">for_logger</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">logger</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L451-L463"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.JobNameFilter.for_logger" title="Link to this definition">#</a></dt>
 <dd><p>The filter for the handlers of a logger: with a label, the logger is the base (a pool); without one, its
 parent is, so that a job is named by its id and its steps by <code class="docutils literal notranslate"><span class="pre">&lt;job_id&gt;.&lt;i&gt;</span></code>.</p>
 <dl class="field-list simple">
@@ -923,12 +923,12 @@ parent is, so that a job is named by its id and its steps by <code class="docuti
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.logging.LoggerConfig">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">LoggerConfig</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L293-L366"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.LoggerConfig" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">LoggerConfig</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L293-L366"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.LoggerConfig" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="xtl_core.options.base.html#xtl_core.options.base.Options" title="xtl_core.options.base.Options"><code class="xref py py-class docutils literal notranslate"><span class="pre">Options</span></code></a></p>
 <p>Configuration for a Job logger.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.logging.LoggerConfig.configure">
-<span class="sig-name descname"><span class="pre">configure</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">logger</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L327-L366"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.LoggerConfig.configure" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">configure</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">logger</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L327-L366"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.LoggerConfig.configure" title="Link to this definition">#</a></dt>
 <dd><p>Configure the given logger based on this configuration. Handlers built from configs
 are tagged with a <code class="docutils literal notranslate"><span class="pre">_xtl_owned</span></code> attribute, and live handlers with <code class="docutils literal notranslate"><span class="pre">_xtl_live</span></code>; both
 are replaced on consecutive calls of this method (only the former are closed). Other
@@ -996,7 +996,7 @@ context: The context.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.logging.LoggingFormat">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">LoggingFormat</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L22-L38"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.LoggingFormat" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">LoggingFormat</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L22-L38"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.LoggingFormat" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="xtl_core.options.base.html#xtl_core.options.base.Options" title="xtl_core.options.base.Options"><code class="xref py py-class docutils literal notranslate"><span class="pre">Options</span></code></a></p>
 <p>Configuration for the logging format.</p>
 <dl class="py attribute">
@@ -1011,7 +1011,7 @@ context: The context.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.logging.LoggingFormat.get_formatter">
-<span class="sig-name descname"><span class="pre">get_formatter</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L32-L38"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.LoggingFormat.get_formatter" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">get_formatter</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L32-L38"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.LoggingFormat.get_formatter" title="Link to this definition">#</a></dt>
 <dd><p>Create a logging formatter based on the current configuration.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
@@ -1056,7 +1056,7 @@ context: The context.</p>
 
 <dl class="py exception">
 <dt class="sig sig-object py" id="xtl.jobs.logging.MissingPlaceholderError">
-<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">MissingPlaceholderError</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L41-L45"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.MissingPlaceholderError" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">MissingPlaceholderError</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L41-L45"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.MissingPlaceholderError" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ValueError</span></code></a></p>
 <p>A handler spec uses a placeholder that has no value for this job, e.g. <code class="docutils literal notranslate"><span class="pre">{job_directory}</span></code> for a job without a
 directory.</p>
@@ -1070,13 +1070,13 @@ directory.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.logging.RelayHandler">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">RelayHandler</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L505-L531"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.RelayHandler" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">RelayHandler</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L505-L531"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.RelayHandler" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/library/logging.handlers.html#logging.handlers.QueueHandler" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">QueueHandler</span></code></a></p>
 <p>The sink of a worker process: puts every record on a queue as a JSON-safe dict (<a class="reference internal" href="#xtl.jobs.logging.RelayHandler.record_to_dict" title="xtl.jobs.logging.RelayHandler.record_to_dict"><code class="xref py py-meth docutils literal notranslate"><span class="pre">record_to_dict()</span></code></a>), for the
 parent to re-emit.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.logging.RelayHandler.prepare">
-<span class="sig-name descname"><span class="pre">prepare</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">record</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L511-L512"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.RelayHandler.prepare" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">prepare</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">record</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L511-L512"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.RelayHandler.prepare" title="Link to this definition">#</a></dt>
 <dd><p>Prepare a record for queuing. The object returned by this method is
 enqueued.</p>
 <p>The base implementation formats the record to merge the message and
@@ -1100,7 +1100,7 @@ of the record while leaving the original intact.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.logging.RelayHandler.record_to_dict">
-<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">record_to_dict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">record</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L514-L531"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.RelayHandler.record_to_dict" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">record_to_dict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">record</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L514-L531"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.RelayHandler.record_to_dict" title="Link to this definition">#</a></dt>
 <dd><p>Convert a log record to a JSON-safe dict, for the parent process to re-emit
 (<code class="xref py py-meth docutils literal notranslate"><span class="pre">xtl.jobs.pools.MultiprocessPool._relay_log()</span></code>). The message is formatted with its arguments, the
 traceback is kept as text, and any other value that JSON can’t hold is turned into a string.</p>
@@ -1121,12 +1121,12 @@ traceback is kept as text, and any other value that JSON can’t hold is turned 
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl.jobs.logging.StreamHandlerConfig">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">StreamHandlerConfig</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L157-L196"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.StreamHandlerConfig" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">StreamHandlerConfig</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L157-L196"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.StreamHandlerConfig" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#xtl.jobs.logging.HandlerConfig" title="xtl.jobs.logging.HandlerConfig"><code class="xref py py-class docutils literal notranslate"><span class="pre">HandlerConfig</span></code></a></p>
 <p>Configuration for a stream handler.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl.jobs.logging.StreamHandlerConfig.get_handler">
-<span class="sig-name descname"><span class="pre">get_handler</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L178-L196"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.StreamHandlerConfig.get_handler" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">get_handler</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L178-L196"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.StreamHandlerConfig.get_handler" title="Link to this definition">#</a></dt>
 <dd><p>Create a stream handler based on the current configuration.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
@@ -1185,7 +1185,7 @@ context: The context.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="xtl.jobs.logging.clear_default_level">
-<span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">clear_default_level</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">handler</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L266-L274"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.clear_default_level" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">clear_default_level</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">handler</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L266-L274"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.clear_default_level" title="Link to this definition">#</a></dt>
 <dd><p>Take back a level given by <a class="reference internal" href="#xtl.jobs.logging.set_default_level" title="xtl.jobs.logging.set_default_level"><code class="xref py py-func docutils literal notranslate"><span class="pre">set_default_level()</span></code></a>, so that a handler is left as it came.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1199,7 +1199,7 @@ context: The context.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="xtl.jobs.logging.get_logger_config">
-<span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">get_logger_config</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">level</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L369-L385"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.get_logger_config" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">get_logger_config</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">level</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L369-L385"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.get_logger_config" title="Link to this definition">#</a></dt>
 <dd><p>Get a LoggerConfig instance for configuring job and pool loggers.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1213,7 +1213,7 @@ context: The context.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="xtl.jobs.logging.pass_through">
-<span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">pass_through</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">logger</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L388-L397"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.pass_through" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">pass_through</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">logger</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L388-L397"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.pass_through" title="Link to this definition">#</a></dt>
 <dd><p>Make a logger pass its records up the tree: remove the handlers xtl installed on it (others are kept), reset its
 level, so that it inherits its parent’s, and let it propagate.</p>
 <dl class="field-list simple">
@@ -1228,7 +1228,7 @@ level, so that it inherits its parent’s, and let it propagate.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="xtl.jobs.logging.pool_label">
-<span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">pool_label</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">segment</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L414-L427"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.pool_label" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">pool_label</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">segment</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L414-L427"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.pool_label" title="Link to this definition">#</a></dt>
 <dd><p>How a pool’s logger segment is shown on screen, without the pool’s id: <code class="docutils literal notranslate"><span class="pre">&lt;Cls&gt;|&lt;name&gt;</span></code> for a named pool
 (<code class="docutils literal notranslate"><span class="pre">&lt;Cls&gt;|&lt;name&gt;#&lt;pool_id&gt;</span></code>), <code class="docutils literal notranslate"><span class="pre">&lt;Cls&gt;</span></code> for an unnamed one (<code class="docutils literal notranslate"><span class="pre">&lt;Cls&gt;#&lt;pool_id&gt;</span></code>).</p>
 <dl class="field-list simple">
@@ -1246,7 +1246,7 @@ level, so that it inherits its parent’s, and let it propagate.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="xtl.jobs.logging.register_pool_class">
-<span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">register_pool_class</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L405-L411"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.register_pool_class" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">register_pool_class</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L405-L411"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.register_pool_class" title="Link to this definition">#</a></dt>
 <dd><p>Register the name of a pool class, so that <a class="reference internal" href="#xtl.jobs.logging.JobNameFilter" title="xtl.jobs.logging.JobNameFilter"><code class="xref py py-class docutils literal notranslate"><span class="pre">JobNameFilter</span></code></a> recognizes the loggers of its pools.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1260,7 +1260,7 @@ level, so that it inherits its parent’s, and let it propagate.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="xtl.jobs.logging.set_default_level">
-<span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">set_default_level</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">handler</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">level</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/src/xtl/jobs/logging.py#L253-L263"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.set_default_level" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">xtl.jobs.logging.</span></span><span class="sig-name descname"><span class="pre">set_default_level</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">handler</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">level</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/src/xtl/jobs/logging.py#L253-L263"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl.jobs.logging.set_default_level" title="Link to this definition">#</a></dt>
 <dd><p>Give a handler without a level of its own (NOTSET) a level, marked so that <a class="reference internal" href="#xtl.jobs.logging.clear_default_level" title="xtl.jobs.logging.clear_default_level"><code class="xref py py-func docutils literal notranslate"><span class="pre">clear_default_level()</span></code></a> can take it
 back when the handler is removed. A handler with a level keeps it.</p>
 <dl class="field-list simple">
@@ -1428,7 +1428,7 @@ By Dimitris P. Triandafillidis
 
   <p class="copyright">
     
-      © Copyright 2020-2026, Dimitris P. Triandafillidis.
+      © Copyright 2020-2027, Dimitris P. Triandafillidis.
       <br/>
     
   </p>

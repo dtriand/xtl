@@ -34,7 +34,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
     <link rel="stylesheet" type="text/css" href="../_static/autodoc_pydantic.css" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/cli-help.css?v=b7af7412" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/cli-help.css?v=a8655d62" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/checklist.css?v=95d8aad2" />
   
@@ -511,7 +511,7 @@ it can’t be determined).</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="xtl_core.system.os.OSInfo">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl_core.system.os.</span></span><span class="sig-name descname"><span class="pre">OSInfo</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/packages/xtl-core/src/xtl_core/system/os/__init__.py#L43-L55"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl_core.system.os.OSInfo" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">xtl_core.system.os.</span></span><span class="sig-name descname"><span class="pre">OSInfo</span></span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/packages/xtl-core/src/xtl_core/system/os/__init__.py#L43-L55"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl_core.system.os.OSInfo" title="Link to this definition">#</a></dt>
 <dd><p>An operating system. As text, it’s both: <code class="docutils literal notranslate"><span class="pre">Ubuntu</span> <span class="pre">24.04</span></code>.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="xtl_core.system.os.OSInfo.__new__">
@@ -543,7 +543,7 @@ it can’t be determined).</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="xtl_core.system.os.create_private_directory">
-<span class="sig-prename descclassname"><span class="pre">xtl_core.system.os.</span></span><span class="sig-name descname"><span class="pre">create_private_directory</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/packages/xtl-core/src/xtl_core/system/os/__init__.py#L117-L157"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl_core.system.os.create_private_directory" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">xtl_core.system.os.</span></span><span class="sig-name descname"><span class="pre">create_private_directory</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/packages/xtl-core/src/xtl_core/system/os/__init__.py#L117-L157"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl_core.system.os.create_private_directory" title="Link to this definition">#</a></dt>
 <dd><p>Create a directory that only the current user has access to, with its parents, or check that one that exists is safe
 to use. This is for places where any user can create it first, such as <code class="docutils literal notranslate"><span class="pre">/tmp</span></code>.</p>
 <p>On Windows, a new directory has the permissions of the one that it’s in, and whether others can write to it isn’t
@@ -570,7 +570,7 @@ program as one.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="xtl_core.system.os.get_os_info">
-<span class="sig-prename descclassname"><span class="pre">xtl_core.system.os.</span></span><span class="sig-name descname"><span class="pre">get_os_info</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/packages/xtl-core/src/xtl_core/system/os/__init__.py#L58-L72"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl_core.system.os.get_os_info" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">xtl_core.system.os.</span></span><span class="sig-name descname"><span class="pre">get_os_info</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/packages/xtl-core/src/xtl_core/system/os/__init__.py#L58-L72"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl_core.system.os.get_os_info" title="Link to this definition">#</a></dt>
 <dd><p>The name and version of the operating system that the program runs on.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -581,7 +581,7 @@ program as one.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="xtl_core.system.os.get_user_id">
-<span class="sig-prename descclassname"><span class="pre">xtl_core.system.os.</span></span><span class="sig-name descname"><span class="pre">get_user_id</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/packages/xtl-core/src/xtl_core/system/os/__init__.py#L90-L96"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl_core.system.os.get_user_id" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">xtl_core.system.os.</span></span><span class="sig-name descname"><span class="pre">get_user_id</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/packages/xtl-core/src/xtl_core/system/os/__init__.py#L90-L96"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl_core.system.os.get_user_id" title="Link to this definition">#</a></dt>
 <dd><p>The number of the user that the program runs as, or None on Windows, which has none.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -592,7 +592,7 @@ program as one.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="xtl_core.system.os.get_username">
-<span class="sig-prename descclassname"><span class="pre">xtl_core.system.os.</span></span><span class="sig-name descname"><span class="pre">get_username</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/packages/xtl-core/src/xtl_core/system/os/__init__.py#L75-L87"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl_core.system.os.get_username" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">xtl_core.system.os.</span></span><span class="sig-name descname"><span class="pre">get_username</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/packages/xtl-core/src/xtl_core/system/os/__init__.py#L75-L87"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl_core.system.os.get_username" title="Link to this definition">#</a></dt>
 <dd><p>The name of the user that the program runs as, or None if there is none, <em>e.g.</em> in some containers. It’s for
 messages and records: it comes from the environment (<code class="docutils literal notranslate"><span class="pre">LOGNAME</span></code>, <code class="docutils literal notranslate"><span class="pre">USER</span></code>, …) if that has one. To tell users
 apart, use <a class="reference internal" href="#xtl_core.system.os.get_user_id" title="xtl_core.system.os.get_user_id"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_user_id()</span></code></a> or <a class="reference internal" href="#xtl_core.system.os.is_owned_by_user" title="xtl_core.system.os.is_owned_by_user"><code class="xref py py-func docutils literal notranslate"><span class="pre">is_owned_by_user()</span></code></a>.</p>
@@ -605,7 +605,7 @@ apart, use <a class="reference internal" href="#xtl_core.system.os.get_user_id" 
 
 <dl class="py function">
 <dt class="sig sig-object py" id="xtl_core.system.os.is_owned_by_user">
-<span class="sig-prename descclassname"><span class="pre">xtl_core.system.os.</span></span><span class="sig-name descname"><span class="pre">is_owned_by_user</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/master/packages/xtl-core/src/xtl_core/system/os/__init__.py#L99-L114"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl_core.system.os.is_owned_by_user" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">xtl_core.system.os.</span></span><span class="sig-name descname"><span class="pre">is_owned_by_user</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference external" href="https://github.com/dtriand/xtl/blob/8a5860ea8a965647c4cbc5724e89b99f372b3caa/packages/xtl-core/src/xtl_core/system/os/__init__.py#L99-L114"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#xtl_core.system.os.is_owned_by_user" title="Link to this definition">#</a></dt>
 <dd><p>Whether a file or directory belongs to the user that the program runs as. For a symbolic link, this is about the link
 itself. On Windows, what a program creates that was started as administrator belongs to all administrators, so it
 only counts in such a program.</p>
@@ -755,7 +755,7 @@ By Dimitris P. Triandafillidis
 
   <p class="copyright">
     
-      © Copyright 2020-2026, Dimitris P. Triandafillidis.
+      © Copyright 2020-2027, Dimitris P. Triandafillidis.
       <br/>
     
   </p>
