@@ -32,7 +32,6 @@ from typing import NamedTuple
 
 from docutils import nodes
 from docutils.parsers.rst import directives
-from docutils.statemachine import StringList
 from sphinx.util.docutils import SphinxDirective
 
 
@@ -62,14 +61,14 @@ class _ShellTabsDirective(SphinxDirective):
     Tabs with the commands of each shell.
     """
 
-    def commands(self) -> dict[str, str]:
+    def get_commands(self) -> dict[str, str]:
         """
         The commands by the sync keys of their shells, one per line.
         """
         raise NotImplementedError
 
     def run(self) -> list[nodes.Node]:
-        commands = self.commands()
+        commands = self.get_commands()
         lines = ['.. tab-set::', '   :sync-group: shell', '']
         for key, shell in SHELLS.items():
             lines += [
@@ -81,10 +80,7 @@ class _ShellTabsDirective(SphinxDirective):
                 *(f'         {shell.prompt}{line}' for line in commands[key].strip().splitlines()),
                 '',
             ]
-
-        container = nodes.container()
-        self.state.nested_parse(StringList(lines, source=self.get_source_info()[0]), self.content_offset, container)
-        return container.children
+        return self.parse_text_to_nodes('\n'.join(lines))
 
 
 class SetEnvDirective(_ShellTabsDirective):
@@ -98,7 +94,7 @@ class SetEnvDirective(_ShellTabsDirective):
     final_argument_whitespace = True
     option_spec = {'windows': directives.unchanged}
 
-    def commands(self) -> dict[str, str]:
+    def get_commands(self) -> dict[str, str]:
         name, value = self.arguments
         windows = self.options.get('windows', value)
         return {
@@ -114,7 +110,7 @@ class ShellCommandDirective(_ShellTabsDirective):
 
     option_spec = {key: directives.unchanged_required for key in SHELLS}
 
-    def commands(self) -> dict[str, str]:
+    def get_commands(self) -> dict[str, str]:
         if missing := [key for key in SHELLS if key not in self.options]:
             raise self.error(f'No command for: {", ".join(missing)}')
         return self.options

@@ -54,5 +54,17 @@ An, admittedly incomplete, API and CLI documentation is available at
 - Source code: [github.com/dtriand/xtl](https://github.com/dtriand/xtl)
 - Issue tracker: [github.com/dtriand/xtl/issues](https://github.com/dtriand/xtl/issues)
 
+To set up a copy of the repository for development with [uv](https://docs.astral.sh/uv/), run
+`uv sync --all-packages --all-extras --all-groups` and activate the environment in `.venv`. `just` then lists the
+commands for everyday tasks, *e.g.*:
+
+| Command | What it does |
+|---|---|
+| `just test tests/cli` | Run the tests, or only some of them |
+| `just lint` | Check and format all files |
+| `just types` | Check the types of `xtl-core` |
+| `just docs` | Build the documentation |
+| `just check` | All of the above, before a push |
+
 ## License
 XTL is licensed under GNU GPLv3 or later.

@@ -783,6 +783,19 @@ class Options(BaseModel):
         by_alias: bool | None = None,
         by_name: bool | None = None,
     ):
+        """
+        Create a new |Options| object from a dictionary or another object, and validate it. All parameters are those of
+        :meth:`pydantic.BaseModel.model_validate`.
+
+        :param obj: The object to validate.
+        :param strict: Whether to keep types strictly, without converting values.
+        :param extra: Whether to ignore, allow or forbid names that are not options.
+        :param from_attributes: Whether to read the values from the attributes of the object.
+        :param context: Additional context for the validators.
+        :param by_alias: Whether to look for the aliases of the options.
+        :param by_name: Whether to look for the names of the options.
+        :raises OptionsValidationError: A value is not valid.
+        """
         try:
             return super().model_validate(
                 obj,
