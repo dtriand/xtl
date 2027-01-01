@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 from xtl.cli.utilities import epilog
 from xtl.cli.utilities.examples import get_examples
-from xtl.cli.utilities.help import set_help_option
+from xtl.cli.utilities.help import set_up_help
 from xtl.shared.cli import Caller, ExitCode
 from xtl.shared.cli.logging import CommandLog
 from xtl.shared.dependencies import MissingDependencyError, missing_dependency_message
@@ -161,7 +161,7 @@ def _fill_links(text: str) -> str:
 
     def fill(match: re.Match) -> str:
         link = LINKS.get(match[1])
-        return f'[magenta]{link.to_rich()}[/]' if link else match[0]
+        return f'[link]{link.to_rich()}[/]' if link else match[0]
 
     return re.sub(r'\{([\w:.-]+)\}', fill, text)
 
@@ -215,7 +215,7 @@ class Script:
             _add_epilog(app)
             _finish_help(app, self.name)
             _add_short_help(app)
-            set_help_option(app)
+            set_up_help(app)
         return app
 
     def __call__(self) -> Any:

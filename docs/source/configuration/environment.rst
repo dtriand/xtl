@@ -47,8 +47,8 @@ decide for themselves where theirs go, usually by ``TMPDIR`` (``TEMP`` on Window
 ``XTL_CLI_THEME``
 -----------------
 The background of this terminal: ``dark``, ``light``, or ``auto``. It is used instead of ``theme`` in ``[cli.terminal]``
-of the config file (see :ref:`config-terminal`), *e.g.* if you have terminals with different backgrounds. Anything else
-is ignored, and so is the variable unless ``style`` is ``xtl``.
+of the :doc:`config file <xtl.toml>`, *e.g.* if you have terminals with different backgrounds. Anything else is ignored,
+and so is the variable unless ``style`` is ``xtl``.
 
 .. set-env:: XTL_CLI_THEME light
 

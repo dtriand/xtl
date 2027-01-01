@@ -14,6 +14,7 @@ from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from rich.console import Console
     from rich.style import Style
     from rich.theme import Theme
 
@@ -121,6 +122,17 @@ XTL: Mapping[str, Styles] = {
 # fmt: on
 """In xtl's own colors, by the background of the terminal. Those for text have a contrast of at least 4.5 to it, so that
 they are easy to read, and the parts of progress bars at least 3"""
+
+
+def fit_styles(styles: Styles, console: 'Console') -> Styles:
+    """
+    The styles that a console can show: with only 16 colors :data:`TERMINAL`, since the nearest of them can be another
+    color, *e.g.* white for errors.
+
+    :param styles: The styles to use if it can.
+    :param console: The console.
+    """
+    return styles if console.color_system in ('256', 'truecolor') else TERMINAL
 
 
 def make_theme(styles: Styles) -> 'Theme':

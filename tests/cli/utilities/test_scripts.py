@@ -296,8 +296,8 @@ def test_links_in_the_help(monkeypatch):
     script = Script('tool', 'package.app')
     script.load()
     text = script.load().registered_commands[0].help
-    assert text.startswith(f'Run [magenta]{LINKS["atsas:datcmp"].to_rich()}[/], not {{atsas:datcpm}}.')
-    assert text.endswith(f'See [magenta]{LINKS["slurm"].to_rich()}[/].')
+    assert text.startswith(f'Run [link]{LINKS["atsas:datcmp"].to_rich()}[/], not {{atsas:datcpm}}.')
+    assert text.endswith(f'See [link]{LINKS["slurm"].to_rich()}[/].')
     assert text.count('EXAMPLES') == 1
 
 

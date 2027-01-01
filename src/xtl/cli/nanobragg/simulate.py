@@ -83,7 +83,7 @@ async def cli_nanobragg_simulate(
     console: ConsoleIO,
 ):
     """
-    Run a nanoBragg simulation based on the provided [magenta]options.json[/] file.
+    Run a nanoBragg simulation based on the provided [link]options.json[/] file.
     """
     from xtl.nanobragg.jobs.nanobragg import NanoBraggJob, NanoBraggJobConfig
     from xtl.nanobragg.config import NanoBraggOptions

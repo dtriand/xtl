@@ -87,7 +87,8 @@ The main tables are:
   a job fails (see :ref:`exit-codes`). In ``[cli.format]``, ``rich = false`` turns off
   colors and styles, ``striped_tables = false`` the dimming of every other row in tables, and
   ``fancy_progress = false`` the different colors for successful, failed and running jobs in progress bars
-- ``[cli.terminal]``: the colors of what the commands print (see :ref:`config-terminal`)
+- ``[cli.terminal]``: the colors of what the commands print: those of the terminal, or XTL's own with ``style = "xtl"``,
+  for the background in ``theme``
 
 All settings, with their descriptions and default values, are listed in
 :class:`~xtl.config.settings.XTLSettings`, or can be printed with:
@@ -95,25 +96,6 @@ All settings, with their descriptions and default values, are listed in
 .. code-block:: console
 
    $ xtl.config show
-
-.. _config-terminal:
-
-Colors of the commands
-----------------------
-By default, the commands print in the colors that your terminal has for red, green and so on. To use XTL's own colors
-instead:
-
-.. code-block:: toml
-
-   [cli.terminal]
-   style = "xtl"
-   theme = "dark"
-
-``theme`` is the background of your terminal, ``dark`` or ``light``, so that the text is easy to read on it. With
-``auto`` (default), XTL uses what the terminal says about it, but most say nothing: then it is ``dark``.
-:ref:`env-xtl-cli-theme` sets it for a single terminal.
-
-A terminal with only 16 colors, *e.g.* often one in ``screen``, keeps its own.
 
 Editing the file
 ----------------

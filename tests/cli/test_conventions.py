@@ -35,11 +35,6 @@ MAY_NAME_COLORS = {
     'cli_difftegrate.py',
     'cli_h5peek.py',
     'cli_pdbapi.py',
-    # For the help, which typer prints with a console of its own, that doesn't know our styles
-    'xtl.py',
-    'utilities/__init__.py',
-    'utilities/examples.py',
-    'utilities/scripts.py',
 }
 TUI_MAY_NAME_COLORS = {
     # Where the styles are made
@@ -104,14 +99,24 @@ def find_mistakes(source: str) -> list[str]:
     return mistakes
 
 
+def is_command(node: ast.AST) -> bool:
+    """Whether a function is a command, whose docstring is its help."""
+    decorators = getattr(node, 'decorator_list', [])
+    return any(isinstance(decorator, ast.Call) and get_name(decorator.func) == 'command' for decorator in decorators)
+
+
 def get_strings(tree: ast.AST) -> Iterator[tuple[int, str]]:
-    """The strings of a module with their lines, without docstrings. The values in f-strings are left out."""
+    """
+    The strings of a module with their lines, without docstrings other than those of commands. The values in f-strings
+    are left out.
+    """
     docstrings = {
         id(node.body[0].value)
         for node in ast.walk(tree)
         if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
         and node.body
         and isinstance(node.body[0], ast.Expr)
+        and not is_command(node)
     }
     parts = {id(part) for node in ast.walk(tree) if isinstance(node, ast.JoinedStr) for part in node.values}
     for node in ast.walk(tree):
@@ -180,11 +185,14 @@ def test_styles():
         ("print(f'[{style}]a[/] [link=https://a.b]c[/link]')", []),
         # No styles
         ("print('[options] are read'); a = 'red wine'", []),
-        ("def f():\n    'Help with [red]colors[/], which typer prints'", []),
+        ("def f():\n    'Not the help: [red]a[/]'", []),
+        # The help of a command
+        ("@app.command('f')\ndef f(): 'Reads [red]a[/]'", ["names the color 'red'"]),
+        ("@app.command('f')\ndef f(): 'Reads [eror]a[/]'", ["'eror' is no style"]),
     ],
 )
 def test_find_wrong_styles(body, messages):
-    assert find_wrong_styles(body) == [f'line 1: {message}' for message in messages]
+    assert [re.sub(r'^line \d+: ', '', mistake) for mistake in find_wrong_styles(body)] == messages
 
 
 def test_commands():

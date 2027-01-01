@@ -103,6 +103,7 @@ def render_help(words: Words) -> Text:
     import typer.rich_utils
 
     from xtl.cli.utilities import epilog
+    from xtl.tui.terminal import Look
 
     command, context = _get_context(words)
     if command.epilog == epilog:
@@ -120,12 +121,15 @@ def render_help(words: Words) -> Text:
         console.no_color = False
         return console
 
-    with mock.patch.multiple(
-        typer.rich_utils,
-        _get_rich_console=get_docs_console,
-        MAX_WIDTH=WIDTH,
-        FORCE_TERMINAL=True,
-        COLOR_SYSTEM='standard',
+    with (
+        mock.patch.multiple(
+            typer.rich_utils,
+            _get_rich_console=get_docs_console,
+            MAX_WIDTH=WIDTH,
+            FORCE_TERMINAL=True,
+            COLOR_SYSTEM='standard',
+        ),
+        mock.patch('xtl.cli.utilities.help.get_look', Look),
     ):
         # Typer prints the help itself; what it returns is empty
         with contextlib.redirect_stdout(output):

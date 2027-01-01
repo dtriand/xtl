@@ -18,7 +18,7 @@ import rich.text
 from xtl.shared.cli import ExitCode
 from xtl.shared.cli.logging import current_log, get_run_name
 from xtl.shared.directories import XTL_STATE_DIR
-from xtl.tui.styles import TERMINAL, Styles, make_theme
+from xtl.tui.styles import TERMINAL, Styles, fit_styles, make_theme
 from xtl_core.system.compatibility import OS_LINUX, OS_MACOS, OS_WINDOWS
 
 if TYPE_CHECKING:
@@ -97,7 +97,7 @@ class LoggedConsole(rich.console.Console):
         :param kwargs: Keyword arguments of :class:`rich.console.Console`.
         """
         super().__init__(*args, **kwargs)
-        self.push_theme(make_theme(styles if self.color_system in ('256', 'truecolor') else TERMINAL))
+        self.push_theme(make_theme(fit_styles(styles, self)))
 
     def print(self, *objects: Any, **kwargs: Any) -> None:
         self._log(objects, kwargs)

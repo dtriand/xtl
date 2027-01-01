@@ -13,6 +13,7 @@ from xtl import __version__
 from xtl.cli import entry_points
 from xtl.cli.utilities.scripts import Script
 from xtl.shared.cli import CLIGroup
+from xtl.tui.terminal import get_look
 
 
 def get_programs() -> dict[str, str]:
@@ -39,14 +40,17 @@ class ProgramList(TyperGroup):
             name: TyperCommand(name, help=summary, rich_help_panel='Programs')
             for name, summary in get_programs().items()
         }
+        if listed.help and get_look().style != 'xtl':
+            # Otherwise the version is above it already
+            listed.help = listed.help.replace('\n', f' (v{__version__})\n', 1)
         TyperGroup.format_help(listed, ctx, formatter)
 
 
 app = typer.Typer(
     name='xtl',
     cls=ProgramList,
-    help=f'{entry_points.xtl.summary} (v{__version__})\n\n'
-    'Each program has its own help, [i]e.g.[/i] [bold cyan]xtl.config --help[/]',
+    help=f'{entry_points.xtl.summary}\n\n'
+    'Each program has its own help, [i]e.g.[/i] [bold][primary]xtl.config --help[/][/]',
     subcommand_metavar='',  # there are none to call
     add_completion=False,
     rich_markup_mode='rich',
