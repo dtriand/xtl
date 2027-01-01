@@ -324,9 +324,9 @@ def attach_console(
         if jobs:
             command = _exit_by_jobs(command)
         command = attach_hook(hook, hook_output='console', last=True)(command)
-        # The docs list the commands that need each dependency (`docs/source/settings_tables.py`)
+        # The docs list the commands that need each dependency (`docs/source/_helpers/settings_tables.py`)
         command.dependencies = dependencies  # pyright: ignore[reportFunctionMemberAccess]
-        # And the exit codes of commands with jobs (`docs/source/cli_help.py`)
+        # And the exit codes of commands with jobs (`docs/source/_helpers/cli_help.py`)
         command.has_jobs = jobs  # pyright: ignore[reportFunctionMemberAccess]
         return add_exit_codes(command, reasons)
 

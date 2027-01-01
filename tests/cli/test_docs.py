@@ -4,6 +4,7 @@ Tests for the pages of the programs in the docs, and the directives that make th
 
 import ast
 import getpass
+import importlib
 import inspect
 from pathlib import Path
 import platform
@@ -27,7 +28,7 @@ PROGRAMS = {script.name: script for script in SCRIPTS.values() if script.name.st
 def cli_help(monkeypatch):
     pytest.importorskip('sphinx')
     monkeypatch.syspath_prepend(DOCS)
-    return pytest.importorskip('cli_help')
+    return importlib.import_module('_helpers.cli_help')
 
 
 @pytest.mark.parametrize('program', PROGRAMS)
@@ -82,7 +83,7 @@ def test_sections_of_a_page(cli_help, tmp_path):
     source, build = tmp_path / 'source', tmp_path / 'build'
     source.mkdir()
     source.joinpath('index.rst').write_text('Admin\n=====\n.. cli-help:: xtl.admin\n', encoding='utf-8')
-    config = {'extensions': ['shell_tabs', 'cli_help'], 'root_doc': 'index'}
+    config = {'extensions': ['_helpers.shell_tabs', '_helpers.cli_help'], 'root_doc': 'index'}
     with docutils_namespace():
         app = Sphinx(source, None, build, build / 'doctrees', 'dummy', config, status=None, warning=None)
         app.build()

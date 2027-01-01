@@ -19,7 +19,7 @@ REPOSITORY = 'https://github.com/dtriand/xtl'
 COMMIT = os.environ.get('GITHUB_SHA', 'dev')
 """The commit that GitHub builds the docs from, or a branch for docs that are built elsewhere"""
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 """The directory of the repository"""
 
 SOURCES = ('src/', 'packages/xtl-core/src/')

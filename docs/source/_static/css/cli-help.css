@@ -1,4 +1,4 @@
-/* The help of commands, made by the `cli-help` directive (cli_help.py): the colors of a terminal, for both themes */
+/* The help of commands, made by the `cli-help` directive (_helpers/cli_help.py): the colors of a terminal, for both themes */
 
 pre.cli-help {
     --cli-red: #c4262e;

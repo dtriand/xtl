@@ -12,7 +12,7 @@ import tempfile
 
 from sphinx import addnodes
 
-sys.path.insert(0, os.path.abspath('.'))  # for the local extensions
+sys.path.insert(0, os.path.abspath('.'))  # for `_helpers`
 sys.path.insert(0, os.path.abspath('../../src'))  # for xtl
 
 # Autodoc imports modules that load `xtl.settings`, which would read or create a config
@@ -23,7 +23,7 @@ atexit.register(shutil.rmtree, _config_dir, ignore_errors=True)
 (Path(_config_dir) / 'xtl.toml').touch()
 os.environ['XTL_CONFIG'] = str(Path(_config_dir) / 'xtl.toml')
 
-import source_links  # noqa: E402 (after adding it to the path)
+from _helpers import source_links  # noqa: E402 (after adding it to the path)
 
 import xtl  # noqa: E402 (after setting XTL_CONFIG)
 
@@ -46,11 +46,11 @@ extensions = [
     'sphinx_favicon',  # HTML favicon
     'sphinxcontrib.autodoc_pydantic',  # Pydantic models autodoc
     'sphinx_design',  # Tabs, cards, ...
-    'shell_tabs',  # Shell-specific commands as tabs (local)
-    'settings_tables',  # Tables generated from the settings (local)
-    'external_links',  # Links to external programs by name (local)
-    'cli_help',  # Help of the commands, as in a terminal (local)
-    'lexers',  # Colors for CSV files (local)
+    '_helpers.shell_tabs',  # Shell-specific commands as tabs
+    '_helpers.settings_tables',  # Tables generated from the settings
+    '_helpers.external_links',  # Links to external programs by name
+    '_helpers.cli_help',  # Help of the commands, as in a terminal
+    '_helpers.lexers',  # Colors for CSV files
 ]
 
 templates_path = ['_templates']
