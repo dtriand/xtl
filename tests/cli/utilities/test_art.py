@@ -1,5 +1,6 @@
 import cmath
 from collections import defaultdict
+from datetime import date, datetime, timedelta, timezone
 import io
 import math
 from random import Random
@@ -7,11 +8,14 @@ import sys
 
 import pytest
 from rich.console import Console
+from rich.text import Text
 
+from tests.cli.helpers import to_plain
 from xtl.cli import entry_points
-from xtl.cli.utilities.art import GENERATED, PROGRAMS, __main__, can_show, draw, get_kind, get_names, to_text
+from xtl.cli.utilities.art import GENERATED, PICTURES, __main__, can_show, draw, draw_for_command, get_names, to_text
 from xtl.cli.utilities.art.canvas import COLUMNS, ROWS, Canvas, _find_gain
 from xtl.cli.utilities.art.clusters import FOLDS, draw_clusters, make_cluster
+from xtl.cli.utilities.art.column import PictureColumn
 from xtl.cli.utilities.art.crystals import BRAVAIS, draw_cell, draw_diffraction, get_equivalent, make_crystal
 from xtl.cli.utilities.art.drawing import COLORS, Cell, Ink
 from xtl.cli.utilities.art.saxs import CURVE_ROWS, SHAPES, _ball, _bessel, _structure_factor, draw_saxs
@@ -135,15 +139,79 @@ def test_command(monkeypatch, capsys):
     assert "No picture 'other', only cell, " in capsys.readouterr().err
 
 
-def test_programs():
-    pytest.importorskip('pyFAI')
-    assert {*PROGRAMS.values()} <= {*get_names()}
+def test_pictures_of_commands(monkeypatch):
+    assert {*PICTURES.values()} <= {*get_names()}
     scripts = {script.name: script for script in vars(entry_points).values() if isinstance(script, Script)}
-    for words in map(str.split, PROGRAMS):
-        commands = [command for command, _ in walk_commands(scripts[words[0]].load(), words[0])]
-        assert any(list(command[: len(words)]) == words for command in commands)
-    assert get_kind(['xtl.autoproc']) == 'cell'
-    assert get_kind(['xtl.admin', 'logs']) is None
+    for command in PICTURES:
+        program, *words = command.split()
+        assert program in scripts
+        if words:
+            commands = [' '.join(found) for found, _ in walk_commands(scripts[program].load(), program)]
+            assert any(f'{found} '.startswith(f'{command} ') for found in commands)
+    # Only programs have one by default
+    assert draw_for_command('xtl.diffraction plot') is None
+    monkeypatch.setitem(PICTURES, 'xtl.diffraction plot', 'logo')
+    assert draw_for_command('xtl.diffraction plot') == draw_for_command('xtl') == draw('logo')
+    assert 'unit cell' in draw_for_command('xtl.autoproc').caption
+
+
+def test_seeds_of_commands(monkeypatch):
+    monkeypatch.setattr('xtl.__version__', '1.2.3')
+    picture = draw_for_command('xtl.saxs', date(2027, 3, 1))
+    assert picture.seed == '4080530646'
+    assert picture == draw_for_command('xtl.saxs', date(2027, 3, 1)) == draw('saxs', picture.seed)
+    assert picture.lines != draw_for_command('xtl.saxs', date(2027, 3, 2)).lines
+    monkeypatch.setattr('xtl.__version__', '1.2.4')
+    assert picture.lines != draw_for_command('xtl.saxs', date(2027, 3, 1)).lines
+
+
+def test_clock(monkeypatch):
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2027, 3, 1, 23, 30, tzinfo=timezone.utc).astimezone(tz or timezone(timedelta(hours=9)))
+
+    monkeypatch.setattr('xtl.cli.utilities.art.datetime', Clock)
+    assert draw_for_command('xtl.saxs') == draw_for_command('xtl.saxs', date(2027, 3, 1))
+
+
+@pytest.mark.parametrize(
+    'day, expected',
+    [((12, 19), False), ((12, 20), True), ((12, 31), True), ((1, 6), True), ((1, 7), False), ((7, 1), False)],
+)
+def test_time_of_the_year(caplog, day, expected):
+    with caplog.at_level('DEBUG', logger='xtl.cli.utilities.art'):
+        draw_for_command('xtl.diffraction', date(2027, *day))
+        draw_for_command('xtl.math', date(2027, *day))
+    assert [message.split(':')[0] for message in caplog.messages] == [
+        'Drew snowflake' if expected else 'Drew crystal',
+        'Drew ewald',
+    ]
+
+
+def test_picture_column():
+    """It goes on over more than one console, and below the text."""
+    picture = PictureColumn([Text('abc'), Text('d', 'red'), Text(), Text('e')])
+    output = io.StringIO()
+    for texts in (['12 34 56 78', ''], ['9']):
+        console = Console(file=output, width=12, force_terminal=True, color_system='truecolor', legacy_windows=False)
+        console.push_render_hook(picture)
+        for text in texts:
+            console.print(text, style='bold')
+    plain = [line.rstrip() for line in to_plain(output.getvalue()).splitlines()]
+    assert plain == [' abc  12 34', ' d    56 78', '', ' e    9']
+    assert '\x1b[31md' in output.getvalue()  # not bold
+    # There is nothing left to print
+    picture.finish(console)
+    assert len(output.getvalue().splitlines()) == 4
+
+    console.print('10')
+    assert to_plain(output.getvalue()).splitlines()[-1] == '      10'
+    picture = PictureColumn([Text('a'), Text('b')])
+    console = Console(file=(output := io.StringIO()), width=14)
+    console.push_render_hook(picture)
+    picture.finish(console)
+    assert [line.rstrip() for line in output.getvalue().splitlines()] == [' a', ' b']
 
 
 def test_canvas():

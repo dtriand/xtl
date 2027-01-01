@@ -18,10 +18,13 @@ if TYPE_CHECKING:
     from rich.text import Text
     from typer import Typer
 
-from xtl.cli.utilities.art import can_show, draw, to_text
+    from xtl.cli.utilities.art.column import PictureColumn
+
+from xtl.cli.utilities.art import can_show, draw, draw_for_command, to_text
 from xtl.cli.utilities.examples import COMMAND_TAG
 from xtl.cli.utilities.typer_internals import (
     TyperLook,
+    add_render_hook,
     change_classes,
     get_console,
     get_description,
@@ -32,13 +35,13 @@ from xtl.cli.utilities.typer_internals import (
 )
 from xtl.shared.cli import CLIGroup
 from xtl.tui.styles import Styles
-from xtl.tui.terminal import get_look
+from xtl.tui.terminal import get_look, has_braille
 
 HELP_TEXT = 'Show this message and exit'
 """What the help says about ``--help``."""
 
 PICTURE_WIDTH = 100
-"""How many columns a terminal needs for a picture next to the help of a program. Narrower ones have the small logo"""
+"""How many columns a terminal needs for a picture next to a help. In narrower ones, programs have the small logo"""
 
 
 def set_up_help(app: 'Typer') -> None:
@@ -89,12 +92,16 @@ def _add_help(base: type) -> type:
             print_default = partial(super().format_help, ctx, formatter)
 
             def print_own() -> None:
+                if (picture := _get_picture(ctx.command_path)) is not None:
+                    add_render_hook(picture)
                 if ctx.parent is None:
-                    _print_banner(ctx.command_path)
+                    _print_banner(ctx.command_path, has_logo=picture is None)
                 # Typer prints the usage first, and then all of the text
                 rest = copy(self)
                 rest.help = _print_description(self)
                 super(WithHelp, rest).format_help(ctx, formatter)
+                if picture is not None:
+                    picture.finish(get_console())
 
             print_safely(print_own if has_own_look() else print_default, print_default)
 
@@ -204,9 +211,32 @@ def _print_description(command: Any) -> str | None:
     return f'\b{title.lstrip()}{examples}' if examples else None
 
 
-def _print_banner(program: str) -> None:
+def _get_picture(command: str) -> 'PictureColumn | None':
     """
-    Print the name of a program and xtl's version, next to the logo if the terminal is narrow.
+    The picture for the left of a help. None if there is none, or if the terminal can't show it.
+
+    :param command: The words that call the program, group or command.
+    """
+    from rich.text import Text
+
+    from xtl.cli.utilities.art.column import PictureColumn
+
+    console = get_console()
+    if console.width < PICTURE_WIDTH or not has_braille(console):
+        return None
+    drawing = draw_for_command(command)
+    if drawing is None or not can_show(drawing, console):
+        return None
+    # Below the empty line at the top
+    return PictureColumn([Text(), *to_text(drawing, get_look().background)])
+
+
+def _print_banner(program: str, has_logo: bool) -> None:
+    """
+    Print the name of a program and xtl's version.
+
+    :param program: The name of the program.
+    :param has_logo: Whether the small logo is next to them, if the terminal can show it.
     """
     from rich.text import Text
 
@@ -214,7 +244,7 @@ def _print_banner(program: str) -> None:
 
     console = get_console()
     lines = [Text(program, 'bold'), Text(__version__, 'muted')]
-    if console.width < PICTURE_WIDTH and can_show(logo := draw('logo-small'), console):
+    if has_logo and can_show(logo := draw('logo-small'), console):
         lines = [Text.assemble(part, '   ', line) for part, line in zip(to_text(logo, get_look().background), lines)]
     console.print()
     for line in lines:

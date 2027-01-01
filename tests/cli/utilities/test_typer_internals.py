@@ -3,6 +3,7 @@ from pathlib import Path
 import re
 
 import pytest
+from rich.console import RenderHook
 import typer
 from typer import rich_utils
 
@@ -151,6 +152,28 @@ def test_failure_of_a_stopped_command(app, expected, monkeypatch):
     monkeypatch.setattr('xtl.cli.utilities.help._make_look', fail)
     assert get_result(app, '--stop') == expected['--stop']
     assert typer_internals._has_failed
+
+
+@pytest.mark.parametrize('has_failed', [False, True])
+def test_render_hooks(capsys, has_failed):
+    """They are for all that is printed in one go, but not for what comes after it or instead of it."""
+
+    class Hook(RenderHook):
+        def process_renderables(self, renderables):
+            return ['changed']
+
+    def print_changed():
+        typer_internals.add_render_hook(Hook())
+        for _ in range(2):
+            typer_internals.get_console().print('text')
+        if has_failed:
+            raise TypeError
+
+    typer_internals.style_typer(_make_look)
+    typer_internals.print_safely(print_changed, lambda: typer_internals.get_console().print('default'))
+    assert capsys.readouterr().out.split() == (['default'] if has_failed else ['changed'] * 2)
+    typer_internals.get_console().print('after')
+    assert capsys.readouterr().out.split() == ['after']
 
 
 def test_errors_of_the_terminal_are_not_failures(app, monkeypatch):

@@ -1,5 +1,5 @@
 """
-Single crystals, powders and unit cells of the 14 Bravais lattices. The same seed gives the same crystal in all of them.
+Single crystals, powders and unit cells of the 14 Bravais lattices.
 """
 
 from collections.abc import Callable
@@ -200,8 +200,8 @@ def draw_diffraction(rng: Random, bravais: str | None = None) -> Picture:
 
 def draw_snowflake(rng: Random) -> Picture:
     """
-    A hexagonal crystal for the holidays. Its lattice and symmetry are real, but the strongest reflections were chosen to
-    look like a snowflake: arms, with branches at some orders.
+    A hexagonal crystal. Its lattice and symmetry are real, but the strongest reflections were chosen to look like a
+    snowflake: arms, with branches at some orders.
     """
     orders, spacing = 5, 4.15
     turn = rng.choice((0, math.pi / 2))

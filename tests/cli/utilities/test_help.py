@@ -14,6 +14,7 @@ from typer.core import TyperCommand, TyperGroup
 from tests.cli.helpers import invoke, to_plain
 from xtl import __version__
 from xtl.cli.utilities import typer_internals
+from xtl.cli.utilities.art.column import PictureColumn
 from xtl.cli.utilities.help import HELP_TEXT, set_up_help
 from xtl.tui.styles import XTL
 from xtl.tui.terminal import Look
@@ -74,6 +75,7 @@ def run(tmp_path):
             'FORCE_COLOR': '1',
             'TERM': 'xterm-256color',
             'COLORTERM': 'truecolor',
+            'WT_SESSION': '1',
             **(env or {}),
         }
         done = subprocess.run([sys.executable, '-c', RUN, program, *args], env=env, capture_output=True, timeout=120)
@@ -109,10 +111,15 @@ def names_terminal_colors(output: str) -> bool:
     )
 
 
+def has_picture(output: str) -> bool:
+    return re.search('[\u2801-\u28ff]', output) is not None
+
+
 @pytest.mark.parametrize('look', [{}, {'style': 'default', 'theme': 'light'}, {'style': 'other'}])
 def test_default_look(run, look):
     code, output = run('config', '--help', **look)
     assert code == 0
+    assert not has_picture(output)
     assert '╭─ Commands' in to_plain(output)
     assert 'Usage: xtl.config' in to_plain(output)
     assert __version__ not in output
@@ -124,7 +131,7 @@ def test_default_look(run, look):
 @pytest.mark.parametrize('theme', ['dark', 'light'])
 def test_own_look(run, theme):
     styles = XTL[theme]
-    code, output = run('config', '--help', style='xtl', theme=theme)
+    code, output = run('config', '--help', env={'COLUMNS': '99'}, style='xtl', theme=theme)
     assert code == 0
     assert not names_terminal_colors(output)
     assert f'{get_code(styles.secondary)}mUSAGE' in output
@@ -133,17 +140,19 @@ def test_own_look(run, theme):
     assert f'{get_code(styles.error)}m<3' in output
     assert f'{get_code(styles.primary)}mdtriand' in output
     plain = re.sub(' +\n', '\n', to_plain(output))
-    assert f'\n xtl.config\n {__version__}\n\n' in plain
+    assert f'xtl.config\n ▀▀▀▀▀▄   {__version__}\n\n' in plain
     assert '\n USAGE\n   xtl.config [OPTIONS]' in plain
     assert '\n COMMANDS\n   create ' in plain
     assert '╭' not in plain and 'Usage' not in plain
 
 
 def test_commands_have_no_banner(run):
-    code, output = run('config', 'show', '--help', env={'COLUMNS': '90'}, style='xtl')
-    assert code == 0
-    assert ' OPTIONS\n' in re.sub(' +\n', '\n', to_plain(output))
-    assert '▀' not in output and __version__ not in output
+    for program, *command in (['config', 'show'], ['diffraction', 'plot']):
+        for columns in ('90', '120'):
+            code, output = run(program, *command, '--help', env={'COLUMNS': columns}, style='xtl')
+            assert code == 0
+            assert '\n USAGE\n' in re.sub(' +\n', '\n', to_plain(output))
+            assert '▀' not in output and not has_picture(output) and __version__ not in output
 
 
 def test_version_is_only_in_the_banner(run):
@@ -225,14 +234,65 @@ def test_terminal_with_16_colors(run):
     assert '\x1b[1;36mvalidate' in output
 
 
+def test_picture(run):
+    """All of the text is on its right."""
+    code, output = run('config', '--help', env={'COLUMNS': '100'}, style='xtl')
+    assert code == 0
+    assert has_picture(output) and '▀' not in output
+    lines = to_plain(output).splitlines()
+    margin = lines[1].index('xtl.config') - 1
+    assert lines[2][margin:].strip() == __version__
+    assert max(map(len, lines)) <= 100
+    text = [line[margin:].rstrip() for line in lines]
+    assert ' USAGE' in text and '   xtl.config [OPTIONS] COMMAND [ARGS]...' in text and ' COMMANDS' in text
+    assert not re.search(r'[A-Za-z]', ''.join(line[:margin] for line in lines))
+
+
+def test_picture_of_a_command(monkeypatch):
+    """Without the banner of programs. None has one now, but any can."""
+    app = typer.Typer(add_completion=False)
+    app.command('one', help='Some text')(lambda: None)
+    app.command('two')(lambda: None)
+    set_up_help(app)
+    paths = []
+
+    def get_picture(command):
+        paths.append(command)
+        return PictureColumn([Text(), Text('##'), Text('##')])
+
+    monkeypatch.setattr(typer_internals, 'get_look', lambda: Look(style='xtl'))
+    monkeypatch.setattr('xtl.cli.utilities.help._get_picture', get_picture)
+    lines = [line.rstrip() for line in invoke(app, 'one', '--help').output.splitlines()]
+    typer_internals.restore_typer()
+    assert len(paths) == 1 and paths[0].endswith(' one')
+    assert lines[:4] == ['', ' ##   Some text', ' ##', '      USAGE']
+
+
+@pytest.mark.parametrize('name', ['NO_COLOR', 'FORCE_COLOR'])
+def test_no_picture_without_colors(run, name):
+    """The second one is a pipe or a file."""
+    code, output = run('config', '--help', env={name: '1' if name == 'NO_COLOR' else ''}, style='xtl')
+    assert code == 0
+    assert not has_picture(output) and '▀' not in output
+    assert [line.strip() for line in to_plain(output).splitlines()[1:3]] == ['xtl.config', __version__]
+
+
 @pytest.mark.parametrize(
     'env, has_logo',
-    [({}, True), ({'COLUMNS': '100'}, False), ({'PYTHONIOENCODING': 'cp1252'}, False), ({'NO_COLOR': '1'}, False)],
+    [
+        ({}, True),
+        ({'COLUMNS': '99'}, True),
+        ({'COLUMNS': '120', 'TERM': 'linux'}, True),  # without braille
+        ({'PYTHONIOENCODING': 'cp1252'}, False),
+        ({'COLUMNS': '120', 'PYTHONIOENCODING': 'cp1252'}, False),
+        ({'NO_COLOR': '1'}, False),
+    ],
 )
 def test_logo(run, env, has_logo):
-    """Only in narrow terminals, with its characters and colors."""
+    """Only in terminals without space or characters for a picture, but with its own characters and colors."""
     code, output = run('config', '--help', env={'COLUMNS': '90', **env}, style='xtl')
     assert code == 0
+    assert not has_picture(output)
     first, second = ('▀ ▀▀▄   ', '▀▀▀▀▀▄   ') if has_logo else ('', '')
     lines = [line.strip() for line in to_plain(output).splitlines()]
     assert lines[1:3] == [f'{first}xtl.config', f'{second}{__version__}']

@@ -58,7 +58,7 @@ class Drawing(NamedTuple):
     """What it shows"""
 
     seed: str | None = None
-    """What gives the same picture again. None if it is always the same"""
+    """What it was generated with. None for static pictures"""
 
 
 def to_text(drawing: Drawing, background: Literal['dark', 'light']) -> 'list[Text]':

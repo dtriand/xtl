@@ -22,7 +22,7 @@ import logging
 from typing import Any, NamedTuple, TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from rich.console import Console, RenderableType
+    from rich.console import Console, RenderableType, RenderHook
     from rich.text import Text
     from typer import Typer
 
@@ -68,6 +68,9 @@ _changes: dict[str, tuple[Any, Any]] = {}
 
 _waiting: 'list[Console] | None' = None
 """The consoles that were made during :func:`print_safely`, which keep what they print until it is done"""
+
+_hooks: 'list[RenderHook]' = []
+"""The hooks for these consoles, see :func:`add_render_hook`"""
 
 _has_failed = False
 """Whether something couldn't be printed with the changes"""
@@ -152,6 +155,8 @@ def style_typer(make_look: Callable[[Styles], TyperLook]) -> None:
         if _waiting is not None:
             console.begin_capture()
             _waiting.append(console)
+            for hook in _hooks:
+                console.push_render_hook(hook)
         return console
 
     _change('_get_rich_console', get_styled_console)
@@ -230,6 +235,16 @@ def get_console() -> 'Console':
     return rich_utils._get_rich_console()
 
 
+def add_render_hook(hook: 'RenderHook') -> None:
+    """
+    Change what is printed by all consoles that are made from now on, until the end of :func:`print_safely`. Typer makes
+    its own, so that it can't be given to them directly.
+
+    :param hook: A hook of rich's.
+    """
+    _hooks.append(hook)
+
+
 def get_description(command: Any, text: str) -> 'RenderableType':
     """
     The text of a help as typer prints it.
@@ -266,6 +281,7 @@ def print_safely(print_changed: Callable[[], Any], print_default: Callable[[], A
         restore_typer()
     finally:
         _waiting = None
+        _hooks.clear()
 
     if _has_failed:
         print_default()
