@@ -114,7 +114,7 @@ def cli_config_edit(
     """
     name, path = _find_file({'env': env, 'local': local, 'user': user, 'global': global_}, console)
     if not sys.stdin.isatty() or not (editor or sys.stdout.isatty()):
-        console.print_plain('Error: Not an interactive terminal, so nothing can be edited', style='red', stderr=True)
+        console.print_plain('Error: Not an interactive terminal, so nothing can be edited', style='error', stderr=True)
         raise typer.Exit(ExitCode.USAGE)
 
     from xtl.config.editing import ConfigFile
@@ -122,12 +122,12 @@ def cli_config_edit(
     try:
         file = ConfigFile(path)
     except (OSError, ValueError) as e:
-        console.print_plain(f'Error: Could not read the {name} config: {e}', style='red', stderr=True)
+        console.print_plain(f'Error: Could not read the {name} config: {e}', style='error', stderr=True)
         raise typer.Exit(ExitCode.INPUT) from e
     try:
         file.check_writable()
     except PermissionError as e:
-        console.print_plain(f'Error: {e}', style='red', stderr=True)
+        console.print_plain(f'Error: {e}', style='error', stderr=True)
         raise typer.Exit(ExitCode.OUTPUT) from e
 
     title = f'Editing the {name} config: {file.path}'
@@ -150,7 +150,7 @@ def _edit_form(file: 'ConfigFile', title: str, console: ConsoleIO) -> bool:
     try:
         document = OptionsDocument(XTLSettings, text)
     except ValueError as e:
-        console.print_plain(f'Error: The file is not valid TOML: {e}', style='red', stderr=True)
+        console.print_plain(f'Error: The file is not valid TOML: {e}', style='error', stderr=True)
         console.print_plain('Opening it in your text editor instead')
         return False
 
@@ -192,7 +192,7 @@ def _find_file(flags: dict[str, bool], console: ConsoleIO) -> tuple[str, Path]:
         if active is not None:
             return active.name, active.path
         message = 'No config file found\nCreate one with: xtl.config create'
-    console.print_plain(f'Error: {message}', style='red', stderr=True)
+    console.print_plain(f'Error: {message}', style='error', stderr=True)
     raise typer.Exit(ExitCode.USAGE)
 
 
@@ -246,7 +246,7 @@ def _open_editor(path: Path, console: ConsoleIO) -> None:
             f'Error: Could not edit the file with {editor}: {problem}\n'
             f'Set the environment variable EDITOR to use another editor'
         )
-        console.print_plain(message, style='red', stderr=True)
+        console.print_plain(message, style='error', stderr=True)
         raise typer.Exit(ExitCode.REQUIREMENTS)
 
 
@@ -281,7 +281,7 @@ def _edit_text(file: 'ConfigFile', console: ConsoleIO) -> None:
             console.print_plain('Nothing was changed')
             if os.environ.get('VISUAL') or os.environ.get('EDITOR'):
                 hint = 'If the editor is still open, it needs a flag to wait, e.g. code --wait'
-                console.print_plain(hint, style='dim')
+                console.print_plain(hint, style='muted')
             is_done = True
             return
         _print_diff(changes, console)
@@ -316,9 +316,9 @@ def _read_draft(draft: Path, text: str, console: ConsoleIO) -> tuple[bool, str]:
     else:
         errors, warnings = XTLSettings.check_text(text)
     for error in errors:
-        console.print_plain(f'Error: {error}', style='red', stderr=True)
+        console.print_plain(f'Error: {error}', style='error', stderr=True)
     for warning in warnings:
-        console.print_plain(f'Warning: {warning}', style='yellow', stderr=True)
+        console.print_plain(f'Warning: {warning}', style='warning', stderr=True)
     return not errors, text
 
 
@@ -334,6 +334,6 @@ def _save(file: 'ConfigFile', text: str, console: ConsoleIO) -> None:
     try:
         backup = file.save(text)
     except OSError as e:
-        console.print_plain(f'Error: Could not save the config: {e}', style='red', stderr=True)
+        console.print_plain(f'Error: Could not save the config: {e}', style='error', stderr=True)
         raise typer.Exit(ExitCode.OUTPUT) from e
     console.print_plain(f'Saved: {file.path}\nBackup: {backup}')

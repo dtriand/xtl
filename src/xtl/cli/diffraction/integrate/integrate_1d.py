@@ -93,7 +93,7 @@ def cli_diffraction_integrate_1d(
         images = get_image_frames(input_images)
     except ValueError as e:
         console.print_traceback(e)
-        console.print('Error: Failed to read all images', style='red')
+        console.print('Error: Failed to read all images', style='error')
         raise typer.Exit(ExitCode.INPUT)
 
     try:
@@ -101,17 +101,17 @@ def cli_diffraction_integrate_1d(
             image.load_geometry(geometry)
     except Exception as e:
         console.print_traceback(e)
-        console.print(f'Error: Failed to load geometry file {geometry} for image {input_images[i]}', style='red')
+        console.print(f'Error: Failed to load geometry file {geometry} for image {input_images[i]}', style='error')
         raise typer.Exit(ExitCode.INPUT)
     g = images[0].geometry
-    console.print(f'Wavelength read from geometry file: {g.get_wavelength() * 1e10:.6f} \u212b')
+    console.print(f'Wavelength read from geometry file: {g.get_wavelength() * 1e10:.6f} \u00c5')
 
     try:
         for i, image in enumerate(images):
             image.initialize_azimuthal_integrator(dim=1)
     except Exception as e:
         console.print_traceback(e)
-        console.print(f'Error: Failed to initialize azimuthal integrator for image {input_images[i]}', style='red')
+        console.print(f'Error: Failed to initialize azimuthal integrator for image {input_images[i]}', style='error')
         raise typer.Exit(ExitCode.INPUT)
 
     integration_kwargs = {
@@ -148,14 +148,14 @@ def cli_diffraction_integrate_1d(
 
     except FileExistsError as e:
         console.print_traceback(e)
-        console.print('Error: Output file already exists', style='red')
+        console.print('Error: Output file already exists', style='error')
         raise typer.Exit(ExitCode.OUTPUT)
     except Exception as e:
         console.print_traceback(e)
-        console.print(f'Error: Failed to integrate image {input_images[i]}', style='red')
+        console.print(f'Error: Failed to integrate image {input_images[i]}', style='error')
         raise typer.Exit(ExitCode.INPUT)
 
-    console.print(f'Integration complete. Results saved to: {output_dir}', style='green')
+    console.print(f'Integration complete. Results saved to: {output_dir}', style='success')
 
     if plot:
         ax.legend()

@@ -73,7 +73,8 @@ class Units(StrEnum):
     @property
     def pretty(self) -> str:
         """
-        A pretty representation of the unit, including special Unicode characters
+        A pretty representation of the unit, including special Unicode characters. Only those that most fonts of
+        terminals have, *e.g.* not the raised minus of an exponent
         :return:
         """
         return self._meta.pretty or self._meta.name

@@ -4,12 +4,12 @@ The colors of diffs.
 
 from collections.abc import Iterator
 
-_STYLES = {'+': 'green', '-': 'red', '@': 'cyan'}
+_STYLES = {'+': 'success', '-': 'error', '@': 'primary'}
 
 
 def style_diff(lines: list[str]) -> Iterator[tuple[str, str]]:
     """
-    The lines of a unified diff, each with its style for rich.
+    The lines of a unified diff, each with its style: one of :class:`~xtl.tui.styles.Styles`, ``bold``, or none.
 
     :param lines: The lines, as from :func:`difflib.unified_diff`.
     """

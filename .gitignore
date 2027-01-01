@@ -1,25 +1,15 @@
 ### Development
-/playground
-/utils
-/scripts
 /tests/cache
-/src/xtl/chemistry
-/src/xtl/chemistry2
-/src/xtl/crystallization2
-/src/xtl/plots
-
-### Temporary
-docs_/
-assets/
-src/xtl/xtl.toml
-
+/src/xtl/xtl.toml
+/src/xtl/xtl.toml.bak*
 
 ### IDE
 ## PyCharm project files
 .idea/
 *.iml
-out
-gen
+
+## VS Code
+.vscode/
 
 ### Python
 ## Byte-compiled / optimized / DLL files
@@ -28,24 +18,9 @@ __pycache__/
 *$py.class
 
 ## Distribution & packaging
-.Python
 build/
-develop-eggs/
 dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-pip-wheel-metadata/
-share/python-wheels/
 *.egg-info/
-.installed.cfg
-*.egg
 
 ## Sphinx documentation
 docs/build/
@@ -69,13 +44,3 @@ coverage.xml
 ## Environments
 .env
 .venv
-env/
-venv/
-venv_win/
-venv_lin/
-venv_/
-venv__/
-py2/
-ENV/
-env.bak/
-venv.bak/

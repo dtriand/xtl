@@ -64,3 +64,8 @@ clean:
     {{ run }} ruff clean
     {{ run }} coverage erase
     {{ run }} sphinx-build -M clean docs/source {{ docs }}
+
+# Show the pictures of the help, e.g. `just art density Phe`
+[private]
+art *args:
+    {{ run }} python -m xtl.cli.utilities.art.tools.gallery {{ args }}

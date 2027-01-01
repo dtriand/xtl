@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 import re
 
 from rich.console import Console, ConsoleOptions, RenderResult
+from rich.style import Style
 from rich.text import Text
 from rich.tree import Tree
 
@@ -112,7 +113,7 @@ def make_tree(log: LogFile, entries: Iterable[Entry], console: Console, hide: Co
     # The branches say which pool and job it is
     hide_in_lines = {*hide, Part.DATE, Part.POOL, Part.JOB}
 
-    def add(node: _Node, branch: Tree, node_style: str) -> None:
+    def add(node: _Node, branch: Tree, node_style: str | Style) -> None:
         for entry in node.entries:
             if lines := [line for line in log.lines[entry.first - 1 : entry.last] if line.strip()]:
                 branch.add(join_lines(console, format_entry(entry, lines, hide_in_lines)))
@@ -123,11 +124,11 @@ def make_tree(log: LogFile, entries: Iterable[Entry], console: Console, hide: Co
                 style = node_style
             else:
                 # All that is below the root has messages, and those have levels
-                style = f'bold {LEVEL_STYLES[child.worst or Level.INFO]}'
+                style = console.get_style(LEVEL_STYLES[child.worst or Level.INFO]) + Style(bold=True)
             add(child, branch.add(join_lines(console, [Text(child.label, style)])), style)
 
-    title = Text(log.command or str(log.path.absolute()), 'bold')
-    tree = Tree(join_lines(console, [title]), guide_style='dim')
+    title = Text(log.command or str(log.path.absolute()), 'secondary')
+    tree = Tree(join_lines(console, [title]), guide_style='muted')
     add(_build(entries, log.steps, hide), tree, '')
     return tree
 

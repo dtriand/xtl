@@ -1,0 +1,7 @@
+# The logo in two lines: a strand next to a helix
+characters: blocks
+
+.0.aa.
+.3..jj
+666aa.
+.9..jj

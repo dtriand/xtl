@@ -94,7 +94,7 @@ def cli_config_delete(
                 console.print_plain(f'Deleted the {name} config: {path}')
         except OSError as e:
             failed = True
-            console.print_plain(f'Error: Could not delete the {name} config: {e}', style='red', stderr=True)
+            console.print_plain(f'Error: Could not delete the {name} config: {e}', style='error', stderr=True)
 
     # What is used from now on
     active = get_active()

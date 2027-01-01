@@ -8,12 +8,11 @@ import threading
 from typing import TYPE_CHECKING
 
 import rich.console
-import rich.theme
 
 from xtl.jobs.logging import JobNameFilter
 from xtl.shared.cli.logging import current_log
 from xtl.tui.live import SteadyLive
-from xtl.tui.pools.logs import JOB_STYLES, BufferingHandler, LogPanel
+from xtl.tui.pools.logs import BufferingHandler, LogPanel
 from xtl.tui.pools.progress import PoolProgress
 
 if TYPE_CHECKING:
@@ -80,12 +79,12 @@ class PoolDisplay:
 
         # Log formatting: names relative to the pool, or the full logger names when debugging
         if settings.jobs.threading_debug:
-            log_fmt = '[%(name)s<%(processName)s:%(threadName)s>] %(message)s'
+            name_fmt = '[%(name)s<%(processName)s:%(threadName)s>]'
         elif console.verbose >= 2:
-            log_fmt = '[%(name)s] %(message)s'
+            name_fmt = '[%(name)s]'
         else:
-            log_fmt = '[%(job)s] %(message)s'
-        self.log_panel = LogPanel(console=console, handler=self.buffer, log_fmt=log_fmt)
+            name_fmt = '[%(job)s]'
+        self.log_panel = LogPanel(console=console, handler=self.buffer, name_fmt=name_fmt)
         self.live = SteadyLive(self, console=console, refresh_per_second=settings.cli.max_fps, transient=True)
 
         self._pools: dict[str, 'LivePool'] = {}
@@ -142,7 +141,6 @@ class PoolDisplay:
             return True
 
     def _open(self) -> None:
-        self._console.push_theme(rich.theme.Theme(JOB_STYLES))
         self.live.start()
 
         root = logging.getLogger()
@@ -169,7 +167,6 @@ class PoolDisplay:
             root.addHandler(handler)
         self._root_handlers = []
         self.buffer.clear()
-        self._console.pop_theme()
 
     @classmethod
     def _make_handlers(cls, handler: logging.Handler) -> list[logging.Handler]:
@@ -229,9 +226,9 @@ class PoolDisplay:
         for label, (failed, total) in jobs.items():
             if failed:
                 prefix = f'{label}: ' if label and self._is_shared else ''
-                self._console.print_plain(f'{prefix}{failed:,} of {total:,} jobs failed', style='red', stderr=True)
+                self._console.print_plain(f'{prefix}{failed:,} of {total:,} jobs failed', style='error', stderr=True)
         if any(report.has_error for report in self._reports):
-            self._console.print('An error occurred while executing jobs', style='red', stderr=True)
+            self._console.print('An error occurred while executing jobs', style='error', stderr=True)
 
         if (log := current_log()) is not None:
             # The log doesn't need to say it
@@ -243,4 +240,4 @@ class PoolDisplay:
         reported = {None, *(report.pool_id for report in self._reports)}
         self.log_panel.replay(r for r in self.buffer.errors() if getattr(r, 'live_pool', None) in reported)
         if settings.cli.job_logs and any(failed for failed, _ in jobs.values()):
-            self._console.print('The full log of a job is in xtl.log, in its directory', style='dim', stderr=True)
+            self._console.print('The full log of a job is in xtl.log, in its directory', style='muted', stderr=True)

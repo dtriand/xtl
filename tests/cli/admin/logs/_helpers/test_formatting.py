@@ -1,6 +1,5 @@
 import pytest
-from rich.console import Console
-from rich.style import Style
+from rich.default_styles import DEFAULT_STYLES
 from rich.text import Text
 
 from tests.cli.admin.logs.conftest import TIME, styles
@@ -20,31 +19,23 @@ class TestFormatEntry:
         return format_entry(entry, line.split('\n'), hide)
 
     @pytest.mark.parametrize('line', [IN_COMMAND, IN_JOB])
-    @pytest.mark.parametrize(
-        'level, color',
-        [
-            ('DEBUG', 'green'),
-            ('INFO', 'blue'),
-            ('WARNING', 'yellow'),
-            ('ERROR', 'bold red'),
-            ('CRITICAL', 'bold reverse red'),
-        ],
-    )
-    def test_colors(self, tmp_path, line, level, color):
+    @pytest.mark.parametrize('level', ['DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL'])
+    def test_colors(self, tmp_path, line, level):
         """The pools and the level are in color, or the message instead of the level."""
+        color = f'logging.level.{level.lower()}'
         (text,) = self.format(tmp_path, line.format(level))
         assert text.plain == line.format(level)
         found = styles(text)
         assert found.pop(f'{level:8}' if line is self.IN_COMMAND else level) == color
-        assert found.pop('AsyncPool#Xa3f9') == found.pop('Pool#Yb') == 'magenta'
-        assert set(found.values()) == {'dim'} and 'a' not in found
+        assert found.pop('AsyncPool#Xa3f9') == found.pop('Pool#Yb') == 'secondary_muted'
+        assert set(found.values()) == {'muted'} and 'a' not in found
 
         (text,) = self.format(tmp_path, line.format(level), Part.LEVEL)
         assert level not in text.plain and styles(text)['a'] == color
 
     @pytest.mark.parametrize('level', Level)
-    def test_colors_of_live_displays(self, level):
-        assert Style.parse(LEVEL_STYLES[level]) == Console().get_style(f'logging.level.{level.value}')
+    def test_levels_are_known_to_rich(self, level):
+        assert LEVEL_STYLES[level] in DEFAULT_STYLES
 
     @pytest.mark.parametrize(
         'hide, expected',
@@ -65,14 +56,17 @@ class TestFormatEntry:
     def test_known_problem(self, tmp_path):
         """Without a level that could be in color, all of it is."""
         lines = self.format(tmp_path, 'Missing dependencies:\n- a')
-        assert [styles(line) for line in lines] == [{'Missing dependencies:': 'bold red'}, {'- a': 'bold red'}]
+        assert [styles(line) for line in lines] == [
+            {'Missing dependencies:': 'logging.level.error'},
+            {'- a': 'logging.level.error'},
+        ]
 
     def test_other_lines(self, tmp_path):
         lines = self.format(tmp_path, self.IN_JOB.format('INFO') + '\nb', Part.LEVEL)
-        assert styles(lines[1]) == {'b': 'blue'}
+        assert styles(lines[1]) == {'b': 'logging.level.info'}
         assert styles(self.format(tmp_path, self.IN_JOB.format('INFO') + '\nb')[1]) == {}
 
     def test_printed(self, tmp_path):
         assert styles(self.format(tmp_path, 'a')[0]) == {}
-        assert styles(self.format(tmp_path, 'Error: a')[0]) == {'Error:': 'bold red'}
-        assert styles(self.format(tmp_path, 'Warning: a', Part.LEVEL)[0]) == {'Warning: a': 'yellow'}
+        assert styles(self.format(tmp_path, 'Error: a')[0]) == {'Error:': 'logging.level.error'}
+        assert styles(self.format(tmp_path, 'Warning: a', Part.LEVEL)[0]) == {'Warning: a': 'logging.level.warning'}

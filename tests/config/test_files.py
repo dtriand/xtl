@@ -3,7 +3,7 @@ import sys
 
 import pytest
 
-from xtl.config.files import get_active, get_flag, get_locations, read_active_values, read_values
+from xtl.config.files import get_active, get_choice, get_flag, get_locations, read_active_values, read_values
 from xtl.config.settings import XTLSettings
 
 
@@ -41,6 +41,21 @@ def test_same_value_as_the_settings(locs, text, expected):
 def test_other_values(values):
     assert get_flag(values, cmd_logs, default=True) is True
     assert get_flag(values, cmd_logs, default=False) is False
+
+
+@pytest.mark.parametrize(
+    'values, expected',
+    [
+        ({}, 'default'),
+        ({'cli': {'terminal': {'style': 'xtl'}}}, 'xtl'),
+        ({'cli': {'terminal': {'style': 'other'}}}, 'default'),
+        ({'cli': {'terminal': {'style': ['xtl']}}}, 'default'),
+        ({'cli': {'terminal': 'xtl'}}, 'default'),
+    ],
+)
+def test_choices(values, expected):
+    choices = ('default', 'xtl')
+    assert get_choice(values, lambda settings: settings.cli.terminal.style, choices, default='default') == expected
 
 
 def test_unreadable_files(tmp_path):

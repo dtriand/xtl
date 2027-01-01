@@ -11,16 +11,10 @@ from rich.text import Text
 from xtl.shared.cli.log_files import Entry, Level
 from xtl_core.system.compatibility.py310 import StrEnum
 
-LEVEL_STYLES = {
-    Level.DEBUG: 'green',
-    Level.INFO: 'blue',
-    Level.WARNING: 'yellow',
-    Level.ERROR: 'bold red',
-    Level.CRITICAL: 'bold reverse red',
-}
-"""The same as on live displays, which have those of rich"""
+LEVEL_STYLES = {level: f'logging.level.{level.value}' for level in Level}
+"""Those of rich, as on live displays"""
 
-POOL_STYLE = 'magenta'
+POOL_STYLE = 'secondary_muted'
 
 
 class Part(StrEnum):
@@ -69,7 +63,7 @@ def _format_name(name: str, hide: Collection[Part]) -> Text:
     if Part.JOB in hide:
         parts = [] if Part.POOL in hide else [part for part in parts if part[0]]
     for i, (is_pool, part) in enumerate(parts):
-        text.append(separator if i else '', 'dim')
+        text.append(separator if i else '', 'muted')
         text.append(part, POOL_STYLE if is_pool else '')
     return text
 
@@ -101,7 +95,7 @@ def format_entry(entry: Entry, lines: Sequence[str], hide: Collection[Part] = ()
     parts = []
     if Part.TIME not in hide:
         time = entry.time if Part.DATE in hide else f'{entry.date} {entry.time}'
-        parts.append(Text(f'[{time}]' if of_job else time, 'dim'))
+        parts.append(Text(f'[{time}]' if of_job else time, 'muted'))
     if Part.LEVEL not in hide:
         level = Text(entry.level.name, level_style)
         if not of_job:

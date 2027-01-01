@@ -103,7 +103,7 @@ def cli_config_create(
             settings, errors, _ = XTLSettings._read(active.path)
             if settings is None:
                 console.print(
-                    f'[red]Error:[/] the active [b]{active.name}[/b] config is invalid: {escape("; ".join(errors))}'
+                    f'[error]Error:[/] the active [b]{active.name}[/b] config is invalid: {escape("; ".join(errors))}'
                 )
                 console.print(
                     'Fix it (see [b]xtl.config validate[/b]) or use [b]--clean[/b] to write the default settings.'
@@ -113,12 +113,14 @@ def cli_config_create(
 
     # Write the new config file
     if target.exists() and not force:
-        console.print(f'[red]Error:[/] file already exists: {escape(str(target))}. Use [b]--force[/b] to overwrite it.')
+        console.print(
+            f'[error]Error:[/] file already exists: {escape(str(target))}. Use [b]--force[/b] to overwrite it.'
+        )
         raise typer.Exit(ExitCode.OUTPUT)
     try:
         settings.to_toml(target, comments=True, overwrite=force, keep_file_ext=True)
     except OSError as e:
-        console.print(f'[red]Error:[/] failed to write {escape(str(target))}: {escape(str(e))}')
+        console.print(f'[error]Error:[/] failed to write {escape(str(target))}: {escape(str(e))}')
         raise typer.Exit(ExitCode.OUTPUT)
     console.print(f'Created config at {escape(str(target))} from {origin}')
 
@@ -126,9 +128,9 @@ def cli_config_create(
     locations = XTLSettings.locations()
     active = XTLSettings.active(locations)
     if not any(loc.exists and loc.path.samefile(target) for loc in locations):
-        console.print('[dim]This file is not in the lookup path; set XTL_CONFIG to use it.[/]')
+        console.print('[muted]This file is not in the lookup path; set XTL_CONFIG to use it.[/]')
     elif not active.path.samefile(target):
         console.print(
-            f'[yellow]Note:[/] the [b]{active.name}[/b] config at '
+            f'[warning]Note:[/] the [b]{active.name}[/b] config at '
             f'{escape(str(active.path))} takes precedence over this file.'
         )

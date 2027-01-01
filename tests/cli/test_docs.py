@@ -46,7 +46,9 @@ def test_help_is_the_same_on_every_computer(cli_help, program):
         assert text.lstrip().startswith(f'Usage: {" ".join(words)}')
         assert max(len(line) for line in text.splitlines()) <= cli_help.WIDTH
         # Rounded frames, also on Windows
-        assert '╭─ Options' in text and '┌' not in text
+        assert '╭─ Help' in text and '┌' not in text
+        # Both names of the option, as in a terminal
+        assert re.search(r'--help +-h ', text)
         for name in (str(Path.home()), str(Path.cwd()), platform.node(), getpass.getuser()):
             assert not re.search(rf'(?<!\w){re.escape(name)}(?!\w)', text), f'{" ".join(words)} has {name}'
 

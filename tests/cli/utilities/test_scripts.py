@@ -1,3 +1,4 @@
+import os
 import re
 import subprocess
 import sys
@@ -5,6 +6,7 @@ import sys
 import pytest
 import typer
 
+from tests.cli.helpers import to_plain
 from xtl.cli import entry_points
 from xtl.cli.utilities import scripts
 from xtl.cli.utilities.examples import Example, examples
@@ -202,11 +204,15 @@ class TestLogs:
             make_script(command)()
         assert '# Stopped:' not in logs()[0]
 
-    def test_not_for_the_help(self, make_script, monkeypatch, logs):
+    @pytest.mark.parametrize('option', ['-h', '--help'])
+    def test_not_for_the_help(self, make_script, logs, capsys, option):
+        # The program is a single command here
         script = make_script(lambda: None)
-        sys.argv += ['--help']
-        with pytest.raises(SystemExit):
+        sys.argv += [option]
+        with pytest.raises(SystemExit) as e:
             script()
+        assert e.value.code == 0
+        assert 'Usage: tool' in to_plain(capsys.readouterr().out)
         assert logs() == []
 
     @pytest.mark.parametrize(
@@ -223,6 +229,8 @@ class TestLogs:
             ('', None),
             ('plot', None),
             ('top --help', None),
+            ('top -h', None),
+            ('top -- -h', ('top',)),
         ],
     )
     def test_find_command(self, args, expected):
@@ -288,8 +296,8 @@ def test_links_in_the_help(monkeypatch):
     script = Script('tool', 'package.app')
     script.load()
     text = script.load().registered_commands[0].help
-    assert text.startswith(f'Run [magenta]{LINKS["atsas:datcmp"].to_rich()}[/], not {{atsas:datcpm}}.')
-    assert text.endswith(f'See [magenta]{LINKS["slurm"].to_rich()}[/].')
+    assert text.startswith(f'Run [link]{LINKS["atsas:datcmp"].to_rich()}[/], not {{atsas:datcpm}}.')
+    assert text.endswith(f'See [link]{LINKS["slurm"].to_rich()}[/].')
     assert text.count('EXAMPLES') == 1
 
 
@@ -299,3 +307,24 @@ def test_own_epilog_is_kept(monkeypatch):
     monkeypatch.setattr(scripts, 'import_object', lambda path: app)
     Script('tool', 'package.app').load()
     assert (app.info.epilog, app.registered_commands[0].epilog) == ('mine', 'also mine')
+
+
+def test_own_settings_are_kept(monkeypatch):
+    app = typer.Typer(context_settings={'max_content_width': 60})
+    app.command(context_settings={'ignore_unknown_options': True})(lambda: None)
+    monkeypatch.setattr(scripts, 'import_object', lambda path: app)
+    for _ in range(2):  # the same if the program is loaded again
+        Script('tool', 'package.app').load()
+        names = {'help_option_names': ['--help', '-h']}
+        assert app.info.context_settings == {'max_content_width': 60, **names}
+        assert app.registered_commands[0].context_settings == {'ignore_unknown_options': True, **names}
+
+
+@pytest.mark.parametrize('args', [['--help'], ['spacing', '--help'], []])
+@pytest.mark.parametrize('encoding', ['cp1252', 'ascii'])
+def test_characters_that_the_output_does_not_have(args, encoding):
+    code = 'import sys; from xtl.cli.entry_points import math; sys.exit(math())'
+    env = {**os.environ, 'PYTHONIOENCODING': encoding, 'COLUMNS': '120'}
+    done = subprocess.run([sys.executable, '-c', code, *args], env=env, capture_output=True)
+    assert b'UnicodeEncodeError' not in done.stderr
+    assert '2theta' in (done.stdout + done.stderr).decode(encoding)

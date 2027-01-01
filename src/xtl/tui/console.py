@@ -18,6 +18,7 @@ import rich.text
 from xtl.shared.cli import ExitCode
 from xtl.shared.cli.logging import current_log, get_run_name
 from xtl.shared.directories import XTL_STATE_DIR
+from xtl.tui.styles import TERMINAL, Styles, fit_styles, make_theme
 from xtl_core.system.compatibility import OS_LINUX, OS_MACOS, OS_WINDOWS
 
 if TYPE_CHECKING:
@@ -81,10 +82,22 @@ class LoggedConsole(rich.console.Console):
     A console that adds all it prints to the log of the command (see :mod:`xtl.shared.cli.logging`), if there is one:
     as plain text, with the answers to questions, but without live displays such as progress bars. Lines of text aren't
     folded there. The log gets it first, so that it is there even if it can't be printed.
+
+    It knows xtl's styles by their names, *e.g.* ``error`` (see :class:`~xtl.tui.styles.Styles`).
     """
 
     _log_writer: _LogWriter | None = None
     _is_logged: bool = True
+
+    def __init__(self, *args: Any, styles: Styles = TERMINAL, **kwargs: Any):
+        """
+        :param args: Arguments of :class:`rich.console.Console`.
+        :param styles: How xtl's styles look (default: in the colors of the terminal). A terminal with only 16 colors
+            always has the default, since the nearest of them can be another color, *e.g.* white for errors.
+        :param kwargs: Keyword arguments of :class:`rich.console.Console`.
+        """
+        super().__init__(*args, **kwargs)
+        self.push_theme(make_theme(fit_styles(styles, self)))
 
     def print(self, *objects: Any, **kwargs: Any) -> None:
         self._log(objects, kwargs)
@@ -165,7 +178,8 @@ class ConsoleIO(LoggedConsole):
         :param striped_tables: Whether every other row of a table is dimmed (see :meth:`print_table`).
         :param fancy_progress: Whether the progress bars of pools have parts for the jobs that are done, that have
             failed and that are running (see :class:`~xtl.tui.pools.progress.PoolProgress`).
-        :param kwargs: Keyword arguments of :class:`rich.console.Console`, *e.g.* ``stderr=True``.
+        :param kwargs: Keyword arguments of :class:`LoggedConsole` and :class:`rich.console.Console`, *e.g.*
+            ``stderr=True``.
         """
         super().__init__(*args, **kwargs)
         self.striped_tables = striped_tables
@@ -312,7 +326,7 @@ class ConsoleIO(LoggedConsole):
             yield
         except EOFError as e:
             # The question is still on the last line
-            self.print_plain('\nError: The input ended before there was an answer', style='red', stderr=True)
+            self.print_plain('\nError: The input ended before there was an answer', style='error', stderr=True)
             raise typer.Exit(ExitCode.USAGE) from e
 
     def confirm_or_exit(self, question: str, *, assume_yes: bool | None = None) -> None:
@@ -331,10 +345,10 @@ class ConsoleIO(LoggedConsole):
             return
         if not sys.stdin.isatty():
             message = 'Not an interactive terminal: use --yes to go on without being asked'
-            self.print_plain(message, style='red', stderr=True)
+            self.print_plain(message, style='error', stderr=True)
             raise typer.Exit(ExitCode.USAGE)
         if not self.confirm(question, default=False):
-            self.print_plain('Aborted.', style='red', stderr=True)
+            self.print_plain('Aborted.', style='error', stderr=True)
             raise typer.Exit(ExitCode.STOPPED)
 
     def ask(self, question: 'rich.text.TextType', *, type: type[T] = str, default: T | None = None, **kwargs: Any) -> T:
@@ -389,7 +403,7 @@ class ConsoleIO(LoggedConsole):
         elif kwargs:
             raise TypeError(f'Not for a table of rich: {", ".join(kwargs)}')
         if self.striped_tables and not table.row_styles:
-            table.row_styles = ['', 'dim']
+            table.row_styles = ['', 'muted']
         self.print(table, stderr=stderr)
 
     def print_plain(self, text: str, style: str | None = None, *, stderr: bool = False) -> None:
@@ -447,10 +461,10 @@ class ConsoleIO(LoggedConsole):
             from xtl.jobs.dependencies import parse_requirements
             from xtl_core.system.compatibility import OS_POSIX
 
-            self.print(f'Using compute site: [dim]{options.compute_site}[/]', highlight=False)
+            self.print(f'Using compute site: [muted]{options.compute_site}[/]', highlight=False)
             if options.permissions.update and OS_POSIX:
                 self.print(
-                    f'Updating permissions to: [dim]'
+                    f'Updating permissions to: [muted]'
                     f'{options.permissions.files.octal[2:]} (files), '
                     f'{options.permissions.directories.octal[2:]} (directories)',
                     highlight=False,
@@ -461,10 +475,12 @@ class ConsoleIO(LoggedConsole):
             if options.compute_site == 'modules' and (settings.dependencies.modules or any(dependencies.values())):
                 self.print('Using modules: ', highlight=False)
                 if settings.dependencies.modules:
-                    self.print(f'- all jobs: [dim]{", ".join(settings.dependencies.modules)}[/dim]', highlight=False)
+                    self.print(
+                        f'- all jobs: [muted]{", ".join(settings.dependencies.modules)}[/muted]', highlight=False
+                    )
                 for dep, modules in dependencies.items():
                     if modules:
-                        self.print(f'- {dep}: [dim]{", ".join(modules)}[/dim]', highlight=False)
+                        self.print(f'- {dep}: [muted]{", ".join(modules)}[/muted]', highlight=False)
 
     def check_requirements(self) -> None:
         """
@@ -489,7 +505,7 @@ class ConsoleIO(LoggedConsole):
         # Nothing about the current one if it has no name here, e.g. FreeBSD
         current = next((f', not on {system.title}' for system in SYSTEMS.values() if system.is_current), '')
         supported = ' and '.join(SYSTEMS[name].title for name in self.systems)
-        self.print_plain(f'This only runs on {supported}{current}', style='red', stderr=True)
+        self.print_plain(f'This only runs on {supported}{current}', style='error', stderr=True)
         raise typer.Exit(ExitCode.REQUIREMENTS)
 
     def check_dependencies(self, dependencies: Optional[Iterable[str]] = None) -> None:
@@ -551,7 +567,7 @@ class ConsoleIO(LoggedConsole):
                 continue
             setup = describe_setup(settings.dependencies.get(name), site)
             checked.append(
-                f'Checking dependency: [dim]{name} ({type(site).__name__}, {shell.name}, {escape(setup)})[/]'
+                f'Checking dependency: [muted]{name} ({type(site).__name__}, {shell.name}, {escape(setup)})[/]'
             )
             # The log always has it, already now in case the check hangs
             self._log((checked[-1],), {})
@@ -575,15 +591,15 @@ class ConsoleIO(LoggedConsole):
             *([f'modules {", ".join(settings.dependencies.modules)}'] if settings.dependencies.modules else []),
         ]
         if checked and common:
-            self.print(f'Set up for every job: [dim]{escape("; ".join(common))}[/]', highlight=False, stderr=True)
+            self.print(f'Set up for every job: [muted]{escape("; ".join(common))}[/]', highlight=False, stderr=True)
         title = 'Missing dependencies:' if only_missing else 'Problems with dependencies:'
-        self.print(title, style='bold red', stderr=True)
+        self.print(f'[bold]{title}[/]', style='error', stderr=True)
         for problem in problems:
-            self.print(f'- {escape(problem)}', style='red', highlight=False, stderr=True)
+            self.print(f'- {escape(problem)}', style='error', highlight=False, stderr=True)
         if self.verbose >= 1:
             for label, text in details:
-                self.print(f'What the check of {label} printed:', style='bold', highlight=False, stderr=True)
-                self.print(escape(text), style='dim', highlight=False, stderr=True)
+                self.print(f'What the check of {label} printed:', style='secondary', highlight=False, stderr=True)
+                self.print(escape(text), style='muted', highlight=False, stderr=True)
         elif details:
             self.print('Run with -v to see what the checks printed.', highlight=False, stderr=True)
         # Only a command with the flags for jobs has these two
@@ -647,9 +663,9 @@ class ConsoleIO(LoggedConsole):
             import traceback
 
             lines = traceback.format_exception(type(exception), exception, exception.__traceback__)
-            self.print(''.join(lines).rstrip('\n'), style='red', stderr=stderr)
+            self.print(''.join(lines).rstrip('\n'), style='error', stderr=stderr)
         else:
             # Only exception message
-            self.print(f'{exception}', style='red', stderr=stderr)
+            self.print(f'{exception}', style='error', stderr=stderr)
         if message:
-            self.print(f'{message}', style='red', stderr=stderr)
+            self.print(f'{message}', style='error', stderr=stderr)

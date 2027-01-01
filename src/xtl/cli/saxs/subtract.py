@@ -71,7 +71,9 @@ async def cli_saxs_subtract(
     if len(backgrounds) == 1:
         backgrounds = [backgrounds[0]] * len(datafiles)
     elif len(backgrounds) != len(datafiles):
-        console.print('The number of background files does not match the number of datasets', style='red', stderr=True)
+        console.print(
+            'The number of background files does not match the number of datasets', style='error', stderr=True
+        )
         raise typer.Exit(ExitCode.USAGE)
 
     configs = [
@@ -85,31 +87,31 @@ async def cli_saxs_subtract(
     # The jobs run at the same time and would overwrite each other's results. Windows ignores the case of names
     names = Counter(os.path.normcase(config.output.name) for config in configs)
     if clashing := [config for config in configs if names[os.path.normcase(config.output.name)] > 1]:
-        console.print_plain('Error: These datasets would have the same output file:', style='red', stderr=True)
+        console.print_plain('Error: These datasets would have the same output file:', style='error', stderr=True)
         for config in clashing:
-            console.print_plain(f'- {config.input} -> {config.output.name}', style='red', stderr=True)
+            console.print_plain(f'- {config.input} -> {config.output.name}', style='error', stderr=True)
         raise typer.Exit(ExitCode.USAGE)
 
     given = {path.resolve() for path in (*datafiles, *backgrounds)}
     if replaced := [config.output for config in configs if config.output.resolve() in given]:
-        console.print_plain('Error: These input files would be replaced by a result:', style='red', stderr=True)
+        console.print_plain('Error: These input files would be replaced by a result:', style='error', stderr=True)
         for path in replaced:
-            console.print_plain(f'- {path.absolute()}', style='red', stderr=True)
+            console.print_plain(f'- {path.absolute()}', style='error', stderr=True)
         raise typer.Exit(ExitCode.USAGE)
 
     existing = [config.output for config in configs if config.output.exists()]
     if existing and not force:
-        console.print_plain('Error: These results already exist:', style='red', stderr=True)
+        console.print_plain('Error: These results already exist:', style='error', stderr=True)
         for path in existing:
-            console.print_plain(f'- {path.absolute()}', style='red', stderr=True)
-        console.print_plain('Use --force to replace them.', style='red', stderr=True)
+            console.print_plain(f'- {path.absolute()}', style='error', stderr=True)
+        console.print_plain('Use --force to replace them.', style='error', stderr=True)
         raise typer.Exit(ExitCode.OUTPUT)
     try:
         # Otherwise, an old result could be taken for that of a failed job
         for path in existing:
             path.unlink()
     except OSError as e:
-        console.print_plain(f'Error: Could not delete an old result: {e}', style='red', stderr=True)
+        console.print_plain(f'Error: Could not delete an old result: {e}', style='error', stderr=True)
         raise typer.Exit(ExitCode.OUTPUT) from e
 
     # Spawn one batch job per available core
@@ -119,7 +121,7 @@ async def cli_saxs_subtract(
 
     failed = [config.input for config, result in zip(configs, results) if not result or not result.success]
     for dataset in failed:
-        console.print_plain(f'Subtraction failed for dataset: {dataset}', style='red', stderr=True)
+        console.print_plain(f'Subtraction failed for dataset: {dataset}', style='error', stderr=True)
     if len(failed) < len(configs):
         console.print(
             f'Subtracted {count_noun(len(configs) - len(failed), "dataset")} in: {output_directory.absolute()}',

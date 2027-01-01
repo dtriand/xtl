@@ -86,7 +86,8 @@ def _get_context(words: Words):
     import typer.main
 
     command = typer.main.get_command(_load_app(words[0]))
-    context = command.context_class(command, info_name=words[0])
+    # With its settings, e.g. the names of the option for the help, which the groups and commands in it take from it
+    context = command.context_class(command, info_name=words[0], **command.context_settings)
     for word in words[1:]:
         command = command.commands[word]
         context = command.context_class(command, info_name=word, parent=context)
@@ -102,6 +103,8 @@ def render_help(words: Words) -> Text:
     import typer.rich_utils
 
     from xtl.cli.utilities import epilog
+    from xtl.cli.utilities.typer_internals import restore_typer
+    from xtl.tui.terminal import Look
 
     command, context = _get_context(words)
     if command.epilog == epilog:
@@ -109,6 +112,7 @@ def render_help(words: Words) -> Text:
         command.epilog = None
 
     output = io.StringIO()
+    restore_typer()  # if something was printed before
     get_console = typer.rich_utils._get_rich_console
 
     def get_docs_console(*args, **kwargs) -> Console:
@@ -119,12 +123,15 @@ def render_help(words: Words) -> Text:
         console.no_color = False
         return console
 
-    with mock.patch.multiple(
-        typer.rich_utils,
-        _get_rich_console=get_docs_console,
-        MAX_WIDTH=WIDTH,
-        FORCE_TERMINAL=True,
-        COLOR_SYSTEM='standard',
+    with (
+        mock.patch.multiple(
+            typer.rich_utils,
+            _get_rich_console=get_docs_console,
+            MAX_WIDTH=WIDTH,
+            FORCE_TERMINAL=True,
+            COLOR_SYSTEM='standard',
+        ),
+        mock.patch('xtl.cli.utilities.typer_internals.get_look', Look),
     ):
         # Typer prints the help itself; what it returns is empty
         with contextlib.redirect_stdout(output):

@@ -43,6 +43,9 @@ class CLIGroup:
     DEBUGGING = 'Debugging'
     """What a command prints about itself"""
 
+    HELP = 'Help'
+    """Only for ``--help``, which every command has. It is the last group, after ``DEBUGGING``"""
+
 
 class ExitCode(IntEnum):
     """

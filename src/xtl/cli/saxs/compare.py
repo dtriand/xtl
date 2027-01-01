@@ -35,7 +35,7 @@ async def cli_saxs_compare(
     from xtl.scattering.jobs.compare import SAXSCompareJob, SAXSCompareJobConfig
 
     if len(datafiles) < 2:
-        console.print_plain('Error: At least two datasets are needed for a comparison', style='red', stderr=True)
+        console.print_plain('Error: At least two datasets are needed for a comparison', style='error', stderr=True)
         raise typer.Exit(ExitCode.USAGE)
 
     config = SAXSCompareJobConfig(
@@ -58,7 +58,7 @@ async def cli_saxs_compare(
         # None if the job failed before it made one
         if results and results.job_directory:
             message += f' Inspect job output: {results.job_directory}'
-        console.print_plain(message, style='bold red', stderr=True)
+        console.print_plain(message, style='logging.level.error', stderr=True)
         return
 
     cliques = results.data['cliques']
@@ -76,14 +76,14 @@ async def cli_saxs_compare(
     else:
         from rich.tree import Tree
 
-        tree = Tree('[bold]Datasets[/]')
+        tree = Tree('[secondary]Datasets[/]')
         for i, lineage in enumerate(cliques):
-            branch = tree.add(f'[bold green]Clique #{i + 1:,}[/]')
+            branch = tree.add(f'[bold][success]Clique #{i + 1:,}[/][/]')
             for file in lineage:
                 branch.add(file.name)
         console.print(tree)
 
-        console.print(f'\nNumber of unique merging cliques: [dim]{len(cliques):,}[/]', highlight=False)
-        console.print(f'Longest clique: [dim]#1 ({len(cliques[0])}/{len(datafiles)} datasets)[/]', highlight=False)
+        console.print(f'\nNumber of unique merging cliques: [muted]{len(cliques):,}[/]', highlight=False)
+        console.print(f'Longest clique: [muted]#1 ({len(cliques[0])}/{len(datafiles)} datasets)[/]', highlight=False)
 
     return

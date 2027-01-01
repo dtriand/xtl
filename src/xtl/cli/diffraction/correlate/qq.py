@@ -105,17 +105,17 @@ def cli_diffraction_correlate_qq(
 
         images = get_image_frames(input_images)
     if catcher.raised:
-        console.print('Error: Failed to read all images', style='red')
+        console.print('Error: Failed to read all images', style='error')
         raise typer.Exit(ExitCode.INPUT)
 
     with Catcher(echo_func=console.print, traceback_func=console.print_traceback) as catcher:
         for i, image in enumerate(images):
             image.load_geometry(geometry)
     if catcher.raised:
-        console.print(f'Error: Failed to load geometry file {geometry} for image {input_images[i]}', style='red')
+        console.print(f'Error: Failed to load geometry file {geometry} for image {input_images[i]}', style='error')
         raise typer.Exit(ExitCode.INPUT)
     g = images[0].geometry
-    console.print(f'Wavelength read from geometry file: {g.get_wavelength() * 1e10:.6f} \u212b')
+    console.print(f'Wavelength read from geometry file: {g.get_wavelength() * 1e10:.6f} \u00c5')
 
     ### Copied from xcca.py, minor modifications to make it work
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -270,7 +270,7 @@ def cli_diffraction_correlate_qq(
             progress.advance(task)
     if catcher.raised:
         if issubclass(catcher.errors[0][0], FileExistsError):
-            console.print('Error: Output file already exists', style='red')
+            console.print('Error: Output file already exists', style='error')
             raise typer.Exit(ExitCode.OUTPUT)
-        console.print('Error: Failed to calculate all CCFs', style='red')
+        console.print('Error: Failed to calculate all CCFs', style='error')
         raise typer.Exit(ExitCode.INPUT)

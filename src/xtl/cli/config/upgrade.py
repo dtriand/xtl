@@ -13,6 +13,7 @@ from xtl.cli.utilities.examples import Example, examples
 from xtl.cli.utilities.exit_codes import exit_codes
 from xtl.shared.cli import ExitCode
 from xtl.tui.console import ConsoleIO
+from xtl.tui.diffs import style_diff
 
 
 app = typer.Typer()
@@ -93,8 +94,8 @@ def cli_config_upgrade(
 
     def fail(*errors: str, code: ExitCode = ExitCode.INPUT) -> None:
         for error in errors:
-            console.print(f'[red]Error:[/] {escape(error)}')
-        console.print(f'[red]Failed to upgrade {name}:[/] {escape(str(file))}; the file was left as it was.')
+            console.print(f'[error]Error:[/] {escape(error)}')
+        console.print(f'[error]Failed to upgrade {name}:[/] {escape(str(file))}; the file was left as it was.')
         raise typer.Exit(code)
 
     # NB: Read and written without translating line endings, so that the file keeps its own
@@ -123,8 +124,7 @@ def cli_config_upgrade(
             fromfile=f'{file} (now)',
             tofile=f'{file} (upgraded)',
         )
-        for line in lines:
-            style = {'+': 'green', '-': 'red', '@': 'cyan'}.get(line[0]) if line[:3] not in ('+++', '---') else 'bold'
+        for line, style in style_diff(list(lines)):
             console.print(line.rstrip('\r\n'), style=style, markup=False)
     if check:
         console.print(f'The {escape(name)} needs upgrading: {escape(str(file))}')

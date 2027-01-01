@@ -72,7 +72,7 @@ all = [
 homepage = "https://github.com/dtriand/xtl"
 
 [project.scripts]
-xtl = "xtl.cli.cli:cli_main"
+xtl = "xtl.cli.entry_points:xtl"
 pdbapi = "xtl.cli.entry_points:pdbapi"
 diffplot = "xtl.cli.entry_points:diffplot"
 difftegrate = "xtl.cli.entry_points:difftegrate"

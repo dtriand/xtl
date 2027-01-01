@@ -2,6 +2,7 @@ from collections.abc import Sequence
 import glob
 import inspect
 from pathlib import Path
+import re
 import shlex
 from typing import Any, NamedTuple, get_args
 
@@ -23,9 +24,15 @@ def invoke(app: typer.Typer, *args: object) -> Run:
     Run a command in a terminal that is wide enough not to break its help and messages into lines.
 
     Typer styles its output whenever ``GITHUB_ACTIONS`` is set, even if it is captured, so the styling is removed here.
+    So are the links, which have other ids each time.
     """
     result = CliRunner().invoke(app, [str(arg) for arg in args], env={'COLUMNS': '300', 'TERMINAL_WIDTH': '300'})
-    return Run(result.exit_code, unstyle(result.output))
+    return Run(result.exit_code, to_plain(result.output))
+
+
+def to_plain(output: str) -> str:
+    """Output without colors, and with only the text of links."""
+    return unstyle(re.sub(r'\x1b\]8;.*?\x1b\\', '', output))
 
 
 def find_mistake(app: typer.Typer, words: Sequence[str], args: str) -> str | None:

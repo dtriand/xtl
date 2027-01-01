@@ -18,6 +18,7 @@ from xtl.shared.cli import Caller
 from xtl.shared.cli.logging import CommandLog
 from xtl.tui.console import ConsoleIO
 from xtl.tui.pools.display import PoolDisplay
+from xtl.tui.styles import XTL
 from xtl_core.system.compatibility import OS_WINDOWS
 
 
@@ -38,6 +39,15 @@ class TestPoolDisplay:
     def test_log_format(self, monkeypatch, verbose, threading_debug, fmt):
         monkeypatch.setattr(settings.jobs, 'threading_debug', threading_debug)
         assert PoolDisplay(console(verbose=verbose)).log_panel._renderer._formatter._fmt == fmt
+
+    @pytest.mark.asyncio
+    async def test_keeps_the_styles_of_the_console(self):
+        c = console(styles=XTL['dark'], force_terminal=True, color_system='truecolor', legacy_windows=False)
+        names = ('error', 'logging.level.error', 'repr.number', 'bar.complete')
+        before = [c.get_style(name) for name in names]
+        async with live(console=c):
+            assert [c.get_style(name) for name in names] == before
+        assert [c.get_style(name) for name in names] == before
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize('height', [12, 24, 50])

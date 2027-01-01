@@ -4,7 +4,7 @@ runs before :mod:`xtl.config.settings`, or without it, since that takes long to 
 ``xtl.settings``. Nothing here creates a file.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Container
 import copy
 from dataclasses import dataclass
 from functools import lru_cache
@@ -159,3 +159,19 @@ def get_flag(values: dict[str, Any], field: 'Callable[[XTLSettings], bool]', def
     value = field(cast('XTLSettings', _Values(values)))
     value = value._values if isinstance(value, _Values) else value
     return value if isinstance(value, bool) else default
+
+
+def get_choice(
+    values: dict[str, Any], field: 'Callable[[XTLSettings], str]', choices: Container[str], default: str
+) -> str:
+    """
+    A setting that is one of a few words, without loading the settings (see :func:`get_flag`).
+
+    :param values: The values in a config file, from :func:`read_values`.
+    :param field: Returns the field of the settings, *e.g.* ``lambda settings: settings.cli.terminal.style``.
+    :param choices: The words that it can be.
+    :param default: What it is if the file doesn't have it, or has something else than one of the choices.
+    """
+    value = field(cast('XTLSettings', _Values(values)))
+    value = value._values if isinstance(value, _Values) else value
+    return value if isinstance(value, str) and value in choices else default

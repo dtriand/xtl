@@ -102,7 +102,7 @@ class LivePool(PoolProtocol):
         #  with the jobs' messages
         if interrupted and not self._display.is_interrupted:
             self._display.is_interrupted = True
-            self._console.print('Ctrl+C received: stopping the running jobs...', style='yellow')
+            self._console.print('Ctrl+C received: stopping the running jobs...', style='warning')
         if exc_val and self._progress:
             self._progress.cancel()
 
@@ -118,7 +118,7 @@ class LivePool(PoolProtocol):
         # Inform about manual interruption
         if interrupted:
             if is_closed:
-                self._console.print('User cancelled the job execution.', style='yellow')
+                self._console.print('User cancelled the job execution.', style='warning')
             return False  # never suppress Ctrl+C/cancel
 
         return suppressed

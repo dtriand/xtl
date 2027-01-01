@@ -173,7 +173,7 @@ def cli_config_show(
     if file is not None:
         settings, errors, warnings = XTLSettings._read(file)
         if settings is None:
-            console.print(f'[red]Error:[/] invalid config file: {escape("; ".join(errors))}', stderr=True)
+            console.print(f'[error]Error:[/] invalid config file: {escape("; ".join(errors))}', stderr=True)
             console.print('See [b]xtl.config validate[/b] for details.', stderr=True)
             raise typer.Exit(ExitCode.INPUT)
         source = str(file)
@@ -186,7 +186,7 @@ def cli_config_show(
             settings, errors, warnings = XTLSettings._read(active.path)
             if settings is None:
                 console.print(
-                    f'[yellow]Warning:[/] the active [b]{active.name}[/b] '
+                    f'[warning]Warning:[/] the active [b]{active.name}[/b] '
                     f'config is invalid, showing the in-memory defaults '
                     f'instead. See [b]xtl.config validate[/b] for details.',
                     stderr=True,
@@ -199,7 +199,7 @@ def cli_config_show(
 
     # As when XTL loads the file (e.g. an older version, which is shown upgraded)
     for warning in warnings:
-        console.print(f'[yellow]Warning:[/] {escape(warning)}', stderr=True)
+        console.print(f'[warning]Warning:[/] {escape(warning)}', stderr=True)
 
     defaults = XTLSettings()
     data = XTLSettings._value_to_toml(settings, keep_comments=comments and not diff)

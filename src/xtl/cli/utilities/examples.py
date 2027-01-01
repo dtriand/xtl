@@ -11,6 +11,10 @@ from typing import Any, NamedTuple, TypeVar
 
 Command = TypeVar('Command', bound=Callable[..., Any])
 
+COMMAND_TAG = 'command'
+"""What marks the command in the markup of an example. It isn't a style, so nothing changes by itself, but the help finds
+the command by it"""
+
 
 class ExampleLine(NamedTuple):
     """
@@ -74,8 +78,8 @@ class CommandExamples(NamedTuple):
         for example in self.items:
             block = [f'[i]{example.desc}[/i]'] if example.desc else []
             for args, comment in example.lines:
-                line = f'[green]>[/] {escape(f"{caller} {args}".rstrip())}'
-                block.append(f'{line}  [dim]# {escape(comment)}[/]' if comment else line)
+                line = f'[success]>[/] [{COMMAND_TAG}]{escape(caller)}[/]{escape(f" {args}".rstrip())}'
+                block.append(f'{line}  [muted]# {escape(comment)}[/]' if comment else line)
             blocks.append('\n'.join(block))
         if self.notes:
             blocks.append(self.notes)

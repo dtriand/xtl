@@ -24,17 +24,17 @@ def _is_writable(value: Path) -> bool:
 
 def _prettify_status(status: str) -> str:
     if status == 'active':
-        return f'[green]{status}[/]'
+        return f'[success]{status}[/]'
     elif status == 'shadowed':
-        return f'[green dim]{status}[/]'
+        return f'[muted][success]{status}[/][/]'
     elif status == 'missing':
-        return f'[red]{status}[/]'
+        return f'[error]{status}[/]'
     elif status == 'will create':
-        return f'[cyan]{status}[/]'
+        return f'[primary]{status}[/]'
     elif status == 'not set':
-        return f'[yellow]{status}[/]'
+        return f'[warning]{status}[/]'
     elif status == 'ignored':
-        return f'[magenta]{status}[/]'
+        return f'[secondary_muted]{status}[/]'
     else:
         return status
 
@@ -43,11 +43,11 @@ def _valid_status(valid: bool | None, errors: list, warnings: list) -> str | Non
     if valid is None:
         return None
     elif errors:
-        return '[red]No[/]'
+        return '[error]No[/]'
     elif warnings:
-        return f'[yellow]{count_noun(len(warnings), "warning")}[/]'
+        return f'[warning]{count_noun(len(warnings), "warning")}[/]'
     else:
-        return '[green]Yes[/]'
+        return '[success]Yes[/]'
 
 
 @app.command(name='where', short_help='Lookup locations of XTL config files')
@@ -157,7 +157,7 @@ def cli_config_where(as_json: bool = typer.Option(False, '--json', help='Output 
         elif loc['status'] == 'ignored':
             table.add_row(
                 loc['name'],
-                f'{escape(loc["path"])} [red dim](not a file)[/]',
+                f'{escape(loc["path"])} [muted][error](not a file)[/][/]',
                 None,
                 None,
                 _prettify_status(loc['status']),

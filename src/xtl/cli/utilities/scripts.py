@@ -22,15 +22,22 @@ if TYPE_CHECKING:
 
 from xtl.cli.utilities import epilog
 from xtl.cli.utilities.examples import get_examples
+from xtl.cli.utilities.help import set_up_help
+from xtl.cli.utilities.typer_internals import get_setting
 from xtl.shared.cli import Caller, ExitCode
 from xtl.shared.cli.logging import CommandLog
 from xtl.shared.dependencies import MissingDependencyError, missing_dependency_message
 from xtl.shared.links import LINKS
 from xtl_core.system.compatibility import OS_WINDOWS
+from xtl_core.utils.encoding import replace_missing_characters
 from xtl_core.utils.imports import import_object
 
 # Import names of the optional packages that differ from their names on PyPI
 _IMPORT_NAMES = {'python-dateutil': ['dateutil'], 'matplotlib': ['matplotlib', 'mpl_toolkits'], 'pyfai': ['pyFAI']}
+
+HELP_OPTIONS = ('--help', '-h')
+"""What prints the help of any command. No command may have another option with one of these names. Usage errors suggest
+the first one"""
 
 
 def _optional_packages() -> set[str]:
@@ -49,8 +56,7 @@ def _group_name(group: 'TyperInfo') -> str | None:
     """
     The name of a group of commands: that given to ``add_typer()``, or else that of its own app. None if it has none.
     """
-    # NB: A name that isn't set is a placeholder of typer's, which is false
-    return group.name or group.typer_instance.info.name or None
+    return get_setting(group.name) or get_setting(group.typer_instance.info.name) or None
 
 
 def walk_commands(app: 'Typer', program: str) -> Iterator[tuple[tuple[str, ...], 'CommandInfo']]:
@@ -93,7 +99,9 @@ def find_command(app: Any, program: str, args: Sequence[str]) -> tuple[str, ...]
         its help or what the shell asks for when it completes a command.
     """
     options = args[: args.index('--')] if '--' in args else args
-    if '--help' in options or any(re.fullmatch(r'_.*_COMPLETE', name) for name in os.environ):
+    if any(option in options for option in HELP_OPTIONS) or any(
+        re.fullmatch(r'_.*_COMPLETE', name) for name in os.environ
+    ):
         return None
 
     commands: set[tuple[str, ...]] = {()}
@@ -134,6 +142,17 @@ def _add_epilog(app: 'Typer') -> None:
         _add_epilog(group.typer_instance)
 
 
+def _add_short_help(app: 'Typer') -> None:
+    """
+    Let all commands of a program print their help with ``-h`` too. Typer only has ``--help``.
+    """
+    # Groups and commands take the names from the program that they are in. If the program is a single command, typer
+    #  leaves out the program, so that the command needs them itself
+    for info in (app.info, *(app.registered_commands if len(app.registered_commands) == 1 else ())):
+        settings = get_setting(info.context_settings) or {}
+        info.context_settings = {'help_option_names': list(HELP_OPTIONS), **settings}
+
+
 def _fill_links(text: str) -> str:
     """
     Replace the names of links in braces, *e.g.* ``{atsas:datcmp}``, with the links. Unknown names stay as they are.
@@ -141,7 +160,7 @@ def _fill_links(text: str) -> str:
 
     def fill(match: re.Match) -> str:
         link = LINKS.get(match[1])
-        return f'[magenta]{link.to_rich()}[/]' if link else match[0]
+        return f'[link]{link.to_rich()}[/]' if link else match[0]
 
     return re.sub(r'\{([\w:.-]+)\}', fill, text)
 
@@ -174,11 +193,17 @@ class Script:
     target: str
     """Import path of its app"""
 
+    summary: str = ''
+    """What it is for, in a few words, as in its own help. The help of ``xtl`` shows it without importing the program"""
+
     extra: Literal['extra', 'all'] | None = None
     """The extra of xtl that installs everything the program needs. None if it needs no extra."""
 
     becomes_last: bool = True
     """Whether the log of a command counts as the last one. Not for a program that is used to look at the others"""
+
+    has_logs: bool = True
+    """Whether its commands have logs. Not for a program that only prints something about xtl"""
 
     def load(self) -> Callable[..., Any]:
         """
@@ -188,15 +213,18 @@ class Script:
         if _is_typer(app):
             _add_epilog(app)
             _finish_help(app, self.name)
+            _add_short_help(app)
+            set_up_help(app)
         return app
 
     def __call__(self) -> Any:
         """
         Run the program. If an optional package is missing, either when the program is imported or while it runs, print
-        how to install it. Each command has a log (see :mod:`xtl.shared.cli.logging`).
+        how to install it. Each command has a log (see :mod:`xtl.shared.cli.logging`), unless :attr:`has_logs` is off.
 
         :return: The exit code, for :func:`sys.exit`
         """
+        replace_missing_characters()
         started, args = datetime.now().astimezone(), sys.argv[1:]
         app, error = None, None
         try:
@@ -205,7 +233,7 @@ class Script:
             error = e  # raised below, so that it is in the log
 
         command = find_command(app, self.name, args)
-        if command is None:
+        if command is None or not self.has_logs:
             # Only prints something about the program
             return self._run(app, error)
         with CommandLog(Caller(self.name, command), args, started, becomes_last=self.becomes_last) as log:

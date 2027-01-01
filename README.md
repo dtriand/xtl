@@ -1,4 +1,4 @@
-# XTL: Crystallographic Tools Library
+# XTL: A Crystallographic Tools Library
 
 XTL is a collection of library code for everyday tasks in the workflow of the macromolecular crystallographer.
 
