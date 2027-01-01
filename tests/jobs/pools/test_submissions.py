@@ -8,10 +8,10 @@ from xtl import settings
 from xtl.config.settings import XTLSettings
 from xtl.jobs.config import JobConfig
 from xtl.jobs.dependencies import DependencyCheck
+from xtl.jobs.pools import JobSubmission
 from xtl.jobs.resources import Resources
 from xtl.jobs.shells import BashShell
 from xtl.jobs.sites import LocalSite
-from xtl.jobs.submissions import JobSubmission
 
 
 @pytest.fixture

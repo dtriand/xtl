@@ -515,7 +515,7 @@ class RelayHandler(QueueHandler):
     def record_to_dict(record: logging.LogRecord) -> dict[str, Any]:
         """
         Convert a log record to a JSON-safe dict, for the parent process to re-emit
-        (:meth:`xtl.jobs.pools.MultiprocessPool._relay_log`). The message is formatted with its arguments, the
+        (:meth:`xtl.jobs.pools.processes.MultiprocessPool._relay_log`). The message is formatted with its arguments, the
         traceback is kept as text, and any other value that JSON can't hold is turned into a string.
 
         :param record: The record to convert.

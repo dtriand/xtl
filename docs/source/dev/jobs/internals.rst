@@ -1,4 +1,4 @@
-.. |JobSubmission| replace:: :class:`JobSubmission <xtl.jobs.submissions.JobSubmission>`
+.. |JobSubmission| replace:: :class:`JobSubmission <xtl.jobs.pools.submissions.JobSubmission>`
 .. |JobData| replace:: :class:`JobData <xtl.jobs.jobs.base.JobData>`
 
 Under the hood
@@ -10,8 +10,8 @@ itself, or for debugging a job that behaves differently in one pool type than in
 What travels to a worker
 ------------------------
 
-:meth:`~xtl.jobs.pools.BasePool.submit` creates, for each configuration, the job object (with its logger, a child of
-the pool's) and a |JobSubmission|: everything needed to run the job somewhere else.
+:meth:`~xtl.jobs.pools.base.BasePool.submit` creates, for each configuration, the job object (with its logger, a child
+of the pool's) and a |JobSubmission|: everything needed to run the job somewhere else.
 
 - ``data``: a |JobData| with the job class as an import path, the job id, the configuration as a dict, the pool's
   job handler specs and the pool's label
@@ -27,8 +27,8 @@ configuration again.
 Running a job in each pool type
 -------------------------------
 
-:meth:`~xtl.jobs.pools.BasePool.launch` creates one :mod:`asyncio` task per submission. Each task waits for a slot (a
-semaphore of ``max_jobs``), runs the submission, and sets the job's status as it goes. In thread and process pools,
+:meth:`~xtl.jobs.pools.base.BasePool.launch` creates one :mod:`asyncio` task per submission. Each task waits for a slot
+(a semaphore of ``max_jobs``), runs the submission, and sets the job's status as it goes. In thread and process pools,
 the task awaits the worker, so the status is always set in the main process.
 
 ``SimplePool`` and ``AsyncPool``
@@ -135,7 +135,7 @@ Extension points
 
 - **A log handler for each job**: any importable :class:`logging.Handler` subclass, in a
   :class:`~xtl.jobs.logging.HandlerConfig` (:doc:`logging`).
-- **A pool type**: subclass :class:`~xtl.jobs.pools.BasePool` and define ``_ipc_cls`` (an
+- **A pool type**: subclass :class:`~xtl.jobs.pools.base.BasePool` and define ``_ipc_cls`` (an
   :class:`~xtl.jobs.ipc.base.IPCBackend`), ``_resolve_resources()`` (what to request for a given ``max_jobs``) and
   ``_execute_submission()`` (run one submission, return its :class:`~xtl.jobs.results.JobResults`).
 - **A shell, compute site or command policy**: subclass :class:`~xtl.jobs.shells.BaseShell`,

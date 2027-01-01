@@ -313,7 +313,7 @@ class TestAttachConsole:
         def is_missing(*args, **kwargs):
             raise DependencyError('not found', dependencies=('atsas',))
 
-        monkeypatch.setattr('xtl.jobs.pools.ensure_dependencies', is_missing)
+        monkeypatch.setattr('xtl.jobs.pools.base.ensure_dependencies', is_missing)
         monkeypatch.setattr(Failing, '_dependencies', frozenset({'atsas'}))
         monkeypatch.setattr(settings.dependencies, 'check', True)
         monkeypatch.setattr(settings.cli, 'job_failure_code', switched_on)

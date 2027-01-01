@@ -3,7 +3,7 @@
 .. |SteppedJob| replace:: :class:`SteppedJob <xtl.jobs.jobs.stepped.SteppedJob>`
 .. |JobConfig| replace:: :class:`JobConfig <xtl.jobs.config.JobConfig>`
 .. |JobResults| replace:: :class:`JobResults <xtl.jobs.results.JobResults>`
-.. |AsyncPool| replace:: :class:`AsyncPool <xtl.jobs.pools.AsyncPool>`
+.. |AsyncPool| replace:: :class:`AsyncPool <xtl.jobs.pools.local.AsyncPool>`
 
 Jobs and pools
 ==============

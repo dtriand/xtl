@@ -1,7 +1,7 @@
-``xtl.jobs.submissions`` module
+``xtl.jobs.pools.local`` module
 ===============================
 
-.. automodule:: xtl.jobs.submissions
+.. automodule:: xtl.jobs.pools.local
    :members:
    :undoc-members:
    :show-inheritance:

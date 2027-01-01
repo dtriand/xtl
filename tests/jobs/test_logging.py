@@ -31,10 +31,9 @@ from xtl.jobs.batchfiles import BatchFile
 from xtl.jobs.config import BatchJobConfig, JobConfig, SteppedJobConfig
 from xtl.jobs.directories import DirectoryMode
 from xtl.jobs.jobs import BatchJob, Job, SteppedJob, StepSpec
-from xtl.jobs.pools import BasePool, MultiprocessPool, SimplePool
+from xtl.jobs.pools import BasePool, JobSubmission, MultiprocessPool, SimplePool
 from tests.jobs.helpers import POOLS, WORKER_POOLS, Failing, Sleeper, Talker
 from xtl.jobs.sites import LocalSite
-from xtl.jobs.submissions import JobSubmission
 from xtl.jobs.logging import (
     FileHandlerConfig,
     HandlerConfig,
@@ -1291,9 +1290,8 @@ import asyncio, logging, queue, tempfile
 from pathlib import Path
 from xtl.jobs.config import JobConfig
 from xtl.jobs.logging import JobFileHandlerConfig
-from xtl.jobs.pools import MultiprocessPool, SimplePool
+from xtl.jobs.pools import JobSubmission, MultiprocessPool, SimplePool
 from xtl.jobs.resources import CURRENT_LEASE, ResourceManager, Resources
-from xtl.jobs.submissions import JobSubmission
 from tests.jobs.test_logging import Nesting
 
 # What a worker started with fork inherits: a configured pool, the parent's lease and, if the application patched

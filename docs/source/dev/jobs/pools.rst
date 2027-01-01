@@ -1,7 +1,7 @@
-.. |SimplePool| replace:: :class:`SimplePool <xtl.jobs.pools.SimplePool>`
-.. |AsyncPool| replace:: :class:`AsyncPool <xtl.jobs.pools.AsyncPool>`
-.. |ThreadedPool| replace:: :class:`ThreadedPool <xtl.jobs.pools.ThreadedPool>`
-.. |MultiprocessPool| replace:: :class:`MultiprocessPool <xtl.jobs.pools.MultiprocessPool>`
+.. |SimplePool| replace:: :class:`SimplePool <xtl.jobs.pools.local.SimplePool>`
+.. |AsyncPool| replace:: :class:`AsyncPool <xtl.jobs.pools.local.AsyncPool>`
+.. |ThreadedPool| replace:: :class:`ThreadedPool <xtl.jobs.pools.threads.ThreadedPool>`
+.. |MultiprocessPool| replace:: :class:`MultiprocessPool <xtl.jobs.pools.processes.MultiprocessPool>`
 .. |Resources| replace:: :class:`Resources <xtl.jobs.resources.Resources>`
 .. |JobResults| replace:: :class:`JobResults <xtl.jobs.results.JobResults>`
 .. |JobStatus| replace:: :class:`JobStatus <xtl.jobs.results.JobStatus>`
@@ -62,9 +62,9 @@ Running jobs in a pool takes three steps: open the pool, submit the jobs, and la
 #. **Open** the pool with ``async with``. Its arguments are ``max_jobs``, how many jobs run at once, and optionally a
    ``name``, shown in its logs, and a ``logger_config`` (:doc:`logging`). A pool is single-use: once it has exited,
    entering it again raises :class:`RuntimeError`, so create a new one for the next batch.
-#. **Submit** jobs with :meth:`~xtl.jobs.pools.BasePool.submit`: a job class and a list of configurations, one per job.
-   The pool numbers the jobs (``StatsJob-1``, ``StatsJob-2``...) and returns them. Nothing runs yet.
-#. **Launch** them with :meth:`~xtl.jobs.pools.BasePool.launch`, which runs the jobs submitted so far and returns
+#. **Submit** jobs with :meth:`~xtl.jobs.pools.base.BasePool.submit`: a job class and a list of configurations, one per
+   job. The pool numbers the jobs (``StatsJob-1``, ``StatsJob-2``...) and returns them. Nothing runs yet.
+#. **Launch** them with :meth:`~xtl.jobs.pools.base.BasePool.launch`, which runs the jobs submitted so far and returns
    their |JobResults| in the order they were submitted. To handle each result as soon as its job finishes instead,
    stream them:
 

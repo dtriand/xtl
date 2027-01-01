@@ -451,7 +451,7 @@ class Job(abc.ABC, Generic[JobConfigType]):
     def label_of(cls, job_id: str) -> str:
         """
         How a job of this class with the id `job_id` is shown: a pool's number, ``<JobClass>-<i>``, as
-        ``<JobClass>|<i>`` (like a pool's :attr:`~xtl.jobs.pools.BasePool.label`); any other id as it is.
+        ``<JobClass>|<i>`` (like a pool's :attr:`~xtl.jobs.pools.base.BasePool.label`); any other id as it is.
 
         :param job_id: The job's id.
         """

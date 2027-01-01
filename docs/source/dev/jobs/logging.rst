@@ -1,5 +1,5 @@
-.. |add_handler| replace:: :meth:`add_handler() <xtl.jobs.pools.BasePool.add_handler>`
-.. |add_job_handler| replace:: :meth:`add_job_handler() <xtl.jobs.pools.BasePool.add_job_handler>`
+.. |add_handler| replace:: :meth:`add_handler() <xtl.jobs.pools.base.BasePool.add_handler>`
+.. |add_job_handler| replace:: :meth:`add_job_handler() <xtl.jobs.pools.base.BasePool.add_job_handler>`
 
 Logging
 =======

@@ -23,7 +23,6 @@ Submodules
    xtl.jobs.pools
    xtl.jobs.resources
    xtl.jobs.ipc
-   xtl.jobs.submissions
    xtl.jobs.logging
    xtl.jobs.provenance
    xtl.jobs.batchfiles
