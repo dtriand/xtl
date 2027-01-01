@@ -290,6 +290,30 @@ class TestSummaries:
             Report.from_runs(runs)
 
 
+class TestBase:
+    @staticmethod
+    def base(*directories: Path) -> Path | None:
+        """Of a report with each run in a table of its own."""
+        return Report([ReportTable('Job', 'runs', [], [{'directory': d}]) for d in directories]).get_base()
+
+    def test_shared(self, tmp_path):
+        assert self.base(tmp_path / 'a' / '1', tmp_path / 'a' / '2') == tmp_path / 'a'
+        assert self.base(tmp_path / 'a' / '1', tmp_path / 'ab') == tmp_path
+        # A run always has a name, also if it's the only one, or if another is in it
+        assert self.base(tmp_path / 'a') == tmp_path
+        assert self.base(tmp_path / 'a', tmp_path / 'a' / '1') == tmp_path
+
+    def test_none(self, tmp_path):
+        root = Path(tmp_path.anchor)
+        assert self.base() is None
+        assert self.base(root / 'a' / '1', root / 'b' / '1') is None
+
+    def test_other_drives(self, tmp_path):
+        if not tmp_path.drive:
+            pytest.skip('Only Windows has drives')
+        assert self.base(Path('C:/a/1'), Path('D:/a/1')) is None
+
+
 class TestOutput:
     def test_json(self, tmp_path):
         metrics = {'a': math.nan, 'b': math.inf, 'c': 'é', 'd': [1, 2]}

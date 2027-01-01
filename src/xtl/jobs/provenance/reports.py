@@ -10,6 +10,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime
 import json
 import math
+import os
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Any, Literal
@@ -222,6 +223,19 @@ class Report:
         """
         tables = [t for t in self.tables if job in (None, t.job) and table in (None, t.name)]
         return replace(self, tables=tables)
+
+    def get_base(self) -> Path | None:
+        """
+        The directory that all runs are in, so that their paths can be shown without it. None if they share none, *e.g.*
+        on different drives of Windows.
+        """
+        directories = {str(row['directory'].parent) for table in self.tables for row in table.rows}
+        try:
+            base = Path(os.path.commonpath(directories))
+        except ValueError:
+            return None
+        # Without the root, a path would look like a relative one
+        return base if base != Path(base.anchor) else None
 
     def to_dict(self) -> dict[str, Any]:
         """Everything in the report, for :mod:`json`: values are numbers, text, or None, and times in ISO 8601."""

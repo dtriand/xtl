@@ -228,6 +228,8 @@ stopped with Ctrl+C are added if they ran in an ``'async'`` or ``'simple'`` pool
 tool asked for it. Otherwise, only the line with the list is printed, to stderr, so that it doesn't get in the way of
 what the tool prints for other programs.
 
+:doc:`xtl.jobs summarize </cli/xtl.jobs>` makes tables of the runs in a list.
+
 Pools that run at the same time with the same console share one display, with a progress bar for each. Give them a
 ``label``, which is written at their bars, before their messages and at their number of failed jobs; otherwise their bars
 say ``Running``. The ``title`` of the panel is that of the first pool (default: ``Job logs``). What went wrong is printed

@@ -12,6 +12,7 @@ XTL.
    xtl.autoproc.rst
    xtl.config.rst
    xtl.diffraction.rst
+   xtl.jobs.rst
    xtl.math.rst
    xtl.nanobragg.rst
    xtl.saxs.rst

@@ -51,6 +51,11 @@ h5peek = Script(
     'Explore the data structure of HDF5 files',
     extra='all',
 )
+jobs = Script(
+    'xtl.jobs',
+    'xtl.cli.jobs.app',
+    'Look at the recorded runs of jobs',
+)
 math = Script(
     'xtl.math',
     'xtl.cli.math.app',

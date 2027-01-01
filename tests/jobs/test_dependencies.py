@@ -327,7 +327,8 @@ class TestDeclarations:
 def job_classes() -> list[type[Job]]:
     """Every job class that xtl defines, from the modules of its `jobs` packages."""
     for module in pkgutil.walk_packages(xtl.__path__, prefix='xtl.'):
-        if '.jobs' in module.name:
+        # Not the commands of `xtl.jobs`, which would run
+        if '.jobs' in module.name and not module.name.startswith('xtl.cli.'):
             importlib.import_module(module.name)
     classes, todo = [], [Job]
     while todo:
