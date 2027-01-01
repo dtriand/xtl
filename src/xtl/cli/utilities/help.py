@@ -1,25 +1,33 @@
 """
-How the help and the usage errors of xtl's programs look, where typer has no setting for it.
+How the help and the usage errors of xtl's programs look.
 
-Typer prints them itself, with colors that are constants of ``typer.rich_utils``. So that they have xtl's styles too,
-:func:`style_typer` changes that module, but only once there is something to print, since it takes time to load. By
-default, they look as typer makes them; with ``cli.terminal.style = "xtl"``, they have xtl's colors, and titles instead
-of frames.
+By default, they look as typer makes them; with ``cli.terminal.style = "xtl"``, they have xtl's colors, and titles instead
+of frames. Typer has no settings for that, so :mod:`xtl.cli.utilities.typer_internals` changes it, but only once there is
+something to print, since it takes time to load.
 """
 
 from collections.abc import Iterator
 from contextlib import contextmanager
 from copy import copy
-from functools import cache
+from functools import cache, partial
 from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from rich.console import Console, RenderableType
+    from rich.console import RenderableType
     from typer import Typer
 
+from xtl.cli.utilities.typer_internals import (
+    TyperLook,
+    change_classes,
+    get_console,
+    get_description,
+    has_own_look,
+    is_printed_by_typer,
+    print_safely,
+    style_typer,
+)
 from xtl.shared.cli import CLIGroup
-from xtl.tui.styles import Styles, fit_styles, make_theme
-from xtl.tui.terminal import get_look
+from xtl.tui.styles import Styles
 
 HELP_TEXT = 'Show this message and exit'
 """What the help says about ``--help``."""
@@ -31,14 +39,7 @@ def set_up_help(app: 'Typer') -> None:
 
     :param app: The program's app.
     """
-    from typer.core import TyperCommand, TyperGroup
-
-    # NB: A class that isn't set is None, or a placeholder of typer's with the default in its `value`
-    app.info.cls = _add_help(getattr(app.info.cls, 'value', app.info.cls) or TyperGroup)
-    for command in app.registered_commands:
-        command.cls = _add_help(getattr(command.cls, 'value', command.cls) or TyperCommand)
-    for group in app.registered_groups:
-        set_up_help(group.typer_instance)
+    change_classes(app, _add_help)
 
 
 @cache
@@ -69,22 +70,25 @@ def _add_help(base: type) -> type:
 
         def get_usage(self, ctx: Any) -> str:
             usage = super().get_usage(ctx)
-            if get_look().style != 'xtl':
+            if not has_own_look():
                 return usage
             # With a title, like all else in the help
             lines = usage.removeprefix('Usage: ').splitlines()
             return '\n'.join(['USAGE', *(f'  {line.strip()}' for line in lines)])
 
         def format_help(self, ctx: Any, formatter: Any) -> None:
-            style_typer()
-            if get_look().style != 'xtl':
-                return super().format_help(ctx, formatter)
-            if ctx.parent is None:
-                _print_banner()
-            # Typer prints the usage first, and then all of the text
-            rest = copy(self)
-            rest.help = _print_description(self)
-            super(WithHelp, rest).format_help(ctx, formatter)
+            style_typer(_make_look)
+            print_default = partial(super().format_help, ctx, formatter)
+
+            def print_own() -> None:
+                if ctx.parent is None:
+                    _print_banner()
+                # Typer prints the usage first, and then all of the text
+                rest = copy(self)
+                rest.help = _print_description(self)
+                super(WithHelp, rest).format_help(ctx, formatter)
+
+            print_safely(print_own if has_own_look() else print_default, print_default)
 
         # Typer prints the errors of these two after they were raised
 
@@ -102,119 +106,65 @@ def _add_help(base: type) -> type:
 @contextmanager
 def _style_errors() -> Iterator[None]:
     """
-    Prepare typer for the errors that it prints itself: wrong usage, and that a command was stopped.
+    Prepare typer for the errors that it prints itself.
     """
-    from typer import Abort
-
     try:
         yield
     except BaseException as e:
-        # NB: The class of usage errors is in typer's private copy of click
-        if isinstance(e, (Abort, KeyboardInterrupt)) or hasattr(e, 'format_message'):
-            style_typer()
+        if is_printed_by_typer(e):
+            style_typer(_make_look)
         raise
 
 
-def style_typer() -> None:
+def _make_look(styles: Styles) -> TyperLook:
     """
-    Let typer print in the look that is set in ``xtl.toml``, for the rest of the process. Its console then knows xtl's
-    styles by their names, *e.g.* for ``[link]`` in the text of a help.
-
-    None of this is public in typer. What a version of it doesn't have is left out, so that no command fails because of
-    its colors; the tests check that nothing is.
+    Xtl's own look.
     """
-    from rich.style import Style
-    from typer import rich_utils
-
-    get_console = getattr(rich_utils, '_get_rich_console', None)
-    if get_console is None or hasattr(get_console, 'has_xtl_styles'):
-        return
-
-    # Typer makes a console for each help or error, before it uses any of its constants
-    def get_styled_console(*args: Any, **kwargs: Any) -> 'Console':
-        console, look = get_console(*args, **kwargs), get_look()
-        styles = fit_styles(look.styles, console)
-        if look.style == 'xtl':
-            _change_typer(styles)
-            # Again, since it has some of the constants in its theme
-            console = get_console(*args, **kwargs)
-        theme = make_theme(styles)
-        # Only for the highlighter in `_change_typer`
-        theme.styles['plain'] = Style.parse('not bold default')
-        console.push_theme(theme)
-        return console
-
-    get_styled_console.has_xtl_styles = True  # pyright: ignore[reportFunctionMemberAccess]
-    rich_utils._get_rich_console = get_styled_console
-
-
-_OLD_NAMES = {'STYLE_TYPES': 'STYLE_METAVAR', 'STYLE_TYPES_SEPARATOR': 'STYLE_METAVAR_SEPARATOR'}
-"""Constants with another name before typer 0.27"""
-
-
-def _get_constants(styles: Styles) -> dict[str, str]:
-    """
-    The colors in ``typer.rich_utils``, in xtl's styles.
-    """
-    return {
-        'STYLE_OPTION': f'bold {styles.primary}',
-        'STYLE_SWITCH': f'bold {styles.primary}',
-        'STYLE_NEGATIVE_OPTION': styles.muted,
-        'STYLE_NEGATIVE_SWITCH': styles.muted,
-        'STYLE_TYPES': styles.muted,
-        'STYLE_TYPES_SEPARATOR': styles.muted,
-        'STYLE_DEPRECATED': styles.error,
-        'STYLE_DEPRECATED_COMMAND': styles.muted,
-        'STYLE_HELPTEXT': '',
-        'STYLE_OPTION_DEFAULT': styles.muted,
-        'STYLE_OPTION_ENVVAR': styles.muted,
-        'STYLE_REQUIRED_SHORT': styles.error,
-        'STYLE_REQUIRED_LONG': styles.error,
-        'STYLE_COMMANDS_TABLE_FIRST_COLUMN': f'bold {styles.primary}',
-        'STYLE_ERRORS_PANEL_BORDER': styles.error,
-        'STYLE_ERRORS_SUGGESTION': styles.muted,
-        'STYLE_ABORTED': styles.error,
-        'RICH_HELP': "\nTry [bold][primary]'{command_path} {help_option}'[/][/] for help.",
-    }
-
-
-def _change_typer(styles: Styles) -> None:
-    """
-    Change what typer prints with to xtl's own look.
-    """
-    from typer import rich_utils
-
-    for name, value in {**_get_constants(styles), 'Panel': _make_section}.items():
-        if not hasattr(rich_utils, name):
-            name = _OLD_NAMES.get(name, name)
-        if hasattr(rich_utils, name):
-            setattr(rich_utils, name, value)
-
-    if (highlighter := getattr(rich_utils, 'highlighter', None)) is not None:
-        highlighter.highlights = [
-            *type(highlighter).highlights,
-            # The names of the groups are those of the styles
+    return TyperLook(
+        constants={
+            'STYLE_OPTION': f'bold {styles.primary}',
+            'STYLE_SWITCH': f'bold {styles.primary}',
+            'STYLE_NEGATIVE_OPTION': styles.muted,
+            'STYLE_NEGATIVE_SWITCH': styles.muted,
+            'STYLE_TYPES': styles.muted,
+            'STYLE_TYPES_SEPARATOR': styles.muted,
+            'STYLE_DEPRECATED': styles.error,
+            'STYLE_DEPRECATED_COMMAND': styles.muted,
+            'STYLE_HELPTEXT': '',
+            'STYLE_OPTION_DEFAULT': styles.muted,
+            'STYLE_OPTION_ENVVAR': styles.muted,
+            'STYLE_REQUIRED_SHORT': styles.error,
+            'STYLE_REQUIRED_LONG': styles.error,
+            'STYLE_COMMANDS_TABLE_FIRST_COLUMN': f'bold {styles.primary}',
+            'STYLE_ERRORS_PANEL_BORDER': styles.error,
+            'STYLE_ERRORS_SUGGESTION': styles.muted,
+            'STYLE_ABORTED': styles.error,
+            'RICH_HELP': "\nTry [bold][primary]'{command_path} {help_option}'[/][/] for help.",
+        },
+        highlights=[
             r'(?m)^(?P<secondary>USAGE|EXAMPLES)$',
             # The epilog. By default, it is yellow and purple already
             r'^(?P<secondary></>) with <3 by (?P<primary>\w+)$',
             # Command lines in examples, up to a comment, are easier to read without the colors of their options
             r'(?m)^> (?P<plain>.+?)(  # .*)?$',
-        ]
+        ],
+        styles={'plain': 'not bold default'},
+        make_section=partial(_make_section, styles),
+    )
 
 
-def _make_section(renderable: 'RenderableType', *, title: str = '', border_style: str = '', **_: Any) -> Any:
+def _make_section(styles: Styles, content: 'RenderableType', title: str, is_error: bool) -> 'RenderableType':
     """
-    A title and what is below it, indented and without a frame. It has the arguments of rich's ``Panel``.
+    A title and what is below it, indented and without a frame.
     """
     from rich.console import Group
     from rich.padding import Padding
     from rich.text import Text
-    from typer import rich_utils
 
-    if title == rich_utils.ERRORS_PANEL_TITLE:
+    if is_error:
         # Typer prints what is above it without a margin
-        return Group(Text(f'\n{title.upper()}', style=f'bold {border_style}'), Padding(renderable, (0, 1, 1, 2)))
-    return Group(Text(f' {title.upper()}', style='secondary'), Padding(renderable, (0, 1, 1, 3)))
+        return Group(Text(f'\n{title.upper()}', style=f'bold {styles.error}'), Padding(content, (0, 1, 1, 2)))
+    return Group(Text(f' {title.upper()}', style='secondary'), Padding(content, (0, 1, 1, 3)))
 
 
 def _print_description(command: Any) -> str | None:
@@ -225,26 +175,16 @@ def _print_description(command: Any) -> str | None:
     :return: What is left of the text. None if nothing is.
     """
     from rich.padding import Padding
-    from typer import rich_utils
 
-    if not hasattr(rich_utils, '_get_help_text') or not hasattr(rich_utils, '_get_rich_console'):
-        return command.help
     text, title, examples = (command.help or '').partition('\n\nEXAMPLES\n')
     if text.strip('\b\n '):
-        described = copy(command)
-        described.help = text
-        content = rich_utils._get_help_text(obj=described, markup_mode=command.rich_markup_mode)
-        rich_utils._get_rich_console().print(Padding(content, (1, 1, 0, 1)))
+        get_console().print(Padding(get_description(command, text), (1, 1, 0, 1)))
     # NB: Typer joins the lines of the first paragraph, unless that starts with a backspace
     return f'\b{title.lstrip()}{examples}' if examples else None
 
 
 def _print_banner() -> None:
-    from typer import rich_utils
-
     from xtl import __version__
 
-    if hasattr(rich_utils, '_get_rich_console'):
-        console = rich_utils._get_rich_console()
-        # Without typer's highlighter, for which a part of the version can be an option
-        console.print(f'\n [bold][primary]◆ XTL[/][/]  [muted]{__version__}[/]', highlight=False)
+    # Without typer's highlighter, for which a part of the version can be an option
+    get_console().print(f'\n [bold][primary]◆ XTL[/][/]  [muted]{__version__}[/]', highlight=False)

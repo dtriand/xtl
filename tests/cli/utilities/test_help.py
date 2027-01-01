@@ -6,13 +6,13 @@ import sys
 import pytest
 from rich.color import Color
 import typer
-from typer import rich_utils
 from typer.core import TyperCommand, TyperGroup
 
 from tests.cli.helpers import invoke, to_plain
 from xtl import __version__
-from xtl.cli.utilities.help import _OLD_NAMES, HELP_TEXT, _change_typer, _get_constants, set_up_help
-from xtl.tui.styles import TERMINAL, XTL
+from xtl.cli.utilities import typer_internals
+from xtl.cli.utilities.help import HELP_TEXT, set_up_help
+from xtl.tui.styles import XTL
 from xtl.tui.terminal import Look
 
 # Rich takes a pipe on Windows for an old console, with fewer colors
@@ -93,22 +93,6 @@ def names_terminal_colors(output: str) -> bool:
     )
 
 
-def test_typer_has_all_that_is_changed(monkeypatch):
-    """Typer's module isn't public, so a new version can have other names, which would just be left out."""
-    names = {name if hasattr(rich_utils, name) else _OLD_NAMES.get(name, name) for name in _get_constants(TERMINAL)}
-    names_only_used = {'Panel', 'highlighter', 'ERRORS_PANEL_TITLE', '_get_rich_console', '_get_help_text'}
-    assert names | names_only_used <= vars(rich_utils).keys()
-
-    # And no color of the terminal is left, except for the frames, which aren't there
-    for name in ['Panel', *names]:
-        monkeypatch.setattr(rich_utils, name, getattr(rich_utils, name))
-    monkeypatch.setattr(rich_utils.highlighter, 'highlights', rich_utils.highlighter.highlights)
-    _change_typer(XTL['dark'])
-    colors = re.compile(r'\b(red|green|yellow|blue|magenta|cyan|dim)\b')
-    left = {name for name, value in vars(rich_utils).items() if name.isupper() and colors.search(str(value))}
-    assert left == {'STYLE_USAGE', 'STYLE_OPTIONS_PANEL_BORDER', 'STYLE_COMMANDS_PANEL_BORDER'}
-
-
 @pytest.mark.parametrize('look', [{}, {'style': 'default', 'theme': 'light'}, {'style': 'other'}])
 def test_default_look(run, look):
     code, output = run('config', '--help', **look)
@@ -176,13 +160,10 @@ def test_only_examples_or_no_text(monkeypatch, help):
     app = typer.Typer(add_completion=False)
     app.command(help=help and '\b\n\nEXAMPLES\n> tool a\n> tool b')(lambda: None)
     set_up_help(app)
-    monkeypatch.setattr('xtl.cli.utilities.help.get_look', lambda: Look(style='xtl'))
-    for name in [*_get_constants(TERMINAL), *_OLD_NAMES.values(), 'Panel', '_get_rich_console']:
-        if hasattr(rich_utils, name):
-            monkeypatch.setattr(rich_utils, name, getattr(rich_utils, name))
-    monkeypatch.setattr(rich_utils.highlighter, 'highlights', rich_utils.highlighter.highlights)
+    monkeypatch.setattr(typer_internals, 'get_look', lambda: Look(style='xtl'))
     output = re.sub(' +\n', '\n', invoke(app, '--help').output)
     examples = '\n\n EXAMPLES\n > tool a\n > tool b' if help else ''
+    typer_internals.restore_typer()
     assert re.search(rf'◆ XTL .+\n\n USAGE\n .+{examples}\n\n HELP\n', output)
 
 

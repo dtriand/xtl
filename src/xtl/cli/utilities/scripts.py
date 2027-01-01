@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 from xtl.cli.utilities import epilog
 from xtl.cli.utilities.examples import get_examples
 from xtl.cli.utilities.help import set_up_help
+from xtl.cli.utilities.typer_internals import get_setting
 from xtl.shared.cli import Caller, ExitCode
 from xtl.shared.cli.logging import CommandLog
 from xtl.shared.dependencies import MissingDependencyError, missing_dependency_message
@@ -55,8 +56,7 @@ def _group_name(group: 'TyperInfo') -> str | None:
     """
     The name of a group of commands: that given to ``add_typer()``, or else that of its own app. None if it has none.
     """
-    # NB: A name that isn't set is a placeholder of typer's, which is false
-    return group.name or group.typer_instance.info.name or None
+    return get_setting(group.name) or get_setting(group.typer_instance.info.name) or None
 
 
 def walk_commands(app: 'Typer', program: str) -> Iterator[tuple[tuple[str, ...], 'CommandInfo']]:
@@ -149,8 +149,7 @@ def _add_short_help(app: 'Typer') -> None:
     # Groups and commands take the names from the program that they are in. If the program is a single command, typer
     #  leaves out the program, so that the command needs them itself
     for info in (app.info, *(app.registered_commands if len(app.registered_commands) == 1 else ())):
-        # NB: Settings that aren't set are a placeholder of typer's, with the default in its `value`
-        settings = getattr(info.context_settings, 'value', info.context_settings) or {}
+        settings = get_setting(info.context_settings) or {}
         info.context_settings = {'help_option_names': list(HELP_OPTIONS), **settings}
 
 

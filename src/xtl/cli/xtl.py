@@ -12,8 +12,8 @@ from typer.core import TyperCommand, TyperGroup
 from xtl import __version__
 from xtl.cli import entry_points
 from xtl.cli.utilities.scripts import Script
+from xtl.cli.utilities.typer_internals import has_own_look
 from xtl.shared.cli import CLIGroup
-from xtl.tui.terminal import get_look
 
 
 def get_programs() -> dict[str, str]:
@@ -40,7 +40,7 @@ class ProgramList(TyperGroup):
             name: TyperCommand(name, help=summary, rich_help_panel='Programs')
             for name, summary in get_programs().items()
         }
-        if listed.help and get_look().style != 'xtl':
+        if listed.help and not has_own_look():
             # Otherwise the version is above it already
             listed.help = listed.help.replace('\n', f' (v{__version__})\n', 1)
         TyperGroup.format_help(listed, ctx, formatter)

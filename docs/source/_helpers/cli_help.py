@@ -103,6 +103,7 @@ def render_help(words: Words) -> Text:
     import typer.rich_utils
 
     from xtl.cli.utilities import epilog
+    from xtl.cli.utilities.typer_internals import restore_typer
     from xtl.tui.terminal import Look
 
     command, context = _get_context(words)
@@ -111,6 +112,7 @@ def render_help(words: Words) -> Text:
         command.epilog = None
 
     output = io.StringIO()
+    restore_typer()  # if something was printed before
     get_console = typer.rich_utils._get_rich_console
 
     def get_docs_console(*args, **kwargs) -> Console:
@@ -129,7 +131,7 @@ def render_help(words: Words) -> Text:
             FORCE_TERMINAL=True,
             COLOR_SYSTEM='standard',
         ),
-        mock.patch('xtl.cli.utilities.help.get_look', Look),
+        mock.patch('xtl.cli.utilities.typer_internals.get_look', Look),
     ):
         # Typer prints the help itself; what it returns is empty
         with contextlib.redirect_stdout(output):
