@@ -559,6 +559,8 @@ class TestBasePool:
                     await asyncio.sleep(0.02)
                 raise ValueError
         ticking.cancel()
+        # The exit may be over before the second tick
+        ticks.append(time.monotonic())
         # The loop goes on while the worker stops the job
         assert max(b - a for a, b in zip(ticks, ticks[1:])) < 0.5
         assert pool._executor is None
