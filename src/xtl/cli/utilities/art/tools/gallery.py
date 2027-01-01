@@ -20,10 +20,13 @@ from rich.text import Text
 from xtl.cli.utilities.art import draw, get_names, get_seed, get_today, to_text
 from xtl.cli.utilities.art.physics import BRAVAIS, FOLDS, ORBITALS, SHAPES, get_amino_acids
 from xtl.cli.utilities.art.proteins import get_proteins
+from xtl.cli.utilities.art.special import STATES
 from xtl.tui.terminal import get_look
 from xtl_core.utils.encoding import replace_missing_characters
 
 VARIANTS: dict[str, tuple[str, Callable[[], Iterable[str | int]]]] = {
+    'cake': ('age', lambda: range(1, 12)),
+    'cat': ('state', lambda: STATES),
     'cell': ('bravais', lambda: BRAVAIS),
     'clusters': ('fold', lambda: FOLDS),
     'crystal': ('bravais', lambda: BRAVAIS),

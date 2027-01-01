@@ -45,6 +45,7 @@ MAY_NAME_COLORS = {
     'cli_pdbapi.py',
     # Pictures have their own colors
     'utilities/art/drawing.py',
+    'utilities/art/special.py',
     'utilities/art/static.py',
 }
 TUI_MAY_NAME_COLORS = {

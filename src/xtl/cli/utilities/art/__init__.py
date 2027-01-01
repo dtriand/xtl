@@ -5,7 +5,8 @@ Small pictures for the help of xtl's programs. There are two kinds, and :func:`d
   :class:`~xtl.cli.utilities.art.canvas.Canvas`, and name it in :data:`GENERATED`. Scattering patterns are in
   :mod:`~xtl.cli.utilities.art.patterns`, all others in :mod:`~xtl.cli.utilities.art.sketches`, and the calculations
   for both in :mod:`~xtl.cli.utilities.art.physics`. Proteins have their own data and their own module,
-  :mod:`~xtl.cli.utilities.art.proteins`.
+  :mod:`~xtl.cli.utilities.art.proteins`, and those in :mod:`~xtl.cli.utilities.art.special` have the colors of the
+  logo.
 - Static ones, which are text files that are made by hand. To add one, add a file, see
   :mod:`xtl.cli.utilities.art.static`.
 
@@ -29,7 +30,8 @@ from typing import Any, Literal
 from zlib import crc32
 
 from xtl.cli.utilities.art.canvas import Picture
-from xtl.cli.utilities.art.drawing import Cell, Drawing, Ink, can_show, to_text
+from xtl.cli.utilities.art.dates import SpecialDate, is_holiday
+from xtl.cli.utilities.art.drawing import Drawing, can_show, to_text
 from xtl.cli.utilities.art.static import get_static_names, read_drawing
 
 __all__ = ['GENERATED', 'PICTURES', 'Drawing', 'can_show', 'draw', 'draw_for_command', 'get_names', 'to_text']
@@ -38,18 +40,30 @@ logger = logging.getLogger(__name__)
 
 # fmt: off
 GENERATED = {
+    'bragg':      'special.draw_bragg',
+    'cake':       'special.draw_cake',
+    'cat':        'special.draw_cat',
     'cell':       'sketches.draw_cell',
     'clusters':   'patterns.draw_clusters',
     'crystal':    'patterns.draw_diffraction',
     'density':    'sketches.draw_density',
+    'dna':        'special.draw_dna',
     'ewald':      'sketches.draw_ewald',
     'experiment': 'sketches.draw_experiment',
+    'fireworks':  'special.draw_fireworks',
+    'hand':       'special.draw_hand',
+    'insulin':    'special.draw_insulin',
     'log':        'sketches.draw_log',
     'orbital':    'sketches.draw_orbital',
     'peek':       'sketches.draw_peek',
+    'penicillin': 'special.draw_penicillin',
+    'pi':        'special.draw_pi',
     'powder':     'patterns.draw_powder',
     'protein':    'proteins.draw_protein',
+    'pumpkin':    'special.draw_pumpkin',
+    'ribosome':   'special.draw_ribosome',
     'saxs':       'patterns.draw_saxs',
+    'snow':      'special.draw_snow',
     'snowflake':  'patterns.draw_snowflake',
 }
 """The generated pictures by name, and the functions that draw them, in the modules of this package"""
@@ -79,18 +93,30 @@ PICTURES = {
     'xtl.nanobragg':   'experiment',
     'xtl.saxs':        'saxs',
 }
-# fmt: on
 """
 The names of the pictures in the help, by the words that call a program, a group or a command, *e.g.*
 ``xtl.diffraction plot``. Other programs have a unit cell, and other groups and commands have none
 """
 
-
-def is_holiday(day: date) -> bool:
-    """
-    Whether it is that time of the year.
-    """
-    return (day.month, day.day) >= (12, 20) or (day.month, day.day) <= (1, 6)
+SPECIAL = {
+    SpecialDate.NEW_YEAR:      'fireworks',
+    SpecialDate.PI:            'pi',
+    SpecialDate.HODGKIN:       'penicillin',
+    SpecialDate.BIRTHDAY:      'cake',
+    SpecialDate.YONATH:        'ribosome',
+    SpecialDate.FRANKLIN:      'dna',
+    SpecialDate.SCHRODINGER:   'cat',
+    SpecialDate.SANGER:        'insulin',
+    SpecialDate.HALLOWEEN:     'pumpkin',
+    SpecialDate.XRAYS:         'hand',
+    SpecialDate.BRAGG:         'bragg',
+    SpecialDate.CHRISTMAS_EVE: 'snow',
+    SpecialDate.CHRISTMAS:     'snow',
+    SpecialDate.BOXING_DAY:    'snow',
+    SpecialDate.NEW_YEARS_EVE: 'fireworks',
+}
+"""Other pictures than the logo"""
+# fmt: on
 
 
 def get_seed(day: date) -> str:
@@ -124,6 +150,12 @@ def draw_for_command(
     if name == 'crystal' and is_holiday(day):
         name = 'snowflake'
     seed, options = get_seed(day), {}
+    if name == 'logo':
+        name = SPECIAL.get(SpecialDate.find(day), name)
+    if name == 'cake':
+        options['age'] = day.year - 2020
+    if name == 'cat':
+        seed = str(randrange(100_000))  # nobody knows before looking
     if name in MODELS:
         argument, function = MODELS[name]
         options[argument] = Random(seed).choice([*_load(function)()])
@@ -164,5 +196,4 @@ def draw(name: str, seed: str = '', background: Literal['dark', 'light'] = 'dark
         options['background'] = background
     caption, lines = generate(Random(seed), **options)
     logger.debug('Drew %s: %s (seed %s)', name, caption, seed)
-    cells = [[Cell(character, Ink('pattern', strength)) for character, strength in line] for line in lines]
-    return Drawing(cells, caption, seed)
+    return Drawing(lines, caption, seed)

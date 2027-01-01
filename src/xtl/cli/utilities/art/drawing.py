@@ -2,6 +2,7 @@
 What all pictures are in the end, however they were made: characters with colors.
 """
 
+from itertools import groupby
 from typing import Literal, NamedTuple, TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -46,6 +47,9 @@ class Cell(NamedTuple):
     behind: Ink | None = None
     """What is behind the character, if anything"""
 
+    link: str | None = None
+    """The address that opens with a click, if any"""
+
 
 class Drawing(NamedTuple):
     """
@@ -82,8 +86,10 @@ def to_text(drawing: Drawing, background: Literal['dark', 'light']) -> 'list[Tex
     lines = []
     for cells in drawing.lines:
         line = Text()
-        for cell in cells:
-            line.append(cell.character, Style(color=get_color(cell.ink), bgcolor=get_color(cell.behind)))
+        # NB: One by one, each letter of a link would be a link of its own
+        for (ink, behind, link), run in groupby(cells, key=lambda cell: cell[1:]):
+            style = Style(color=get_color(ink), bgcolor=get_color(behind), link=link)
+            line.append(''.join(cell.character for cell in run), style)
         lines.append(line)
     return lines
 

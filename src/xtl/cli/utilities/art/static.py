@@ -26,8 +26,9 @@ about square. Lines may be shorter than others.
 
 from functools import cache
 from pathlib import Path
+from statistics import fmean
 
-from xtl.cli.utilities.art.canvas import BITS, to_braille
+from xtl.cli.utilities.art.canvas import Dots, Line, draw_braille
 from xtl.cli.utilities.art.drawing import Cell, Drawing, Ink
 
 DIRECTORY = Path(__file__).parent / 'drawings'
@@ -37,9 +38,6 @@ _INKS = {
     for color, letters in (('blue', '0123456789'), ('red', 'abcdefghij'), ('pattern', 'ABCDEFGHIJ'))
     for i, letter in enumerate(letters)
 }
-
-Dots = list[list[Ink | None]]
-"""The dots of a picture, by row and column"""
 
 
 @cache
@@ -94,29 +92,7 @@ def parse_drawing(text: str, source: str = 'drawing') -> Drawing:
     return Drawing(_DRAW[settings['characters']](dots), settings['caption'])
 
 
-def _draw_braille(dots: Dots) -> list[list[Cell]]:
-    """
-    Two by four dots in each character, which has the color of most of them, and their average strength.
-    """
-    lines = []
-    for top in range(0, len(dots), 4):
-        line = []
-        for left in range(0, len(dots[0]), 2):
-            bits, inks = 0, []
-            for y, row in enumerate(dots[top : top + 4]):
-                for x, ink in enumerate(row[left : left + 2]):
-                    if ink:
-                        bits |= BITS[y][x]
-                        inks.append(ink)
-            colors = [ink.color for ink in inks]
-            color = max(colors, key=colors.count, default=None)
-            strengths = [ink.strength for ink in inks if ink.color == color]
-            line.append(Cell(to_braille(bits), Ink(color, sum(strengths) / len(strengths)) if color else None))
-        lines.append(line)
-    return lines
-
-
-def _draw_blocks(dots: Dots) -> list[list[Cell]]:
+def _draw_blocks(dots: Dots) -> list[Line]:
     """
     Two dots in each character, one above the other.
     """
@@ -128,4 +104,4 @@ def _draw_blocks(dots: Dots) -> list[list[Cell]]:
     return lines
 
 
-_DRAW = {'braille': _draw_braille, 'blocks': _draw_blocks}
+_DRAW = {'braille': lambda dots: draw_braille(dots, fmean), 'blocks': _draw_blocks}

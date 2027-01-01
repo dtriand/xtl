@@ -209,7 +209,7 @@ def main() -> None:
         print(f'{protein.name} ({protein.pdb_id}): {len(protein.beads)} beads, {len(protein.ligand)} atoms of a ligand')
         if args.show:
             _, lines = draw_protein(Random('1'), pdb_id=protein.pdb_id)
-            print('\n'.join(''.join(character for character, _ in line) for line in lines))
+            print('\n'.join(''.join(cell.character for cell in line) for line in lines))
     print(f'Wrote {DATA} ({DATA.stat().st_size / 1000:.1f} kB)')
 
 

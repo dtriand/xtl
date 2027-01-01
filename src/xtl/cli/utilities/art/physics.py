@@ -321,6 +321,15 @@ def _bessel(u: float) -> float:
     return total
 
 
+def get_bessel(order: int, u: float) -> float:
+    """
+    The Bessel function of the first kind, from its integral. Good for ``u`` up to about 40.
+    """
+    steps = 48
+    angles = [math.pi * (i + 0.5) / steps for i in range(steps)]
+    return sum(math.cos(order * angle - u * math.sin(angle)) for angle in angles) / steps
+
+
 def _structure_factor(qd: float, fraction: float) -> float:
     """The structure factor of hard spheres (Percus-Yevick), at the distance of their centers d."""
     x, f = qd, fraction

@@ -4,7 +4,9 @@ from datetime import date, datetime, timedelta, timezone
 import io
 import math
 from random import Random
+import re
 import sys
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from rich.console import Console
@@ -16,16 +18,19 @@ from xtl.cli.utilities.art import (
     GENERATED,
     MODELS,
     PICTURES,
+    SPECIAL,
     __main__,
     can_show,
     draw,
     draw_for_command,
     get_names,
     get_seed,
+    special,
     to_text,
 )
 from xtl.cli.utilities.art.canvas import COLUMNS, ROWS, Canvas, _find_gain
 from xtl.cli.utilities.art.column import PictureColumn
+from xtl.cli.utilities.art.dates import SpecialDate
 from xtl.cli.utilities.art.drawing import COLORS, Cell, Ink
 from xtl.cli.utilities.art.patterns import _LOW_POWERS, CURVE_ROWS, draw_clusters, draw_diffraction, draw_saxs
 from xtl.cli.utilities.art.physics import (
@@ -37,6 +42,7 @@ from xtl.cli.utilities.art.physics import (
     _bessel,
     _structure_factor,
     get_amino_acids,
+    get_bessel,
     get_equivalent,
     make_cluster,
     make_crystal,
@@ -50,26 +56,35 @@ from xtl.cli.utilities.art.tools import gallery
 from xtl.cli.utilities.scripts import Script, walk_commands
 
 
+SAME = {'bragg', 'dna', 'hand', 'insulin', 'penicillin', 'pi', 'pumpkin'}
+"""The generated pictures that don't depend on the seed"""
+
+
 def is_drawn(lines):
     return sum(cell[0] != ' ' for line in lines for cell in line) > 10
 
 
 @pytest.mark.parametrize('name', GENERATED)
 def test_generated(name):
-    for seed in map(str, range(40)):
+    is_special = name in SPECIAL.values()
+    columns, rows = (special.COLUMNS, special.ROWS) if is_special else (COLUMNS, ROWS)
+    for seed in map(str, range(1 if name in SAME else 40)):
         drawing = draw(name, seed)
         assert drawing.seed == seed
-        assert 0 < len(drawing.caption) <= COLUMNS
-        assert len(drawing.lines) == ROWS + (CURVE_ROWS if name == 'saxs' else 0)
-        assert all(len(line) == COLUMNS for line in drawing.lines)
-        assert all(0 <= cell.ink.strength <= 1 for line in drawing.lines for cell in line)
+        assert 0 < len(drawing.caption) <= columns
+        assert len(drawing.lines) == rows + (CURVE_ROWS if name == 'saxs' else 0)
+        assert all(len(line) == columns for line in drawing.lines)
+        inks = [cell.ink for line in drawing.lines for cell in line if cell.ink]
+        assert all(0 <= ink.strength <= 1 for ink in inks)
+        assert {ink.color for ink in inks} - {'pattern'} == ({'blue', 'red'} if is_special else set())
         assert is_drawn(drawing.lines)
 
 
 @pytest.mark.parametrize('name', GENERATED)
 def test_seeds(name):
     assert draw(name, '7') == draw(name, '7')
-    assert len({str(draw(name, str(seed)).lines) for seed in range(10)}) > 5
+    drawn = {str(draw(name, str(seed)).lines) for seed in range(10)}
+    assert len(drawn) == 1 if name in SAME else len(drawn) == 2 if name == 'cat' else len(drawn) > 5
 
 
 def test_debug_message(caplog):
@@ -162,7 +177,7 @@ def test_command(monkeypatch, capsys):
     monkeypatch.setattr(sys, 'argv', ['art', 'other'])
     with pytest.raises(SystemExit):
         __main__.main()
-    assert "No picture 'other', only cell, " in capsys.readouterr().err
+    assert "No picture 'other', only bragg, " in capsys.readouterr().err
 
 
 @pytest.fixture
@@ -216,7 +231,8 @@ def test_pictures_of_commands(monkeypatch):
     # Only programs have one by default
     assert draw_for_command('xtl.diffraction plot') is None
     monkeypatch.setitem(PICTURES, 'xtl.diffraction plot', 'logo')
-    assert draw_for_command('xtl.diffraction plot') == draw_for_command('xtl') == draw('logo')
+    day = date(2027, 3, 1)
+    assert draw_for_command('xtl.diffraction plot', day) == draw_for_command('xtl', day) == draw('logo')
     assert 'unit cell' in draw_for_command('xtl.autoproc').caption
 
 
@@ -269,6 +285,79 @@ def test_time_of_the_year(caplog, day, expected):
     ]
 
 
+def test_special_dates():
+    assert SPECIAL.keys() == {*SpecialDate}
+    days = [date(2028, 1, 1) + timedelta(days=i) for i in range(366)]  # with a 29 February
+    found = {day: SpecialDate.find(day) for day in days if SpecialDate.find(day)}
+    assert [*found.values()] == [*SpecialDate]
+    assert found[date(2028, 3, 14)] is SpecialDate.PI
+    for day in days:
+        picture = draw_for_command('xtl', day)
+        if found.get(day) is SpecialDate.SCHRODINGER:
+            assert {draw_for_command('xtl', day).caption.split()[-1] for _ in range(60)} == {*special.STATES}
+        elif day in found:
+            assert picture.caption and picture == draw_for_command('xtl', day)
+        else:
+            assert picture == draw('logo')
+    assert draw_for_command('xtl', date(2028, 5, 23)).caption == 'xtl is 8 today!'
+    # There is space for ten candles
+    small, *large = (
+        [''.join(cell.character for cell in line) for line in draw('cake', age=age).lines] for age in (10, 11, 30)
+    )
+    assert large[0] == large[1] and 'TODO' in large[0][0] and 'TODO' not in small[0]
+    assert len(large[0]) == special.ROWS and {len(line) for line in large[0]} == {special.COLUMNS}
+
+
+def test_digits_of_pi(monkeypatch):
+    """Each has as many dots as it says, clockwise from the top, and touches neither its neighbors nor the letter."""
+    monkeypatch.setattr('xtl.cli.utilities.art.canvas.draw_braille', lambda dots, _: dots)
+    _, rows = special.draw_pi(Random(1))
+    places = {(x, y): ink.color for y, row in enumerate(rows) for x, ink in enumerate(row) if ink}
+    counts = defaultdict(int)
+    for (x, y), color in places.items():
+        if color == 'red':
+            angle = math.atan2((y + 0.5 - special.HEIGHT / 2) / 27.5, (x + 0.5 - special.WIDTH / 2) / 24.6)
+            counts[round((angle + math.pi / 2) / math.tau * 24) % 24] += 1
+            around = [places.get((x + dx, y + dy)) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]
+            assert 'blue' not in around
+    assert ''.join(str(counts[i]) for i in range(24)) == '314159265358979323846264'
+
+
+def test_bonds_of_insulin():
+    """Both chains are complete, and the bonds are between the right cysteines."""
+    rows = [''.join(cell.character for cell in line) for line in draw('insulin').lines]
+    (bracket,), (top,), (bottom,) = ([i for i, row in enumerate(rows) if text in row] for text in ('┌', 'GIV', 'FVN'))
+    first, second = rows[top].strip(), rows[bottom].strip()
+    assert len(first) == 21 and len(second) == 23
+    start, other = rows[top].index('G'), rows[bottom].index('F')
+    assert [i - start + 1 for i, letter in enumerate(rows[bracket]) if letter in '┌┐'] == [6, 11]
+    assert [i - start + 1 for i, letter in enumerate(rows[top + 1]) if letter == '│'] == [7, 20]
+    assert [i - other + 1 for i, letter in enumerate(rows[bottom - 1]) if letter == '│'] == [7, 19]
+    assert {first[i - 1] for i in (6, 7, 11, 20)} | {second[i - 1] for i in (7, 19)} == {'C'}
+    turn = ''.join(rows[bottom + 1 :]).split()
+    assert turn == ['F', 'F', 'AKPTY']
+
+
+def test_links():
+    """The text is one link, also in the column next to a help."""
+    lines = to_text(draw('cake', age=12), 'dark')
+    console = Console(file=(output := io.StringIO()), width=60, force_terminal=True, legacy_windows=False)
+    console.push_render_hook(picture := PictureColumn(lines))
+    console.print('a')
+    picture.finish(console)
+    ((link, text),) = re.findall(r'\x1b]8;id=\d+;(https://[^\x1b]+)\x1b\\(.+?)\x1b]8;;', output.getvalue())
+    assert to_plain(text) == 'Open issue'
+    query = parse_qs(urlsplit(link).query)
+    assert query['title'] == ['🎂 Bake a bigger cake'] and 'xtl is 12 today' in query['body'][0]
+
+
+def test_bessel_functions():
+    assert [get_bessel(n, 0) for n in range(3)] == pytest.approx([1, 0, 0])
+    assert get_bessel(0, 2.4048) == pytest.approx(0, abs=1e-4)
+    assert get_bessel(1, 1.8412) == pytest.approx(0.5819, abs=1e-4)
+    assert get_bessel(8, 14.9) == pytest.approx(get_bessel(7, 14.9) * 14 / 14.9 - get_bessel(6, 14.9))
+
+
 def test_picture_column():
     """It goes on over more than one console, and below the text."""
     picture = PictureColumn([Text('abc'), Text('d', 'red'), Text(), Text('e')])
@@ -299,9 +388,24 @@ def test_canvas():
     canvas.dot(0, 0, 0.2)
     canvas.dot(1, 3, 0.8)
     canvas.dot(4, 0, 1)  # outside
-    assert canvas.to_lines() == [[('\u2881', 0.8), (' ', 0.0)]]
+    assert canvas.to_lines() == [[Cell('\u2881', Ink('pattern', 0.8)), Cell(' ')]]
     canvas.erase(0.5, 0.5, 0.1)
-    assert canvas.to_lines()[0][0] == ('\u2880', 0.8)
+    assert canvas.to_lines()[0][0] == Cell('\u2880', Ink('pattern', 0.8))
+    # Weaker dots are hidden, but not those of another color
+    canvas.dot(1, 3, 0.5)
+    assert canvas.to_lines()[0][0].ink == Ink('pattern', 0.8)
+    canvas.dot(1, 3, 0.5, 'red')
+    canvas.line((0, 0), (1, 0), 0.2, color='blue')
+    assert canvas.to_lines()[0][0] == Cell('\u2889', Ink('blue', 0.2))
+    canvas.dot(1, 2, 0.1, 'red')
+    canvas.dot(1, 1, 0.1, 'red')
+    assert canvas.to_lines()[0][0] == Cell('\u28b9', Ink('red', 0.5))
+
+
+def test_thick_lines():
+    canvas = Canvas(4, 2)
+    canvas.line((2, 4), (5, 4), radius=1)
+    assert [''.join(cell.character for cell in line) for line in canvas.to_lines()] == [' ⣀⣀ ', '⠈⠛⠛⠁']
 
 
 @pytest.mark.parametrize('photons', [0.5, 3, 8])
@@ -381,7 +485,7 @@ def test_saxs(shape):
 @pytest.mark.parametrize('orbital', ORBITALS)
 def test_orbitals(orbital):
     _, lines = draw_orbital(Random(5), orbital)
-    signs = {strength for line in lines for char, strength in line if char != ' '}
+    signs = {cell.ink.strength for line in lines for cell in line if cell.ink}
     assert signs == ({1.0} if orbital == '1s' else {0.0, 1.0})
 
 
