@@ -4,8 +4,6 @@
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 import atexit
 import builtins
-import importlib
-import inspect
 import os
 from pathlib import Path
 import shutil
@@ -14,7 +12,7 @@ import tempfile
 
 from sphinx import addnodes
 
-sys.path.insert(0, os.path.abspath('.'))  # for custom lexers and extensions
+sys.path.insert(0, os.path.abspath('.'))  # for the local extensions
 sys.path.insert(0, os.path.abspath('../../src'))  # for xtl
 
 # Autodoc imports modules that load `xtl.settings`, which would read or create a config
@@ -24,6 +22,8 @@ _config_dir = tempfile.mkdtemp(prefix='xtl-docs-')
 atexit.register(shutil.rmtree, _config_dir, ignore_errors=True)
 (Path(_config_dir) / 'xtl.toml').touch()
 os.environ['XTL_CONFIG'] = str(Path(_config_dir) / 'xtl.toml')
+
+import source_links  # noqa: E402 (after adding it to the path)
 
 import xtl  # noqa: E402 (after setting XTL_CONFIG)
 
@@ -35,11 +35,6 @@ copyright = '2020-%Y, Dimitris P. Triandafillidis'
 author = 'Dimitris P. Triandafillidis'
 version = xtl.version.string_safe
 release = xtl.version.string
-
-provider = 'https://github.com'
-user = 'dtriand'
-repo = 'xtl'
-branch = 'master'
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
@@ -55,18 +50,21 @@ extensions = [
     'settings_tables',  # Tables generated from the settings (local)
     'external_links',  # Links to external programs by name (local)
     'cli_help',  # Help of the commands, as in a terminal (local)
+    'lexers',  # Colors for CSV files (local)
 ]
 
 templates_path = ['_templates']
-exclude_patterns = []
 
 # Autodoc options
-autodoc_default_options = {'members': True, 'undoc-members': False, 'inherited-members': False}
+autodoc_default_options = {'members': True, 'undoc-members': True}
 autodoc_typehints = 'description'  # API type hints are shown in the description
 autodoc_class_signature = 'separated'  # Only show class name, not the full signature
 
 # Pydantic autodoc options
 autodoc_pydantic_model_show_json = False
+
+# Source code links
+linkcode_resolve = source_links.find_link
 
 # Documentation for third party packages
 intersphinx_mapping = {
@@ -87,8 +85,7 @@ html_theme_options = {
         'image_light': '_static/icon.png',
         'image_dark': '_static/icon.png',
     },
-    'repository_url': f'{provider}/{user}/{repo}',
-    'repository_branch': branch,
+    'repository_url': source_links.REPOSITORY,
     'use_repository_button': True,
     'use_issues_button': True,
     'use_fullscreen_button': False,
@@ -129,80 +126,6 @@ def _link_builtins_to_python(app, doctree):
 
 def setup(sphinx):
     """
-    Register custom lexers, and link builtin types to Python's docs
+    Link builtin types to Python's docs
     """
-    import lexers
-
-    sphinx.add_lexer('csv', lexers.CsvLexer)
     sphinx.connect('doctree-read', _link_builtins_to_python)
-
-
-# -- Options for linkcode extension ----------------------------------------
-
-# Get project root (two directories up from docs/source)
-project_root = Path(__file__).resolve().parent.parent.parent
-
-
-def linkcode_resolve(domain, info):
-    """
-    Generate source code links
-    """
-    print(f'Got: domain={domain}, info={info}')
-    if domain != 'py':
-        return None
-    if not info['module']:
-        return None
-
-    module = importlib.import_module(info['module'])
-
-    # Extract the object that is being documented
-    if '.' in info['fullname']:
-        # Handle nested attributes of classes (e.g. MyClass.my_method())
-        obj_name, attr_name = info['fullname'].split('.', maxsplit=1)
-        obj = getattr(module, obj_name)
-        try:
-            # Object is a method or class
-            obj = getattr(obj, attr_name)
-        except AttributeError:
-            # Object is an attribute of a class
-            print('\tAttributeError raised')
-            return None
-    else:
-        # Handle top-level attributes (e.g. my_function())
-        obj = getattr(module, info['fullname'])
-
-    # Extract the file name and lines of code
-    try:
-        file = inspect.getsourcefile(obj)
-        if file is None:
-            return None
-        lines = inspect.getsourcelines(obj)
-    except (TypeError, OSError) as e:
-        print(f'\t{type(e).__name__} raised')
-        return None
-
-    file_path = Path(file).resolve()
-    try:
-        # Get the relative path from the project root
-        rel_path = file_path.relative_to(project_root)
-        # Convert to POSIX path for URLs (always uses forward slashes)
-        filepath = rel_path.as_posix()
-
-        # Only link to source files within the project (xtl and xtl-core)
-        if not filepath.startswith(('src/', 'packages/xtl-core/src/')):
-            return None
-    except ValueError:
-        # This happens when the file is not within the project directory
-        print(f'\tValueError: {file_path} is not relative to {project_root}')
-        return None
-
-    # Get the first and last line numbers
-    l0, l1 = lines[1], lines[1] + len(lines[0]) - 1
-
-    # Create the GitHub anchor
-    anchor = f'#L{l0}-L{l1}'
-
-    # Create the URL
-    result = f'{provider}/{user}/{repo}/blob/{branch}/{filepath}{anchor}'
-    print(f'\tLink -> {result}')
-    return result

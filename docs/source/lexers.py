@@ -44,3 +44,8 @@ class CsvLexer(RegexLexer):
             (r'(.+)', bygroups(Punctuation)),
         ],
     }
+
+
+def setup(app):
+    app.add_lexer('csv', CsvLexer)
+    return {'parallel_read_safe': True, 'parallel_write_safe': True}
