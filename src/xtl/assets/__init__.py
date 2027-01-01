@@ -3,6 +3,7 @@ The files of xtl that aren't code:
 
 - ``art``: what pictures are drawn from, *e.g.* logos and simplified shapes of molecules
 - ``data``: scientific data for calculations, *e.g.* the scattering of water
+- ``web``: what web pages are made from, *e.g.* the reports of recorded runs
 """
 
 from pathlib import Path

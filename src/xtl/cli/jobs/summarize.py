@@ -9,6 +9,7 @@ of the runs with the most important columns. Files have all tables and columns, 
 - **CSV** has one table in each file: with ``-o summary.csv``, that of the runs is in ``summary.csv``, and another in
   ``summary_<table>.csv``. If there are several types of jobs, pick one with ``--job``.
 - **JSON** has all tables in one file, also with the titles and units of the columns, and what couldn't be read.
+- **HTML** is a page for a browser with all tables, which also works offline.
 
 Runs can be moved or copied, but a list of runs has their directories at the time. Use the new directory instead of
 the list after moving them.
@@ -41,7 +42,11 @@ app = typer.Typer()
         'xtl.autoproc_process_20260131-154500_runs.csv',
         desc='Some runs, or a list of them',
     ),
-    Example('processed/ -o summary.csv -o summary.json', desc='Save all columns'),
+    Example(
+        'processed/ -o summary.html  # a page for a browser',
+        'processed/ -o summary.csv -o summary.json',
+        desc='Save all columns',
+    ),
 )
 @exit_codes(
     {
@@ -82,7 +87,7 @@ def cli_jobs_summarize(
         '--output',
         '-o',
         dir_okay=False,
-        help='Save the tables to a file: .csv or .json. Can be repeated',
+        help='Save the tables to a file: .html, .csv or .json. Can be repeated',
         rich_help_panel=CLIGroup.OUTPUT,
     ),
     force: bool = typer.Option(

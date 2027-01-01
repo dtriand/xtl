@@ -16,3 +16,4 @@ Submodules
    xtl.jobs.provenance.recorder
    xtl.jobs.provenance.runs
    xtl.jobs.provenance.reports
+   xtl.jobs.provenance.html_report

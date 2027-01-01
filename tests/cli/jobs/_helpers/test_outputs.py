@@ -51,6 +51,11 @@ class TestMakeFiles:
         files = make_files(report, [Path('b.json'), Path('b.json')])
         assert json.loads(files[Path('b.json')]) == report.to_dict()
 
+    def test_html(self, report):
+        files = make_files(report, [Path('b.html')])
+        # All tables in one page
+        assert files[Path('b.html')].count('<table>') == 2
+
     def test_same_file(self, report):
         with pytest.raises(ValueError, match='b_sets.csv'):
             make_files(report, [Path('b_sets.csv'), Path('b.csv')])

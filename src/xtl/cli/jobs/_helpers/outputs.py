@@ -6,6 +6,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from xtl.jobs.provenance import Report
+from xtl.jobs.provenance.html_report import make_html
 from xtl.jobs.provenance.reports import ReportTable
 from xtl.jobs.provenance.runs import RUNS
 from xtl.tui.console import ConsoleIO
@@ -27,6 +28,7 @@ def to_csv(table: ReportTable) -> str:
 
 FORMATS: dict[str, Callable[[Report], str]] = {
     '.json': lambda report: report.to_json() + '\n',
+    '.html': make_html,
 }
 """What makes the text of a file that has the whole report, by its extension"""
 
