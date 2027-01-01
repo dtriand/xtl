@@ -241,13 +241,16 @@ class ConsoleIO(LoggedConsole):
 
     def print_json(self, *args: Any, stderr: bool = False, **kwargs: Any) -> None:
         """
-        Print JSON, formatted and in color.
+        Print JSON: formatted and in color in a terminal, otherwise in one line for another program to read.
 
         :param args: The JSON.
         :param stderr: Whether to print to stderr.
         :param kwargs: Other arguments of ``rich.console.Console.print_json()``, *e.g.* ``data={'a': 1}``.
         """
         output = self._get_output(stderr)
+        if not output.is_terminal:
+            # Only ASCII, since the other program may expect another encoding
+            kwargs = {'indent': None, 'ensure_ascii': True, **kwargs}
         if output is self:
             super().print_json(*args, **kwargs)
         else:

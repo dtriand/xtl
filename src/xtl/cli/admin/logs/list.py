@@ -70,13 +70,7 @@ def cli_admin_logs_list(
             break
 
     if as_json:
-        # Fancy colors for interactive terminals
-        if console.is_terminal:
-            console.print_json(data=output)
-        else:
-            import json
-
-            console.print_plain(json.dumps(output))
+        console.print_json(data=output)
         return
 
     if as_csv:

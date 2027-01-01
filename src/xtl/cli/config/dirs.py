@@ -32,13 +32,7 @@ def cli_config_dirs(as_json: bool = typer.Option(False, '--json', help='Output a
     ]
 
     if as_json:
-        # Fancy colors for interactive terminals
-        if console.is_terminal:
-            console.print_json(data=output)
-        else:
-            import json
-
-            console.print_plain(json.dumps(output))
+        console.print_json(data=output)
         return
 
     from rich.markup import escape

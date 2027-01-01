@@ -130,13 +130,7 @@ def cli_config_where(as_json: bool = typer.Option(False, '--json', help='Output 
 
     # Format results for JSON output
     if as_json:
-        # Fancy colors for interactive terminals
-        if console.is_terminal:
-            console.print_json(data=output)
-        else:
-            import json
-
-            console.print_plain(json.dumps(output))
+        console.print_json(data=output)
         return
 
     # Format results for table output

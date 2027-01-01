@@ -1,5 +1,4 @@
 import difflib
-import json
 from enum import Enum
 from pathlib import Path, PurePath
 from typing import Any, Optional
@@ -249,11 +248,7 @@ def cli_config_show(
         result = _get(_plain(output), parts) if parts else _plain(output)
         if result is _MISSING:
             result = None if not diff else {}
-        if console.is_terminal:
-            # Fancy colors for interactive terminals
-            console.print_json(data=result, default=_json_default)
-        else:
-            console.print_plain(json.dumps(result, default=_json_default))
+        console.print_json(data=result, default=_json_default)
         return
 
     # TOML output

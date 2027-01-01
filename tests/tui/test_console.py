@@ -1,5 +1,6 @@
 from datetime import datetime
 import io
+import json
 import re
 import sys
 
@@ -23,6 +24,39 @@ def test_print_plain(text):
     console = ConsoleIO(file=io.StringIO(), width=20)
     console.print_plain(text, style='bold')
     assert console.file.getvalue() == f'{text}\n'
+
+
+class TestPrintJSON:
+    DATA = {'a': ['Å', 1.5, None], 'path': 'long/' * 20}
+
+    @staticmethod
+    def printed(*args, is_terminal: bool, **kwargs) -> str:
+        console = ConsoleIO(
+            file=io.StringIO(),
+            width=40,
+            highlight=False,
+            force_terminal=is_terminal,
+            color_system='standard' if is_terminal else None,
+            legacy_windows=False,
+        )
+        console.print_json(*args, **kwargs)
+        return console.file.getvalue()
+
+    def test_terminal(self):
+        text = self.printed(data=self.DATA, is_terminal=True)
+        assert '\x1b[' in text
+        assert re.sub(r'\x1b\[[\d;]*m', '', text) == json.dumps(self.DATA, indent=2, ensure_ascii=False) + '\n'
+
+    def test_other_programs(self):
+        line = json.dumps(self.DATA) + '\n'
+        assert '\\u00c5' in line
+        assert self.printed(data=self.DATA, is_terminal=False) == line
+        assert self.printed(json.dumps(self.DATA, indent=4), is_terminal=False) == line
+
+    def test_arguments(self):
+        for is_terminal in (True, False):
+            text = self.printed(data={'a': {1}}, default=list, indent=None, is_terminal=is_terminal)
+            assert re.sub(r'\x1b\[[\d;]*m', '', text) == '{"a": [1]}\n'
 
 
 class TestPrintTable:
@@ -171,7 +205,6 @@ class TestLoggedConsole:
             table = Table('name', 'path')
             table.add_row('a', 'long/' * 20)
             console.print(table)
-            console.print_json(data={'a': [1]})
             console.rule('title', style='unknown.style' if console.is_terminal else 'none')
 
         text = logged(print_all, force_terminal=True)
