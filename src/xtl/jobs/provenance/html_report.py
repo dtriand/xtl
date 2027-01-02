@@ -6,7 +6,10 @@ from __future__ import annotations
 
 from base64 import b64encode
 from datetime import datetime
+from functools import lru_cache
 from html import escape
+import json
+import os
 from pathlib import Path
 from string import Template
 from typing import Any
@@ -25,6 +28,15 @@ _FONTS = (
     ('JetBrains Mono', 400, 'JetBrainsMono-Regular.woff2'),
 )
 """The name and weight that ``report.css`` uses for each font, and its file"""
+
+_MAX_BEST = 3
+"""How many of the best values in a column are shaded"""
+
+_MIN_WIDTH, _MAX_WIDTH = 32, 60
+"""How many characters of the names of runs are shown, if they are longer"""
+
+_MAX_TEXT = 48
+"""The same for other text, *e.g.* messages. ``report.css`` has this number too"""
 
 
 def make_html(report: Report) -> str:
@@ -48,7 +60,7 @@ def make_html(report: Report) -> str:
     return template.substitute(
         heading=escape(report.get_title()),
         title=escape(runs if base is None else f'{runs} in {base}'),
-        styles=f'<style>\n{_make_fonts()}\n{_read_text("report.css")}</style>',
+        styles=f'<style>\n{_make_fonts()}\n{_read_text("report.css")}\n{_make_icons()}\n</style>',
         summary=' · '.join(summary),
         created=escape(Column('').format_value(report.created)),
         version=escape(str(__version__)),
@@ -69,6 +81,31 @@ def _make_fonts() -> str:
         source = f"url(data:font/woff2;base64,{data}) format('woff2')"
         rules.append(f"@font-face {{ font-family: '{family}'; font-weight: {weight}; src: {source}; }}")
     return '\n'.join(rules)
+
+
+def _make_icons() -> str:
+    """
+    The squares of the statuses as CSS, with their pictures in it: each is there once, however many runs have it. The
+    classes are named like the icons, *e.g.* ``square-failed``.
+    """
+    light, dark = [], []
+    for name, icon in _read_icons().items():
+        if name.startswith('square-'):
+            size = f'width: {icon["width"]}px; height: {icon["height"]}px;'
+            light.append(f'.{name} {{ {size} background-image: {_read_picture(name, "light")}; }}')
+            dark.append(f'.{name} {{ background-image: {_read_picture(name, "dark")}; }}')
+    return '\n'.join([*light, '@media (prefers-color-scheme: dark) {', *dark, '}'])
+
+
+@lru_cache(maxsize=1)
+def _read_icons() -> dict[str, dict[str, Any]]:
+    """The label and size of each icon, by its name."""
+    return json.loads(_read_text('icons/icons.json'))
+
+
+def _read_picture(name: str, theme: str) -> str:
+    data = b64encode((ASSETS / 'web' / 'icons' / f'{name}.{theme}.png').read_bytes()).decode()
+    return f'url(data:image/png;base64,{data})'
 
 
 def _make_problems(problems: list[Problem]) -> str:
@@ -93,12 +130,20 @@ def _make_problems(problems: list[Problem]) -> str:
 def _make_table(table: ReportTable, base: Path | None, has_job: bool) -> str:
     """A table with its name above it, and with its job if ``has_job``."""
     job = f' <span class="job">{escape(table.job)}</span>' if has_job else ''
-    classes = {column.name: _get_class([row[column.name] for row in table.rows]) for column in table.columns}
-    headers = [f'  <th scope="col"{classes[c.name]}>{escape(c.header)}</th>' for c in table.columns]
+    values = {column.name: [row[column.name] for row in table.rows] for column in table.columns}
+    kinds = {name: _get_kind(name, column) for name, column in values.items()}
+    best = {column.name: _get_best(values[column.name], column.better) for column in table.columns}
+    names = [_get_run_name(directory, base) for directory in values.get('directory', [])]
+    headers = [
+        f'  <th scope="col" data-name="{escape(c.name)}"{_make_class(kinds[c.name])}>{escape(c.header)}</th>'
+        for c in table.columns
+    ]
     lines = [
         '<section>',
         f'<h2>{escape(table.name)}{job}</h2>',
-        '<table>',
+        # With the keyboard, only what has the focus can be scrolled
+        f'<div class="scroll" role="region" aria-label="{escape(table.name)}" tabindex="0">',
+        f'<table style="--width: {_get_width(names)}ch">',
         '<thead>',
         '<tr>',
         *headers,
@@ -107,24 +152,71 @@ def _make_table(table: ReportTable, base: Path | None, has_job: bool) -> str:
         '<tbody>',
     ]
     for row in table.rows:
-        cells = [f'  {_make_cell(column, row[column.name], classes[column.name], base)}' for column in table.columns]
-        lines += ['<tr>', *cells, '</tr>']
-    return '\n'.join([*lines, '</tbody>', '</table>', '</section>'])
+        cells = []
+        for column in table.columns:
+            value = row[column.name]
+            if column.name == 'directory':
+                cells.append(_make_run_cell(value, base))
+            else:
+                # Equal values have the same rank
+                rank = best[column.name].index(value) + 1 if value in best[column.name] else None
+                cells.append(_make_cell(column, value, kinds[column.name], rank))
+        lines += ['<tr>', *(f'  {cell}' for cell in cells), '</tr>']
+    return '\n'.join([*lines, '</tbody>', '</table>', '</div>', '</section>'])
 
 
-def _get_class(values: list[Any]) -> str:
-    """The attribute that says what is in a column, with a space before it. Empty for text."""
-    if any(isinstance(value, (int, float)) and not isinstance(value, bool) for value in values):
-        return ' class="number"'
-    return ' class="time"' if any(isinstance(value, datetime) for value in values) else ''
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
-def _make_cell(column: Column, value: Any, class_: str, base: Path | None) -> str:
-    text = escape(column.format_value(value))
-    if column.name == 'directory':
-        # The header of its row. The whole path is shown when the mouse is over it
-        short = escape(str(value if base is None else shorten_path(value, base)))
-        return f'<th scope="row" class="path" title="{text}">{short}</th>'
-    if column.name == 'status':
-        return f'<td><span class="status {text}">{text}</span></td>'
-    return f'<td{class_}>{text}</td>'
+def _get_kind(name: str, values: list[Any]) -> str:
+    """What is in a column, as the class of its cells. Empty for text."""
+    if name in ('directory', 'status'):
+        return {'directory': 'run', 'status': 'status'}[name]
+    if any(_is_number(value) for value in values):
+        return 'number'
+    return 'time' if any(isinstance(value, datetime) for value in values) else ''
+
+
+def _get_best(values: list[Any], better: str | None) -> list[Any]:
+    """The best values of a column, the very best first. None if all are the same, or if neither is better."""
+    different = {value for value in values if _is_number(value)}
+    if better is None or len(different) < 2:
+        return []
+    return sorted(different, reverse=better == 'higher')[:_MAX_BEST]
+
+
+def _get_run_name(directory: Path, base: Path | None) -> str:
+    """Its path in the directory that all runs are in."""
+    return str(directory if base is None else shorten_path(directory, base))
+
+
+def _get_width(names: list[str]) -> int:
+    """How many characters of the names are shown: enough to tell them apart, if that isn't too wide."""
+    ordered = sorted(set(names))
+    # Names that start the same are next to each other then
+    shared = [len(os.path.commonprefix(pair)) for pair in zip(ordered, ordered[1:])]
+    return min(max([_MIN_WIDTH, *(n + 1 for n in shared)]), _MAX_WIDTH)
+
+
+def _make_class(*names: str) -> str:
+    """The attribute with those that aren't empty, and a space before it."""
+    used = ' '.join(filter(None, names))
+    return f' class="{used}"' if used else ''
+
+
+def _make_run_cell(directory: Path, base: Path | None) -> str:
+    """The header of a row. The whole path is shown when the mouse is over it."""
+    name = escape(_get_run_name(directory, base))
+    return f'<th scope="row" class="run path" title="{escape(str(directory))}"><span class="long">{name}</span></th>'
+
+
+def _make_cell(column: Column, value: Any, kind: str, rank: int | None) -> str:
+    plain = column.format_value(value)
+    text = escape(plain)
+    if kind == 'status' and f'square-{value}' in _read_icons():
+        # The word is there for screen readers, and if the table is copied
+        text = f'<span class="square square-{text}" title="{text}"><span class="hidden">{text}</span></span>'
+    elif not kind and len(plain) > _MAX_TEXT:
+        text = f'<span class="long" title="{text}">{text}</span>'
+    return f'<td{_make_class(kind, f"best{rank}" if rank else "")}>{text}</td>'

@@ -54,7 +54,7 @@ class TestMakeFiles:
     def test_html(self, report):
         files = make_files(report, [Path('b.html')])
         # All tables in one page
-        assert files[Path('b.html')].count('<table>') == 2
+        assert files[Path('b.html')].count('</table>') == 2
 
     def test_same_file(self, report):
         with pytest.raises(ValueError, match='b_sets.csv'):

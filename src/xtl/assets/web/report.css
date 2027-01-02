@@ -12,6 +12,10 @@
   --ink: #2C2520;
   --dim: #64594E; /* less important text */
   --acc: #5A3FC0;
+  --panel: #F3EDE2; /* background of tables */
+  --line: #302824; /* strong lines */
+  --soft: #81756A;
+  --rule: #CBC0AD; /* faint lines */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -20,6 +24,10 @@
     --ink: #ECE7DF;
     --dim: #B5A89D;
     --acc: #FFBA4B;
+    --panel: #231C17;
+    --line: #70665F;
+    --soft: #908479;
+    --rule: #433B35;
   }
 }
 
@@ -61,10 +69,9 @@ th {
   font-weight: 600;
 }
 
-/* What is compared digit by digit, or copied */
+/* What is compared digit by digit, or copied. All characters have the same width, so that text can fade by character */
 .path,
-td.number,
-td.time {
+td {
   font-family: 'JetBrains Mono', monospace;
   font-weight: 400;
   /* Not those of Inter */
@@ -73,4 +80,118 @@ td.time {
 
 .dim {
   color: var(--dim);
+}
+
+/* Tables: each scrolls in its frame, while its headers and the names of the runs stay */
+.scroll {
+  width: fit-content;
+  max-width: calc(100% - 6px);
+  max-height: 80vh;
+  margin: 3px;
+  overflow: auto;
+  /* A frame of four shadows, so that the corners are open */
+  box-shadow: 0 -3px var(--line), 0 3px var(--line), -3px 0 var(--line), 3px 0 var(--line);
+  scrollbar-color: var(--soft) var(--panel);
+}
+
+table {
+  /* With joined borders, those of cells that stay would scroll away */
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+
+th,
+td {
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--panel);
+  text-align: left;
+  white-space: nowrap;
+}
+
+tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+tbody tr:hover > * {
+  /* On top of the background, so that the shading stays */
+  box-shadow: inset 0 0 0 99px color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  border-bottom: 2px solid var(--line);
+  color: var(--dim);
+}
+
+.run {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  border-right: 2px solid var(--rule);
+}
+
+thead .run {
+  z-index: 3;
+}
+
+.number {
+  text-align: right;
+}
+
+.status {
+  text-align: center;
+}
+
+/* Long text fades out in three steps of one character each */
+.long {
+  display: block;
+  max-width: calc(var(--width) + 3ch);
+  overflow: hidden;
+  mask-image: linear-gradient(
+    to right,
+    #000 var(--width),
+    #000A 0 calc(var(--width) + 1ch),
+    #0006 0 calc(var(--width) + 2ch),
+    #0003 0
+  );
+}
+
+/* That of the names of runs is set for each table */
+td .long {
+  --width: 48ch;
+}
+
+/* The best three values of a column */
+.best1 {
+  background: color-mix(in srgb, var(--acc) 28%, var(--panel));
+}
+
+.best2 {
+  background: color-mix(in srgb, var(--acc) 20%, var(--panel));
+}
+
+.best3 {
+  background: color-mix(in srgb, var(--acc) 11%, var(--panel));
+}
+
+/* The pictures of the statuses come after this file */
+.square {
+  display: inline-block;
+  position: relative; /* so that the hidden word scrolls with it */
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+  vertical-align: -2px;
+}
+
+/* Only for screen readers, and for copying */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
