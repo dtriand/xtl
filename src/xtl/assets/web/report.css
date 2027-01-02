@@ -1,0 +1,76 @@
+/*
+  The fonts in this page are under the SIL Open Font License 1.1 (https://openfontlicense.org):
+  - Silkscreen: Copyright 2001 The Silkscreen Project Authors (https://github.com/googlefonts/silkscreen)
+  - Inter: Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
+  - JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+*/
+
+/* Colors: light, or dark if the system is */
+:root {
+  color-scheme: light dark;
+  --bg: #EAE1D2;
+  --ink: #2C2520;
+  --dim: #64594E; /* less important text */
+  --acc: #5A3FC0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #18120E;
+    --ink: #ECE7DF;
+    --dim: #B5A89D;
+    --acc: #FFBA4B;
+  }
+}
+
+/* Text */
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  /* Letters that look alike are different: I, l and 1, O and 0 */
+  font-feature-settings: 'ss02';
+}
+
+h1,
+h2 {
+  font-family: 'Silkscreen', monospace;
+  font-weight: 400;
+}
+
+h1 {
+  font-size: 37px;
+}
+
+h2 {
+  color: var(--acc);
+  font-size: 18px;
+}
+
+/* Silkscreen has only capitals, so names of classes aren't in it */
+h2 .job {
+  color: var(--dim);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 15px;
+}
+
+strong,
+th {
+  font-weight: 600;
+}
+
+/* What is compared digit by digit, or copied */
+.path,
+td.number,
+td.time {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 400;
+  /* Not those of Inter */
+  font-feature-settings: normal;
+}
+
+.dim {
+  color: var(--dim);
+}
