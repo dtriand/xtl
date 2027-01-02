@@ -54,16 +54,17 @@ def page(browser, tmp_path):
         Column('duration', 'Duration', format=format_duration),
         Column('cc', 'CC', better='higher'),
         Column('message', 'Message'),
+        Column('status', 'Status'),
     ]
     values = [
-        ('run1', start + timedelta(hours=2), 90.0, 0.5, None),
-        ('run2', start, 3600.0, None, 'b <script>'),
-        ('run10', start + timedelta(hours=1), 5.0, float('inf'), 'a'),
-        ('run3', None, 90.0, 0.25, None),
+        ('run1', start + timedelta(hours=2), 90.0, 0.5, None, 'completed'),
+        ('run2', start, 3600.0, None, 'b <script>', 'failed'),
+        ('run10', start + timedelta(hours=1), 5.0, float('inf'), 'a', 'failed'),
+        ('run3', None, 90.0, 0.25, None, 'other'),
     ]
     names = [column.name for column in columns]
     rows = [dict(zip(names, (tmp_path / name, *others))) for name, *others in values]
-    letters = ReportTable('Job', 'letters', [columns[0]], [{'directory': tmp_path / name} for name in 'ab'])
+    letters = ReportTable('Job', 'letters', [columns[0]], [{'directory': tmp_path / name} for name in ('run1', 'run2')])
     path = tmp_path / 'report.html'
     path.write_text(make_html(Report([ReportTable('Job', 'runs', columns, rows), letters])), encoding='utf-8')
 
@@ -77,7 +78,8 @@ def page(browser, tmp_path):
 
 
 def get_runs(page, table: int = 0) -> str:
-    return ' '.join(page.locator('main table').nth(table).locator('tbody th').all_inner_texts())
+    """Those that are shown, from top to bottom."""
+    return ' '.join(page.locator('main table').nth(table).locator('tbody th:visible').all_inner_texts())
 
 
 class TestSort:
@@ -107,7 +109,55 @@ class TestSort:
         title = page.get_by_role('button', name='Run').nth(1)
         for key in ('Enter', 'Space'):
             title.press(key)
-        assert get_runs(page, 1) == 'b a'
+        assert get_runs(page, 1) == 'run2 run1'
         assert get_runs(page) == 'run10 run1 run3 run2'
         page.locator('th[data-name=message]').click()
         assert page.locator('table').first.locator('[aria-sort]').all_inner_texts() == ['Message']
+
+
+def test_filter(page):
+    """By status and by words, in all tables, and together with sorting."""
+    buttons = page.locator('.pick')
+    assert buttons.all_inner_texts() == ['1 completed', '2 failed', '1 other']
+    page.get_by_text('2 failed').click()
+    assert (get_runs(page), get_runs(page, 1)) == ('run2 run10', 'run2')
+    page.locator('th[data-name=duration]').click()
+    assert get_runs(page) == 'run10 run2'
+    page.get_by_text('1 other').click()
+    assert get_runs(page) == 'run10 run3 run2'
+
+    # All words have to be there, in any column, and spaces before numbers don't matter
+    page.get_by_role('textbox').fill('RUN  min30')
+    assert get_runs(page) == 'run3'
+    assert page.get_by_role('status').inner_text() == '1 of 4 runs'
+    page.get_by_text('Clear').click()
+    assert get_runs(page) == 'run10 run1 run3 run2'
+    assert page.get_by_role('status').inner_text() == ''
+    assert page.locator('[aria-pressed=true], .clear:visible').count() == 0
+
+
+def test_filter_patterns(page):
+    every = 'run1 run2 run10 run3'
+    expected = {
+        'run[13]': 'run1 run10 run3',
+        '"run[!2]"': 'run1 run3',
+        # Within one cell
+        'r?n1*0': 'run10',
+        'run*script': '',
+        '"run1"': 'run1',
+        '!run1': 'run2 run3',
+        '!"run1" !script': 'run10 run3',
+        # What is special in a regular expression isn't here
+        'u.1': '',
+        '0.25': 'run3',
+        # Not complete yet, or impossible
+        '"b <scr': 'run2',
+        'run[': every,
+        '!': every,
+        'run[3-1]': '',
+    }
+    found = {}
+    for text in expected:
+        page.get_by_role('textbox').fill(text)
+        found[text] = get_runs(page)
+    assert found == expected

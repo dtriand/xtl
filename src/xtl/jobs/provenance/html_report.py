@@ -119,7 +119,7 @@ def _make_icons() -> str:
     """
     light, dark = [], []
     for name, icon in _read_icons().items():
-        if name.startswith('square-') or name in ('arrow', 'heart', 'prompt', 'xtl'):
+        if name.startswith(('square-', 'status-')) or name in ('arrow', 'heart', 'prompt', 'xtl'):
             size = f'width: {icon["width"]}px; height: {icon["height"]}px;'
             light.append(f'.{name} {{ {size} background-image: {_read_picture(name, "light")}; }}')
             dark.append(f'.{name} {{ background-image: {_read_picture(name, "dark")}; }}')

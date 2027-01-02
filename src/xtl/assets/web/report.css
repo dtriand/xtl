@@ -13,7 +13,9 @@
   --dim: #64594E; /* less important text */
   --acc: #5A3FC0;
   --acc2: #00606B;
+  --good: #1F6B2C;
   --warn: #A84400;
+  --bad: #B01030;
   --panel: #F3EDE2; /* background of tables */
   --line: #302824; /* strong lines */
   --soft: #81756A;
@@ -27,7 +29,9 @@
     --dim: #B5A89D;
     --acc: #FFBA4B;
     --acc2: #6CC7D1;
+    --good: #8FD694;
     --warn: #FF9457;
+    --bad: #FF857D;
     --panel: #231C17;
     --line: #70665F;
     --soft: #908479;
@@ -307,6 +311,95 @@ details[open] > summary .start + .note {
   margin-left: 0;
 }
 
+/* The filter, which the script adds */
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
+  margin: 18px 2px 0;
+  font-size: 13px;
+}
+
+.filter button,
+.filter input {
+  border: 0;
+  padding: 0 12px;
+  height: 32px;
+  color: var(--ink);
+  font: inherit;
+}
+
+.filter button {
+  cursor: pointer;
+}
+
+.filter :focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 4px;
+}
+
+/* Frames without corners, as those of the tables, but thinner */
+.pick,
+.filter input {
+  box-shadow: 0 -2px var(--frame), 0 2px var(--frame), -2px 0 var(--frame), 2px 0 var(--frame);
+}
+
+.filter input {
+  --frame: var(--soft);
+  width: 220px;
+  background: var(--panel);
+}
+
+/* It has a frame already */
+.filter input:focus-visible {
+  --frame: var(--acc);
+  outline: 0;
+}
+
+.filter input::placeholder {
+  color: var(--dim);
+  opacity: 1;
+}
+
+/* The color of a button is that of its status, and its text is as all other text */
+.pick {
+  --status: var(--dim);
+  --frame: var(--rule);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: color-mix(in srgb, var(--status) 9%, var(--bg));
+}
+
+.pick.completed {
+  --status: var(--good);
+}
+
+.pick.partial {
+  --status: var(--warn);
+}
+
+.pick.failed {
+  --status: var(--bad);
+}
+
+.pick:hover {
+  --frame: var(--soft);
+}
+
+.pick[aria-pressed='true'] {
+  --frame: var(--status);
+  background: color-mix(in srgb, var(--status) 26%, var(--bg));
+}
+
+.filter .clear {
+  padding: 0;
+  background: none;
+  color: var(--acc);
+  text-decoration: underline;
+}
+
 /* Tables: each scrolls in its frame, while its headers and the names of the runs stay */
 .scroll {
   width: fit-content;
@@ -348,6 +441,7 @@ thead th {
   position: sticky;
   top: 0;
   z-index: 2;
+  box-sizing: border-box; /* the script sets their widths while the table is filtered */
   border-bottom: 2px solid var(--line);
   color: var(--dim);
 }

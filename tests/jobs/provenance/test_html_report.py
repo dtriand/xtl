@@ -226,8 +226,9 @@ class TestMakeHtml:
         css = (ASSETS / 'web' / 'report.css').read_text(encoding='utf-8')
         light, dark = (re.findall(r'(--\w+):', block) for block in re.findall(r':root \{(.+?)\}', css, re.DOTALL))
         assert light == dark
-        # The width is set where it's needed, and the arrow comes with the icons
-        assert set(re.findall(r'var\((.+?)\)', css)) - {'--width', '--arrow'} == set(light)
+        # Some are set where they are needed, and the arrow comes with the icons
+        others = {'--width', '--frame', '--status', '--arrow'}
+        assert set(re.findall(r'var\((.+?)\)', css)) - others == set(light)
 
     def test_several_tables(self, report):
         """The job is only above the tables if there are several."""
