@@ -36,8 +36,8 @@ Contents
      - :class:`~xtl_core.containers.tables.Table`, 2D data with missing values (:doc:`tables`)
    * - :mod:`xtl_core.system`
      - file permissions (:mod:`~xtl_core.system.os`), environment variables
-       (:mod:`~xtl_core.system.environment`), backports for older Pythons
-       (:mod:`~xtl_core.system.compatibility`)
+       (:mod:`~xtl_core.system.environment`), how the program was started (:mod:`~xtl_core.system.process`), backports
+       for older Pythons (:mod:`~xtl_core.system.compatibility`)
    * - :mod:`xtl_core.version_info`
      - :class:`~xtl_core.version_info.VersionInfo`, versions that compare and convert between formats
    * - :mod:`xtl_core.errors`

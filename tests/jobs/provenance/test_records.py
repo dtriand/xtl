@@ -7,12 +7,13 @@ from enum import Enum
 import json
 from pathlib import Path
 import re
+import sys
 
 import numpy as np
 import pytest
 
-from xtl.jobs.provenance import RECORD_NAME, ErrorInfo, RunRecord, artifact, read_record
-from xtl.jobs.provenance.records import new_run_id, now, write_record
+from xtl.jobs.provenance import RECORD_NAME, ErrorInfo, RunRecord, artifact, read_record, records
+from xtl.jobs.provenance.records import environment, new_run_id, now, write_record
 
 
 class Color(Enum):
@@ -33,6 +34,21 @@ class TestRunRecord:
         error = ErrorInfo.from_exception(json.JSONDecodeError('not JSON', '', 0))
         assert error.type == 'json.decoder.JSONDecodeError'
         assert error.message.startswith('not JSON')
+
+
+class TestEnvironment:
+    def test_command(self, monkeypatch, tmp_path):
+        monkeypatch.setattr(sys, 'argv', ['/opt/bin/xtl.copy', 'a b'])
+        monkeypatch.chdir(tmp_path)
+        env = environment()
+        assert (env['command'], env['cwd']) == (['xtl.copy', 'a b'], str(Path.cwd()))
+
+    def test_without_a_command(self, monkeypatch):
+        """In a notebook, or if the directory was deleted."""
+        monkeypatch.setattr(sys, 'argv', [''])
+        monkeypatch.setattr(records, 'get_current_directory', lambda: None)
+        env = environment()
+        assert (env['command'], env['cwd']) == (None, None)
 
 
 class TestFile:

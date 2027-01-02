@@ -23,6 +23,7 @@ __all__ = [
     'CPU_CORES',
     'OSInfo',
     'get_os_info',
+    'get_hostname',
     'get_username',
     'get_user_id',
     'is_owned_by_user',
@@ -70,6 +71,16 @@ def get_os_info() -> OSInfo:
 
         return OSInfo(distro.name() or 'Linux', distro.version())
     return OSInfo(platform.system(), platform.release())
+
+
+def get_hostname() -> str:
+    """
+    The name of the computer in its network.
+    """
+    import socket
+
+    # Not `platform.node()`, which takes ~50 ms on Windows
+    return socket.gethostname()
 
 
 def get_username() -> str | None:

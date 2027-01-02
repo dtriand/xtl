@@ -244,6 +244,11 @@ written as the run starts and again as it ends. Records link up into a graph:
   :func:`~xtl.jobs.provenance.artifacts.load_producers` (e.g. the records of the runs that wrote a command's inputs,
   read before it starts its jobs).
 
+``env`` says where the run happened: the command that started it with its arguments (``command``), the current directory
+(``cwd``), the computer, the user, and the versions of Python and xtl. Scripts have their file name as the
+command, and notebooks have none. Anyone who can read the job directory can read these too, so don't pass passwords as
+arguments.
+
 A job declares its files and metrics by overriding ``_provenance_inputs()``, ``_provenance_outputs(result)`` and
 ``_provenance_metrics(result)``, with :func:`~xtl.jobs.provenance.artifacts.artifact` for each file. Batch jobs record
 their batch file and its standard output and error. A record that can't be written is reported in the job's log, and the

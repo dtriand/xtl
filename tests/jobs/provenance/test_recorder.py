@@ -7,6 +7,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import sys
 import threading
 import time
 from typing import ClassVar
@@ -181,6 +182,19 @@ class TestRunRecorder:
         assert record.outputs[0].sha256 == record.inputs[0].sha256
         assert record.metrics == {'bytes': 9}
         assert record.env['xtl'] and record.env['python'] and record.env['host'] is not None
+
+    @pytest.mark.asyncio
+    async def test_command_in_a_worker_process(self, tmp_path, source, monkeypatch):
+        """It's the command that the user typed, not that of the worker."""
+        monkeypatch.setattr(sys, 'argv', ['/opt/bin/xtl.copy', 'a b'])
+        config = copy_config(tmp_path, source)
+        async with MultiprocessPool(max_jobs=1) as pool:
+            pool.submit(Copies, configs=[config])
+            (result,) = await pool.launch()
+        assert result.success
+        env = read_record(config.job_directory).env
+        assert env['pid'] != os.getpid()
+        assert (env['command'], env['cwd']) == (['xtl.copy', 'a b'], os.getcwd())
 
     @pytest.mark.asyncio
     async def test_is_json(self, tmp_path, source):

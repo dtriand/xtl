@@ -15,7 +15,8 @@ import secrets
 from typing import Any, Literal, Optional
 
 from xtl_core.options import Option, Options
-from xtl_core.system.os import get_username
+from xtl_core.system.os import get_hostname, get_username
+from xtl_core.system.process import get_command, get_current_directory
 
 from .artifacts import ArtifactRef
 
@@ -56,7 +57,9 @@ class RunRecord(Options):
     job: Optional[dict[str, Any]] = Option(
         default=None, desc='The job as it ran (JobData: class, ID and config), for Job.deserialize()'
     )
-    env: dict[str, Any] = Option(default_factory=dict, desc='Host, user, platform; Python, xtl and program versions')
+    env: dict[str, Any] = Option(
+        default_factory=dict, desc='Command, directory, host, user, platform; Python, xtl and program versions'
+    )
     inputs: list[ArtifactRef] = Option(default_factory=list, desc='Files the run read')
     outputs: list[ArtifactRef] = Option(default_factory=list, desc='Files the run wrote')
     metrics: dict[str, Any] = Option(default_factory=dict, desc='Scalars, by flat dotted keys')
@@ -77,11 +80,14 @@ def new_run_id() -> str:
 
 
 def environment() -> dict[str, Any]:
-    """Where a run happens: host, user, platform, process ID, Python and xtl versions."""
+    """Where a run happens: command, directory, host, user, platform, process ID, Python and xtl versions."""
     from xtl import __version__
 
+    directory = get_current_directory()
     return {
-        'host': platform.node(),
+        'command': get_command(),
+        'cwd': str(directory) if directory is not None else None,
+        'host': get_hostname(),
         'user': get_username(),
         'platform': platform.platform(),
         'pid': os.getpid(),

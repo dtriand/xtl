@@ -24,7 +24,7 @@ from xtl.shared import environment
 from xtl.shared.cli import Caller
 from xtl.shared.directories import XTL_STATE_DIR
 from xtl_core.system.environment import EnvVar
-from xtl_core.system.os import get_os_info, get_username
+from xtl_core.system.os import get_hostname, get_os_info, get_username
 from xtl_core.utils.paths import keep_latest
 from xtl_core.utils.strings import format_duration
 
@@ -234,7 +234,6 @@ class CommandLog:
         :param config_problem: Why the config file can't be read, if so.
         """
         import platform
-        import socket
 
         from xtl import __version__
 
@@ -259,8 +258,7 @@ class CommandLog:
             '#',
             *_field('Started', [f'{self.started:%Y-%m-%d %H:%M:%S} {_utc_offset(self.started)}']),
             *_field('Directory', [str(Path.cwd())]),
-            # Not `platform.node()`, which takes ~50 ms on Windows
-            *_field('Host', [f'{user}{socket.gethostname()} ({get_os_info()}), process {os.getpid()}']),
+            *_field('Host', [f'{user}{get_hostname()} ({get_os_info()}), process {os.getpid()}']),
             *_field('xtl', [f'{__version__}, Python {platform.python_version()} in {sys.prefix}']),
             *_field('Config', config),
             *_field('Environment', variables),

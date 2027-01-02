@@ -14,6 +14,7 @@ from xtl_core.system.compatibility import OS_POSIX, OS_WINDOWS
 from xtl_core.system.os import (
     CPU_CORES,
     create_private_directory,
+    get_hostname,
     get_os_info,
     get_user_id,
     get_username,
@@ -101,6 +102,11 @@ class TestGetOsInfo:
 
     def test_this_system(self):
         assert get_os_info().name
+
+
+class TestHostname:
+    def test_name(self):
+        assert get_hostname() == platform.node()
 
 
 class TestUser:
