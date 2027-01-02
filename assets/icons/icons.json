@@ -1,0 +1,17 @@
+{
+  "status-completed": {"mode": "tint", "color": "good", "label": "completed", "size": 24, "use": "Runs that completed"},
+  "status-partial": {"mode": "tint", "color": "warn", "label": "partial", "size": 24, "use": "Runs that completed in part"},
+  "status-failed": {"mode": "tint", "color": "bad", "label": "failed", "size": 24, "use": "Runs that failed"},
+  "status-cancelled": {"mode": "tint", "color": "dim", "label": "cancelled", "size": 24, "use": "Runs that were cancelled"},
+  "status-unfinished": {"mode": "tint", "color": "dim", "label": "unfinished", "size": 24, "use": "Runs without an end in their record"},
+
+  "square-completed": {"mode": "tint", "color": "good", "label": "completed", "size": 14, "grid": [7, 7], "use": "As status-completed, in tables"},
+  "square-partial": {"mode": "tint", "color": "warn", "label": "partial", "size": 14, "grid": [7, 7], "use": "As status-partial, in tables"},
+  "square-failed": {"mode": "tint", "color": "bad", "label": "failed", "size": 14, "grid": [7, 7], "use": "As status-failed, in tables"},
+  "square-cancelled": {"mode": "tint", "color": "dim", "label": "cancelled", "size": 14, "grid": [7, 7], "use": "As status-cancelled, in tables"},
+  "square-unfinished": {"mode": "tint", "color": "dim", "label": "unfinished", "size": 14, "grid": [7, 7], "use": "As status-unfinished, in tables"},
+
+  "heart": {"mode": "tint", "color": "bad", "label": "love", "size": 15, "grid": [5, 4], "use": "Footer of a report"},
+
+  "xtl": {"mode": "copy", "label": "xtl", "size": 36, "grid": [6, 4], "use": "Logo, beside the title of a report"}
+}

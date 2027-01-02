@@ -1,0 +1,62 @@
+{
+  "status-completed": {
+    "label": "completed",
+    "width": 24,
+    "height": 24
+  },
+  "status-partial": {
+    "label": "partial",
+    "width": 24,
+    "height": 24
+  },
+  "status-failed": {
+    "label": "failed",
+    "width": 24,
+    "height": 24
+  },
+  "status-cancelled": {
+    "label": "cancelled",
+    "width": 24,
+    "height": 24
+  },
+  "status-unfinished": {
+    "label": "unfinished",
+    "width": 24,
+    "height": 24
+  },
+  "square-completed": {
+    "label": "completed",
+    "width": 14,
+    "height": 14
+  },
+  "square-partial": {
+    "label": "partial",
+    "width": 14,
+    "height": 14
+  },
+  "square-failed": {
+    "label": "failed",
+    "width": 14,
+    "height": 14
+  },
+  "square-cancelled": {
+    "label": "cancelled",
+    "width": 14,
+    "height": 14
+  },
+  "square-unfinished": {
+    "label": "unfinished",
+    "width": 14,
+    "height": 14
+  },
+  "heart": {
+    "label": "love",
+    "width": 15,
+    "height": 12
+  },
+  "xtl": {
+    "label": "xtl",
+    "width": 36,
+    "height": 24
+  }
+}

@@ -80,8 +80,8 @@ html_theme = 'sphinx_book_theme'
 html_theme_options = {
     'show_toc_level': 2,
     'logo': {
-        'image_light': '_static/icon.png',
-        'image_dark': '_static/icon.png',
+        'image_light': '../../assets/logos/xtl_icon.png',
+        'image_dark': '../../assets/logos/xtl_icon.png',
     },
     'repository_url': source_links.REPOSITORY,
     'use_repository_button': True,

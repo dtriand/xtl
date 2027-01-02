@@ -90,6 +90,7 @@ xtl-python = "xtl.cli.python:run_python"  # not xtl.python: pip on Windows would
 [dependency-groups]
 test = [
     "hypothesis>=6.115.0",
+    "pillow>=12.0.0",
     "pytest>=7.2.0",
     "pytest-asyncio>=0.24.0",
     "pytest-cov>=6.0.0",
@@ -130,7 +131,10 @@ pattern = '''VersionInfo\.from_str\('(?P<version>[^']+)'''
 packages = ["src/xtl"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/README.md", "/CHANGELOG.md", "/LICENSE"]
+include = [
+    "/src", "/tests", "/README.md", "/CHANGELOG.md", "/LICENSE",
+    "/assets/README.md", "/assets/build.py", "/assets/colors.json", "/assets/icons",  # for the tests
+]
 
 [tool.ruff]
 line-length = 120

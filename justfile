@@ -64,6 +64,11 @@ docs-open:
 sync:
     uv sync --all-packages --all-extras --all-groups
 
+# Build the assets of the package: the icons in `assets`, in the colors of the light and dark themes
+[group('housekeeping')]
+assets *args:
+    {{ run }} python assets/build.py {{ args }}
+
 # Delete the docs, and the files of ruff and coverage
 [group('housekeeping')]
 clean:
@@ -71,7 +76,7 @@ clean:
     {{ run }} coverage erase
     {{ run }} sphinx-build -M clean docs/source {{ docs }}
 
-# Show the pictures of the help, e.g. `just art density Phe`
+# Show the pictures of the help, e.g. `just ascii density Phe`
 [private]
-art *args:
+ascii *args:
     {{ run }} python -m xtl.cli.utilities.art.tools.gallery {{ args }}
