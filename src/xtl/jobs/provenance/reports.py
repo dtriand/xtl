@@ -192,6 +192,9 @@ class Report:
     environments: dict[Path, dict[str, Any]] = field(default_factory=dict)
     """The same of each run, by its directory, and its ``platform``, ``python`` and ``versions``. See :meth:`get_setup`"""
 
+    hidden: frozenset[str] = frozenset()
+    """What was left out on purpose (see :func:`~xtl.jobs.provenance.hiding.hide`)"""
+
     @classmethod
     def from_runs(cls, directories: Iterable[Path | str], *, detailed: bool = False, by_time: bool = False) -> Self:
         """
@@ -324,6 +327,7 @@ class Report:
             'title': self.get_title(),
             'xtl': str(__version__),
             'created': self.created.isoformat(timespec='seconds'),
+            'hidden': sorted(self.hidden),
             'origin': _to_plain(self.origin),
             'period': _to_plain(self.get_period()),
             'setup': {

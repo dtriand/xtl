@@ -24,12 +24,14 @@ from xtl_core.utils.strings import count_noun
 
 __all__ = ['make_html']
 
+# fmt: off
 _FONTS = (
-    ('Silkscreen', 400, 'Silkscreen-Regular.woff2'),
-    ('Inter', 400, 'Inter-Regular.woff2'),
-    ('Inter', 600, 'Inter-SemiBold.woff2'),
+    ('Silkscreen',     400, 'Silkscreen-Regular.woff2'),
+    ('Inter',          400, 'Inter-Regular.woff2'),
+    ('Inter',          600, 'Inter-SemiBold.woff2'),
     ('JetBrains Mono', 400, 'JetBrainsMono-Regular.woff2'),
 )
+# fmt: on
 """The name and weight that ``report.css`` uses for each font, and its file"""
 
 _MAX_BEST = 3
@@ -180,13 +182,19 @@ def _make_setup(report: Report) -> str:
         # Also if there is only one value, but older runs don't have it
         return count_noun(count, 'run') if count != runs else ''
 
+    missing = 'command hidden' if 'command' in report.hidden else 'no command'
     origin = report.origin
-    places = {name: [origin[name]] if origin.get(name) else [] for name in _PLACES}
-    items = [('Report', [_make_command(origin.get('command')) + _make_places(places)])]
+    items = []
+    if any(origin.values()):
+        places = {name: [origin[name]] if origin.get(name) else [] for name in _PLACES}
+        items.append(('Report', [_make_command(origin.get('command'), missing=missing) + _make_places(places)]))
     if (period := report.get_period()) is not None:
         items.append(('Runs', [_format_period(*period)]))
-    commands = report.get_commands()
-    items.append(('Command', [_make_command(words, note(n)) + _make_places(places) for words, n, places in commands]))
+    commands = [
+        _make_command(words, note(count), missing) + _make_places(places)
+        for words, count, places in report.get_commands()
+    ]
+    items.append(('Command', commands))
     setup = report.get_setup()
     for name, label in _SETUP.items():
         items.append((label, [escape(value) + _make_note(note(count)) for value, count in setup.get(name, [])]))
@@ -218,13 +226,13 @@ def _make_note(*parts: str) -> str:
     return f' <span class="dim note">{used}</span>' if used else ''
 
 
-def _make_command(words: Sequence[str] | None, note: str = '') -> str:
+def _make_command(words: Sequence[str] | None, note: str = '', missing: str = 'no command') -> str:
     """
-    A command as it can be typed, with a note after it. Only the start of a long one is shown, *e.g.* if a shell has
-    filled in ``*``, until it's unfolded.
+    A command as it can be typed, with a note after it, or what to say if it's ``missing``. Only the start of a long one
+    is shown, *e.g.* if a shell has filled in ``*``, until it's unfolded.
     """
     if not words:
-        return f'<span class="dim">no command</span>{_make_note(note)}'
+        return f'<span class="dim">{missing}</span>{_make_note(note)}'
     text = _color_command(words)
     if len(join_command(words)) <= _MAX_COMMAND:
         return text + _make_note(note)

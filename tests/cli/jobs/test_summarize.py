@@ -7,6 +7,8 @@ import pytest
 
 from tests.cli.helpers import invoke
 from xtl.cli.jobs import app
+from xtl.cli.jobs.summarize import Hideable
+from xtl.jobs.provenance.hiding import HIDEABLE
 
 
 def summarize(*args, exit_code: int = 0) -> str:
@@ -100,6 +102,37 @@ class TestPrinted:
         output = summarize('processed', '--job', 'Other', exit_code=2)
         assert '- CopyJob: runs\n- FitJob: runs' in output
         summarize('processed', '--table', 'sweeps', exit_code=2)
+
+
+class TestHide:
+    def test_choices(self):
+        """The command has its own list, as the other one takes long to import."""
+        assert [*HIDEABLE, 'all'] == list(Hideable)
+
+    def test_everywhere(self, runs):
+        """The terminal and all files have the same."""
+        output = summarize(
+            'processed', '--job', 'FitJob', '--hide', 'ALL', '-o', 'a.csv', '-o', 'a.json', '-o', 'a.html'
+        )
+        assert 'Runs in' not in output and 'run1' in output
+        for name in ('a.csv', 'a.json', 'a.html'):
+            text = Path(name).read_text(encoding='utf-8')
+            assert 'run1' in text and 'processed' not in text
+        assert 'host' not in Path('a.csv').read_text(encoding='utf-8').splitlines()[0]
+
+    def test_some(self, runs):
+        def hidden(*args) -> list[str]:
+            output = summarize('processed', '--json', *args)
+            return json.loads(output[output.index('{') :])['hidden']
+
+        assert hidden() == []
+        assert hidden('--hide', 'host', '--hide', 'user') == ['host', 'user']
+        summarize('processed', '--hide', 'time', exit_code=2)
+
+    def test_warnings(self, runs, tmp_path, write_list):
+        """They are only for the user, who has to find the run."""
+        write_list('xtl.a_20260101-000000_runs.csv', runs / 'run1', tmp_path / 'gone')
+        assert f'Warning: {tmp_path / "gone"}: ' in summarize('xtl.a', '--hide', 'all')
 
 
 class TestFiles:

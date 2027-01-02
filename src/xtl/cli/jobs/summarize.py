@@ -14,6 +14,19 @@ of the runs with the most important columns. Files have all tables and columns, 
 JSON and HTML also have how the runs and the report were started: the commands, their directories, hosts, users and
 versions.
 
+To share a report, leave out what others shouldn't see with ``--hide``, in the terminal and in all files:
+
+- ``user``: the names of users, also in paths, commands and messages.
+- ``host``: the names of computers, in the same way, and their column.
+- ``command``: the commands that started the runs and the report.
+- ``cwd``: the directories in which they were started.
+- ``paths``: ``cwd``, and all other absolute paths. They become relative to the directory that the runs share, or only
+  the name is left.
+- ``all``: all of these.
+
+Messages and commands can have anything in them, and only what looks like a name or a path is found. So check the report
+before you share it. Warnings about runs that can't be read still have the whole paths in the terminal.
+
 Runs can be moved or copied, but a list of runs has their directories at the time. Use the new directory instead of
 the list after moving them.
 """
@@ -29,10 +42,25 @@ from xtl.cli.utilities.exit_codes import exit_codes
 from xtl.shared.cli import CLIGroup, ExitCode
 from xtl.tui.console import ConsoleIO
 from xtl_core.errors import describe_error
+from xtl_core.system.compatibility.py310 import StrEnum
 from xtl_core.utils.paths import path_exists
 
 
 app = typer.Typer()
+
+
+class Hideable(StrEnum):
+    """
+    What can be left out of a report.
+    """
+
+    # NB: The same as in `xtl.jobs.provenance.hiding`, which takes long to import
+    USER = 'user'
+    HOST = 'host'
+    COMMAND = 'command'
+    CWD = 'cwd'
+    PATHS = 'paths'
+    ALL = 'all'
 
 
 @app.command('summarize', short_help='Make tables of recorded runs', no_args_is_help=True)
@@ -49,6 +77,11 @@ app = typer.Typer()
         'processed/ -o summary.html  # a page for a browser',
         'processed/ -o summary.csv -o summary.json',
         desc='Save all columns',
+    ),
+    Example(
+        'processed/ -o summary.html --hide all',
+        'processed/ -o summary.html --hide user --hide paths',
+        desc='Leave out what others should not see',
     ),
 )
 @exit_codes(
@@ -96,6 +129,13 @@ def cli_jobs_summarize(
     force: bool = typer.Option(
         False, '--force', '-f', help='Overwrite existing files', rich_help_panel=CLIGroup.OUTPUT
     ),
+    hidden: list[Hideable] | None = typer.Option(
+        None,
+        '--hide',
+        case_sensitive=False,
+        help='Leave out sensitive information, e.g. to share the report. Can be repeated',
+        rich_help_panel=CLIGroup.OUTPUT,
+    ),
     as_json: bool = typer.Option(False, '--json', help='Print as JSON', rich_help_panel=CLIGroup.OUTPUT),
     as_csv: bool = typer.Option(False, '--csv', help='Print as CSV', rich_help_panel=CLIGroup.OUTPUT),
     *,
@@ -106,6 +146,7 @@ def cli_jobs_summarize(
     """
     from xtl.cli.jobs._helpers.outputs import EXTENSIONS, make_files, print_table, to_csv
     from xtl.jobs.provenance import Report
+    from xtl.jobs.provenance.hiding import HIDEABLE, hide
     from xtl.jobs.provenance.runs import RUNS
 
     words, output = words or [], output or []
@@ -138,6 +179,8 @@ def cli_jobs_summarize(
     if len(found_jobs) > 1 and (as_csv or any(path.suffix.lower() == '.csv' for path in output)):
         _fail(console, f'CSV needs one type of job. Pick one with --job: {", ".join(found_jobs)}', ExitCode.USAGE)
 
+    # Before anything is made of it, so that no format can have more than another
+    report = hide(report, HIDEABLE if Hideable.ALL in (hidden or []) else map(str, hidden or []))
     if output:
         try:
             files = make_files(report, output)

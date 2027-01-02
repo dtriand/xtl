@@ -393,6 +393,10 @@ A report is called "Run report", unless the summary gives it another title:
 
 A report of several types of jobs has the title only if they all give the same one.
 
+To share a report, :func:`~xtl.jobs.provenance.hiding.hide` makes a copy without the names of users and computers, the
+commands, or absolute paths. It looks for them in all values of the tables, also in those of ``get_rows()``. Paths are
+found most reliably if they are :class:`~pathlib.Path` objects and not part of a text.
+
 Class attributes
 ----------------
 
