@@ -252,7 +252,9 @@ thead .run {
 
 /* Long text fades out in three steps of one character each */
 .long {
-  display: block;
+  /* Not a block, as there would be a line break after it in text that is copied */
+  display: inline-block;
+  vertical-align: top;
   max-width: calc(var(--width) + 3ch);
   overflow: hidden;
   mask-image: linear-gradient(
