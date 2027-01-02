@@ -1,4 +1,3 @@
-import os
 from pathlib import Path
 import sys
 
@@ -40,5 +39,5 @@ class TestCurrentDirectory:
         def fail():
             raise FileNotFoundError
 
-        monkeypatch.setattr(os, 'getcwd', fail)
+        monkeypatch.setattr(Path, 'cwd', fail)
         assert get_current_directory() is None
