@@ -5,9 +5,10 @@ Tables of recorded runs, for each type of job. How they are shown or written is 
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
-from datetime import datetime
+from datetime import datetime, timedelta
 import json
 import math
 import os
@@ -21,7 +22,7 @@ from xtl_core.system.compatibility.py310 import Self
 from xtl_core.utils.paths import absolute_path
 from xtl_core.utils.strings import format_duration
 
-from .records import _jsonable
+from .records import _jsonable, environment
 from .runs import REPORT_TITLE, RUNS, JobRun
 
 if TYPE_CHECKING:
@@ -99,6 +100,12 @@ _FIRST = (
 
 _LAST = (Column('message', 'Message'), Column('host', 'Host'), Column('versions', 'Versions'))
 """The last columns of every table of runs, after those of the job"""
+
+_ORIGIN = ('command', 'cwd', 'host', 'user')
+"""What a report says about the command that made it"""
+
+_ENVIRONMENT = (*_ORIGIN, 'platform', 'python', 'versions')
+"""What a report says about how its runs were started"""
 
 _MAX_KEY_METRICS = 6
 """How many metrics are shown in a terminal, for a job that doesn't say which"""
@@ -179,6 +186,12 @@ class Report:
     created: datetime = field(default_factory=lambda: datetime.now().astimezone())
     """When the report was made"""
 
+    origin: dict[str, Any] = field(default_factory=lambda: _pick(environment(), _ORIGIN))
+    """What made the report: the ``command`` with its arguments, its directory ``cwd``, ``host`` and ``user``"""
+
+    environments: dict[Path, dict[str, Any]] = field(default_factory=dict)
+    """The same of each run, by its directory, and its ``platform``, ``python`` and ``versions``. See :meth:`get_setup`"""
+
     @classmethod
     def from_runs(cls, directories: Iterable[Path | str], *, detailed: bool = False, by_time: bool = False) -> Self:
         """
@@ -203,6 +216,7 @@ class Report:
             else:
                 if run.record.kind == 'run':
                     runs.append(run)
+                    report.environments[run.directory] = _describe_environment(run.record.env)
 
         runs.sort(key=lambda run: _natural(run.directory))
         if by_time:
@@ -248,6 +262,33 @@ class Report:
         # Without the root, a path would look like a relative one
         return base if base != Path(base.anchor) else None
 
+    def get_setup(self) -> dict[str, list[tuple[Any, int]]]:
+        """
+        How the runs in the tables were started, and where: the different values of each of their :attr:`environments`,
+        and how many runs have each, the most frequent first. What no run has is left out, *e.g.* the command of runs
+        that were recorded before it was kept.
+        """
+        directories = {row['directory'] for table in self.tables for row in table.rows}
+        # In the order in which the runs were read, so that equally frequent values always have the same order
+        environments = [env for directory, env in self.environments.items() if directory in directories]
+        counts = {
+            name: Counter(env[name] for env in environments if env.get(name) is not None) for name in _ENVIRONMENT
+        }
+        return {name: count.most_common() for name, count in counts.items() if count}
+
+    def get_period(self) -> tuple[datetime, datetime] | None:
+        """
+        When the first of the runs started, and when the last one finished, or started if that was later or isn't known.
+        None without runs.
+        """
+        times = []
+        for table in self.tables:
+            for row in table.rows if table.name == RUNS else ():
+                if (started := row.get('started')) is not None:
+                    started = started.astimezone()
+                    times += [started, started + timedelta(seconds=row.get('duration') or 0)]
+        return (min(times), max(times)) if times else None
+
     def to_dict(self) -> dict[str, Any]:
         """Everything in the report, for :mod:`json`: values are numbers, text, or None, and times in ISO 8601."""
         from xtl import __version__
@@ -257,6 +298,12 @@ class Report:
             'title': self.get_title(),
             'xtl': str(__version__),
             'created': self.created.isoformat(timespec='seconds'),
+            'origin': _to_plain(self.origin),
+            'period': _to_plain(self.get_period()),
+            'setup': {
+                name: [{'value': _to_plain(value), 'runs': count} for value, count in values]
+                for name, values in self.get_setup().items()
+            },
             'tables': [table.to_dict() for table in self.tables],
             'problems': [{'directory': str(p.directory), 'message': p.message} for p in self.problems],
         }
@@ -325,7 +372,6 @@ class Report:
                 message = run.summary.get_outcome().text if run.summary is not None else None
             except (OSError, ValueError) as e:
                 self._add_problem(run.directory, describe_error(e))
-        versions = {'xtl': record.env.get('xtl')} | (record.env.get('dependencies') or {})
         return {
             'directory': run.directory,
             'status': status,
@@ -333,8 +379,27 @@ class Report:
             'duration': (record.finished - record.started).total_seconds() if record.finished is not None else None,
             'message': message or None,
             'host': record.env.get('host'),
-            'versions': ', '.join(f'{name} {version}' for name, version in versions.items() if version) or None,
+            'versions': _format_versions(record.env),
         }
+
+
+def _pick(values: dict[str, Any], names: Iterable[str]) -> dict[str, Any]:
+    return {name: values.get(name) for name in names}
+
+
+def _format_versions(env: dict[str, Any]) -> str | None:
+    """The versions of xtl and the programs that ran, *e.g.* ``xtl 1.0, xds 20250714``."""
+    versions = {'xtl': env.get('xtl')} | (env.get('dependencies') or {})
+    return ', '.join(f'{name} {version}' for name, version in versions.items() if version) or None
+
+
+def _describe_environment(env: dict[str, Any]) -> dict[str, Any]:
+    """What a record says about how its run was started, as values that can be counted."""
+    values = _pick(env, _ENVIRONMENT) | {'versions': _format_versions(env)}
+    return {
+        name: tuple(map(str, value)) if isinstance(value, list) else None if value is None else str(value)
+        for name, value in values.items()
+    }
 
 
 def _natural(path: Path) -> list[tuple[int, int, str]]:

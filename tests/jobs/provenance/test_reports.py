@@ -7,6 +7,7 @@ import json
 import math
 from pathlib import Path
 import shutil
+import sys
 from typing import ClassVar
 
 import numpy as np
@@ -325,6 +326,67 @@ class TestBase:
         if not tmp_path.drive:
             pytest.skip('Only Windows has drives')
         assert self.base(Path('C:/a/1'), Path('D:/a/1')) is None
+
+
+class TestSetup:
+    """How the runs were started, and the report."""
+
+    def test_origin(self, monkeypatch, tmp_path):
+        monkeypatch.setattr(sys, 'argv', ['/opt/bin/xtl.jobs', 'summarize', 'a b'])
+        monkeypatch.chdir(tmp_path)
+        report = Report()
+        assert list(report.origin) == ['command', 'cwd', 'host', 'user']
+        assert report.origin['command'] == ['xtl.jobs', 'summarize', 'a b']
+        assert report.origin['cwd'] == str(Path.cwd())
+
+    def test_different_values(self, tmp_path):
+        envs = [
+            {'command': ['xtl.copy', 'a'], 'host': 'node01', 'pid': 1, 'xtl': '1.0', 'dependencies': {'copy': '2.1'}},
+            {'command': ['xtl.copy', 'b'], 'host': 'node01', 'pid': 2, 'xtl': '1.0', 'dependencies': {'copy': '2.1'}},
+            {'command': ['xtl.copy', 'b'], 'host': 'node01', 'pid': 3, 'xtl': '1.0'},
+            # A notebook, and a record from before commands were kept
+            {'command': None, 'host': 'node02'},
+            {},
+        ]
+        for i, env in enumerate(envs):
+            write_run(tmp_path / f'{i}', **run_data('x.Copy' if i < 4 else 'x.Fit', env=env))
+        report = Report.from_runs(tmp_path / f'{i}' for i in range(5))
+        assert report.get_setup() == {
+            'command': [(('xtl.copy', 'b'), 2), (('xtl.copy', 'a'), 1)],
+            'host': [('node01', 3), ('node02', 1)],
+            'versions': [('xtl 1.0, copy 2.1', 2), ('xtl 1.0', 1)],
+        }
+        # Only of the runs in its tables
+        assert report.select(job='Fit').get_setup() == {}
+
+    def test_run_in_several_tables(self, tmp_path):
+        rows = [{'directory': tmp_path}] * 2
+        tables = [ReportTable('Job', name, [], rows) for name in ('runs', 'letters')]
+        assert Report(tables, environments={tmp_path: {'host': 'node01'}}).get_setup() == {'host': [('node01', 1)]}
+
+    def test_period(self, tmp_path):
+        def period(*runs: tuple[int, int | None]):
+            """Of runs that started after some minutes, and finished after some more, or didn't."""
+            for i, (start, minutes) in enumerate(runs):
+                started = STARTED + timedelta(minutes=start)
+                finished = started + timedelta(minutes=minutes) if minutes is not None else None
+                write_run(tmp_path / f'{i}', **run_data(started=started, finished=finished))
+            report = Report.from_runs(tmp_path / f'{i}' for i in range(len(runs)))
+            return [(time - STARTED) / timedelta(minutes=1) for time in report.get_period()]
+
+        # The one that started last may not be the one that finished last
+        assert period((5, 30), (10, 5)) == [5, 35]
+        assert period((5, 1), (10, None)) == [5, 10]
+        assert Report().get_period() is None
+
+    def test_json(self, tmp_path):
+        write_run(tmp_path, **run_data(env={'command': ['xtl.copy', 'a b']}, finished=STARTED + timedelta(minutes=1)))
+        report = Report.from_runs([tmp_path])
+        data = json.loads(report.to_json())
+        assert data['origin'] == report.origin
+        assert data['setup'] == {'command': [{'value': ['xtl.copy', 'a b'], 'runs': 1}]}
+        start, end = map(datetime.fromisoformat, data['period'])
+        assert (start, end) == (STARTED, STARTED + timedelta(minutes=1))
 
 
 class TestOutput:
