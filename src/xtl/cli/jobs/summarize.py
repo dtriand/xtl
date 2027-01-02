@@ -80,7 +80,7 @@ class Hideable(StrEnum):
     ),
     Example(
         'processed/ -o summary.html --hide all',
-        'processed/ -o summary.html --hide user --hide paths',
+        'processed/ -o summary.html --hide user,paths',
         desc='Leave out what others should not see',
     ),
 )
@@ -129,11 +129,11 @@ def cli_jobs_summarize(
     force: bool = typer.Option(
         False, '--force', '-f', help='Overwrite existing files', rich_help_panel=CLIGroup.OUTPUT
     ),
-    hidden: list[Hideable] | None = typer.Option(
+    hide_: list[str] | None = typer.Option(
         None,
         '--hide',
-        case_sensitive=False,
-        help='Leave out sensitive information, e.g. to share the report. Can be repeated',
+        metavar='WHAT,...',
+        help=f'Leave out sensitive information, e.g. to share the report: {", ".join(Hideable)}',
         rich_help_panel=CLIGroup.OUTPUT,
     ),
     as_json: bool = typer.Option(False, '--json', help='Print as JSON', rich_help_panel=CLIGroup.OUTPUT),
@@ -159,6 +159,7 @@ def cli_jobs_summarize(
     for path in output:
         if path.suffix.lower() not in EXTENSIONS:
             raise typer.BadParameter(f'Not one of {", ".join(EXTENSIONS)}: {path}')
+    hidden = _parse_hidden(hide_ or [])
 
     full = Report.from_runs(_find_runs(words, console), detailed=detailed, by_time=by_time)
     for problem in full.problems:
@@ -180,7 +181,7 @@ def cli_jobs_summarize(
         _fail(console, f'CSV needs one type of job. Pick one with --job: {", ".join(found_jobs)}', ExitCode.USAGE)
 
     # Before anything is made of it, so that no format can have more than another
-    report = hide(report, HIDEABLE if Hideable.ALL in (hidden or []) else map(str, hidden or []))
+    report = hide(report, HIDEABLE if Hideable.ALL in hidden else hidden)
     if output:
         try:
             files = make_files(report, output)
@@ -225,6 +226,19 @@ def cli_jobs_summarize(
 def _fail(console: ConsoleIO, message: str, code: ExitCode) -> NoReturn:
     console.print_plain(f'Error: {message}', style='error', stderr=True)
     raise typer.Exit(code)
+
+
+def _parse_hidden(values: list[str]) -> set[str]:
+    """
+    What to leave out, from the values of ``--hide``, which can have several each.
+    """
+    names = {name.strip().lower() for value in values for name in value.split(',')}
+    # Also if one is empty, e.g. from a variable of a shell that isn't set: otherwise, nothing would be left out
+    if unknown := sorted(names.difference(Hideable)):
+        raise typer.BadParameter(
+            f'Not one of {", ".join(Hideable)}: {", ".join(name or "(empty)" for name in unknown)}', param_hint='--hide'
+        )
+    return names
 
 
 def _find_runs(words: list[str], console: ConsoleIO) -> list[Path]:

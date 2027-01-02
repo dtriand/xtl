@@ -127,7 +127,14 @@ class TestHide:
 
         assert hidden() == []
         assert hidden('--hide', 'host', '--hide', 'user') == ['host', 'user']
-        summarize('processed', '--hide', 'time', exit_code=2)
+        assert hidden('--hide', 'User, host', '--hide', 'command') == ['command', 'host', 'user']
+        assert hidden('--hide', 'user,all') == sorted(HIDEABLE)
+
+    @pytest.mark.parametrize('value, unknown', [('user,time', 'time'), ('', '(empty)'), ('user,', '(empty)')])
+    def test_unknown(self, runs, value, unknown):
+        """Nothing is written then, as it would have too much in it."""
+        output = summarize('processed', '-o', 'a.json', '--hide', value, exit_code=2)
+        assert unknown in output and not Path('a.json').exists()
 
     def test_warnings(self, runs, tmp_path, write_list):
         """They are only for the user, who has to find the run."""
