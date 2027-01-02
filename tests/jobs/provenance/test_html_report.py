@@ -135,7 +135,11 @@ class TestMakeHtml:
         # Without a slash, since it's also in the paths
         evil = '"><script>\'&amp; $title'
         run = tmp_path / evil / evil
-        columns = [Column('directory', evil), Column('status', evil, unit=evil), Column('message', evil)]
+        columns = [
+            Column('directory', evil, description=evil),
+            Column('status', evil, unit=evil),
+            Column('message', evil),
+        ]
         row = {'directory': run, 'status': evil, 'message': evil}
         table = ReportTable(evil, evil, columns, [row], evil)
         # The job is only above the tables if there are several
@@ -145,6 +149,7 @@ class TestMakeHtml:
         assert 'script' not in page.tags
         assert page.texts == [evil, evil, f'{evil} ({evil})', evil, evil, evil, evil]
         assert {'class': 'path', 'title': str(run)} in page.attributes
+        assert {'scope': 'col', 'data-name': 'directory', 'title': evil, 'class': 'run'} in page.attributes
         assert f'<h3>{escape(evil)}</h3>' in text
         assert {'scope': 'row', 'class': 'run path', 'title': str(run)} in page.attributes
         assert {'class': 'scroll', 'role': 'region', 'aria-label': evil, 'tabindex': '0'} in page.attributes

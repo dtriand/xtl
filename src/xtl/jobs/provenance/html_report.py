@@ -298,10 +298,11 @@ def _make_table(table: ReportTable, base: Path | None, has_job: bool) -> str:
     kinds = {name: _get_kind(name, column) for name, column in values.items()}
     best = {column.name: _get_best(values[column.name], column.better) for column in table.columns}
     names = [_get_run_name(directory, base) for directory in values.get('directory', [])]
-    headers = [
-        f'  <th scope="col" data-name="{escape(c.name)}"{_make_class(kinds[c.name])}>{escape(c.header)}</th>'
-        for c in table.columns
-    ]
+    headers = []
+    for column in table.columns:
+        title = f' title="{escape(column.description)}"' if column.description else ''
+        attributes = f'data-name="{escape(column.name)}"{title}{_make_class(kinds[column.name])}'
+        headers.append(f'  <th scope="col" {attributes}>{escape(column.header)}</th>')
     lines = [
         '<section>',
         f'<h2>{escape(table.name)}{job}</h2>',

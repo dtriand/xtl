@@ -423,7 +423,14 @@ class TestOutput:
         data = json.loads(Report.from_runs([tmp_path / 'a', tmp_path / 'gone']).to_json())
         (table,) = data['tables']
         assert (table['job'], table['name']) == ('CopyJob', 'runs')
-        assert table['columns'][3] == {'name': 'duration', 'title': 'Duration', 'unit': 's', 'better': None}
+        assert table['columns'][3] == {
+            'name': 'duration',
+            'title': 'Duration',
+            'unit': 's',
+            'better': None,
+            'is_key': True,
+            'description': 'How long the run took',
+        }
         (row,) = table['rows']
         assert row['directory'] == str(tmp_path / 'a')
         assert datetime.fromisoformat(row['started']) == STARTED

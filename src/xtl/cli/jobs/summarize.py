@@ -12,7 +12,9 @@ of the runs with the most important columns. Files have all tables and columns, 
 - **HTML** is a page for a browser with all tables, which also works offline. A click on the header of a column sorts by
   it, a second one the other way around, and a third one brings back the original order. Above the tables, runs can be
   filtered by their status, and by words in any column: also with patterns (``run[0-9]``, ``run*_b``), as a whole
-  (``"run1"``, but not ``run10``), or those without a word (``!scaling``).
+  (``"run1"``, but not ``run10``), or those without a word (``!scaling``). Only the most important columns are shown at
+  first, and *Columns* above a table has the others. A right click on a header opens a menu: to sort, to show only some
+  values or a range of them, *e.g.* the best 10%, to keep the column in view (*Freeze*), or to hide it.
 
 JSON and HTML also have how the runs and the report were started: the commands, their directories, hosts, users and
 versions.

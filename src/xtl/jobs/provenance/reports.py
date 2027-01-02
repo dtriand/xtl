@@ -59,10 +59,13 @@ class Column:
     """Which values are better, to color them. None if neither is"""
 
     is_key: bool = False
-    """Whether it's one of the few that are shown in a terminal"""
+    """Whether it's one of the few that are shown in a terminal, and at first in a web page"""
 
     is_detailed: bool = False
     """Whether it's left out unless all details are asked for, *e.g.* since they have to be read from large files"""
+
+    description: str = ''
+    """What the values are, in a few words. A web page shows it when the mouse is over the header"""
 
     @property
     def header(self) -> str:
@@ -91,14 +94,18 @@ class Column:
 
 
 _FIRST = (
-    Column('directory', 'Run', is_key=True),
-    Column('status', 'Status', is_key=True),
-    Column('started', 'Started', is_key=True),
-    Column('duration', 'Duration', unit='s', format=format_duration, is_key=True),
+    Column('directory', 'Run', is_key=True, description='The directory of the run'),
+    Column('status', 'Status', is_key=True, description='How the run ended, or unfinished if it runs or was killed'),
+    Column('started', 'Started', is_key=True, description='When the run started'),
+    Column('duration', 'Duration', unit='s', format=format_duration, is_key=True, description='How long the run took'),
 )
 """The first columns of every table of runs, before those of the job"""
 
-_LAST = (Column('message', 'Message'), Column('host', 'Host'), Column('versions', 'Versions'))
+_LAST = (
+    Column('message', 'Message', description='Why the run failed, or what is missing'),
+    Column('host', 'Host', description='The computer that it ran on'),
+    Column('versions', 'Versions', description='The versions of xtl and of the programs that ran'),
+)
 """The last columns of every table of runs, after those of the job"""
 
 _ORIGIN = ('command', 'cwd', 'host', 'user')
@@ -163,6 +170,8 @@ class ReportTable:
                     'title': column.title or column.name,
                     'unit': column.unit,
                     'better': column.better,
+                    'is_key': column.is_key,
+                    'description': column.description,
                 }
                 for column in self.columns
             ],

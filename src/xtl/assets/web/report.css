@@ -400,6 +400,161 @@ details[open] > summary .start + .note {
   text-decoration: underline;
 }
 
+/* The buttons of a table, which the script adds */
+section:has(> .tools) > h2 {
+  display: inline-block;
+  margin-right: 18px;
+}
+
+.tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
+  font-size: 13px;
+}
+
+.tools button,
+.range button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--dim);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.tools button:hover,
+.tools button[aria-pressed='true'],
+.tools button[aria-expanded='true'] {
+  color: var(--acc);
+}
+
+.tools :focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+
+/* Menus: above the page, and not scrolled with it */
+.menu {
+  position: fixed;
+  z-index: 10;
+  box-sizing: border-box;
+  max-width: calc(100vw - 12px);
+  max-height: calc(100vh - 12px);
+  padding: 4px 0;
+  overflow: auto;
+  border: 2px solid var(--line);
+  background: var(--panel);
+  font-size: 13px;
+}
+
+.menu hr {
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.menu [role^='menuitem'] {
+  display: block;
+  position: relative;
+  box-sizing: border-box;
+  border: 0;
+  padding: 4px 28px;
+  width: 100%;
+  max-width: 400px;
+  overflow: hidden;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.menu [role^='menuitem']:focus,
+.menu [aria-expanded='true'] {
+  outline: 0;
+  background: color-mix(in srgb, var(--acc) 20%, var(--panel));
+}
+
+.menu [role^='menuitem']:disabled {
+  color: var(--soft);
+  cursor: default;
+}
+
+.menu [aria-checked='true']::before {
+  content: '✓';
+  position: absolute;
+  left: 10px;
+}
+
+/* It opens another one */
+.menu [aria-haspopup]::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 5px);
+  right: 10px;
+  width: 6px;
+  height: 10px;
+  background: currentcolor;
+  mask: var(--arrow) 0 0 / 100% 100%;
+}
+
+/* From one value to another */
+.range {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 6px 14px;
+}
+
+.range > * {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.range label > span {
+  width: 34px;
+}
+
+.range input[type='text'],
+.range select {
+  box-sizing: border-box;
+  border: 2px solid var(--soft);
+  border-radius: 0;
+  padding: 0 6px;
+  height: 26px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+
+.range input[type='text'] {
+  width: 170px;
+}
+
+.range input[aria-label] {
+  width: 56px;
+}
+
+.range input::placeholder {
+  color: var(--dim);
+  opacity: 1;
+}
+
+.range :focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 0;
+}
+
+.range [aria-invalid='true'] {
+  border-color: var(--bad);
+}
+
 /* Tables: each scrolls in its frame, while its headers and the names of the runs stay */
 .scroll {
   width: fit-content;
@@ -421,7 +576,7 @@ table {
 
 th,
 td {
-  padding: 6px 20px 6px 14px; /* with space for an arrow beside the header */
+  padding: 6px 26px 6px 14px; /* with space for an arrow and a button beside the header */
   border-bottom: 1px solid var(--rule);
   background: var(--panel);
   text-align: left;
@@ -465,7 +620,7 @@ thead th {
   content: '';
   position: absolute;
   top: calc(50% - 5px);
-  right: 7px;
+  right: 14px;
   width: 6px;
   height: 10px;
   background: var(--acc);
@@ -479,14 +634,79 @@ thead th {
   transform: rotate(90deg);
 }
 
-.run {
+/* It opens the menu of its column: three squares, which are only there when they can be used */
+.options {
+  position: absolute;
+  top: 0;
+  right: 0;
+  border: 0;
+  padding: 0;
+  width: 13px;
+  height: 100%;
+  background: none;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.options::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 6px);
+  left: 5px;
+  width: 3px;
+  height: 3px;
+  background: var(--soft);
+  box-shadow: 0 5px var(--soft), 0 10px var(--soft);
+}
+
+th:hover > .options,
+.options:focus-visible,
+.options[aria-expanded='true'] {
+  opacity: 1;
+}
+
+.options:hover::before,
+.options[aria-expanded='true']::before {
+  background: var(--acc);
+  box-shadow: 0 5px var(--acc), 0 10px var(--acc);
+}
+
+.options:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+
+/* Touch screens have no mouse that can be over it */
+@media (hover: none) {
+  .options {
+    opacity: 1;
+  }
+}
+
+/* Some of its values aren't shown */
+.limited {
+  box-shadow: inset 0 -3px var(--acc);
+}
+
+/* The names of the runs stay, and all columns that the script freezes. There is a line beside the last one */
+.run,
+.frozen {
   position: sticky;
   left: 0;
   z-index: 1;
+}
+
+.run,
+.edge {
   border-right: 2px solid var(--rule);
 }
 
-thead .run {
+.frozen:not(.edge) {
+  border-right: 0;
+}
+
+thead .run,
+thead .frozen {
   z-index: 3;
 }
 
@@ -519,7 +739,7 @@ td .long {
   --width: 48ch;
 }
 
-/* The best three values of a column */
+/* The best three values of a column, unless the shading is off */
 .best1 {
   background: color-mix(in srgb, var(--acc) 28%, var(--panel));
 }
@@ -530,6 +750,10 @@ td .long {
 
 .best3 {
   background: color-mix(in srgb, var(--acc) 11%, var(--panel));
+}
+
+.plain td {
+  background: var(--panel);
 }
 
 /* The pictures and sizes of the icons come after this file */

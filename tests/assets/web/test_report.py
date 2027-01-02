@@ -106,13 +106,119 @@ class TestSort:
     def test_keyboard(self, page):
         """Each table is sorted on its own, and by one column."""
         page.locator('th[data-name=cc]').click()
-        title = page.get_by_role('button', name='Run').nth(1)
+        title = page.get_by_role('button', name='Run', exact=True).nth(1)
         for key in ('Enter', 'Space'):
             title.press(key)
         assert get_runs(page, 1) == 'run2 run1'
         assert get_runs(page) == 'run10 run1 run3 run2'
         page.locator('th[data-name=message]').click()
         assert page.locator('table').first.locator('[aria-sort]').all_inner_texts() == ['Message']
+
+
+class TestMenu:
+    EVERY = 'run1 run2 run10 run3'
+
+    @staticmethod
+    def pick(page, name: str, *entries: str):
+        """Open the menu of a column, and click on some of its entries."""
+        page.locator(f'th[data-name={name}]').first.click(button='right')
+        for entry in entries:
+            page.locator('.menu').get_by_text(entry, exact=True).click()
+
+    @staticmethod
+    def get_columns(page) -> str:
+        return ' '.join(page.locator('table').first.locator('thead th:visible').all_inner_texts())
+
+    def test_sort(self, page):
+        self.pick(page, 'duration', 'Sort', 'Descending')
+        assert get_runs(page) == 'run2 run1 run3 run10'
+        self.pick(page, 'duration', 'Sort', 'Original order')
+        assert get_runs(page) == self.EVERY
+
+    def test_keyboard(self, page):
+        button = page.get_by_role('button', name='Options of CC')
+        button.press('Enter')
+        for key in ('ArrowRight', 'ArrowDown', 'Enter'):
+            page.keyboard.press(key)
+        assert get_runs(page) == 'run10 run1 run3 run2'
+        button.press('Enter')
+        for key in ('ArrowRight', 'ArrowLeft', 'Escape'):
+            assert page.locator('.menu').count() > 0
+            page.keyboard.press(key)
+        assert page.locator('.menu').count() == 0
+        assert button.evaluate('button => button === document.activeElement')
+
+    def test_choice(self, page):
+        """Only in its own table, and together with the filter."""
+        self.pick(page, 'message', 'Values', 'All', '(empty)', 'a')
+        assert (get_runs(page), get_runs(page, 1)) == ('run1 run10 run3', 'run1 run2')
+        assert page.get_by_text('3 of 4 rows').is_visible()
+        page.get_by_text('2 failed').click()
+        assert get_runs(page) == 'run10'
+
+    @pytest.mark.parametrize(
+        'name, values, expected',
+        [
+            ('cc', {'From': '0.5'}, 'run1 run10'),
+            ('cc', {'From': '0.2', 'To': '0.5'}, 'run1 run3'),
+            # Of three values. The best ones are the highest
+            ('cc', {'Percent': '34'}, 'run1 run10'),
+            # As in the cells, or in seconds
+            ('duration', {'To': '1 min 30 s'}, 'run1 run10 run3'),
+            ('duration', {'From': '91'}, 'run2'),
+            # Equal ones are in or out together
+            ('duration', {'Percent': '50%'}, 'run1 run2 run3'),
+            # Nothing is limited by what isn't a number
+            ('cc', {'From': 'x'}, EVERY),
+        ],
+    )
+    def test_range(self, page, name, values, expected):
+        self.pick(page, name, 'Values')
+        for label, text in values.items():
+            page.get_by_label(label, exact=True).fill(text)
+        assert get_runs(page) == expected
+        page.get_by_text('Clear').last.click()
+        assert get_runs(page) == self.EVERY
+
+    def test_range_of_times(self, page):
+        """A part of a time is all that starts with it."""
+        text = page.locator('tbody tr').nth(2).locator('td').first.inner_text()
+        self.pick(page, 'started', 'Values')
+        page.get_by_label('From', exact=True).fill(text[:16])
+        page.get_by_label('To', exact=True).fill(text[:16])
+        assert get_runs(page) == 'run10'
+        page.get_by_label('Include missing').check()
+        assert get_runs(page) == 'run10 run3'
+
+    def test_columns(self, page):
+        """Frozen ones are beside the names of the runs, and everything comes back."""
+        self.pick(page, 'cc', 'Freeze')
+        self.pick(page, 'message', 'Freeze')
+        self.pick(page, 'started', 'Hide')
+        assert self.get_columns(page) == 'Run CC Message Duration Status'
+        assert page.locator('tbody tr').nth(1).locator('td:visible').all_inner_texts()[:2] == ['', 'b <script>']
+        self.pick(page, 'cc', 'Freeze')
+        assert self.get_columns(page) == 'Run Message Duration CC Status'
+        page.get_by_role('button', name='Columns').click()
+        page.locator('.menu').get_by_text('Reset columns').click()
+        page.keyboard.press('Escape')  # it stays open, to pick several
+        assert self.get_columns(page) == 'Run Message Started Duration CC Status'
+        self.pick(page, 'message', 'Values', 'a')
+        page.get_by_text('Reset', exact=True).click()
+        assert self.get_columns(page) == 'Run Started Duration CC Message Status'
+        assert get_runs(page) == self.EVERY
+
+
+@pytest.mark.parametrize('message, expected', [('Broken', ['Run', 'A', 'Message']), (None, ['Run', 'A'])])
+def test_first_columns(browser, tmp_path, message, expected):
+    """Only the most important ones, and messages if there are any."""
+    columns = [Column('directory', 'Run', is_key=True), Column('a', 'A', is_key=True), Column('b', 'B')]
+    row = {'directory': tmp_path, 'a': 1, 'b': 2, 'message': message}
+    table = ReportTable('Job', 'runs', [*columns, Column('message', 'Message')], [row])
+    page = browser.new_page()
+    page.set_content(make_html(Report([table])))
+    assert page.locator('thead th:visible').all_inner_texts() == expected
+    page.close()
 
 
 def test_filter(page):
@@ -133,7 +239,7 @@ def test_filter(page):
     page.get_by_text('Clear').click()
     assert get_runs(page) == 'run10 run1 run3 run2'
     assert page.get_by_role('status').inner_text() == ''
-    assert page.locator('[aria-pressed=true], .clear:visible').count() == 0
+    assert page.locator('.pick[aria-pressed=true], .clear:visible').count() == 0
 
 
 def test_filter_patterns(page):

@@ -357,8 +357,9 @@ called and shown:
         def get_columns(cls):
             return {'runs': [Column('lines', 'Lines in the copy', format=',d', better='higher', is_key=True)]}
 
-- ``is_key`` columns are shown in a terminal, where there's only space for a few;
+- ``is_key`` columns are shown in a terminal, where there's only space for a few, and at first in an HTML page;
 - ``better`` colors the values, where that is possible;
+- ``description`` says what the values are, when the mouse is over the header in an HTML page;
 - ``is_detailed`` columns are left out unless they are asked for. Use it for values that aren't in the summary, and have
   to be read from the output again.
 
