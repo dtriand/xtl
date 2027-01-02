@@ -9,7 +9,8 @@ of the runs with the most important columns. Files have all tables and columns, 
 - **CSV** has one table in each file: with ``-o summary.csv``, that of the runs is in ``summary.csv``, and another in
   ``summary_<table>.csv``. If there are several types of jobs, pick one with ``--job``.
 - **JSON** has all tables in one file, also with the titles and units of the columns, and what couldn't be read.
-- **HTML** is a page for a browser with all tables, which also works offline.
+- **HTML** is a page for a browser with all tables, which also works offline. A click on the header of a column sorts by
+  it, a second one the other way around, and a third one brings back the original order.
 
 JSON and HTML also have how the runs and the report were started: the commands, their directories, hosts, users and
 versions.

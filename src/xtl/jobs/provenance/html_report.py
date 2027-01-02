@@ -94,6 +94,7 @@ def make_html(report: Report) -> str:
         problems=_make_problems(report.problems, base),
         tables='\n'.join(_make_table(table, base, has_job=len(jobs) > 1) for table in report.tables),
         setup=_make_setup(report),
+        scripts=_make_scripts(report),
     )
 
 
@@ -122,6 +123,8 @@ def _make_icons() -> str:
             size = f'width: {icon["width"]}px; height: {icon["height"]}px;'
             light.append(f'.{name} {{ {size} background-image: {_read_picture(name, "light")}; }}')
             dark.append(f'.{name} {{ background-image: {_read_picture(name, "dark")}; }}')
+    # Its shape alone, to draw it in any color
+    light.append(f':root {{ --arrow: {_read_picture("arrow", "light")}; }}')
     return '\n'.join([*light, '@media (prefers-color-scheme: dark) {', *dark, '}'])
 
 
@@ -134,6 +137,13 @@ def _read_icons() -> dict[str, dict[str, Any]]:
 def _read_picture(name: str, theme: str) -> str:
     data = b64encode((ASSETS / 'web' / 'icons' / f'{name}.{theme}.png').read_bytes()).decode()
     return f'url(data:image/png;base64,{data})'
+
+
+def _make_scripts(report: Report) -> str:
+    """The script of the page, and before it the whole report as JSON, which has the values behind the text."""
+    # In a script, HTML ends at the next tag, and isn't escaped. In JSON, < is only in text, where it can have a code
+    data = json.dumps(report.to_dict(), ensure_ascii=False, allow_nan=False).replace('<', r'\u003c')
+    return f'<script type="application/json" id="data">{data}</script>\n<script>\n{_read_text("report.js")}</script>'
 
 
 def _make_problems(problems: list[Problem], base: Path | None) -> str:

@@ -115,6 +115,9 @@ dev = [
     {include-group = "lint"},
     "rust-just>=1.60.0",
 ]
+browser = [  # for tests/assets/web, which are skipped without it
+    "playwright>=1.66.1",
+]
 
 [tool.uv.workspace]
 members = ["packages/*"]

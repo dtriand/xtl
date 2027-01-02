@@ -1,6 +1,7 @@
 from datetime import datetime
 from html import escape, unescape
 from html.parser import HTMLParser
+import json
 from pathlib import Path
 import re
 
@@ -201,6 +202,13 @@ class TestMakeHtml:
         assert 'aria-label="love"><span class="hidden">♥</span></span>' in footer
         assert f'<a href="https://github.com/dtriand/xtl">xtl</a> ({escape(str(__version__))})\n' in footer
 
+    def test_data(self, report):
+        """The same as in a JSON file, and no text can end the script that it's in."""
+        report.tables[0].rows[1]['message'] = '</script><!-- <script> é'
+        data = make_html(report).split('<script type="application/json" id="data">')[1].split('</script>')[0]
+        assert '<' not in data
+        assert json.loads(data) == report.to_dict()
+
     def test_needs_no_other_files(self, report):
         """Links are fine, as nothing is loaded from them."""
         text = make_html(report)
@@ -218,8 +226,8 @@ class TestMakeHtml:
         css = (ASSETS / 'web' / 'report.css').read_text(encoding='utf-8')
         light, dark = (re.findall(r'(--\w+):', block) for block in re.findall(r':root \{(.+?)\}', css, re.DOTALL))
         assert light == dark
-        # The width is set where it's needed
-        assert set(re.findall(r'var\((.+?)\)', css)) - {'--width'} == set(light)
+        # The width is set where it's needed, and the arrow comes with the icons
+        assert set(re.findall(r'var\((.+?)\)', css)) - {'--width', '--arrow'} == set(light)
 
     def test_several_tables(self, report):
         """The job is only above the tables if there are several."""
@@ -355,6 +363,7 @@ class TestSetup:
         names = ('cwd', 'host', 'user', 'platform', 'python', 'versions')
         report.environments = {Path('a'): dict.fromkeys(names, evil) | {'command': (evil,)}}
         text = make_html(report)
-        assert 'script' not in Page(text).tags
+        # Only its own: that with the data, and the one that uses it
+        assert Page(text).tags.count('script') == 2
         assert self.read(text)['Command'][0].endswith(f' | in {evil} by {evil} on {evil}')
         assert self.read(text)['System'] == [evil]

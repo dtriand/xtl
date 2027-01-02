@@ -1,0 +1,35 @@
+name: Browser tests
+
+# Only if something changes that is in the HTML report, as the other tests don't need a browser
+on:
+  push:
+    branches:
+      - '**'
+      - '!gh-pages'
+    paths:
+      - 'src/xtl/assets/web/**'
+      - 'src/xtl/jobs/provenance/html_report.py'
+      - 'src/xtl/jobs/provenance/reports.py'
+      - 'tests/assets/web/**'
+      - '.github/workflows/browser.yml'
+  workflow_dispatch:
+
+jobs:
+  browser:
+    name: browser / ubuntu-latest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: true
+
+      - name: Install xtl and Playwright
+        run: uv sync --no-default-groups --group test --group browser --locked --python 3.12
+
+      - name: Install the browsers
+        run: uv run --no-sync playwright install --with-deps chromium firefox webkit  # Chrome and Edge, Firefox, Safari
+
+      - name: Test
+        run: uv run --no-sync pytest tests/assets/web

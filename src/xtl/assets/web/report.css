@@ -328,7 +328,7 @@ table {
 
 th,
 td {
-  padding: 6px 14px;
+  padding: 6px 20px 6px 14px; /* with space for an arrow beside the header */
   border-bottom: 1px solid var(--rule);
   background: var(--panel);
   text-align: left;
@@ -350,6 +350,39 @@ thead th {
   z-index: 2;
   border-bottom: 2px solid var(--line);
   color: var(--dim);
+}
+
+/* Sorting, which the script adds. The arrow is in the space beside the title, so that nothing moves */
+.sortable {
+  cursor: pointer;
+}
+
+.sortable:hover,
+.sortable[aria-sort] {
+  color: var(--ink);
+}
+
+.sortable > [role='button']:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+
+.sortable[aria-sort]::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 5px);
+  right: 7px;
+  width: 6px;
+  height: 10px;
+  background: var(--acc);
+  /* The picture points to the right, and only its shape is used */
+  mask: var(--arrow) 0 0 / 100% 100%;
+  image-rendering: pixelated;
+  transform: rotate(-90deg);
+}
+
+.sortable[aria-sort='descending']::after {
+  transform: rotate(90deg);
 }
 
 .run {
