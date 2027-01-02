@@ -12,6 +12,7 @@
   --ink: #2C2520;
   --dim: #64594E; /* less important text */
   --acc: #5A3FC0;
+  --warn: #A84400;
   --panel: #F3EDE2; /* background of tables */
   --line: #302824; /* strong lines */
   --soft: #81756A;
@@ -24,6 +25,7 @@
     --ink: #ECE7DF;
     --dim: #B5A89D;
     --acc: #FFBA4B;
+    --warn: #FF9457;
     --panel: #231C17;
     --line: #70665F;
     --soft: #908479;
@@ -54,7 +56,7 @@ h1 {
 
 h2 {
   color: var(--acc);
-  font-size: 18px;
+  font-size: 16px; /* dots of 2 px, as in the icons beside it */
 }
 
 /* Silkscreen has only capitals, so names of classes aren't in it */
@@ -80,6 +82,108 @@ td {
 
 .dim {
   color: var(--dim);
+}
+
+a {
+  color: var(--acc);
+}
+
+/* Top and bottom of the page */
+body {
+  margin: 20px;
+}
+
+h1 {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin: 0 0 8px;
+  line-height: 1.2;
+}
+
+h1 .icon {
+  top: 2px; /* the letters are a little below the middle of their line */
+  flex: none;
+}
+
+/* Clearly taller than the letters, where there is space for it */
+@media (min-width: 700px) {
+  h1 .icon {
+    width: 48px;
+    height: 32px;
+  }
+}
+
+header p {
+  margin: 2px 0;
+}
+
+footer {
+  margin-top: 32px;
+}
+
+/* Between the parts of the summary. It is drawn with its border, so that it stays a square if the page is zoomed */
+.dot {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin: 0 4px;
+  overflow: hidden;
+  border: 2px solid var(--soft);
+  font-size: 0;
+  vertical-align: 3px;
+}
+
+/* Problems: each message has a square before it, and its directories below it. The square is 3 by 3 dots of 2 px, which
+   are in line with those of the arrows. All text starts at 18 px */
+h3 {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 15px;
+  font-weight: 600;
+  text-indent: -18px;
+}
+
+h3::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 10px 0 2px;
+  background: var(--warn);
+  vertical-align: 2px;
+}
+
+h3 .dim {
+  margin-left: 6px;
+  font-weight: 400;
+}
+
+ul {
+  margin: 0;
+  padding: 0 0 0 18px;
+  font-size: 13px;
+  line-height: 20px;
+  list-style: none;
+}
+
+summary {
+  color: var(--dim);
+  list-style: none;
+  cursor: pointer;
+}
+
+summary .icon {
+  margin: 0 10px 0 2px;
+  vertical-align: 0;
+}
+
+h2 .icon {
+  margin: 0 0 0 10px;
+}
+
+details[open] > summary .icon {
+  transform: rotate(90deg);
 }
 
 /* Tables: each scrolls in its frame, while its headers and the names of the runs stay */
@@ -178,10 +282,10 @@ td .long {
   background: color-mix(in srgb, var(--acc) 11%, var(--panel));
 }
 
-/* The pictures of the statuses come after this file */
-.square {
+/* The pictures and sizes of the icons come after this file */
+.icon {
   display: inline-block;
-  position: relative; /* so that the hidden word scrolls with it */
+  position: relative; /* so that the hidden word of a status scrolls with it */
   background-size: 100% 100%;
   image-rendering: pixelated;
   vertical-align: -2px;

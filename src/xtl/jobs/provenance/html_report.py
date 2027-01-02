@@ -32,6 +32,9 @@ _FONTS = (
 _MAX_BEST = 3
 """How many of the best values in a column are shaded"""
 
+_MAX_PROBLEMS = 3
+"""How many directories with the same problem are shown. The others are folded, so the tables aren't too far down"""
+
 _MIN_WIDTH, _MAX_WIDTH = 32, 60
 """How many characters of the names of runs are shown, if they are longer"""
 
@@ -61,10 +64,10 @@ def make_html(report: Report) -> str:
         heading=escape(report.get_title()),
         title=escape(runs if base is None else f'{runs} in {base}'),
         styles=f'<style>\n{_make_fonts()}\n{_read_text("report.css")}\n{_make_icons()}\n</style>',
-        summary=' · '.join(summary),
+        summary=' <span class="dot">·</span> '.join(summary),
         created=escape(Column('').format_value(report.created)),
         version=escape(str(__version__)),
-        problems=_make_problems(report.problems),
+        problems=_make_problems(report.problems, base),
         tables='\n'.join(_make_table(table, base, has_job=len(jobs) > 1) for table in report.tables),
     )
 
@@ -85,12 +88,12 @@ def _make_fonts() -> str:
 
 def _make_icons() -> str:
     """
-    The squares of the statuses as CSS, with their pictures in it: each is there once, however many runs have it. The
+    The icons that the page uses as CSS, with their pictures in it: each is there once, however many runs have it. The
     classes are named like the icons, *e.g.* ``square-failed``.
     """
     light, dark = [], []
     for name, icon in _read_icons().items():
-        if name.startswith('square-'):
+        if name.startswith('square-') or name in ('arrow', 'heart', 'xtl'):
             size = f'width: {icon["width"]}px; height: {icon["height"]}px;'
             light.append(f'.{name} {{ {size} background-image: {_read_picture(name, "light")}; }}')
             dark.append(f'.{name} {{ background-image: {_read_picture(name, "dark")}; }}')
@@ -108,23 +111,24 @@ def _read_picture(name: str, theme: str) -> str:
     return f'url(data:image/png;base64,{data})'
 
 
-def _make_problems(problems: list[Problem]) -> str:
+def _make_problems(problems: list[Problem], base: Path | None) -> str:
+    """A section that can be folded, with each message once and its directories below it. Empty without problems."""
     if not problems:
         return ''
-    items = [
-        f'  <li><span class="path">{escape(str(problem.directory))}</span>: {escape(problem.message)}</li>'
-        for problem in problems
-    ]
-    return '\n'.join(
-        [
-            '<details class="problems">',
-            f'<summary>{count_noun(len(problems), "problem")}</summary>',
-            '<ul>',
-            *items,
-            '</ul>',
-            '</details>',
+    directories: dict[str, list[Path]] = {}
+    for problem in problems:
+        directories.setdefault(problem.message, []).append(problem.directory)
+    arrow = '<span class="icon arrow" aria-hidden="true"></span>'
+    lines = ['<details open>', f'<summary><h2>problems{arrow}</h2></summary>']
+    for message, paths in directories.items():
+        count = f' <span class="dim">{len(paths)} directories</span>' if len(paths) > 1 else ''
+        items = [
+            f'  <li class="path" title="{escape(str(path))}">{escape(_get_run_name(path, base))}</li>' for path in paths
         ]
-    )
+        lines += [f'<h3>{escape(message)}{count}</h3>', '<ul>', *items[:_MAX_PROBLEMS], '</ul>']
+        if more := items[_MAX_PROBLEMS:]:
+            lines += ['<details>', f'<summary>{arrow}{len(more)} more</summary>', '<ul>', *more, '</ul>', '</details>']
+    return '\n'.join([*lines, '</details>'])
 
 
 def _make_table(table: ReportTable, base: Path | None, has_job: bool) -> str:
@@ -187,8 +191,8 @@ def _get_best(values: list[Any], better: str | None) -> list[Any]:
 
 
 def _get_run_name(directory: Path, base: Path | None) -> str:
-    """Its path in the directory that all runs are in."""
-    return str(directory if base is None else shorten_path(directory, base))
+    """Its path in the directory that all runs are in. Problems can also be with that directory, or outside of it."""
+    return str(directory if base in (None, directory) else shorten_path(directory, base))
 
 
 def _get_width(names: list[str]) -> int:
@@ -216,7 +220,7 @@ def _make_cell(column: Column, value: Any, kind: str, rank: int | None) -> str:
     text = escape(plain)
     if kind == 'status' and f'square-{value}' in _read_icons():
         # The word is there for screen readers, and if the table is copied
-        text = f'<span class="square square-{text}" title="{text}"><span class="hidden">{text}</span></span>'
+        text = f'<span class="icon square-{text}" title="{text}"><span class="hidden">{text}</span></span>'
     elif not kind and len(plain) > _MAX_TEXT:
         text = f'<span class="long" title="{text}">{text}</span>'
     return f'<td{_make_class(kind, f"best{rank}" if rank else "")}>{text}</td>'

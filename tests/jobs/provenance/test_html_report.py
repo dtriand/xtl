@@ -6,10 +6,14 @@ import re
 
 import pytest
 
+from xtl import __version__
 from xtl.assets import ASSETS
 from xtl.jobs.provenance import Column, Report
-from xtl.jobs.provenance.html_report import _FONTS, _MAX_TEXT, make_html
+from xtl.jobs.provenance.html_report import _FONTS, _MAX_PROBLEMS, _MAX_TEXT, make_html
 from xtl.jobs.provenance.reports import Problem, ReportTable
+
+DOT = '<span class="dot">·</span>'
+"""Between the parts of the summary"""
 
 
 class Page(HTMLParser):
@@ -76,7 +80,7 @@ class TestMakeHtml:
         """A square with the word as its tooltip, and its picture once for each theme."""
         report.tables[0].rows[0]['status'] = 'other'
         text = make_html(report)
-        assert '<span class="square square-failed" title="failed"><span class="hidden">failed</span></span>' in text
+        assert '<span class="icon square-failed" title="failed"><span class="hidden">failed</span></span>' in text
         assert '<td class="status">other</td>' in text
         assert len(re.findall(r'\.square-failed \{.*url\(data:image/png;', text)) == 2
 
@@ -136,18 +140,64 @@ class TestMakeHtml:
         text = make_html(Report([table, other], [Problem(run, evil)]))
         page = Page(text)
         assert 'script' not in page.tags
-        assert page.texts == [f'{run}: {evil}', evil, f'{evil} ({evil})', evil, evil, evil, evil]
+        assert page.texts == [evil, evil, f'{evil} ({evil})', evil, evil, evil, evil]
+        assert {'class': 'path', 'title': str(run)} in page.attributes
+        assert f'<h3>{escape(evil)}</h3>' in text
         assert {'scope': 'row', 'class': 'run path', 'title': str(run)} in page.attributes
         assert {'class': 'scroll', 'role': 'region', 'aria-label': evil, 'tabindex': '0'} in page.attributes
         base, job = escape(str(run.parent)), escape(evil)
         assert f'<title>1 run in {base}</title>' in text
-        assert f'<h1>{job}</h1>' in text
-        assert f'<p><strong>{job}, {job}2</strong> · 1 run · <span class="path">{base}</span></p>' in text
+        assert f'</span>{job}</h1>' in text
+        assert f'<p><strong>{job}, {job}2</strong> {DOT} 1 run {DOT} <span class="path">{base}</span></p>' in text
         assert f'<h2>{job} <span class="job">{job}</span></h2>' in text
 
-    def test_needs_no_other_files(self, report):
+    def test_problems(self, report, tmp_path):
+        """Each message is there once, with its directories. Only the first few of them aren't folded."""
+        many = [Problem(tmp_path / f'run{i}', 'Broken') for i in range(_MAX_PROBLEMS + 2)]
+        # Paths in the directory of the runs are short, but not that of the directory itself
+        others = [Problem(tmp_path, 'Empty'), Problem(Path('/other'), 'Gone')]
+        report.problems = [many[0], *others, *many[1:]]
         text = make_html(report)
-        assert not re.search(r'\b(src|href)=|@import|url\((?!data:)', text)
+        problems, runs = text.split('<h2>')[1:]
+        assert (problems.split('<')[0], runs.split('<')[0]) == ('problems', 'runs')
+        assert re.findall('<h3>(.+)</h3>', problems) == [
+            f'Broken <span class="dim">{len(many)} directories</span>',
+            'Empty',
+            'Gone',
+        ]
+        names = [f'run{i}' for i in range(len(many))]
+        assert re.findall('<li .+>(.+)</li>', problems) == [*names, str(tmp_path), str(Path('/other'))]
+        assert f'<li class="path" title="{tmp_path / "run0"}">run0</li>' in problems
+        shown, folded = problems.split('<details>')
+        assert shown.count('<li') == _MAX_PROBLEMS
+        assert '</span>2 more</summary>' in folded
+        assert '<details open>\n<summary><h2>problems' in text
+
+    def test_few_problems(self, report):
+        report.problems = [Problem(Path(f'run{i}'), 'Broken') for i in range(_MAX_PROBLEMS)]
+        assert '<details>' not in make_html(report)
+        report.problems = []
+        assert 'details' not in Page(make_html(report)).tags
+
+    def test_icons(self, report):
+        """Each icon that the page uses has a picture for both themes."""
+        report.problems = [Problem(Path('run'), 'Broken')] * (_MAX_PROBLEMS + 1)
+        text = make_html(report)
+        names = re.findall(r'class="icon ([\w-]+)"', text)
+        assert names == ['xtl', 'arrow', 'arrow', 'square-completed', 'square-failed', 'heart']
+        for name in names:
+            assert len(re.findall(rf'\.{name} \{{.*url\(data:image/png;', text)) == 2
+
+    def test_footer(self, report):
+        footer = make_html(report).split('<footer')[1]
+        # The character is there for copying
+        assert 'aria-label="love"><span class="hidden">♥</span></span>' in footer
+        assert f'<a href="https://github.com/dtriand/xtl">xtl</a> ({escape(str(__version__))})\n' in footer
+
+    def test_needs_no_other_files(self, report):
+        """Links are fine, as nothing is loaded from them."""
+        text = make_html(report)
+        assert not re.search(r'\bsrc=|(?<!<a )\bhref=|@import|url\((?!data:)', text)
         assert text.count('url(data:font/woff2;') == len(_FONTS)
 
     def test_fonts(self):
@@ -168,12 +218,12 @@ class TestMakeHtml:
         """The job is only above the tables if there are several."""
         report.tables.append(ReportTable('Job', 'sweeps', [], []))
         text = make_html(report)
-        assert '<strong>Job</strong> · 2 runs' in text
+        assert f'<strong>Job</strong> {DOT} 2 runs' in text
         assert re.findall('<h2>(.+)</h2>', text) == ['runs', 'sweeps']
 
         report.tables.append(ReportTable('Other', 'runs', [], []))
         text = make_html(report)
-        assert '<strong>Job, Other</strong> · 2 runs' in text
+        assert f'<strong>Job, Other</strong> {DOT} 2 runs' in text
         assert re.findall('<h2>(.+)</h2>', text) == [
             f'{name} <span class="job">{job}</span>'
             for name, job in (('runs', 'Job'), ('sweeps', 'Job'), ('runs', 'Other'))
@@ -183,6 +233,6 @@ class TestMakeHtml:
     def test_without_runs(self):
         text = make_html(Report())
         assert '<title>0 runs</title>' in text
-        assert '<h1>Run report</h1>' in text
+        assert '</span>Run report</h1>' in text
         assert '<p>0 runs</p>' in text
         assert not {'table', 'details'} & set(Page(text).tags)
