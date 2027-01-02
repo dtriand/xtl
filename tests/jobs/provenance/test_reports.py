@@ -239,6 +239,19 @@ class TestSummaries:
         ]
 
     @pytest.mark.asyncio
+    async def test_title(self, runs, tmp_path, monkeypatch):
+        assert Report.from_runs(runs).get_title() == 'Run report'
+        monkeypatch.setattr(Letters, 'get_title', classmethod(lambda cls: 'Letters'))
+        report = Report.from_runs(runs)
+        assert (report.get_title(), report.to_dict()['title']) == ('Letters', 'Letters')
+
+        # Not if there are other jobs, until only its tables are picked
+        write_run(tmp_path / 'other', **run_data())
+        report = Report.from_runs([*runs, tmp_path / 'other'])
+        assert report.get_title() == 'Run report'
+        assert report.select(job='Lettered').get_title() == 'Letters'
+
+    @pytest.mark.asyncio
     async def test_detailed(self, runs):
         table, letters = Report.from_runs(runs, detailed=True).tables
         assert names(table)[4:-3] == ['bytes', 'upper']

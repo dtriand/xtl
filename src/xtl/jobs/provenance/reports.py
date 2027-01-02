@@ -22,7 +22,7 @@ from xtl_core.utils.paths import absolute_path
 from xtl_core.utils.strings import format_duration
 
 from .records import _jsonable
-from .runs import RUNS, JobRun
+from .runs import REPORT_TITLE, RUNS, JobRun
 
 if TYPE_CHECKING:
     from .runs import JobSummary
@@ -133,6 +133,9 @@ class ReportTable:
     rows: list[dict[str, Any]] = field(default_factory=list)
     """The values by the names of the columns, None if there is none"""
 
+    report_title: str = REPORT_TITLE
+    """The title that the job gives to a report of its runs"""
+
     def to_table(self) -> Table:
         """The values as they are, without formats, and the names of the columns as headers."""
         return Table(
@@ -224,6 +227,14 @@ class Report:
         tables = [t for t in self.tables if job in (None, t.job) and table in (None, t.name)]
         return replace(self, tables=tables)
 
+    def get_title(self) -> str:
+        """
+        The title that its jobs give it (see :meth:`JobSummary.get_title()
+        <xtl.jobs.provenance.runs.JobSummary.get_title>`), or the default one if they don't agree.
+        """
+        titles = {table.report_title for table in self.tables}
+        return titles.pop() if len(titles) == 1 else REPORT_TITLE
+
     def get_base(self) -> Path | None:
         """
         The directory that all runs are in, so that their paths can be shown without it. None if they share none, *e.g.*
@@ -243,6 +254,7 @@ class Report:
 
         return {
             'report_version': REPORT_VERSION,
+            'title': self.get_title(),
             'xtl': str(__version__),
             'created': self.created.isoformat(timespec='seconds'),
             'tables': [table.to_dict() for table in self.tables],
@@ -262,6 +274,7 @@ class Report:
         """Add the tables of one type of job."""
         summary_cls = runs[0].job_cls._summary if runs[0].job_cls is not None else None
         tables = dict(summary_cls.get_columns()) if summary_cls is not None else {}
+        title = summary_cls.get_title() if summary_cls is not None else REPORT_TITLE
         own = tables.pop(RUNS, None)
 
         names = {column.name for column in (*_FIRST, *_LAST)}
@@ -273,7 +286,7 @@ class Report:
             own, values = _get_metrics(runs, names)
         columns = [*_FIRST, *_select(own, detailed), *_LAST]
         rows = [_make_row(columns, self._describe(run) | value) for run, value in zip(runs, values)]
-        self.tables.append(ReportTable(job, RUNS, columns, rows))
+        self.tables.append(ReportTable(job, RUNS, columns, rows, title))
 
         for name, own in tables.items():
             # So that each row can be told apart
@@ -283,7 +296,7 @@ class Report:
                 for run in runs
                 for value in self._read_rows(summary_cls, run, name, detailed)
             ]
-            self.tables.append(ReportTable(job, name, columns, rows))
+            self.tables.append(ReportTable(job, name, columns, rows, title))
 
     def _read_rows(
         self, summary_cls: type[JobSummary], run: JobRun, table: str, detailed: bool

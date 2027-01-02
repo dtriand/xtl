@@ -378,6 +378,16 @@ For values that aren't metrics, and for more tables, *e.g.* one with a row for e
 ``run.summary`` is None for a run without one, *e.g.* since it was cancelled. An error in ``get_rows()`` leaves the cells
 of that run empty, and the report says why.
 
+A report is called "Run report", unless the summary gives it another title:
+
+.. code-block:: python
+
+        @classmethod
+        def get_title(cls):
+            return 'Copy report'
+
+A report of several types of jobs has the title only if they all give the same one.
+
 Class attributes
 ----------------
 

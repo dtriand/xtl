@@ -25,7 +25,10 @@ if TYPE_CHECKING:
 
     from .reports import Column
 
-__all__ = ['RUNS', 'SUMMARY_NAME', 'JobRun', 'JobSummary', 'Outcome']
+__all__ = ['REPORT_TITLE', 'RUNS', 'SUMMARY_NAME', 'JobRun', 'JobSummary', 'Outcome']
+
+REPORT_TITLE = 'Run report'
+"""Title of a report of runs, unless their job has its own."""
 
 RUNS = 'runs'
 """Name of the table that has one row for each run."""
@@ -224,6 +227,14 @@ class JobSummary(Options):
     def get_metrics(self) -> dict[str, Any]:
         """Scalars that describe the run, for its record, by flat dotted keys. None by default."""
         return {}
+
+    @classmethod
+    def get_title(cls) -> str:
+        """
+        The title of a :class:`~xtl.jobs.provenance.reports.Report` with only runs of this job. :data:`REPORT_TITLE` by
+        default.
+        """
+        return REPORT_TITLE
 
     @classmethod
     def get_columns(cls) -> dict[str, list[Column]]:
