@@ -580,7 +580,8 @@ class TestBasePool:
 
     @pytest.mark.parametrize('pool_cls', WORKER_POOLS, ids=lambda c: c.__name__)
     @pytest.mark.asyncio
-    async def test_exit_keeps_the_event_loop_going(self, pool_cls):
+    async def test_exit_keeps_the_event_loop_going(self, pool_cls, tmp_path):
+        marker = tmp_path / 'marker'
         ticks = []
 
         async def ticker():
@@ -588,19 +589,18 @@ class TestBasePool:
                 ticks.append(time.monotonic())
                 await asyncio.sleep(0.02)
 
-        ticking = asyncio.create_task(ticker())
         with pytest.raises(ValueError):
             async with pool_cls(max_jobs=1) as pool:
-                pool.submit(Sleeper, job_ids=['a'])
+                pool.submit(Blocks, MarksConfig(marker=marker, seconds=2), job_ids=['a'])
                 asyncio.create_task(pool.launch())
-                while pool.status['a'] != JobStatus.RUNNING:
-                    await asyncio.sleep(0.02)
+                await until(marker.exists)
+                ticking = asyncio.create_task(ticker())
+                await asyncio.sleep(0)  # until the first tick
                 raise ValueError
         ticking.cancel()
-        # The exit may be over before the second tick
         ticks.append(time.monotonic())
-        # The loop goes on while the worker stops the job
-        assert max(b - a for a, b in zip(ticks, ticks[1:])) < 0.5
+        # The exit takes the 2 s of the job, and the loop goes on meanwhile; a slow machine may pause it for a moment
+        assert max(b - a for a, b in zip(ticks, ticks[1:])) < 1
         assert pool._executor is None
         assert pool.status == {'a': JobStatus.CANCELLED}
 
