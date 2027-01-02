@@ -3,6 +3,7 @@
   "ink": {"light": "#2C2520", "dark": "#ECE7DF", "use": "Text, and outlines in icons"},
   "dim": {"light": "#64594E", "dark": "#B5A89D", "use": "Less important text, and runs that did not finish"},
   "acc": {"light": "#5A3FC0", "dark": "#FFBA4B", "use": "Accent"},
+  "acc2": {"light": "#00606B", "dark": "#6CC7D1", "use": "Second accent, beside the first one"},
   "good": {"light": "#1F6B2C", "dark": "#8FD694", "use": "Success"},
   "warn": {"light": "#A84400", "dark": "#FF9457", "use": "Success in part, warnings"},
   "bad": {"light": "#B01030", "dark": "#FF857D", "use": "Failure, errors, and the heart"}

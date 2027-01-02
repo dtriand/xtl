@@ -8,9 +8,11 @@ of the runs with the most important columns. Files have all tables and columns, 
 
 - **CSV** has one table in each file: with ``-o summary.csv``, that of the runs is in ``summary.csv``, and another in
   ``summary_<table>.csv``. If there are several types of jobs, pick one with ``--job``.
-- **JSON** has all tables in one file, also with the titles and units of the columns, what couldn't be read, and how the
-  runs and the report were started: the commands, their directories, hosts, users and versions.
+- **JSON** has all tables in one file, also with the titles and units of the columns, and what couldn't be read.
 - **HTML** is a page for a browser with all tables, which also works offline.
+
+JSON and HTML also have how the runs and the report were started: the commands, their directories, hosts, users and
+versions.
 
 Runs can be moved or copied, but a list of runs has their directories at the time. Use the new directory instead of
 the list after moving them.

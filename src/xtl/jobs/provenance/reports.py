@@ -268,13 +268,39 @@ class Report:
         and how many runs have each, the most frequent first. What no run has is left out, *e.g.* the command of runs
         that were recorded before it was kept.
         """
-        directories = {row['directory'] for table in self.tables for row in table.rows}
-        # In the order in which the runs were read, so that equally frequent values always have the same order
-        environments = [env for directory, env in self.environments.items() if directory in directories]
+        environments = self._get_environments()
         counts = {
             name: Counter(env[name] for env in environments if env.get(name) is not None) for name in _ENVIRONMENT
         }
         return {name: count.most_common() for name, count in counts.items() if count}
+
+    def get_commands(self) -> list[tuple[tuple[str, ...] | None, int, dict[str, list[str]]]]:
+        """
+        The different commands that started the runs in the tables, the most frequent first. Each has its number of runs,
+        and where they were started: the different values of ``cwd``, ``user`` and ``host``. The command is None for runs
+        that have none, and runs of which nothing is known are left out.
+        """
+        groups: dict[tuple[str, ...] | None, list[dict[str, Any]]] = {}
+        for env in self._get_environments():
+            if any(env.get(name) is not None for name in _ORIGIN):
+                groups.setdefault(env.get('command'), []).append(env)
+        commands = [
+            (
+                command,
+                len(envs),
+                {
+                    name: list(dict.fromkeys(env[name] for env in envs if env.get(name) is not None))
+                    for name in ('cwd', 'user', 'host')
+                },
+            )
+            for command, envs in groups.items()
+        ]
+        return sorted(commands, key=lambda command: -command[1])
+
+    def _get_environments(self) -> list[dict[str, Any]]:
+        """Those of the runs in the tables, in the same order."""
+        directories = dict.fromkeys(row['directory'] for table in self.tables for row in table.rows)
+        return [self.environments.get(directory, {}) for directory in directories]
 
     def get_period(self) -> tuple[datetime, datetime] | None:
         """

@@ -11,7 +11,8 @@
   "square-cancelled": {"mode": "tint", "color": "dim", "label": "cancelled", "size": 14, "grid": [7, 7], "use": "As status-cancelled, in tables"},
   "square-unfinished": {"mode": "tint", "color": "dim", "label": "unfinished", "size": 14, "grid": [7, 7], "use": "As status-unfinished, in tables"},
 
-  "arrow": {"mode": "tint", "color": "dim", "label": "more", "size": 6, "grid": [3, 5], "use": "Folded parts of a report. Turned down when they are open"},
+  "arrow": {"mode": "tint", "color": "dim", "label": "more", "size": 6, "grid": [3, 5], "use": "Folded parts of a report. Turned down, and up when they are open; not turned within a line"},
+  "prompt": {"mode": "tint", "color": "dim", "label": "prompt", "size": 10, "grid": [5, 3], "use": "Where a command was typed"},
 
   "heart": {"mode": "tint", "color": "bad", "label": "love", "size": 15, "grid": [5, 4], "use": "Footer of a report"},
 

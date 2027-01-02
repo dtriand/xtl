@@ -12,6 +12,7 @@
   --ink: #2C2520;
   --dim: #64594E; /* less important text */
   --acc: #5A3FC0;
+  --acc2: #00606B;
   --warn: #A84400;
   --panel: #F3EDE2; /* background of tables */
   --line: #302824; /* strong lines */
@@ -25,6 +26,7 @@
     --ink: #ECE7DF;
     --dim: #B5A89D;
     --acc: #FFBA4B;
+    --acc2: #6CC7D1;
     --warn: #FF9457;
     --panel: #231C17;
     --line: #70665F;
@@ -73,6 +75,8 @@ th {
 
 /* What is compared digit by digit, or copied. All characters have the same width, so that text can fade by character */
 .path,
+.start,
+dd,
 td {
   font-family: 'JetBrains Mono', monospace;
   font-weight: 400;
@@ -182,8 +186,125 @@ h2 .icon {
   margin: 0 0 0 10px;
 }
 
-details[open] > summary .icon {
+/* The arrow points to the right in its picture: down if something is folded, and up to fold it again */
+summary .icon {
   transform: rotate(90deg);
+}
+
+details[open] > summary .icon {
+  transform: rotate(-90deg);
+}
+
+/* Long lists: the switch at the end has nothing in it, but shows or hides the rest of the list before it */
+.list:has(> .more > details:not([open])) > .rest,
+details[open] > summary > .closed,
+details:not([open]) > summary > .opened {
+  display: none;
+}
+
+/* In a line of text, which gets longer to the right */
+span.more > details {
+  display: inline-block;
+  text-indent: 0;
+}
+
+span.more > details > summary .icon {
+  margin: 0 6px 0 2px;
+  transform: none;
+}
+
+span.more > details[open] > summary .icon {
+  transform: rotate(180deg);
+}
+
+/* Setup: names on the left, and the values of each below each other */
+dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 24px;
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+dt {
+  color: var(--dim);
+  font-weight: 600;
+}
+
+dd {
+  margin: 0;
+  /* Commands can be long, and have no spaces in them */
+  overflow-wrap: anywhere;
+}
+
+dd ul {
+  padding: 0;
+}
+
+/* Where a command ran, below it: the icon starts where the command does */
+.places {
+  padding-left: 18px;
+  text-indent: -18px;
+}
+
+.places .prompt {
+  margin-right: 8px;
+  vertical-align: 2px;
+}
+
+li:has(.places) + li {
+  margin-top: 4px;
+}
+
+/* Long commands start after their arrow, also when all of it is shown */
+.call {
+  padding-left: 18px;
+}
+
+.call > summary {
+  text-indent: -18px;
+}
+
+.call + .places {
+  padding-left: 36px;
+}
+
+/* The words around the values */
+dd .dim,
+dd summary {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-feature-settings: 'ss02';
+}
+
+.note {
+  margin-left: 6px;
+}
+
+/* Parts of a command. Arguments look like other text */
+.program {
+  color: var(--acc);
+}
+
+.command {
+  color: var(--acc2);
+}
+
+.flag {
+  color: var(--dim);
+}
+
+/* The start of a long command, until all of it is shown below */
+.start {
+  color: var(--ink);
+}
+
+details[open] > summary .start {
+  display: none;
+}
+
+details[open] > summary .start + .note {
+  margin-left: 0;
 }
 
 /* Tables: each scrolls in its frame, while its headers and the names of the runs stay */

@@ -25,6 +25,7 @@ from xtl.shared.cli import Caller
 from xtl.shared.directories import XTL_STATE_DIR
 from xtl_core.system.environment import EnvVar
 from xtl_core.system.os import get_hostname, get_os_info, get_username
+from xtl_core.system.process import join_command
 from xtl_core.utils.paths import keep_latest
 from xtl_core.utils.strings import format_duration
 
@@ -128,7 +129,7 @@ class CommandLog:
 
         :param flags: Flags of ``xtl.admin logs show``, *e.g.* ``'--errors'``.
         """
-        return _quote(['xtl.admin', 'logs', 'show', str(self.path), *flags])
+        return join_command(['xtl.admin', 'logs', 'show', str(self.path), *flags])
 
     def write(self, text: str) -> None:
         """
@@ -254,7 +255,7 @@ class CommandLog:
         ]
 
         lines = [
-            *_comment(_quote([self.caller.program, *self.args])),
+            *_comment(join_command([self.caller.program, *self.args])),
             '#',
             *_field('Started', [f'{self.started:%Y-%m-%d %H:%M:%S} {_utc_offset(self.started)}']),
             *_field('Directory', [str(Path.cwd())]),
@@ -304,17 +305,6 @@ class CommandLog:
             errors, _ = settings.check_file(self._config.path)
             return [f'default ones used, since {self._config.path} is not valid', *errors] if errors else []
         return settings.check()
-
-
-def _quote(words: list[str]) -> str:
-    """The words as they can be typed in a shell of this system."""
-    if os.name == 'nt':
-        import subprocess
-
-        return subprocess.list2cmdline(words)
-    import shlex
-
-    return shlex.join(words)
 
 
 def _comment(text: str) -> list[str]:

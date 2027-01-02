@@ -54,6 +54,11 @@
     "width": 6,
     "height": 10
   },
+  "prompt": {
+    "label": "prompt",
+    "width": 10,
+    "height": 6
+  },
   "heart": {
     "label": "love",
     "width": 15,

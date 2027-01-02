@@ -5,17 +5,20 @@ A :class:`~xtl.jobs.provenance.reports.Report` as a web page in one file, which 
 from __future__ import annotations
 
 from base64 import b64encode
+from collections.abc import Sequence
 from datetime import datetime
 from functools import lru_cache
 from html import escape
 import json
 import os
 from pathlib import Path
+import re
 from string import Template
 from typing import Any
 
 from xtl.assets import ASSETS
 from xtl.jobs.provenance.reports import Column, Problem, Report, ReportTable
+from xtl_core.system.process import join_command
 from xtl_core.utils.paths import shorten_path
 from xtl_core.utils.strings import count_noun
 
@@ -41,6 +44,25 @@ _MIN_WIDTH, _MAX_WIDTH = 32, 60
 _MAX_TEXT = 48
 """The same for other text, *e.g.* messages. ``report.css`` has this number too"""
 
+_MAX_VALUES = 3
+"""How many different values of the same thing are shown in the setup. The others are folded"""
+
+_MAX_COMMAND = 80
+"""How many characters of a longer command are shown. All of it is folded below them"""
+
+_SETUP = {'platform': 'System', 'python': 'Python', 'versions': 'Versions'}
+"""What the setup shows of the runs (see :meth:`Report.get_setup`) besides their commands, and its labels"""
+
+_PLACES = {'cwd': 'in', 'user': 'by', 'host': 'on'}
+"""What is below each command, and the word before it"""
+
+_DOT = ' <span class="dot">·</span> '
+"""Between the parts of a line"""
+
+_ARROW = '<span class="icon arrow" aria-hidden="true"></span>'
+"""What shows whether something is folded: it points down if there is more to show, and up if not. Within a line, it
+points to the right and to the left"""
+
 
 def make_html(report: Report) -> str:
     """
@@ -64,11 +86,12 @@ def make_html(report: Report) -> str:
         heading=escape(report.get_title()),
         title=escape(runs if base is None else f'{runs} in {base}'),
         styles=f'<style>\n{_make_fonts()}\n{_read_text("report.css")}\n{_make_icons()}\n</style>',
-        summary=' <span class="dot">·</span> '.join(summary),
+        summary=_DOT.join(summary),
         created=escape(Column('').format_value(report.created)),
         version=escape(str(__version__)),
         problems=_make_problems(report.problems, base),
         tables='\n'.join(_make_table(table, base, has_job=len(jobs) > 1) for table in report.tables),
+        setup=_make_setup(report),
     )
 
 
@@ -93,7 +116,7 @@ def _make_icons() -> str:
     """
     light, dark = [], []
     for name, icon in _read_icons().items():
-        if name.startswith('square-') or name in ('arrow', 'heart', 'xtl'):
+        if name.startswith('square-') or name in ('arrow', 'heart', 'prompt', 'xtl'):
             size = f'width: {icon["width"]}px; height: {icon["height"]}px;'
             light.append(f'.{name} {{ {size} background-image: {_read_picture(name, "light")}; }}')
             dark.append(f'.{name} {{ background-image: {_read_picture(name, "dark")}; }}')
@@ -118,17 +141,136 @@ def _make_problems(problems: list[Problem], base: Path | None) -> str:
     directories: dict[str, list[Path]] = {}
     for problem in problems:
         directories.setdefault(problem.message, []).append(problem.directory)
-    arrow = '<span class="icon arrow" aria-hidden="true"></span>'
-    lines = ['<details open>', f'<summary><h2>problems{arrow}</h2></summary>']
+    lines = ['<details open>', f'<summary><h2>problems{_ARROW}</h2></summary>']
     for message, paths in directories.items():
         count = f' <span class="dim">{len(paths)} directories</span>' if len(paths) > 1 else ''
         items = [
-            f'  <li class="path" title="{escape(str(path))}">{escape(_get_run_name(path, base))}</li>' for path in paths
+            f'<span class="path" title="{escape(str(path))}">{escape(_get_run_name(path, base))}</span>'
+            for path in paths
         ]
-        lines += [f'<h3>{escape(message)}{count}</h3>', '<ul>', *items[:_MAX_PROBLEMS], '</ul>']
-        if more := items[_MAX_PROBLEMS:]:
-            lines += ['<details>', f'<summary>{arrow}{len(more)} more</summary>', '<ul>', *more, '</ul>', '</details>']
+        lines += [f'<h3>{escape(message)}{count}</h3>', _make_list(items, _MAX_PROBLEMS)]
     return '\n'.join([*lines, '</details>'])
+
+
+def _make_list(items: list[str], limit: int) -> str:
+    """
+    A list with one item in each line. Those after the first few are only shown after a click on the line at its end.
+
+    :param items: The items, as HTML.
+    :param limit: How many of them are always shown.
+    """
+    lines = [f'  <li>{item}</li>' for item in items[:limit]]
+    lines += [f'  <li class="rest">{item}</li>' for item in items[limit:]]
+    if len(items) > limit:
+        lines.append(f'  <li class="more">{_make_switch(len(items) - limit)}</li>')
+    return '\n'.join(['<ul class="list">', *lines, '</ul>'])
+
+
+def _make_switch(count: int) -> str:
+    """What shows the rest of a list, and hides it again. ``report.css`` does it, so the list needs no script."""
+    words = f'<span class="closed">{count} more</span><span class="opened">less</span>'
+    return f'<details><summary>{_ARROW}{words}</summary></details>'
+
+
+def _make_setup(report: Report) -> str:
+    """A section that is folded at first: how the report was made, and how its runs were started."""
+    runs = len({row['directory'] for table in report.tables for row in table.rows})
+
+    def note(count: int) -> str:
+        # Also if there is only one value, but older runs don't have it
+        return count_noun(count, 'run') if count != runs else ''
+
+    origin = report.origin
+    places = {name: [origin[name]] if origin.get(name) else [] for name in _PLACES}
+    items = [('Report', [_make_command(origin.get('command')) + _make_places(places)])]
+    if (period := report.get_period()) is not None:
+        items.append(('Runs', [_format_period(*period)]))
+    commands = report.get_commands()
+    items.append(('Command', [_make_command(words, note(n)) + _make_places(places) for words, n, places in commands]))
+    setup = report.get_setup()
+    for name, label in _SETUP.items():
+        items.append((label, [escape(value) + _make_note(note(count)) for value, count in setup.get(name, [])]))
+
+    lines = ['<details>', f'<summary><h2>setup{_ARROW}</h2></summary>', '<dl>']
+    for label, values in items:
+        if values:
+            lines += [f'<dt>{label}</dt>', '<dd>', _make_list(values, _MAX_VALUES), '</dd>']
+    return '\n'.join([*lines, '</dl>', '</details>'])
+
+
+def _make_places(places: dict[str, list[str]]) -> str:
+    """The line below a command: in which directories it ran, by whom, and on which hosts."""
+    parts = []
+    for name, word in _PLACES.items():
+        if values := [escape(value) for value in places[name]]:
+            text = ', '.join(values[:_MAX_VALUES])
+            if rest := values[_MAX_VALUES:]:
+                text += f'<span class="rest">, {", ".join(rest)}</span>'
+                text += f' <span class="more">{_make_switch(len(rest))}</span>'
+            parts.append(f'<span class="list"><span class="dim">{word}</span> {text}</span>')
+    prompt = '<span class="icon prompt" aria-hidden="true"></span>'
+    return f'<div class="places">{prompt}{" ".join(parts)}</div>' if parts else ''
+
+
+def _make_note(*parts: str) -> str:
+    """What is said about a value, after it: the parts that aren't empty, with dots between them."""
+    used = _DOT.join(filter(None, parts))
+    return f' <span class="dim note">{used}</span>' if used else ''
+
+
+def _make_command(words: Sequence[str] | None, note: str = '') -> str:
+    """
+    A command as it can be typed, with a note after it. Only the start of a long one is shown, *e.g.* if a shell has
+    filled in ``*``, until it's unfolded.
+    """
+    if not words:
+        return f'<span class="dim">no command</span>{_make_note(note)}'
+    text = _color_command(words)
+    if len(join_command(words)) <= _MAX_COMMAND:
+        return text + _make_note(note)
+    start = _color_command(words, _MAX_COMMAND)
+    # The space before the notes is in the part that is hidden when all of it is shown
+    notes = _make_note(count_noun(len(words) - 1, 'argument'), note).lstrip()
+    summary = f'<summary>{_ARROW}<span class="start">{start}… </span>{notes}</summary>'
+    return f'<details class="call">{summary}{text}</details>'
+
+
+def _color_command(words: Sequence[str], limit: int | None = None) -> str:
+    """
+    A command with its parts in colors: the program, the command of a program of xtl, and the flags.
+
+    :param words: The name of the program and its arguments.
+    :param limit: How many characters to show (default: all).
+    """
+    parts = []
+    length = 0
+    for i, word in enumerate(words):
+        text = join_command([word])
+        if limit is not None:
+            text = text[: max(limit - length, 0)]
+            length += len(text) + 1
+        if not text:
+            break
+        if i == 0:
+            kind, end = 'program', len(text)
+        elif i == 1 and words[0].startswith('xtl.') and re.fullmatch(r'[a-z\d][\w-]*', word):
+            kind, end = 'command', len(text)
+        elif re.match(r'--?[a-zA-Z]', word):  # not a negative number
+            # The value may be in the same word: --flag=value
+            kind, end = 'flag', len(text.partition('=')[0])
+        else:
+            kind, end = '', 0
+        colored = f'<span class="{kind}">{escape(text[:end])}</span>' if kind else ''
+        parts.append(colored + escape(text[end:]))
+    return ' '.join(parts)
+
+
+def _format_period(start: datetime, end: datetime) -> str:
+    """To the minute, and the day only once if it's the same."""
+    first, last = f'{start:%Y-%m-%d %H:%M}', f'{end:%Y-%m-%d %H:%M}'
+    if first == last:
+        return first
+    return f'{first} <span class="dim">to</span> {last[11:] if start.date() == end.date() else last}'
 
 
 def _make_table(table: ReportTable, base: Path | None, has_job: bool) -> str:

@@ -1,5 +1,5 @@
 from datetime import datetime
-from html import escape
+from html import escape, unescape
 from html.parser import HTMLParser
 from pathlib import Path
 import re
@@ -9,8 +9,9 @@ import pytest
 from xtl import __version__
 from xtl.assets import ASSETS
 from xtl.jobs.provenance import Column, Report
-from xtl.jobs.provenance.html_report import _FONTS, _MAX_PROBLEMS, _MAX_TEXT, make_html
+from xtl.jobs.provenance.html_report import _FONTS, _MAX_COMMAND, _MAX_PROBLEMS, _MAX_TEXT, _MAX_VALUES, make_html
 from xtl.jobs.provenance.reports import Problem, ReportTable
+from xtl_core.system.process import join_command
 
 DOT = '<span class="dot">·</span>'
 """Between the parts of the summary"""
@@ -59,13 +60,14 @@ def report(tmp_path) -> Report:
     ]
     names = ('status', 'started', 'r', 'message')
     rows = [{'directory': tmp_path / directory, **dict(zip(names, others))} for directory, *others in values]
-    return Report([ReportTable('Job', 'runs', columns, rows)])
+    # Not the command that runs the tests
+    return Report([ReportTable('Job', 'runs', columns, rows)], origin={'command': ['xtl.jobs', 'summarize']})
 
 
 class TestMakeHtml:
     def test_cells(self, report, tmp_path):
         text = make_html(report)
-        assert Page(text).texts == [
+        assert Page(text.split('<h2>setup')[0]).texts == [
             *['Run', 'Status', 'Started', 'R (%)', 'Message'],
             # Relative to the directory in the title
             *['a', 'completed', '2026-01-31 00:00:00', '1.0', ''],
@@ -138,7 +140,7 @@ class TestMakeHtml:
         # The job is only above the tables if there are several
         other = ReportTable(f'{evil}2', evil, [], [], evil)
         text = make_html(Report([table, other], [Problem(run, evil)]))
-        page = Page(text)
+        page = Page(text.split('<h2>setup')[0])
         assert 'script' not in page.tags
         assert page.texts == [evil, evil, f'{evil} ({evil})', evil, evil, evil, evil]
         assert {'class': 'path', 'title': str(run)} in page.attributes
@@ -158,7 +160,7 @@ class TestMakeHtml:
         others = [Problem(tmp_path, 'Empty'), Problem(Path('/other'), 'Gone')]
         report.problems = [many[0], *others, *many[1:]]
         text = make_html(report)
-        problems, runs = text.split('<h2>')[1:]
+        problems, runs, _ = text.split('<h2>')[1:]
         assert (problems.split('<')[0], runs.split('<')[0]) == ('problems', 'runs')
         assert re.findall('<h3>(.+)</h3>', problems) == [
             f'Broken <span class="dim">{len(many)} directories</span>',
@@ -166,25 +168,30 @@ class TestMakeHtml:
             'Gone',
         ]
         names = [f'run{i}' for i in range(len(many))]
-        assert re.findall('<li .+>(.+)</li>', problems) == [*names, str(tmp_path), str(Path('/other'))]
-        assert f'<li class="path" title="{tmp_path / "run0"}">run0</li>' in problems
-        shown, folded = problems.split('<details>')
-        assert shown.count('<li') == _MAX_PROBLEMS
-        assert '</span>2 more</summary>' in folded
+        assert re.findall('<span class="path".+>(.+)</span></li>', problems) == [
+            *names,
+            str(tmp_path),
+            str(Path('/other')),
+        ]
+        assert f'<li><span class="path" title="{tmp_path / "run0"}">run0</span></li>' in problems
+        # The switch is after the whole list
+        broken = problems.split('</ul>')[0]
+        assert re.findall('<li(?: class="(.+?)")?>', broken) == [*[''] * _MAX_PROBLEMS, 'rest', 'rest', 'more']
+        assert '<span class="closed">2 more</span>' in broken
         assert '<details open>\n<summary><h2>problems' in text
 
     def test_few_problems(self, report):
         report.problems = [Problem(Path(f'run{i}'), 'Broken') for i in range(_MAX_PROBLEMS)]
-        assert '<details>' not in make_html(report)
+        assert '<details>' not in make_html(report).split('<h2>')[1]
         report.problems = []
-        assert 'details' not in Page(make_html(report)).tags
+        assert '<h2>problems' not in make_html(report)
 
     def test_icons(self, report):
         """Each icon that the page uses has a picture for both themes."""
         report.problems = [Problem(Path('run'), 'Broken')] * (_MAX_PROBLEMS + 1)
         text = make_html(report)
         names = re.findall(r'class="icon ([\w-]+)"', text)
-        assert names == ['xtl', 'arrow', 'arrow', 'square-completed', 'square-failed', 'heart']
+        assert names == ['xtl', 'arrow', 'arrow', 'square-completed', 'square-failed', 'arrow', 'heart']
         for name in names:
             assert len(re.findall(rf'\.{name} \{{.*url\(data:image/png;', text)) == 2
 
@@ -219,12 +226,12 @@ class TestMakeHtml:
         report.tables.append(ReportTable('Job', 'sweeps', [], []))
         text = make_html(report)
         assert f'<strong>Job</strong> {DOT} 2 runs' in text
-        assert re.findall('<h2>(.+)</h2>', text) == ['runs', 'sweeps']
+        assert re.findall('<section>\n<h2>(.+)</h2>', text) == ['runs', 'sweeps']
 
         report.tables.append(ReportTable('Other', 'runs', [], []))
         text = make_html(report)
         assert f'<strong>Job, Other</strong> {DOT} 2 runs' in text
-        assert re.findall('<h2>(.+)</h2>', text) == [
+        assert re.findall('<section>\n<h2>(.+)</h2>', text) == [
             f'{name} <span class="job">{job}</span>'
             for name, job in (('runs', 'Job'), ('sweeps', 'Job'), ('runs', 'Other'))
         ]
@@ -235,4 +242,119 @@ class TestMakeHtml:
         assert '<title>0 runs</title>' in text
         assert '</span>Run report</h1>' in text
         assert '<p>0 runs</p>' in text
-        assert not {'table', 'details'} & set(Page(text).tags)
+        assert 'table' not in Page(text).tags
+
+
+class TestSetup:
+    """The section about how the report and its runs were started."""
+
+    @staticmethod
+    def read(text: str) -> dict[str, list[str]]:
+        """The values by their labels, without tags."""
+        setup = text.split('<h2>setup')[1].split('</dl>')[0].replace('<div class="places">', ' | ')
+        return {
+            label: [unescape(re.sub('<.+?>', '', item)) for item in re.findall('<li.*?>(.+?)</li>', values)]
+            for label, values in re.findall('<dt>(.+?)</dt>\n(.+?)</dd>', setup, re.DOTALL)
+        }
+
+    def test_values(self, report, tmp_path):
+        report.origin = {'command': ['xtl.jobs', 'summarize'], 'cwd': '/data', 'host': 'pc<3', 'user': 'anna'}
+        first, second = (row['directory'] for row in report.tables[0].rows)
+        report.environments = {
+            first: {'command': ('xtl.copy', 'a b'), 'cwd': '/data', 'host': 'node01', 'platform': 'Linux'},
+            second: {'host': 'node02', 'platform': 'Linux', 'python': '3.11.1'},
+        }
+        text = make_html(report)
+        assert self.read(text) == {
+            'Report': ['xtl.jobs summarize | in /data by anna on pc<3'],
+            'Runs': ['2026-01-31 00:00'],
+            'Command': [
+                f'{join_command(["xtl.copy", "a b"])} 1 run | in /data on node01',
+                'no command 1 run | on node02',
+            ],
+            'System': ['Linux'],
+            # Not all runs have one
+            'Python': ['3.11.1 1 run'],
+        }
+        # Folded, and below the tables
+        assert '<details>\n<summary><h2>setup' in text
+        assert text.index('</table>') < text.index('<h2>setup') < text.index('</main>')
+
+    def test_nothing_known(self):
+        """A notebook has no command, and there may be no user or directory."""
+        report = Report(origin=dict.fromkeys(['command', 'cwd', 'host', 'user']) | {'host': 'pc3'})
+        assert self.read(make_html(report)) == {'Report': ['no command | on pc3']}
+
+    def test_many_values(self):
+        """Those after the first few are hidden, in a list and in the line below a command."""
+        rows = [{'directory': Path(f'{i}')} for i in range(_MAX_VALUES + 2)]
+        environments = {row['directory']: {'host': f'node{i}', 'python': f'3.{i}'} for i, row in enumerate(rows)}
+        text = make_html(Report([ReportTable('Job', 'runs', [], rows)], environments=environments))
+        versions = text.split('<dt>Python</dt>')[1].split('</dd>')[0]
+        assert re.findall('<li(?: class="(.+?)")?>', versions) == [*[''] * _MAX_VALUES, 'rest', 'rest', 'more']
+        hosts = text.split('<dt>Command</dt>')[1].split('</dd>')[0]
+        assert '<span class="dim">on</span> node0, node1, node2<span class="rest">, node3, node4</span>' in hosts
+        for part in (versions, hosts):
+            assert '<span class="closed">2 more</span><span class="opened">less</span></summary></details>' in part
+
+    def test_long_command(self):
+        """All of it is there, but folded."""
+        report = Report(origin={'command': ['run', *['file'] * _MAX_COMMAND]})
+        command = ' '.join(report.origin['command'])
+        start, rest = make_html(report).split('<dt>Report</dt>')[1].split('</summary>')[:2]
+        start, rest = (re.sub('<.+?>', '', text) for text in (start, rest.split('</details>')[0]))
+        assert start.split('\n')[-1].strip() == f'{command[:_MAX_COMMAND].rstrip()}… {_MAX_COMMAND} arguments'
+        assert rest == command
+
+    def test_notes(self):
+        """A dot is between them, if there are several."""
+        rows = [{'directory': Path('a')}, {'directory': Path('b')}]
+        words = ('run', *['file'] * _MAX_COMMAND)
+        text = make_html(Report([ReportTable('Job', 'runs', [], rows)], environments={Path('a'): {'command': words}}))
+        assert f'<span class="dim note">{_MAX_COMMAND} arguments {DOT} 1 run</span></summary>' in text
+
+    @pytest.mark.parametrize(
+        'words, expected',
+        [
+            (['xtl.jobs', 'summarize', 'runs'], [('program', 'xtl.jobs'), ('command', 'summarize')]),
+            # Neither a path nor the argument of another program is a command
+            (['xtl.jobs', './runs'], [('program', 'xtl.jobs')]),
+            (['run.py', 'runs'], [('program', 'run.py')]),
+            (
+                ['run.py', '-o', 'a', '--size=5', '-5', '-', '-.5'],
+                [('program', 'run.py'), ('flag', '-o'), ('flag', '--size')],
+            ),
+        ],
+    )
+    def test_colors_of_a_command(self, words, expected):
+        text = make_html(Report(origin={'command': words})).split('<dt>Report</dt>')[1].split('</li>')[0]
+        assert re.findall('<span class="(program|command|flag)">(.+?)</span>', text) == expected
+        assert re.sub('<.+?>', '', text).strip() == ' '.join(words)
+
+    def test_value_in_quotes(self):
+        text = unescape(make_html(Report(origin={'command': ['run.py', '--cell=78 90']})))
+        assert re.search('<span class="flag">--cell</span>=["\']78 90["\']', text)
+
+    @pytest.mark.parametrize(
+        'end, expected',
+        [
+            (datetime(2026, 1, 31, 14, 2, 50), '2026-01-31 14:02'),
+            (datetime(2026, 1, 31, 18, 40), '2026-01-31 14:02 to 18:40'),
+            (datetime(2026, 2, 1, 1, 5), '2026-01-31 14:02 to 2026-02-01 01:05'),
+        ],
+    )
+    def test_period(self, end, expected):
+        start = datetime(2026, 1, 31, 14, 2)
+        rows = [{'directory': Path('a'), 'started': start, 'duration': (end - start).total_seconds()}]
+        assert self.read(make_html(Report([ReportTable('Job', 'runs', [], rows)])))['Runs'] == [expected]
+
+    def test_text_is_escaped(self):
+        evil = '"><script>\'&amp; $title'
+        report = Report([ReportTable('Job', 'runs', [], [{'directory': Path('a')}])])
+        report.origin = {'command': [evil], 'cwd': evil, 'host': evil, 'user': evil}
+        names = ('cwd', 'host', 'user', 'platform', 'python', 'versions')
+        report.environments = {Path('a'): dict.fromkeys(names, evil) | {'command': (evil,)}}
+        text = make_html(report)
+        assert 'script' not in Page(text).tags
+        assert self.read(text)['Command'][0].endswith(f' | in {evil} by {evil} on {evil}')
+        assert self.read(text)['System'] == [evil]

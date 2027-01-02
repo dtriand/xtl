@@ -359,6 +359,33 @@ class TestSetup:
         # Only of the runs in its tables
         assert report.select(job='Fit').get_setup() == {}
 
+    def test_equally_frequent_values(self, tmp_path):
+        """In the order of the runs in the table, not that in which they were read."""
+        for name in ('run10', 'run2'):
+            write_run(tmp_path / name, **run_data(env={'host': f'host of {name}'}))
+        report = Report.from_runs([tmp_path / 'run10', tmp_path / 'run2'])
+        assert report.get_setup() == {'host': [('host of run2', 1), ('host of run10', 1)]}
+
+    def test_commands(self, tmp_path):
+        """Each with the places where it ran."""
+        a, b = ['xtl.copy', 'a'], ['xtl.copy', 'b']
+        envs = [
+            {'command': a, 'cwd': '/data', 'user': 'anna', 'host': 'node01'},
+            {'command': b, 'cwd': '/data', 'user': 'anna', 'host': 'node02'},
+            {'command': b, 'cwd': '/data', 'user': 'anna', 'host': 'node01'},
+            {'command': b, 'cwd': '/data', 'user': 'ben', 'host': 'node02'},
+            # Before commands were kept, and nothing of use
+            {'host': 'node03', 'user': 'anna'},
+            {'python': '3.12'},
+        ]
+        for i, env in enumerate(envs):
+            write_run(tmp_path / f'{i}', **run_data(env=env))
+        assert Report.from_runs(tmp_path / f'{i}' for i in range(len(envs))).get_commands() == [
+            (tuple(b), 3, {'cwd': ['/data'], 'user': ['anna', 'ben'], 'host': ['node02', 'node01']}),
+            (tuple(a), 1, {'cwd': ['/data'], 'user': ['anna'], 'host': ['node01']}),
+            (None, 1, {'cwd': [], 'user': ['anna'], 'host': ['node03']}),
+        ]
+
     def test_run_in_several_tables(self, tmp_path):
         rows = [{'directory': tmp_path}] * 2
         tables = [ReportTable('Job', name, [], rows) for name in ('runs', 'letters')]
