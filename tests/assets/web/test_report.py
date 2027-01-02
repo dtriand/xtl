@@ -16,10 +16,16 @@ from xtl_core.utils.strings import format_duration
 
 playwright = pytest.importorskip('playwright.sync_api')
 
+CACHE = os.environ.get('XDG_CACHE_HOME') or os.path.expanduser('~/.cache')
+"""Where the browsers are on Linux. Read here, since each test session gets a cache of its own"""
+
 
 @pytest.fixture(scope='module', params=['chromium', 'firefox', 'webkit'])
 def browser(request):
-    with playwright.sync_playwright() as p:
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv('XDG_CACHE_HOME', CACHE)
+        p = playwright.sync_playwright().start()
+    try:
         engine = getattr(p, request.param)
         for channel in (None, 'msedge') if request.param == 'chromium' else (None,):
             try:
@@ -34,6 +40,8 @@ def browser(request):
             pytest.skip(f'{request.param} is not installed')
         yield browser
         browser.close()
+    finally:
+        p.stop()
 
 
 @pytest.fixture
